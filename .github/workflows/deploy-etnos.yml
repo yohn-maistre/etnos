@@ -33,8 +33,22 @@ jobs:
       # lacks westpapua-watch-engine (WATCH_NEWS) and, until the owner deploys it, strata-resident-pi (RESIDENT_PI).
       # The repository variable ETNOS_OMIT_SERVICES lists bindings to leave out, e.g. "WATCH_NEWS"; news is then
       # read from the public site. Unset, the deploy uses wrangler.web.jsonc as it is.
+      # A fresh account has no buckets, and wrangler deploy fails on a binding to a missing bucket.
+      - name: Buckets
+        run: |
+          npx wrangler r2 bucket list | grep -Eq '(^|[[:space:]])etnos-node-backups$' || npx wrangler r2 bucket create etnos-node-backups
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       - run: |
           config=wrangler.web.jsonc
+          # Without the variable, every service binding whose Worker the account lacks (a 404) is left out.
+          if [ -z "$ETNOS_OMIT_SERVICES" ]; then
+            for pair in $(node -e 'import("./scripts/web-deploy-config.mjs").then(m=>{const c=JSON.parse(m.stripJsonc(require("fs").readFileSync("wrangler.web.jsonc","utf8")));for(const s of c.services??[])console.log(s.binding+":"+s.service)})'); do
+              code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/${pair#*:}/settings")
+              if [ "$code" = 404 ]; then echo "The account has no ${pair#*:}; ${pair%%:*} is left out."; ETNOS_OMIT_SERVICES="$ETNOS_OMIT_SERVICES ${pair%%:*}"; fi
+            done
+          fi
           if [ -n "$ETNOS_OMIT_SERVICES" ]; then node scripts/web-deploy-config.mjs "$ETNOS_OMIT_SERVICES"; config=wrangler.web.deploy.jsonc; fi
           set -- --config "$config"
           if [ -n "$STRATA_MODEL_FAST" ]; then
@@ -139,6 +153,9 @@ jobs:
           PDS_HOSTNAME: ${{ vars.STRATA_PDS_HOSTNAME }}
       # Escrow key, PLC writes, the operator token hash and the blob bucket are public values in
       # wrangler.host.jsonc, so the repository is the one place to read them.
+      - name: Bucket
+        run: |
+          npx wrangler r2 bucket list | grep -Eq '(^|[[:space:]])etnos-identity-blobs$' || npx wrangler r2 bucket create etnos-identity-blobs
       - name: Deploy
         run: npx wrangler deploy --config wrangler.host.jsonc --var "PDS_HOSTNAME:${{ steps.host.outputs.name }}"
       # The key-encryption key (ACCOUNT_KEK_V1) wraps every account key, so a lost or replaced KEK loses
@@ -245,7 +262,9 @@ jobs:
             r=$(curl -sS -X PUT -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'content-type: application/json' "$api/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/domains" --data "{\"hostname\":\"$DOMAIN\",\"service\":\"strata-preview\",\"zone_id\":\"$zone\",\"environment\":\"production\"}")
             echo "Apex: $(printf '%s' "$r" | jq -c '{success, errors}')"
           fi
-          if printf '%s' "$records" | jq -e '[.result[]? | select(.type == "MX")] | length > 0' >/dev/null; then
+          if [ "$(printf '%s' "$records" | jq -r '.success')" != "true" ]; then
+            echo "::warning::The API token cannot list DNS records, so mail records are left alone."
+          elif printf '%s' "$records" | jq -e '[.result[]? | select(.type == "MX")] | length > 0' >/dev/null; then
             echo "Mail records exist."
           else
             for mx in "10 eforward1" "10 eforward2" "10 eforward3" "15 eforward4" "20 eforward5"; do
