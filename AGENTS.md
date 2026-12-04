@@ -128,7 +128,7 @@ cd apps/web && npm test && npx svelte-check --threshold warning && npx vite buil
 cd packages/pds && npm test
 ```
 
-All of them must pass (on 27 November: 420 root tests with 1 skipped, 38 web tests, 33 identity host tests, svelte-check 0/0). Known failures that predate the current work are `npm run test:worker` at `test/worker.test.mjs:92`, block 614 of `scripts/check-foundation.py` and the old browser suite in `apps/web/tests/browser`. If `svelte-check` or the build fails after a pull, run `npm ci --ignore-scripts` in `apps/web` first, because new dependencies are the usual cause. Set `DO_NOT_TRACK=1` for npm installs.
+All of them must pass (on 4 December: 449 root tests with 1 skipped, 43 web tests, 38 identity host tests, svelte-check 0/0). The foundation check in CI also runs `npm run types:worker -- --check`; after a change to bindings or `wrangler.web.jsonc`, run `npm run types:worker` and commit `worker-configuration.d.ts`. Known failures that predate the current work are `npm run test:worker` at `test/worker.test.mjs:92`, block 614 of `scripts/check-foundation.py` and the old browser suite in `apps/web/tests/browser`. If `svelte-check` or the build fails after a pull, run `npm ci --ignore-scripts` in `apps/web` first, because new dependencies are the usual cause. Set `DO_NOT_TRACK=1` for npm installs.
 
 ### Gotchas
 
