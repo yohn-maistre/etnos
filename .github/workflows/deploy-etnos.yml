@@ -44,6 +44,11 @@ jobs:
           fi
           # Sign-up through the ETNOS identity host appears only when the owner sets STRATA_ACCOUNT_HOST
           # (an https origin). Its host name is added to the OAuth allowlist with it.
+          # Without the variable, the host's own name in deploy/identity-host-name.txt is used, else workers.dev.
+          if [ -z "$STRATA_ACCOUNT_HOST" ]; then
+            name=$(grep -v '^#' deploy/identity-host-name.txt 2>/dev/null | tr -d ' \r' | grep -m1 . || true)
+            STRATA_ACCOUNT_HOST="https://${name:-etnos-identity-host.giyaibo.workers.dev}"
+          fi
           if [ -n "$STRATA_ACCOUNT_HOST" ]; then
             hosts=$(node -e 'const t=require("fs").readFileSync("wrangler.web.jsonc","utf8");console.log(/"STRATA_OAUTH_HOSTS":\s*"([^"]*)"/.exec(t)[1])')
             set -- "$@" --var "STRATA_ACCOUNT_HOST:$STRATA_ACCOUNT_HOST" --var "STRATA_OAUTH_HOSTS:$hosts,$(node -e 'console.log(new URL(process.argv[1]).hostname)' "$STRATA_ACCOUNT_HOST")"
@@ -57,8 +62,8 @@ jobs:
           STRATA_MODEL_SYNTHESIS: ${{ vars.STRATA_MODEL_SYNTHESIS }}
           STRATA_MODEL_BASE_URL: ${{ vars.STRATA_MODEL_BASE_URL }}
           STRATA_RESIDENT_DAILY_CALLS: ${{ vars.STRATA_RESIDENT_DAILY_CALLS }}
-          # The identity host on workers.dev (owner decision, 19 November); a repository variable overrides it.
-          STRATA_ACCOUNT_HOST: ${{ vars.STRATA_ACCOUNT_HOST || 'https://etnos-identity-host.giyaibo.workers.dev' }}
+          # A repository variable overrides deploy/identity-host-name.txt.
+          STRATA_ACCOUNT_HOST: ${{ vars.STRATA_ACCOUNT_HOST }}
       # The model key (Settings → Secrets and variables → Actions → Secrets: STRATA_MODEL_KEY). Kept as a Worker secret.
       - name: Pass the model key to the Worker
         if: ${{ env.STRATA_MODEL_KEY != '' }}
@@ -121,6 +126,10 @@ jobs:
         id: host
         run: |
           host="$PDS_HOSTNAME"
+          # The host's own name (docs/ops/fresh-cloudflare-migration.md §6) comes from deploy/identity-host-name.txt
+          # when the variable is unset. An empty file keeps the workers.dev name, which a fresh account needs
+          # while accounts are imported (docs/ops/cutover-2026-11-28.md step 3).
+          if [ -z "$host" ]; then host=$(grep -v '^#' ../../deploy/identity-host-name.txt 2>/dev/null | tr -d ' \r' | grep -m1 . || true); fi
           if [ -z "$host" ]; then
             sub=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).result.subdomain))')
             host="etnos-identity-host.$sub.workers.dev"
@@ -216,12 +225,22 @@ jobs:
             r=$(post "/zones/$zone/workers/routes" "{\"pattern\":\"*.$DOMAIN/*\",\"script\":\"strata-preview\"}")
             echo "Situs route: $(printf '%s' "$r" | jq -c '{success, errors}')"
           fi
+          # The host on its own name under the domain (akun.etnos.space): a route more specific than the Situs wildcard.
+          if [ "${HOST%.$DOMAIN}" != "$HOST" ]; then
+            if printf '%s' "$routes" | jq -e --arg p "$HOST/*" '[.result[]? | select(.pattern == $p)] | length > 0' >/dev/null; then
+              echo "The host route exists."
+            else
+              r=$(post "/zones/$zone/workers/routes" "{\"pattern\":\"$HOST/*\",\"script\":\"etnos-identity-host\"}")
+              echo "Host route: $(printf '%s' "$r" | jq -c '{success, errors}')"
+            fi
+          fi
           sleep 5
           after=""; for n in $names; do after="$after $n:$(status "$n")"; done
           echo "After:$after"
           if [ "$before" != "$after" ]; then echo "::error::An existing name changed how it resolves."; exit 1; fi
         env:
           DOMAIN: etnos.space
+          HOST: ${{ steps.host.outputs.name }}
       # CPU per request over the last 24 hours, from the GraphQL Analytics API: the Worker itself and
       # each Durable Object namespace (sign-in checks the password inside the account object). Counts
       # and times only; nothing about any account. Needs Account Analytics Read on the token.

@@ -1,0 +1,2 @@
+# The identity host name (docs/ops/fresh-cloudflare-migration.md §6). Empty: the workers.dev name.
+akun.etnos.space
