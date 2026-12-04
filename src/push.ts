@@ -1,6 +1,7 @@
 /**
  * Push notifications (src/web-push.ts does the sending). SQLite triggers (schema.ts) queue a row in push_outbox
- * when someone with a subscription gets a reply, is mentioned, or sees a member's Kamus question cite their post;
+ * when someone with a subscription gets a reply, is mentioned, or sees a member's Kamus question cite their post
+ * (event reminders and the note request after an event are queued by src/events.ts);
  * the node's alarm sends the queue. A message carries one fixed line and a link, never post text, a name or a
  * community. Access is checked again when the message is sent, so a post that was hidden, deleted or moved out of
  * the reader's reach is never announced.
@@ -90,6 +91,9 @@ export class PushCenter {
     if (row.kind === 'reply') return { title: 'ETNOS', body: 'Ada balasan baru untuk postinganmu.', url, tag: 'reply:' + root }
     if (row.kind === 'mention') return { title: 'ETNOS', body: 'Kamu disebut dalam sebuah postingan.', url, tag: 'mention:' + root }
     if (row.kind === 'kamus') return { title: 'ETNOS', body: 'Ada pertanyaan Kamus tentang postinganmu.', url, tag: 'kamus:' + root }
+    // An event reminder goes only to someone still going; the note request only to the event's author (src/events.ts).
+    if (row.kind === 'event') return s.get("SELECT 1 FROM event_responses WHERE post_id=? AND actor_id=? AND response='going'", post.id, row.actor_id) ? { title: 'ETNOS', body: 'Acara yang kamu ikuti mulai sekitar satu jam lagi.', url, tag: 'event:' + root } : null
+    if (row.kind === 'event-note') return s.get('SELECT 1 FROM posts WHERE id=? AND author_id=?', post.id, row.actor_id) ? { title: 'ETNOS', body: 'Acaramu sudah selesai. Kirim satu foto atau catatan pendek di percakapannya.', url, tag: 'event-note:' + root } : null
     return null
   }
 

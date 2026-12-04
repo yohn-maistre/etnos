@@ -96,6 +96,8 @@ export interface EntrySource {
   managedBy?(slugs: string[]): Promise<{ id: string; title: string } | null>
   /** Open Kios offers in a place and below it (P3, src/kios.ts). */
   kios?(contextId: string): Promise<KiosItem[]>
+  /** Upcoming events and notes after events at a place and below it, from public communities (src/events.ts). */
+  events?(contextId: string): Promise<{ upcoming: unknown[]; notes: unknown[] }>
 }
 export type KiosItem = { post: { id: string; text: string; content?: unknown; offering: unknown; community_id: string; author_id: string }; seller: { kind: 'actor' | 'group'; id: string; title: string; href: string } }
 export type LocalName = { name: string; language: string; community: { id: string; title: string } }
@@ -314,6 +316,7 @@ export async function readEntry(source: EntrySource, asked: string) {
   const managedBy = source.managedBy ? await source.managedBy([n.slug, ...n.things]) : null
   // "Kios di …" shows on places and regions only, never on languages or topics.
   const kios = c && (c.kind === 'place' || c.kind === 'region') && source.kios ? await source.kios(c.id) : []
+  const events = c && (c.kind === 'place' || c.kind === 'region') && source.events ? await source.events(c.id) : { upcoming: [], notes: [] }
   const entryOfCtx = (x: { slug: string }) => cat.nodes.get(x.slug)
   const root: ChainItem = { title: 'Tanah Papua', href: '/wiki/jenis/tempat' }
 
@@ -418,6 +421,8 @@ export async function readEntry(source: EntrySource, asked: string) {
     localNames,
     managedBy,
     kios,
+    events: events.upcoming,
+    eventNotes: events.notes,
     kamus: glotto ? kamus.filter((k) => k.language === glotto).map((k) => ({ ...k, words: k.words.slice(0, 8) })) : [],
     research: { literature: c && c.facet !== 'topic-group' ? c.slug : null, datasets },
     history: n.page ? { pageId: n.page.id, revisions } : null,

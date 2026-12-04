@@ -14,6 +14,7 @@ import {defaultModel,effectiveEnv,keyedProvider,listingEnv,modelGateway,modelRou
 import {etnosEnv,type EtnosEnv} from './env.ts'
 import {SERVICES,service,serviceStatus,storageName,validServiceKey,effectiveServiceKey,type ServiceKey} from './service-keys.ts'
 import {PushCenter} from './push.ts'
+import {Events} from './events.ts'
 import {vapidKeys} from './web-push.ts'
 import {BACKUP_EVERY_MS,BACKUP_KEEP_DAYS,backupFileName,backupId,backupKey,backupRows,decodeBackup,encodeBackup,exportNode,importNode,nodeIsEmpty} from './node-backup.ts'
 
@@ -35,6 +36,7 @@ export class StrataNode extends DurableObject<Cloudflare.Env> {
   protected database:CloudflareDatabase
   private nodeCore?:EtnosCore
   private push?:PushCenter
+  private events?:Events
   private principalOf:(request:Request)=>{id:string}|undefined=()=>undefined
   constructor(ctx: DurableObjectState, rawEnv: Cloudflare.Env) {
     super(ctx,rawEnv)
@@ -44,6 +46,7 @@ export class StrataNode extends DurableObject<Cloudflare.Env> {
     ctx.blockConcurrencyWhile(async()=>{
       const core=this.nodeCore=new EtnosCore(database,env.ETNOS_ORIGIN,()=>Date.now(),{collection:env.ETNOS_COLLECTION})
       this.push=new PushCenter(core,()=>vapidKeys(env))
+      this.events=new Events(core)
       const sourceOrigins=(env.ETNOS_SOURCE_ORIGINS??'').split(',').map(x=>x.trim()).filter(Boolean)
       const acquire=sourceOrigins.length?sourceFetcher(sourceOrigins):undefined
       const residentProvider=env.RESIDENT_PI?piResidentProvider(env.RESIDENT_PI,env.ETNOS_RESIDENT_RESEARCH==='on'):undefined
@@ -113,7 +116,7 @@ export class StrataNode extends DurableObject<Cloudflare.Env> {
   private armed:number|null|undefined
   private arm(){
     const update=this.alarmUpdates.then(async()=>{
-      const candidates=[this.resident?.nextWake(),this.discovery?.nextWake(),this.nextBackup(),this.push?.pending()?Date.now()+1000:undefined].filter((n):n is number=>typeof n==='number')
+      const candidates=[this.resident?.nextWake(),this.discovery?.nextWake(),this.events?.nextWake(),this.nextBackup(),this.push?.pending()?Date.now()+1000:undefined].filter((n):n is number=>typeof n==='number')
       const next=candidates.length?Math.min(...candidates):null
       if(next===null){if(this.armed!==null){await this.ctx.storage.deleteAlarm();this.armed=null}return}
       const at=Math.max(Date.now()+1000,next)
@@ -293,6 +296,8 @@ export class StrataNode extends DurableObject<Cloudflare.Env> {
         // A failed backup is reported in Studio and tried again an hour later; it never blocks the rest of the alarm.
         try{await this.backup()}catch(error){this.ctx.storage.kv.put('backup-error',error instanceof Fault?error.message:'Cadangan harian belum berhasil.');this.ctx.storage.kv.put('backup-next',Date.now()+3600000)}
       }
+      // Event reminders and follow-ups queue their notifications before the queue is sent (src/events.ts).
+      try{this.events?.tick()}catch{/* Each row is marked before it is queued; a failure here never blocks the rest. */}
       // Notifications go first: they are small and waiting for them is what people notice.
       try{await this.push?.flush()}catch{/* The queue is at-most-once; a failure here never blocks the rest. */}
       await this.discovery?.tick(this.sourceOperatorAllowed);await this.resident?.tick()

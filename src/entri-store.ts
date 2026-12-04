@@ -11,6 +11,7 @@ import type { Datasets } from './datasets.ts'
 import type { Kamus } from './kamus.ts'
 import type { Lembaga } from './lembaga.ts'
 import type { Kios } from './kios.ts'
+import type { Events } from './events.ts'
 import { contextFamily } from './catalogue.ts'
 import { sukuPlace, SUKU } from './suku.ts'
 import { viewerRecords, type Commons, type EntrySource, type ViewerRecord, type LocalName } from './entri.ts'
@@ -31,7 +32,7 @@ export function seedCommons(seed: KnowledgeSeed): Commons {
   }
 }
 
-export function storeSource(o: { store: EtnosCore; groups: Groups; wiki: Wiki; model: KnowledgeModel; datasets: Datasets; kamus: Kamus; seed: KnowledgeSeed; catalogue?: string; records?: ViewerRecord[]; localNames?: (recordId: string) => LocalName[]; lembaga?: Lembaga; kios?: Kios }): EntrySource {
+export function storeSource(o: { store: EtnosCore; groups: Groups; wiki: Wiki; model: KnowledgeModel; datasets: Datasets; kamus: Kamus; seed: KnowledgeSeed; catalogue?: string; records?: ViewerRecord[]; localNames?: (recordId: string) => LocalName[]; lembaga?: Lembaga; kios?: Kios; events?: Events }): EntrySource {
   const s = o.store
   const publicPage = `SELECT w.id FROM wiki_pages w JOIN communities c ON c.id=w.community_id WHERE c.visibility='public' AND w.draft=0 AND w.revision_id IS NOT NULL`
   return {
@@ -93,6 +94,7 @@ export function storeSource(o: { store: EtnosCore; groups: Groups; wiki: Wiki; m
     localNames: async (id) => o.localNames?.(id) ?? [],
     managedBy: async (slugs) => o.lembaga?.managedBy(slugs) ?? null,
     kios: async (id) => o.kios?.place(id) ?? [],
+    events: async (id) => o.events ? { upcoming: o.events.list(undefined, { placeId: id, limit: 8 }), notes: o.events.placeNotes(id) } : { upcoming: [], notes: [] },
     // A lembaga that claimed an entry is listed through that entry, not twice.
     groups: async () => o.groups.list(undefined).filter((g) => g.visibility === 'public' && !o.lembaga?.claimedEntry(g.id)).map((g) => ({ id: g.id, title: g.title, kind: g.kind, description: g.description })),
   }

@@ -21,6 +21,8 @@ import {Activity} from './activity.ts'
 import {PublicWork} from './public-work.ts'
 import {AksaraRequests} from './aksara-requests.ts'
 import {Forum} from './forum.ts'
+import {Events} from './events.ts'
+import {eventIntent} from './event-parse.ts'
 import {Periksa} from './periksa.ts'
 import {Kamus,glossPrompt,parseGlosses} from './kamus.ts'
 import {kamusLexicon} from './kamus-data.ts'
@@ -105,9 +107,10 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
   const clustering=new Clustering(store),discovery=new Discovery(store,options.sourceFetcher),knowledge=new Knowledge(store),resident=new Resident(store,agents,options.residentProvider,undefined,{models:options.models,newsFetcher:options.newsFetcher,fetcher:options.researchFetcher})
   if(options.residentBudget)resident.budget=options.residentBudget
   const requests=new AksaraRequests(store,groups)
+  const events=new Events(store,groups,forum)
   const lembaga=new Lembaga(store,groups),kios=new Kios(store,groups),situs=new Situs(store,groups,lembaga,kios)
   const tentang=new Tentang(store),entryCat=()=>entryCatalogue(entrySource())
-  const entrySource=()=>storeSource({store,groups,wiki,model,datasets,kamus,seed:withSuku(knowledgeSeed as KnowledgeSeed),catalogue:options.catalogue,localNames:id=>ask.localNames(id),lembaga,kios})
+  const entrySource=()=>storeSource({store,groups,wiki,model,datasets,kamus,seed:withSuku(knowledgeSeed as KnowledgeSeed),catalogue:options.catalogue,localNames:id=>ask.localNames(id),lembaga,kios,events})
   const operatorReports=new OperatorReports(store,groups)
   const deployment=new Deployment(store,groups,()=>({origin:store.base,catalogue:options.catalogue,enrollment:options.enrollmentMode,sources:options.sources,stewardDid:options.stewardDid,model:options.modelRoute?.keyed??null}))
   const siteName=()=>deployment.name()
@@ -139,6 +142,10 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
         else if(parts.length===4&&parts[1]==='discovery'&&parts[2]==='items')result=discovery.item(parts[3],actor?.id,url.searchParams.get('review')==='true')
         else if(path==='/v1/offerings')result=new Offerings(store).list(actor?.id,{communityId:url.searchParams.get('community')??undefined,authorId:url.searchParams.get('author')??undefined,kind:url.searchParams.get('kind')??undefined,includeClosed:url.searchParams.get('closed')==='true'})
         else if(parts.length===3&&parts[1]==='offerings')result=new Offerings(store).read(parts[2],actor?.id)
+        // Acara (src/events.ts): lists, a thread's event cards and the calendar file. Each checks access now.
+        else if(path==='/v1/events'){const q=url.searchParams,num=(k:string)=>q.has(k)?Number(q.get(k)):undefined;result={items:events.list(actor?.id,{communityId:q.get('community')??undefined,placeId:q.get('place')??undefined,publicOnly:q.get('public')==='1',past:q.get('when')==='past',limit:num('limit')})}}
+        else if(parts.length===4&&parts[1]==='posts'&&parts[3]==='events')result=events.thread(actor?.id,parts[2])
+        else if(parts.length===4&&parts[1]==='posts'&&parts[3]==='event.ics')return new Response(events.ics(actor?.id,parts[2]),{status:200,headers:{'content-type':'text/calendar; charset=utf-8','content-disposition':`attachment; filename="acara-${parts[2].slice(0,8)}.ics"`,'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}})
         else if(path==='/v1/discovery/posts')result=new Ranking(store).explore({sort:url.searchParams.get('sort')??undefined,limit:url.searchParams.has('limit')?Number(url.searchParams.get('limit')):undefined,communityId:url.searchParams.get('community')??undefined})
         else if(path==='/v1/clustering/snapshot')result=clustering.snapshot(authenticated(),string(url.searchParams.get('community')))
         else if(parts.length===4&&parts[1]==='discovery'&&parts[2]==='related')result=clustering.related(parts[3])
@@ -329,7 +336,13 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
       const send=(x:Record<string,unknown>):{id:string}=>x.requestOf!==undefined?(()=>{throw new Fault(400,'Tag this post after sending it')})():x.agentMention===undefined&&typeof x.artinya==='string'&&x.artinya.trim()?store.tx(()=>{const {artinya,...rest}=x;const post=forum.create(caller,rest,groups);ask.setArtinya(caller,post.id,artinya);return post}):x.agentMention===undefined?forum.create(caller,x,groups):resident.createMentionPost(caller,x,groups)
       const current=principal() // Recheck after awaiting an untrusted body.
       if(current?.id!==caller)throw new Fault(401,'Authentication required')
-      if(path==='/v1/discovery/sources')result=discovery.add(caller,b)
+      // A post that asks Aksara about events is answered by node code (src/events.ts), never by the resident runtime.
+      const eventAsk=path==='/v1/posts'&&typeof b.text==='string'&&eventIntent(b.text,store.clock())!==null
+      if(eventAsk)delete b.agentMention
+      if(parts[1]==='event-drafts'&&parts.length===3)result=events.edit(caller,parts[2],b)
+      else if(parts[1]==='event-drafts'&&parts.length===4&&parts[3]==='publish')result=events.publish(caller,parts[2],b)
+      else if(parts[1]==='event-drafts'&&parts.length===4&&parts[3]==='dismiss')result=events.dismiss(caller,parts[2],b.revision)
+      else if(path==='/v1/discovery/sources')result=discovery.add(caller,b)
       else if(parts.length===5&&parts[1]==='discovery'&&parts[2]==='sources'&&parts[4]==='state')result=discovery.state(caller,parts[3],b)
       else if(parts.length===5&&parts[1]==='discovery'&&parts[2]==='sources'&&parts[4]==='refresh')result=await discovery.refresh(caller,parts[3],()=>{if(principal()?.id!==caller)throw new Fault(401,'Authentication required');options.writeGuard?.(req)})
       else if(parts.length===5&&parts[1]==='discovery'&&parts[2]==='items'&&parts[4]==='state')result=discovery.decide(caller,parts[3],b)
@@ -586,6 +599,10 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
       else if (parts.length === 4 && parts[1] === 'releases' && parts[3] === 'approve') result = store.approveRelease(caller,parts[2],string(b.digest))
       else if (parts.length === 4 && parts[1] === 'releases' && parts[3] === 'publish') result = store.publishRelease(caller,parts[2],b.mandateId === undefined ? undefined : string(b.mandateId))
       else throw new Fault(404,'Not found')
+      if(eventAsk&&result&&typeof result==='object'&&typeof (result as {id?:unknown}).id==='string'){
+        // The post stands even if the answer fails; the thread shows the answer when there is one.
+        try{events.respond(caller,(result as {id:string}).id)}catch{/* no answer */}
+      }
       return json(200,result ?? { ok:true })
     } catch (error) {
       return json(error instanceof Fault ? error.status : 500,{ error:error instanceof Fault ? error.message : 'Internal error' })

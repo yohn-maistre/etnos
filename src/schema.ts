@@ -726,6 +726,32 @@ CREATE TABLE IF NOT EXISTS local_contexts_collections(
 -- while it still holds its test title and description, so no other node and no edited community is touched.
 UPDATE communities SET archived=1 WHERE id='b35c9621-699b-4f76-a451-a730020a22f6' AND title='Pemberitahuan' AND description='Geng';
 UPDATE communities SET archived=1 WHERE id='95996cee-2410-4c38-b402-c2211a1593ef' AND title='Koordinasi daerah' AND description LIKE 'Hen tecahi%';
+`, `
+-- Acara from a thread (docs/plan/events-2026-12-04.md, src/events.ts). A draft belongs to one thread and is
+-- published only by the thread's human author. event_asks holds Aksara's answers to "@aksara ... acara" posts,
+-- event_reminders marks each reminder once, and event_followups the one question after an event ends.
+CREATE TABLE IF NOT EXISTS event_drafts(
+ id TEXT PRIMARY KEY, root_post_id TEXT NOT NULL UNIQUE REFERENCES posts(id), community_id TEXT NOT NULL REFERENCES communities(id),
+ requester_id TEXT NOT NULL REFERENCES actors(id), fields TEXT NOT NULL, state TEXT NOT NULL CHECK(state IN ('draft','published','dismissed')),
+ revision INTEGER NOT NULL, post_id TEXT REFERENCES posts(id), square_post_id TEXT REFERENCES posts(id), created INTEGER NOT NULL, updated INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS event_drafts_square ON event_drafts(square_post_id);
+CREATE TABLE IF NOT EXISTS event_asks(
+ post_id TEXT PRIMARY KEY REFERENCES posts(id), root_post_id TEXT NOT NULL REFERENCES posts(id), kind TEXT NOT NULL CHECK(kind IN ('list','draft')),
+ scope TEXT NOT NULL, items TEXT NOT NULL, created INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS event_asks_root ON event_asks(root_post_id,created);
+CREATE TABLE IF NOT EXISTS event_reminders(post_id TEXT NOT NULL REFERENCES posts(id), actor_id TEXT NOT NULL REFERENCES actors(id), created INTEGER NOT NULL, PRIMARY KEY(post_id,actor_id));
+CREATE TABLE IF NOT EXISTS event_followups(
+ post_id TEXT PRIMARY KEY REFERENCES posts(id), state TEXT NOT NULL CHECK(state IN ('asked','skipped')), asked INTEGER NOT NULL,
+ note_post_id TEXT REFERENCES posts(id), noted INTEGER
+);
+CREATE INDEX IF NOT EXISTS posts_event_start ON posts(json_extract(content,'$.event.startsAt')) WHERE json_type(content,'$.event')='object';
+-- The author's first direct reply after the question becomes the event's note (catatan acara).
+CREATE TRIGGER IF NOT EXISTS event_note AFTER INSERT ON posts WHEN NEW.parent_id IS NOT NULL BEGIN
+ UPDATE event_followups SET note_post_id=NEW.id,noted=NEW.created WHERE post_id=NEW.parent_id AND state='asked' AND note_post_id IS NULL
+  AND NEW.author_id=(SELECT author_id FROM posts WHERE id=NEW.parent_id);
+END;
 `]
 
 export const schemaVersion=migrations.length
