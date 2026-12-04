@@ -22,7 +22,7 @@ import {
 
 const json = (status: number, body: unknown) => Response.json(body, { status, headers: { "cache-control": "no-store" } });
 const xerr = (status: number, error: string, message: string) => json(status, { error, message });
-const NO_KEY = "ACCOUNT_TRANSFER_KEY is not set on this host (32 random bytes, base64url)";
+const NO_KEY = "Set ACCOUNT_TRANSFER_KEY on this host or send x-etnos-transfer-key (32 random bytes, base64url)";
 
 function toTable(rows: Record<string, unknown>[], columns: string[]): Table {
 	return { columns, rows: rows.map((r) => columns.map((c) => (r[c] ?? null) as Cell)) };
@@ -47,8 +47,8 @@ async function listBlobs(host: Host, did: string): Promise<TransferAccount["blob
 }
 
 /** POST /admin/accounts/export (operator only). */
-export async function exportAccounts(host: Host): Promise<Response> {
-	const transfer = transferKey(host.env);
+export async function exportAccounts(host: Host, request: Request): Promise<Response> {
+	const transfer = transferKey(host.env, request);
 	if (!transfer) return xerr(503, "TransferKeyMissing", NO_KEY);
 	const directory = await host.dir.dumpAll();
 	const rows = directory.accounts as unknown as AccountRow[];
@@ -59,7 +59,7 @@ export async function exportAccounts(host: Host): Promise<Response> {
 		if (!row.did || row.status === "deleted") continue;
 		let state: TransferAccount["account"];
 		try {
-			state = await host.account(row).exportForTransfer(row.did);
+			state = await host.account(row).exportForTransfer(row.did, request.headers.get("x-etnos-transfer-key") ?? undefined);
 		} catch (error) {
 			if (row.status === "pending") continue;
 			throw error;
@@ -102,7 +102,7 @@ export async function exportAccounts(host: Host): Promise<Response> {
 
 /** POST /admin/accounts/import (operator only, on an empty host). */
 export async function importAccounts(host: Host, request: Request): Promise<Response> {
-	const transfer = transferKey(host.env);
+	const transfer = transferKey(host.env, request);
 	if (!transfer) return xerr(503, "TransferKeyMissing", NO_KEY);
 	if ((await host.dir.countAccounts()) > 0) return xerr(409, "HostNotEmpty", "This host already holds accounts; import runs only on an empty host");
 	const opened = await openFile(transfer, new Uint8Array(await request.arrayBuffer()));
@@ -117,7 +117,7 @@ export async function importAccounts(host: Host, request: Request): Promise<Resp
 	let accountRows = 0, spaceRows = 0;
 	for (const a of payload.accounts) {
 		const stub = host.account({ account_id: a.account_id });
-		accountRows += await stub.importFromTransfer({ accountId: a.account_id, did: a.did, tables: a.account });
+		accountRows += await stub.importFromTransfer({ accountId: a.account_id, did: a.did, tables: a.account, requestKey: request.headers.get("x-etnos-transfer-key") ?? undefined });
 		if (a.spaces) spaceRows += await importAccountSpaces(host.env, a.did, a.spaces);
 	}
 
@@ -159,4 +159,46 @@ export async function importAccounts(host: Host, request: Request): Promise<Resp
 		},
 		blobs: { listed, present },
 	});
+}
+
+/**
+ * Blobs move host to host over the operator routes below, so the copy needs only the operator token and no
+ * R2 keys (docs/ops/cutover-2026-11-28.md, step 3). Only keys under an account's DID are listed or written.
+ */
+const BLOB_KEY = /^did:[a-z]+:[A-Za-z0-9._:%-]{1,200}\/[A-Za-z0-9._-]{1,200}(\/[A-Za-z0-9._-]{1,200}){0,4}$/;
+/** The DID that owns a blob key: everything before the first slash ("<did>/<cid>", "<did>/staged/<cid>", "<did>/space/…"). */
+const ownerOf = (key: string) => key.slice(0, key.indexOf("/"));
+
+async function accountDids(host: Host): Promise<string[]> {
+	const directory = await host.dir.dumpAll();
+	const rows = directory.accounts as unknown as AccountRow[];
+	return rows.filter((r) => r.did && r.status !== "deleted").map((r) => r.did as string);
+}
+
+/** GET /admin/accounts/blobs (operator only): every blob key, size and type under this host's accounts. */
+export async function listAccountBlobs(host: Host): Promise<Response> {
+	if (!host.env.BLOBS) return xerr(503, "BlobsUnavailable", "This host has no blob bucket");
+	const blobs: TransferAccount["blobs"] = [];
+	for (const did of await accountDids(host)) blobs.push(...(await listBlobs(host, did)));
+	return json(200, { blobs });
+}
+
+/** GET /admin/accounts/blob?key= (operator only): one blob's bytes. */
+export async function readAccountBlob(host: Host, key: string): Promise<Response> {
+	if (!host.env.BLOBS) return xerr(503, "BlobsUnavailable", "This host has no blob bucket");
+	if (!BLOB_KEY.test(key) || !(await accountDids(host)).includes(ownerOf(key))) return xerr(404, "BlobNotFound", "No such blob");
+	const obj = await host.env.BLOBS.get(key);
+	if (!obj) return xerr(404, "BlobNotFound", "No such blob");
+	return new Response(obj.body, { headers: { "content-type": obj.httpMetadata?.contentType || "application/octet-stream", "cache-control": "no-store" } });
+}
+
+/** PUT /admin/accounts/blob?key= (operator only): writes one blob under an account of this host, never over an existing one. */
+export async function writeAccountBlob(host: Host, key: string, request: Request): Promise<Response> {
+	if (!host.env.BLOBS) return xerr(503, "BlobsUnavailable", "This host has no blob bucket");
+	if (!BLOB_KEY.test(key)) return xerr(400, "InvalidRequest", "Not a blob key");
+	if (!(await accountDids(host)).includes(ownerOf(key))) return xerr(404, "AccountNotFound", "No account on this host owns that key");
+	if (await host.env.BLOBS.head(key)) return xerr(409, "BlobExists", "That blob is already here");
+	const bytes = await request.arrayBuffer();
+	await host.env.BLOBS.put(key, bytes, { httpMetadata: { contentType: request.headers.get("content-type") || "application/octet-stream" } });
+	return json(200, { key, size: bytes.byteLength });
 }

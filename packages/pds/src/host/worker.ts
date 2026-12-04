@@ -21,7 +21,7 @@ import { b64url } from "./crypto.ts";
 import { readLast, submitUpdate } from "./plc.ts";
 import { READ_ROUTES, SYNC_ROUTES, WRITE_ROUTES, runScoped, scopedStub, type ScopedEnv } from "./repo-routes.ts";
 import { Host } from "./service.ts";
-import { exportAccounts, importAccounts } from "./transfer-routes.ts";
+import { exportAccounts, importAccounts, listAccountBlobs, readAccountBlob, writeAccountBlob } from "./transfer-routes.ts";
 import { ExpiredTokenError, claimedSubject, issueSession, serviceDid, verifySession } from "./session.ts";
 
 export { HostedAccountDurableObject } from "./account-do.ts";
@@ -221,8 +221,11 @@ async function admin(host: Host, request: Request, path: string, ctx: ExecutionC
 		return json(200, { url: `${host.origin}/akun/pulihkan?tautan=${link}`, expires });
 	}
 	// Moving every account to another host (transfer.ts): needs ACCOUNT_TRANSFER_KEY on both hosts.
-	if (path === "/admin/accounts/export" && request.method === "POST") return exportAccounts(host);
+	if (path === "/admin/accounts/export" && request.method === "POST") return exportAccounts(host, request);
 	if (path === "/admin/accounts/import" && request.method === "POST") return importAccounts(host, request);
+	if (path === "/admin/accounts/blobs" && request.method === "GET") return listAccountBlobs(host);
+	if (path === "/admin/accounts/blob" && request.method === "GET") return readAccountBlob(host, new URL(request.url).searchParams.get("key") ?? "");
+	if (path === "/admin/accounts/blob" && request.method === "PUT") return writeAccountBlob(host, new URL(request.url).searchParams.get("key") ?? "", request);
 	if (path === "/admin/accounts" && request.method === "GET")
 		return json(200, {
 			accounts: (await host.dir.listAll(200)).map((r) => ({ handle: r.handle, did: r.did, status: r.status, created: r.created })),
@@ -651,7 +654,7 @@ async function handleHost(host: Host, request: Request, label: string): Promise<
 	return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
 }
 
-const LIMIT_DEFAULT = 256 * 1024, LIMIT_BLOB = 5 * 1024 * 1024;
+const LIMIT_DEFAULT = 256 * 1024, LIMIT_BLOB = 5 * 1024 * 1024, LIMIT_IMPORT = 32 * 1024 * 1024;
 
 const worker = {
 	async fetch(request: Request, env: HostEnv, ctx: ExecutionContext): Promise<Response> {
@@ -670,7 +673,8 @@ const worker = {
 		}
 		if (request.headers.get("content-encoding") && request.headers.get("content-encoding") !== "identity")
 			return xerr(415, "InvalidRequest", "Compressed request bodies are not supported");
-		const limit = url.pathname === "/xrpc/com.atproto.repo.uploadBlob" ? LIMIT_BLOB : LIMIT_DEFAULT;
+		const limit =
+			url.pathname === "/xrpc/com.atproto.repo.uploadBlob" || url.pathname === "/admin/accounts/blob" ? LIMIT_BLOB : url.pathname === "/admin/accounts/import" ? LIMIT_IMPORT : LIMIT_DEFAULT;
 		if (Number(request.headers.get("content-length")) > limit) return xerr(413, "PayloadTooLarge", "Request exceeds this host limit");
 		let exceeded = false, received = 0;
 		if (request.body) {

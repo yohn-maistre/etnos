@@ -91,9 +91,15 @@ export type Tables = Record<string, Table>;
 const IDENT = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
 
 /** The transfer key from ACCOUNT_TRANSFER_KEY, or null when it is missing or not 32 bytes. */
-export function transferKey(env: Pick<HostEnv, "ACCOUNT_TRANSFER_KEY">): Uint8Array | null {
+/**
+ * The one-time transfer key: the ACCOUNT_TRANSFER_KEY secret when the host has it, otherwise the
+ * x-etnos-transfer-key header of the operator's request. The header form lets the operator move accounts
+ * over HTTPS alone, without wrangler on either account; the key is never stored on the host.
+ */
+export function transferKey(env: Pick<HostEnv, "ACCOUNT_TRANSFER_KEY">, request?: Request): Uint8Array | null {
 	try {
-		const bytes = fromB64url((env.ACCOUNT_TRANSFER_KEY ?? "").trim());
+		const raw = env.ACCOUNT_TRANSFER_KEY?.trim() || request?.headers.get("x-etnos-transfer-key")?.trim() || "";
+		const bytes = fromB64url(raw);
 		return bytes.length === 32 ? bytes : null;
 	} catch {
 		return null;

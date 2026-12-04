@@ -503,9 +503,9 @@ export class HostedAccountDurableObject extends AccountDurableObject {
 	 * This object's tables for a move to another host (transfer.ts). The private keys are unwrapped
 	 * with the KEK and wrapped again under the transfer key; no plaintext key leaves the object.
 	 */
-	async exportForTransfer(expectedDid: string): Promise<Tables> {
+	async exportForTransfer(expectedDid: string, requestKey?: string): Promise<Tables> {
 		const row = this.assertAccount(expectedDid);
-		const transfer = transferKey(this.hostEnv);
+		const transfer = transferKey({ ACCOUNT_TRANSFER_KEY: this.hostEnv.ACCOUNT_TRANSFER_KEY?.trim() || requestKey });
 		if (!transfer) throw new Error("TransferKeyMissing");
 		// One synchronous read, so the tables are one consistent snapshot.
 		const tables = dumpTables(this.ctx.storage.sql, ACCOUNT_COPY, ACCOUNT_SKIP);
@@ -530,8 +530,8 @@ export class HostedAccountDurableObject extends AccountDurableObject {
 	 * host's current KEK. All rows are written in one transaction. An object that already holds
 	 * this same account (an interrupted earlier run) is replaced; any other account is refused.
 	 */
-	async importFromTransfer(input: { accountId: string; did: string; tables: Tables }): Promise<number> {
-		const transfer = transferKey(this.hostEnv);
+	async importFromTransfer(input: { accountId: string; did: string; tables: Tables; requestKey?: string }): Promise<number> {
+		const transfer = transferKey({ ACCOUNT_TRANSFER_KEY: this.hostEnv.ACCOUNT_TRANSFER_KEY?.trim() || input.requestKey });
 		if (!transfer) throw new Error("TransferKeyMissing");
 		this.hostSchema();
 		if (this.tombstoned()) throw new Error("Account was deleted");

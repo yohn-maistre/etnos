@@ -77,12 +77,26 @@ test("export and import: two accounts move with their DIDs, repositories, passwo
 		assert.ok(summary.rows.directory >= 4 && summary.rows.accountObjects > 10, JSON.stringify(summary));
 		assert.deepEqual(summary.blobs, { listed: 2, present: 0 }, "the staged and the public copy of Ana's image, not yet copied");
 
-		// The blob copy (scripts/copy-identity-blobs.mjs does this between real buckets).
-		const from = await old.mf.getR2Bucket("BLOBS"), to = await mf.getR2Bucket("BLOBS");
-		for (const o of (await from.list()).objects) {
-			const obj = await from.get(o.key);
-			await to.put(o.key, await obj.arrayBuffer(), { httpMetadata: obj.httpMetadata });
+		// The blob copy over the operator routes (scripts/copy-identity-blobs-via-hosts.mjs does this between real hosts).
+		const listing = await mf.dispatchFetch(origin + "/admin/accounts/blobs", {});
+		assert.equal(listing.status, 401, "operator only");
+		const blobs = (await (await call(old.mf, "/admin/accounts/blobs", { token: operator })).json()).blobs;
+		assert.equal(blobs.length, 2);
+		assert.ok(blobs.every((b) => b.key.startsWith(old.ana.did + "/")));
+		for (const b of blobs) {
+			const got = await old.mf.dispatchFetch(origin + "/admin/accounts/blob?key=" + encodeURIComponent(b.key), { headers: { authorization: "Bearer " + operator } });
+			assert.equal(got.status, 200);
+			const bytes = new Uint8Array(await got.arrayBuffer());
+			const put = () => mf.dispatchFetch(origin + "/admin/accounts/blob?key=" + encodeURIComponent(b.key), { method: "PUT", headers: { authorization: "Bearer " + operator, "content-type": got.headers.get("content-type") }, body: bytes });
+			const done = await put();
+			assert.equal(done.status, 200, await done.clone().text());
+			assert.equal((await done.json()).size, b.size);
+			assert.equal((await put()).status, 409, "never over an existing blob");
 		}
+		const stray = await mf.dispatchFetch(origin + "/admin/accounts/blob?key=" + encodeURIComponent("did:plc:bukanakunsini/bafkreistray"), { method: "PUT", headers: { authorization: "Bearer " + operator }, body: PNG });
+		assert.equal(stray.status, 404, "only under an account of this host");
+		assert.equal((await mf.dispatchFetch(origin + "/admin/accounts/blob?key=" + encodeURIComponent(blobs[0].key), { method: "PUT", body: PNG })).status, 401);
+		assert.equal((await old.mf.dispatchFetch(origin + "/admin/accounts/blob?key=" + encodeURIComponent("did:plc:bukanakunsini/x"), { headers: { authorization: "Bearer " + operator } })).status, 404);
 
 		for (const who of ["ana", "bob"]) {
 			const a = old[who];
@@ -263,6 +277,33 @@ test("refusals: operator only, no transfer secret, wrong transfer key, a host wi
 		}
 	} finally {
 		await old.dispose();
+		rmSync(target, { recursive: true, force: true });
+	}
+});
+
+test("transfer key in the request: hosts without the secret move accounts with x-etnos-transfer-key, and a wrong header key is refused", async () => {
+	const dir = tempDir(), target = tempDir(), plc = new FakePlc();
+	let old = hostRuntime({ persist: dir, plc });
+	const mf = hostRuntime({ persist: target, plc, vars: { ACCOUNT_KEK_V1: NEW_KEK } });
+	try {
+		await migrate(old);
+		const ana = await signup(old, "ana");
+		const send = (m, path, extra = {}, body) => m.dispatchFetch(origin + path, { method: "POST", headers: { authorization: "Bearer " + operator, ...extra }, body });
+		assert.equal((await send(old, "/admin/accounts/export")).status, 503, "no secret and no header");
+		const r = await send(old, "/admin/accounts/export", { "x-etnos-transfer-key": TRANSFER });
+		assert.equal(r.status, 200, await r.clone().text());
+		const file = new Uint8Array(await r.arrayBuffer());
+		await migrate(mf);
+		const wrong = await send(mf, "/admin/accounts/import", { "content-type": "application/gzip", "x-etnos-transfer-key": OTHER_TRANSFER }, file);
+		assert.equal(wrong.status, 400);
+		assert.equal((await wrong.json()).error, "TransferKeyMismatch");
+		const ok = await send(mf, "/admin/accounts/import", { "content-type": "application/gzip", "x-etnos-transfer-key": TRANSFER }, file);
+		assert.equal(ok.status, 200, await ok.clone().text());
+		assert.equal((await session(mf, `ana.${domain}`, ana.password)).status, 200);
+	} finally {
+		await mf.dispose();
+		await old.dispose();
+		rmSync(dir, { recursive: true, force: true });
 		rmSync(target, { recursive: true, force: true });
 	}
 });
