@@ -142,6 +142,9 @@ test('a thread: the latest reply that names a field wins, each field names its r
  // A thread with no part of day leaves a bare hour unclear.
  assert.equal(readThread([{id:'a',text:'Rapat besok',created:at(0)},{id:'b',text:'jam 7',created:at(1)}]).start.state,'unclear')
  assert.equal(titleFrom('  Ibadah syukur  ','x'),'Ibadah syukur')
+ assert.equal(titleFrom(undefined,'Gimana kalau tong bakar-bakar di Kota Jayapura hari Sabtu jam 5?'),'Bakar-bakar di Kota Jayapura')
+ assert.equal(titleFrom(undefined,'Latihan paduan suara besok 17.00'),'Latihan paduan suara')
+ assert.equal(titleFrom(undefined,'Jam berapa?'),'Jam berapa')
  assert.equal(titleFrom(undefined,'[@Aksara](/people/x) ayo latihan suling. Bawa air'),'Latihan suling')
 })
 

@@ -221,7 +221,10 @@ export function titleFrom(title: string | undefined, text: string): string | nul
   const first = text.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/@aksara\b/gi, ' ').split(/\n|(?<=[.!?])\s/)[0] ?? ''
   let out = first.replace(/[*_#>`~]/g, '').replace(/\s+/g, ' ').trim()
   out = out.replace(/^(gimana|bagaimana|bgmn) kalau\s+|^(ayo|yuk|mari|kuy)\s+|^(tong|kita|kam|kami)\s+/i, '')
-  out = out.replace(/^(tong|kita|kam|kami)\s+/i, '').replace(/[?!.,\s]+$/, '')
+  out = out.replace(/^(tong|kita|kam|kami)\s+/i, '')
+  // The day and time have their own fields: "bakar-bakar di Base-G hari Sabtu jam 5" keeps "bakar-bakar di Base-G".
+  out = out.replace(new RegExp(String.raw`\s+(?:(?:pada\s+)?(?:hari|besok|lusa|nanti|jam|pukul|pkl|tanggal|tgl|minggu depan|malam ini|sore ini|siang ini|pagi ini)\b|\d{1,2}[.:]\d{2}\b|(?:${Object.keys(WEEKDAYS).join('|')})\b).*$`, 'i'), '')
+  out = out.replace(/[?!.,\s]+$/, '')
   if (!out) return null
   if (out.length > 80) out = out.slice(0, 80).replace(/\s+\S*$/, '')
   return out.charAt(0).toLocaleUpperCase('id') + out.slice(1)

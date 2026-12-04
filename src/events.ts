@@ -178,7 +178,7 @@ export class Events {
     const f = root.event ? s.get<{ state: string; asked: number; note_post_id: string | null }>('SELECT state,asked,note_post_id FROM event_followups WHERE post_id=?', root.id) : undefined
     const note = f?.note_post_id ? visible(f.note_post_id) : null
     const followup = f?.state === 'asked' ? {
-      asked: f.asked, text: `Acaranya su selesai. ${root.author.name}, ko bisa kirim satu foto atau catatan pendek di sini? Balasan pertama dari ko jadi catatan acara.`,
+      asked: f.asked, text: note ? `Terima kasih, ${root.author.name}. Balasan ini sa simpan sebagai catatan acara.` : `Acaranya su selesai. ${root.author.name}, ko bisa kirim satu foto atau catatan pendek di sini? Balasan pertama dari ko jadi catatan acara.`,
       canNote: !!viewer && viewer === root.author.id && !note, note: note ? { id: note.id, text: note.text.slice(0, 280) } : null,
     } : null
     return { rootId: root.id, answers: [...lists, ...drafted].sort((a, b) => a.created - b.created), draft, followup }
