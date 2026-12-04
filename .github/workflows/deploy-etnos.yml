@@ -234,6 +234,27 @@ jobs:
               echo "Host route: $(printf '%s' "$r" | jq -c '{success, errors}')"
             fi
           fi
+          # A fresh zone (the move to a new account, docs/ops/cutover-2026-11-28.md) has none of these, and each is
+          # made only when missing. The apex goes to the web Worker as a Custom Domain unless a route or a Custom
+          # Domain already serves it. Mail for the domain is Namecheap's forwarding, so its MX and SPF records
+          # are made only when the zone has no MX record at all.
+          if printf '%s' "$routes" | jq -e --arg p "$DOMAIN/*" '[.result[]? | select(.pattern == $p)] | length > 0' >/dev/null \
+            || get "/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/domains?hostname=$DOMAIN" | jq -e '[.result[]?] | length > 0' >/dev/null; then
+            echo "The apex is served."
+          else
+            r=$(curl -sS -X PUT -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'content-type: application/json' "$api/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/domains" --data "{\"hostname\":\"$DOMAIN\",\"service\":\"strata-preview\",\"zone_id\":\"$zone\",\"environment\":\"production\"}")
+            echo "Apex: $(printf '%s' "$r" | jq -c '{success, errors}')"
+          fi
+          if printf '%s' "$records" | jq -e '[.result[]? | select(.type == "MX")] | length > 0' >/dev/null; then
+            echo "Mail records exist."
+          else
+            for mx in "10 eforward1" "10 eforward2" "10 eforward3" "15 eforward4" "20 eforward5"; do
+              r=$(post "/zones/$zone/dns_records" "{\"type\":\"MX\",\"name\":\"@\",\"content\":\"${mx#* }.registrar-servers.com\",\"priority\":${mx%% *},\"ttl\":1}")
+              echo "MX ${mx#* }: $(printf '%s' "$r" | jq -c '{success, errors}')"
+            done
+            r=$(post "/zones/$zone/dns_records" '{"type":"TXT","name":"@","content":"v=spf1 include:spf.efwd.registrar-servers.com ~all","ttl":1}')
+            echo "SPF: $(printf '%s' "$r" | jq -c '{success, errors}')"
+          fi
           sleep 5
           after=""; for n in $names; do after="$after $n:$(status "$n")"; done
           echo "After:$after"
