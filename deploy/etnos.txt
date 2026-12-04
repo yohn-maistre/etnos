@@ -108,3 +108,4 @@
 2026-12-04b: Acara from a thread: @aksara lists and drafts events, the author publishes (also to Alun-Alun), reminders, calendar file, notes after events
 2026-12-04c: zone guards for a fresh account (apex, mail) checked on the old zone
 2026-12-04d: identity host transfer over HTTPS only, fresh-account deploy guards
+2026-12-04e: move token for the node backup and restore
