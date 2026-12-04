@@ -11,7 +11,8 @@
   import type { Atlas } from './RegionArt.svelte'
   import LandscapePrint from './LandscapePrint.svelte'
   import JelajahEnsiklopedia from './JelajahEnsiklopedia.svelte'
-  import { request, type Auth, type Community } from './api'
+  import EventList from './EventList.svelte'
+  import { request, type Auth, type Community, type EventItem } from './api'
   import { beginRequest } from './network.svelte'
   import { loadMap, type MapData } from './observatory'
   import { placeScope } from './place-scope.svelte'
@@ -25,6 +26,7 @@
     map = $state<MapData | null>(null),
     langs = $state<AtlasLang[]>([]),
     atlas = $state<Atlas | null>(null),
+    events = $state<EventItem[]>([]),
     failed = $state(false)
 
   onMount(() => {
@@ -38,6 +40,8 @@
       settle(loadMap().then((d) => (map = d))),
       settle(loadAtlasLangs().then((l) => (langs = l))),
       settle(loadAtlas().then((a) => (atlas = a))),
+      // Upcoming events of public communities (src/events.ts). The section shows only when there are some.
+      settle(request<{ items: EventItem[] }>('/v1/events?public=1&limit=6', undefined, abort.signal, true).then((r) => (events = r.items))),
     ]).then(done)
     return () => {
       abort.abort()
@@ -190,6 +194,11 @@
     <div class="jelajah-head"><h2 id="dibicarakan-title">Sedang dibicarakan{#if focus} di {placeScope.title}{/if}</h2></div>
     <ExploreTalked recorded={contexts} {within} {communities} />
   </section>
+
+  {#if events.length}<section id="acara" class="jelajah-section" aria-labelledby="acara-title">
+      <div class="jelajah-head"><h2 id="acara-title">Acara</h2></div>
+      <EventList items={events} />
+    </section>{/if}
 
   <section id="komunitas" class="jelajah-section" aria-labelledby="komunitas-title">
     <div class="jelajah-head">

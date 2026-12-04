@@ -451,6 +451,14 @@ body {
 .post-event strong {
   font-weight: 600;
 }
+.post-event-ics {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.post-event-ics:hover {
+  color: var(--foreground);
+}
 .post-poll {
   gap: 8px;
   margin-top: 12px;

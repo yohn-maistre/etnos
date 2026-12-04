@@ -21,6 +21,7 @@
   import WikiViewerLinks from './WikiViewerLinks.svelte'
   import EntryRail from './EntryRail.svelte'
   import KiosPlace from './KiosPlace.svelte'
+  import PlaceEvents from './PlaceEvents.svelte'
   import EntryStewardTools from './EntryStewardTools.svelte'
   import { communityArtwork } from './site-branding'
   import { markdown } from './markdown'
@@ -330,6 +331,7 @@
           </section>{/if}
 
         {#if entry.kios?.length}<div class="ep-section ep-kios"><KiosPlace items={entry.kios} place={entry.title} /></div>{/if}
+        {#if entry.events?.length || entry.eventNotes?.length}<div class="ep-section ep-events"><PlaceEvents events={entry.events ?? []} notes={entry.eventNotes ?? []} place={entry.title} /></div>{/if}
 
         {#if (basic && basic.count) || kamusBooks.length}<section class="ep-section" aria-labelledby={uid + '-basic'}>
             <div class="ep-section-head"><h2 id={uid + '-basic'}>Kamus</h2><button type="button" class="ep-more" onclick={() => { choose('kamus'); document.getElementById(uid + '-tab-kamus')?.scrollIntoView({ block: 'nearest' }) }}>Buka kamus</button></div>

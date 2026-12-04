@@ -400,7 +400,7 @@
   function linkedTab(pathname: string, query: string) {
     if (!pathname.startsWith('/communities/')) return null
     const t = new URLSearchParams(query).get('tab')
-    return t && ['discussion', 'wiki', 'kamus', 'media', 'voices', 'offers', 'about'].includes(t) ? t : null
+    return t && ['discussion', 'events', 'wiki', 'kamus', 'media', 'voices', 'offers', 'about'].includes(t) ? t : null
   }
   function saveScroll() {
     window.history.replaceState(
@@ -1396,7 +1396,7 @@
             class="page-tabs"
             aria-label="Isi komunitas"
           >
-            <Tabs.Trigger value="discussion">Diskusi</Tabs.Trigger><Tabs.Trigger
+            <Tabs.Trigger value="discussion">Diskusi</Tabs.Trigger><Tabs.Trigger value="events">Acara</Tabs.Trigger><Tabs.Trigger
               value="wiki"
             >
               Wiki
@@ -1408,7 +1408,7 @@
           </Tabs.List>
         </div>
         <Tabs.Content value={tab}>
-          {#if tab==='kamus'}{#await import('./KamusTab.svelte') then module}<module.default communityId={community.id} title={community.title} steward={isSteward(community.id)} operator={auth.steward} member={isMember(community.id)} visibility={community.visibility} onChanged={() => { kamusStarted[community.id] = true; periksaTick++ }}/>{/await}{:else if tab==='offers'}{#await import('./OfferingCatalog.svelte') then module}<module.default {auth} {communities} {memberships} communityId={community.id} compact onCreate={()=>startOffering(community.id)}/>{/await}{:else if tab === 'voices'}{#await import('./EngagementPage.svelte') then module}<module.default
+          {#if tab==='events'}{#await import('./CommunityEvents.svelte') then module}<module.default communityId={community.id} member={isMember(community.id)} onCreate={() => { open('compose', community!.id); composeKind = 'event' }}/>{/await}{:else if tab==='kamus'}{#await import('./KamusTab.svelte') then module}<module.default communityId={community.id} title={community.title} steward={isSteward(community.id)} operator={auth.steward} member={isMember(community.id)} visibility={community.visibility} onChanged={() => { kamusStarted[community.id] = true; periksaTick++ }}/>{/await}{:else if tab==='offers'}{#await import('./OfferingCatalog.svelte') then module}<module.default {auth} {communities} {memberships} communityId={community.id} compact onCreate={()=>startOffering(community.id)}/>{/await}{:else if tab === 'voices'}{#await import('./EngagementPage.svelte') then module}<module.default
                 {auth}
                 communityId={community.id}
                 onAsk={() => {

@@ -359,3 +359,47 @@ export type ActivityInbox = {
   unread: number
   window: number
 }
+
+/** An upcoming or past event, as listed by GET /v1/events (src/events.ts). */
+export type EventItem = {
+  id: string
+  title: string
+  startsAt: number
+  endsAt: number | null
+  location: string
+  community: { id: string; title: string; visibility: Community['visibility'] }
+  going: number
+  interested: number
+  myResponse: string | null
+  place: { slug: string; title: string } | null
+}
+/** One field of Aksara's event draft, with the reply it came from. */
+export type EventDraftField = {
+  value: string | null
+  state: 'found' | 'unclear' | 'none' | 'edited'
+  source: { id: string; author: string; excerpt: string } | null
+}
+export type EventDraft = {
+  id: string
+  state: 'draft' | 'published' | 'dismissed'
+  revision: number
+  title: EventDraftField
+  date: EventDraftField
+  start: EventDraftField
+  end: EventDraftField
+  place: EventDraftField & { link: { slug: string; title: string } | null }
+  canEdit: boolean
+  canShareSquare: boolean
+  postId: string | null
+  squarePostId: string | null
+  text: string
+}
+/** Aksara's event cards in one thread: GET /v1/posts/<id>/events. */
+export type EventThread = {
+  rootId: string
+  answers: { postId: string; kind: 'list' | 'draft'; created: number; text: string; items: EventItem[] }[]
+  draft: EventDraft | null
+  followup: { asked: number; text: string; canNote: boolean; note: { id: string; text: string } | null } | null
+}
+/** A note written after an event, shown on its place page. */
+export type EventNote = { id: string; text: string; created: number; author: string; event: { id: string; title: string; startsAt: number }; image: { url: string; alt: string } | null }

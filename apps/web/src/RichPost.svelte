@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { eventWhen } from './event-time'
   import {
     ExternalLink,
     CalendarDays,
@@ -188,17 +189,13 @@
       {#if post.event}<div class="post-event">
           <CalendarDays size={20} />
           <div>
-            <strong>
-              {new Date(post.event.startsAt).toLocaleString('id-ID', {
-                dateStyle: 'medium',
-                timeStyle: 'short',
-              })}
-            </strong>
+            <strong>{eventWhen(post.event.startsAt, post.event.endsAt)}</strong>
             {#if post.event.location}<span>
                 <MapPin size={13} />{post.event.location}
               </span>{/if}
             <small>
-              {post.event.going} ikut · {post.event.interested} tertarik
+              {post.event.going} ikut · {post.event.interested} tertarik ·
+              <a class="post-event-ics" href={'/v1/posts/' + post.id + '/event.ics'} download>Simpan ke kalender</a>
             </small>
           </div>
           <Button

@@ -34,6 +34,9 @@ export type Entry = {
   managedBy?: { id: string; title: string } | null
   /** Open Kios offers in this place and below it (P3, src/kios.ts). */
   kios?: KiosPlaceItem[]
+  /** Upcoming events at this place and notes after past ones, from public communities (src/events.ts). */
+  events?: import('./api').EventItem[]
+  eventNotes?: import('./api').EventNote[]
   kamus: { communityId: string; title: string; language: string; languageName: string; entries: number; words: { lemma: string; gloss: string }[] }[]
   research: { literature: string | null; datasets: { id: string; title: string; kind: string; publisher: string; licence: string }[] }
   history: { pageId: string; revisions: number } | null

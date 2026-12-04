@@ -42,6 +42,7 @@
   import { markdown, videoEmbed, directVideo } from './markdown'
   import VideoPreview from './VideoPreview.svelte'
   import { OBSERVATORY_NAME } from './observatory-name.ts'
+  import { eventAsk } from './event-time'
   import LinkPreview from './LinkPreview.svelte'
   import * as Dropdown from '$lib/components/ui/dropdown-menu/index.js'
   import * as AlertDialog from '$lib/components/ui/alert-dialog/index.js'
@@ -192,7 +193,8 @@
   })
   let mentionChoices=$state<ResidentChoice[]>([]),mentionLoading=$state(false),mentionError=$state(''),selectedMention=$state<(ResidentChoice&{communityId:string})|null>(null)
   const mentionEligible=$derived(destination?.visibility==='public'&&destination?.publication==='local'&&actor.kind==='human'&&kind!=='offering'&&!warning.trim())
-  const strayAksara=$derived(mentionEligible&&!selectedMention&&/@aksara/i.test(text))
+  const askedEvent=$derived(actor.kind==='human'&&kind!=='offering'?eventAsk(text):null)
+  const strayAksara=$derived(mentionEligible&&!selectedMention&&!askedEvent&&/@aksara/i.test(text))
   const textLimit=$derived(selectedMention?4000:destination?.publication==='atproto'?6000:20000)
   $effect(()=>{
     const id=communityId,enabled=mentionEligible,controller=new AbortController()
@@ -453,7 +455,8 @@
       {:else if tentangTags.length && !parentId && kind !== 'offering' && destination && destination.visibility !== 'public'}<p class="composer-tentang-note">Posting di komunitas privat tidak ditandai dan tidak tampil di {OBSERVATORY_NAME}.</p>{/if}
       {#if text.length>textLimit}<p role="alert" class="document-editor-error">Tulisan melewati batas {textLimit.toLocaleString('id')} karakter.</p>{/if}
       {#if strayAksara}<p class="composer-aksara-hint" role="status">Ini akan jadi posting biasa. Pilih Aksara dari daftar untuk meminta jawaban.</p>{/if}
-      {#if selectedMention}<div class="composer-aksara-request" role="group" aria-label="Permintaan balasan Aksara"><Bot size={16}/><span><strong>{selectedMention.actor.name}</strong><small>{selectedMention.scope==='sitewide'?'Aksara ETNOS':'Aksara komunitas'} akan diminta membalas di sini · publik</small></span><button type="button" disabled={busy||!!pending} aria-label="Kirim tanpa meminta balasan Aksara" title="Kirim tanpa meminta balasan Aksara" onclick={()=>selectedMention=null}><X size={16}/></button></div>{/if}
+      {#if askedEvent}<p class="composer-aksara-hint" role="status">{askedEvent==='draft'?(parentId?'Aksara akan menyiapkan draf acara dari percakapan ini. Penulis percakapan yang memeriksa dan menerbitkannya.':'Aksara akan menyiapkan draf acara dari posting ini. Kamu yang memeriksa dan menerbitkannya.'):'Aksara akan membalas dengan daftar acara yang akan datang.'}</p>{/if}
+      {#if selectedMention && !askedEvent}<div class="composer-aksara-request" role="group" aria-label="Permintaan balasan Aksara"><Bot size={16}/><span><strong>{selectedMention.actor.name}</strong><small>{selectedMention.scope==='sitewide'?'Aksara ETNOS':'Aksara komunitas'} akan diminta membalas di sini · publik</small></span><button type="button" disabled={busy||!!pending} aria-label="Kirim tanpa meminta balasan Aksara" title="Kirim tanpa meminta balasan Aksara" onclick={()=>selectedMention=null}><X size={16}/></button></div>{/if}
       {#if showUrl}<Input
           aria-label="Tautan posting"
           type="url"
