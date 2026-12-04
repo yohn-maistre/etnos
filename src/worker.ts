@@ -16,10 +16,10 @@ import {SERVICES,service,serviceStatus,storageName,validServiceKey,effectiveServ
 import {PushCenter} from './push.ts'
 import {Events} from './events.ts'
 import {vapidKeys} from './web-push.ts'
-import {BACKUP_EVERY_MS,BACKUP_KEEP_DAYS,backupFileName,backupId,backupKey,backupRows,decodeBackup,encodeBackup,exportNode,importNode,nodeIsEmpty} from './node-backup.ts'
+import {BACKUP_EVERY_MS,BACKUP_KEEP_DAYS,backupFileName,backupId,backupKey,backupRows,decodeBackup,encodeBackup,exportNode,importNode,nodeIsEmpty,moveTokenMatches} from './node-backup.ts'
 
 /** Settings by their ETNOS_ names (env.ts), plus the optional ones the generated Env type does not list. */
-type Settings=EtnosEnv<Cloudflare.Env>&{ETNOS_VAPID_PUBLIC_KEY?:string;ETNOS_VAPID_PRIVATE_KEY?:string;ETNOS_VAPID_SUBJECT?:string;ETNOS_ACCOUNT_HOST?:string;ETNOS_RESIDENT_DAILY_CALLS?:string;ETNOS_MODEL_KEY?:string;ETNOS_RESTORE_TOKEN?:string;NODE_BACKUPS?:R2Bucket}
+type Settings=EtnosEnv<Cloudflare.Env>&{ETNOS_VAPID_PUBLIC_KEY?:string;ETNOS_VAPID_PRIVATE_KEY?:string;ETNOS_VAPID_SUBJECT?:string;ETNOS_ACCOUNT_HOST?:string;ETNOS_RESIDENT_DAILY_CALLS?:string;ETNOS_MODEL_KEY?:string;ETNOS_RESTORE_TOKEN?:string;ETNOS_MOVE_TOKEN_SHA256?:string;NODE_BACKUPS?:R2Bucket}
 type BackupInfo={id:string;size:number;created:number;rows:number}
 
 export class StrataNode extends DurableObject<Cloudflare.Env> {
@@ -165,7 +165,7 @@ export class StrataNode extends DurableObject<Cloudflare.Env> {
     if(path==='/v1/ops/restore'&&request.method==='POST'){
       // A fresh node has no operator session yet, so the move to a new account uses a one-time restore token.
       const token=this.config.ETNOS_RESTORE_TOKEN,header=request.headers.get('authorization')??''
-      const byToken=!!token&&token.length>=32&&header==='Bearer '+token
+      const byToken=(!!token&&token.length>=32&&header==='Bearer '+token)||await moveTokenMatches(header,this.config.ETNOS_MOVE_TOKEN_SHA256)
       if(!byToken){
         if(!operator)return json(404,{error:'Not found'})
         try{this.writeGuard(request)}catch(error){return json(error instanceof Fault?error.status:403,{error:error instanceof Fault?error.message:'Not allowed'})}
@@ -180,7 +180,9 @@ export class StrataNode extends DurableObject<Cloudflare.Env> {
       }catch(error){return json(error instanceof Fault?error.status:400,{error:error instanceof Fault?error.message:'Pemulihan belum berhasil.'})}
     }
     if(!path.startsWith('/v1/ops/backups'))return undefined
-    if(!operator)return json(404,{error:'Not found'})
+    // The move token (moveTokenMatches) may take a fresh backup, and nothing else on these routes.
+    const byMove=path==='/v1/ops/backups/download'&&request.method==='GET'&&url.searchParams.get('id')==='now'&&await moveTokenMatches(request.headers.get('authorization')??'',this.config.ETNOS_MOVE_TOKEN_SHA256)
+    if(!operator&&!byMove)return json(404,{error:'Not found'})
     if(path==='/v1/ops/backups'&&request.method==='GET')
       return json(200,{configured:!!this.config.NODE_BACKUPS,keepDays:BACKUP_KEEP_DAYS,last:this.ctx.storage.kv.get<BackupInfo>('backup-last')??null,error:this.ctx.storage.kv.get<string>('backup-error')??null,backups:await this.backups()})
     if(path==='/v1/ops/backups'&&request.method==='POST'){

@@ -111,3 +111,19 @@ export const backupId=(key:string)=>/^node\/(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}
 export const backupFileName=(id:string)=>'etnos-node-'+id+'.json.gz'
 export const BACKUP_KEEP_DAYS=14
 export const BACKUP_EVERY_MS=86400000
+
+/**
+ * The move token for a move to a new Cloudflare account: config holds only its SHA-256 (ETNOS_MOVE_TOKEN_SHA256,
+ * a public value), so the same token works on the old and the new account without a secret on either. It
+ * downloads a fresh backup and restores into an empty node, and nothing else. Remove the hash after the move.
+ */
+export async function moveTokenMatches(header: string, hashHex: string | undefined): Promise<boolean> {
+	if (!hashHex || !/^[0-9a-f]{64}$/i.test(hashHex) || !header.startsWith('Bearer ')) return false
+	const token = header.slice(7)
+	if (token.length < 32) return false
+	const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token)))
+	const want = hashHex.toLowerCase()
+	let diff = 0
+	for (let i = 0; i < 32; i++) diff |= digest[i]! ^ parseInt(want.slice(i * 2, i * 2 + 2), 16)
+	return diff === 0
+}

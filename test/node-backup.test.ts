@@ -1,7 +1,8 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
+import {createHash} from 'node:crypto'
 import {Etnos} from '../src/store.ts'
-import {backupKey,backupId,backupFileName,backupRows,decodeBackup,encodeBackup,exportNode,importNode,nodeTables,SKIPPED_TABLES} from '../src/node-backup.ts'
+import {backupKey,backupId,backupFileName,backupRows,decodeBackup,encodeBackup,exportNode,importNode,nodeTables,SKIPPED_TABLES,moveTokenMatches} from '../src/node-backup.ts'
 
 const did=(c:string)=>'did:plc:'+c.repeat(24)
 function populated(){
@@ -74,4 +75,15 @@ test('backup objects are named by time only', ()=>{
   assert.equal(backupId(key),'2026-11-27T03-04-05Z')
   assert.equal(backupFileName(backupId(key)!),'etnos-node-2026-11-27T03-04-05Z.json.gz')
   assert.equal(backupId('node/../x.json.gz'),null)
+})
+
+test('move token: only the token whose SHA-256 is configured matches, and no hash means no token works', async () => {
+  const token = 'uji-token-pindah-akun-'.padEnd(40, 'x'), hash = createHash('sha256').update(token).digest('hex')
+  assert.equal(await moveTokenMatches('Bearer ' + token, hash), true)
+  assert.equal(await moveTokenMatches('Bearer ' + token, hash.toUpperCase()), true)
+  assert.equal(await moveTokenMatches('Bearer ' + token + 'y', hash), false)
+  assert.equal(await moveTokenMatches(token, hash), false, 'needs the Bearer form')
+  assert.equal(await moveTokenMatches('Bearer ' + token, undefined), false)
+  assert.equal(await moveTokenMatches('Bearer ' + token, ''), false)
+  assert.equal(await moveTokenMatches('Bearer short', createHash('sha256').update('short').digest('hex')), false, 'at least 32 characters')
 })

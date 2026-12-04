@@ -23,6 +23,9 @@
     "STRATA_RESIDENT_RESEARCH": "on",
     "STRATA_CATALOGUE": "tanah-papua",
     "ETNOS_SITUS_SUBDOMAINS": "on",
+    // The move to the new Cloudflare account (docs/ops/cutover-2026-11-28.md): the SHA-256 of a one-time move token.
+    // The token takes a fresh backup and restores into an empty node, and nothing else. Remove this line after the move.
+    "ETNOS_MOVE_TOKEN_SHA256": "b09d98ac86d7b9a5f65ec2ef51ec7a0d192f185bb25b839f82eaef70511bcf5e",
     "STRATA_SOURCE_ORIGINS": "https://papua.antaranews.com,https://www.antaranews.com,https://westpapua.watch"
   },
   "durable_objects": {
