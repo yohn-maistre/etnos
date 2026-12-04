@@ -106,3 +106,4 @@
 2026-11-28c: Sedang dibicarakan counts people, test communities archived, deploy works without missing service bindings
 2026-12-04a: identity host moves to akun.etnos.space
 2026-12-04b: Acara from a thread: @aksara lists and drafts events, the author publishes (also to Alun-Alun), reminders, calendar file, notes after events
+2026-12-04c: zone guards for a fresh account (apex, mail) checked on the old zone
