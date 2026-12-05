@@ -34,7 +34,7 @@ if [ -z "${STRATA_AUTH_SEAL_KEY:-}" ]; then
   echo "Generated fresh STRATA_AUTH_SEAL_KEY."
 fi
 if [ -z "${STRATA_OAUTH_JWK:-}" ]; then
-  STRATA_OAUTH_JWK="$(node -e "const {generateKeyPairSync}=require('node:crypto');const {privateKey}=generateKeyPairSync('ec',{namedCurve:'P-256'});const j=privateKey.export({format:'jwk'});j.kid='etnos-'+Date.now();j.use='sig';j.alg='ES256';console.log(JSON.stringify(j))")"
+  STRATA_OAUTH_JWK="$(node -e "const {generateKeyPairSync}=require('node:crypto');const {privateKey}=generateKeyPairSync('ec',{namedCurve:'P-256'});const j=privateKey.export({format:'jwk'});j.kid='strata-signing-1';j.alg='ES256';console.log(JSON.stringify(j))")"
   echo "Generated fresh ES256 STRATA_OAUTH_JWK."
 fi
 
