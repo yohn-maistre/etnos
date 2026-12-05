@@ -109,3 +109,4 @@
 2026-12-04c: zone guards for a fresh account (apex, mail) checked on the old zone
 2026-12-04d: identity host transfer over HTTPS only, fresh-account deploy guards
 2026-12-04e: move token for the node backup and restore
+2026-12-05a: first deploy to the new Cloudflare account (identity host on workers.dev for the import)
