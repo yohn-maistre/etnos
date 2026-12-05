@@ -33,6 +33,23 @@ jobs:
       # lacks westpapua-watch-engine (WATCH_NEWS) and, until the owner deploys it, strata-resident-pi (RESIDENT_PI).
       # The repository variable ETNOS_OMIT_SERVICES lists bindings to leave out, e.g. "WATCH_NEWS"; news is then
       # read from the public site. Unset, the deploy uses wrangler.web.jsonc as it is.
+      # A fresh account has no workers.dev subdomain, and wrangler deploy stops at a prompt without one. The first
+      # free name from the list is registered; an account that has one keeps it.
+      - name: workers.dev subdomain
+        shell: bash
+        run: |
+          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain"
+          have=$(curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api" | jq -r '.result.subdomain // empty')
+          if [ -n "$have" ]; then echo "The account's workers.dev subdomain is $have."; exit 0; fi
+          for name in etnos etnos-space etnos-papua abstraksi-etnos; do
+            r=$(curl -sS -X PUT -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'content-type: application/json' "$api" --data "{\"subdomain\":\"$name\"}")
+            if [ "$(printf '%s' "$r" | jq -r '.success')" = "true" ]; then echo "Registered $name.workers.dev."; exit 0; fi
+            echo "$name: $(printf '%s' "$r" | jq -c '.errors')"
+          done
+          echo "::error::No workers.dev subdomain could be registered."; exit 1
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       # A fresh account has no buckets, and wrangler deploy fails on a binding to a missing bucket.
       - name: Buckets
         run: |
