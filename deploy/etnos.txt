@@ -114,3 +114,4 @@
 2026-12-05c: register a workers.dev subdomain on the new account
 2026-12-05d: sign-in keys on the new account
 2026-12-05e: sign-in keys on a Worker that does not exist yet
+2026-12-05f: zone records on the new account with DNS Edit

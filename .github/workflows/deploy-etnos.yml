@@ -248,6 +248,7 @@ jobs:
           if [ -z "$zone" ]; then echo "::warning::The API token cannot read the zone $DOMAIN. Handles need the record *.$DOMAIN AAAA 100:: (proxied) and the route *.$DOMAIN/.well-known/atproto-did."; exit 0; fi
           records=$(get "/zones/$zone/dns_records?per_page=500")
           if [ "$(printf '%s' "$records" | jq -r '.success')" != "true" ]; then echo "::warning::The API token cannot list DNS records: $(printf '%s' "$records" | jq -c '.errors')"; fi
+          printf '%s' "$records" | jq -r '.result[]? | "Record: \(.type) \(.name) \(.content) proxied=\(.proxied)"'
           names=$(printf '%s' "$records" | jq -r '.result[]? | select(.name | startswith("*") | not) | .name' | sort -u)
           before=""; for n in $names; do before="$before $n:$(status "$n")"; done
           echo "Before:$before"
