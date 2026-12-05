@@ -292,6 +292,12 @@ jobs:
           else
             r=$(curl -sS -X PUT -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'content-type: application/json' "$api/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/domains" --data "{\"hostname\":\"$DOMAIN\",\"service\":\"strata-preview\",\"zone_id\":\"$zone\",\"environment\":\"production\"}")
             echo "Apex: $(printf '%s' "$r" | jq -c '{success, errors}')"
+            # A zone added by scanning the old one already holds proxied apex records, which a Custom Domain refuses.
+            # A route over those records serves the apex just as well.
+            if [ "$(printf '%s' "$r" | jq -r '.success')" != "true" ]; then
+              r=$(post "/zones/$zone/workers/routes" "{\"pattern\":\"$DOMAIN/*\",\"script\":\"strata-preview\"}")
+              echo "Apex route: $(printf '%s' "$r" | jq -c '{success, errors}')"
+            fi
           fi
           if [ "$(printf '%s' "$records" | jq -r '.success')" != "true" ]; then
             echo "::warning::The API token cannot list DNS records, so mail records are left alone."
