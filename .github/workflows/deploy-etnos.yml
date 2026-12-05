@@ -50,6 +50,20 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # The node's sign-in keys (src/oauth.ts): the OAuth client key and the key that seals OAuth records. Made only
+      # when the Worker lacks them, as on a fresh account. New keys cost only a sign-in, since sealed OAuth records
+      # never leave the node (they are not in backups).
+      - name: Sign-in keys
+        shell: bash
+        run: |
+          names=$(npx wrangler secret list --config wrangler.web.jsonc --format json 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const a=JSON.parse(s);console.log(" "+(Array.isArray(a)?a.map(x=>x.name).join(" "):"")+" ")}catch{console.log(" ")}})')
+          case "$names" in *" STRATA_AUTH_SEAL_KEY "*) echo "The seal key exists." ;; *)
+            node -e 'process.stdout.write(require("node:crypto").randomBytes(32).toString("base64url"))' | npx wrangler secret put STRATA_AUTH_SEAL_KEY --config wrangler.web.jsonc ;; esac
+          case "$names" in *" STRATA_OAUTH_JWK "*) echo "The OAuth key exists." ;; *)
+            node -e 'const {generateKeyPairSync}=require("node:crypto");const {privateKey}=generateKeyPairSync("ec",{namedCurve:"P-256"});const j=privateKey.export({format:"jwk"});j.kid="etnos-"+Date.now();j.use="sig";j.alg="ES256";process.stdout.write(JSON.stringify(j))' | npx wrangler secret put STRATA_OAUTH_JWK --config wrangler.web.jsonc ;; esac
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       # A fresh account has no buckets, and wrangler deploy fails on a binding to a missing bucket.
       - name: Buckets
         run: |

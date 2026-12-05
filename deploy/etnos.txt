@@ -112,3 +112,4 @@
 2026-12-05a: first deploy to the new Cloudflare account (identity host on workers.dev for the import)
 2026-12-05b: first deploy to the new account, R2 on
 2026-12-05c: register a workers.dev subdomain on the new account
+2026-12-05d: sign-in keys on the new account
