@@ -56,7 +56,7 @@ jobs:
       - name: Sign-in keys
         shell: bash
         run: |
-          names=$(npx wrangler secret list --config wrangler.web.jsonc --format json 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const a=JSON.parse(s);console.log(" "+(Array.isArray(a)?a.map(x=>x.name).join(" "):"")+" ")}catch{console.log(" ")}})')
+          names=$( (npx wrangler secret list --config wrangler.web.jsonc --format json 2>/dev/null || true) | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const a=JSON.parse(s);console.log(" "+(Array.isArray(a)?a.map(x=>x.name).join(" "):"")+" ")}catch{console.log(" ")}})')
           case "$names" in *" STRATA_AUTH_SEAL_KEY "*) echo "The seal key exists." ;; *)
             node -e 'process.stdout.write(require("node:crypto").randomBytes(32).toString("base64url"))' | npx wrangler secret put STRATA_AUTH_SEAL_KEY --config wrangler.web.jsonc ;; esac
           case "$names" in *" STRATA_OAUTH_JWK "*) echo "The OAuth key exists." ;; *)
