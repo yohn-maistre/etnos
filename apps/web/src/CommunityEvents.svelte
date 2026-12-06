@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   // The Acara tab of a community: what is coming and what has passed. The node lists only events the reader
   // may see (src/events.ts); a private community answers like a missing one to outsiders.
   import { CalendarDays } from '@lucide/svelte'
@@ -20,20 +21,20 @@
 </script>
 
 <div class="community-events">
-  {#if failed}<p class="ce-note" role="alert">Daftar acara belum dapat dimuat.</p>
-  {:else if upcoming === null}<p class="ce-note" role="status">Memuat acara…</p>
+  {#if failed}<p class="ce-note" role="alert">{m.cevents_failed()}</p>
+  {:else if upcoming === null}<p class="ce-note" role="status">{m.cevents_loading()}</p>
   {:else}
     <section aria-labelledby="ce-upcoming">
-      <h2 id="ce-upcoming">Akan datang</h2>
+      <h2 id="ce-upcoming">{m.cevents_upcoming()}</h2>
       {#if upcoming.length}<EventList items={upcoming} showCommunity={false} />
       {:else}<div class="ce-empty">
           <CalendarDays size={22} aria-hidden="true" />
-          <p>Belum ada acara yang akan datang di komunitas ini. Pakai alat Acara saat menulis, atau tag @aksara di percakapan dan minta dibuatkan draf acara.</p>
-          {#if member && onCreate}<Button size="sm" variant="outline" onclick={onCreate}>Buat acara</Button>{/if}
+          <p>{m.cevents_empty()}</p>
+          {#if member && onCreate}<Button size="sm" variant="outline" onclick={onCreate}>{m.cevents_create()}</Button>{/if}
         </div>{/if}
     </section>
     {#if past.length}<section aria-labelledby="ce-past">
-        <h2 id="ce-past">Sudah lewat</h2>
+        <h2 id="ce-past">{m.cevents_past()}</h2>
         <EventList items={past} showCommunity={false} />
       </section>{/if}
   {/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   import * as Select from '$lib/components/ui/select/index.js'
   let {
     value = $bindable(''),
@@ -56,7 +57,7 @@
       class={'app-choice ' + (compact ? 'app-choice-compact ' : '') + className}
     >
       <span>
-        {items.find((item) => item.value === value)?.label ?? 'Pilih'}
+        {items.find((item) => item.value === value)?.label ?? m.choice_pick()}
       </span>
     </Select.Trigger>
     <Select.Content

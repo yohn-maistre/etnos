@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   // The entries a post is about (Percakapan, docs/plan/one-page-system-2026-11-21.md §4). Chosen entries are pills;
   // the Tentang button opens a search over the Ensiklopedia; names found in the text are offered as dashed pills
   // with their kind, so a name that two entries share (Puncak Jaya the regency and the mountain) shows both. Nothing
@@ -14,13 +15,13 @@
   let field = $state<HTMLInputElement | null>(null)
   $effect(() => {
     let live = true
-    loadNames().then((n) => { if (live) { list = n.list; index = n.index } }).catch(() => { if (live) problem = 'Daftar entri belum dapat dimuat.' })
+    loadNames().then((n) => { if (live) { list = n.list; index = n.index } }).catch(() => { if (live) problem = m.tentang_load_failed() })
     return () => { live = false }
   })
   const chosen = $derived(new Set(value.map((t) => t.slug)))
   const full = $derived(value.length >= MAX_TENTANG)
   const matches = $derived(open ? searchNames(query, list).filter((e) => !chosen.has(e.slug)) : [])
-  const offered = $derived(index && !full ? suggestions(text, index, [...chosen, ...dismissed], 3).flatMap((m) => m.entries) : [])
+  const offered = $derived(index && !full ? suggestions(text, index, [...chosen, ...dismissed], 3).flatMap((x) => x.entries) : [])
   function add(e: { slug: string; title: string; label: string }) {
     if (chosen.has(e.slug) || full) return
     value = [...value, { slug: e.slug, title: e.title, label: e.label }]
@@ -35,28 +36,28 @@
   }
 </script>
 
-<div class="tp" role="group" aria-label="Tentang apa posting ini">
+<div class="tp" role="group" aria-label={m.tentang_group()}>
   <div class="tp-row">
     {#each value as t (t.slug)}<span class="tp-chip">
         <span>{t.title}</span>
-        <button type="button" {disabled} aria-label={'Lepas ' + t.title} onclick={() => remove(t.slug)}><X size={14} /></button>
+        <button type="button" {disabled} aria-label={m.tentang_remove({ title: t.title })} onclick={() => remove(t.slug)}><X size={14} /></button>
       </span>{/each}
-    {#if !full}<button type="button" class="tp-add" {disabled} aria-expanded={open} aria-controls={uid + '-search'} onclick={toggle}><Plus size={15} aria-hidden="true" />Tentang</button>
+    {#if !full}<button type="button" class="tp-add" {disabled} aria-expanded={open} aria-controls={uid + '-search'} onclick={toggle}><Plus size={15} aria-hidden="true" />{m.tentang_add()}</button>
     {:else}<span class="tp-full">Paling banyak {MAX_TENTANG} entri</span>{/if}
   </div>
   {#if open && !full}<div class="tp-search" id={uid + '-search'}>
-      <label class="sr-only" for={uid + '-q'}>Cari entri</label>
-      <input id={uid + '-q'} bind:this={field} type="search" bind:value={query} placeholder="Cari tempat, bahasa, suku…" autocomplete="off" {disabled}
+      <label class="sr-only" for={uid + '-q'}>{m.tentang_search_label()}</label>
+      <input id={uid + '-q'} bind:this={field} type="search" bind:value={query} placeholder={m.tentang_search()} autocomplete="off" {disabled}
         onkeydown={(e) => { if (e.key === 'Escape') { e.preventDefault(); open = false } else if (e.key === 'Enter') { e.preventDefault(); if (matches[0]) add(matches[0]) } }} />
       {#if matches.length}<ul class="tp-matches">
           {#each matches as e (e.slug)}<li><button type="button" {disabled} onclick={() => add(e)}><span>{e.title}</span><small>{e.label}</small></button></li>{/each}
-        </ul>{:else if query.trim().length >= 2 && list.length}<p class="tp-hint">Belum ada entri dengan nama itu.</p>{/if}
+        </ul>{:else if query.trim().length >= 2 && list.length}<p class="tp-hint">{m.tentang_none()}</p>{/if}
       {#if problem}<p class="tp-hint" role="alert">{problem}</p>{/if}
     </div>{/if}
   {#if offered.length}<div class="tp-offer">
-      <span class="tp-offer-lead">Disebut di tulisan</span>
-      {#each offered as e (e.slug)}<button type="button" class="tp-suggest" {disabled} aria-label={'Tandai ' + e.title + ', ' + e.label} onclick={() => add(e)}><Plus size={14} aria-hidden="true" />{e.title}<small>{e.label}</small></button>{/each}
-      <button type="button" class="tp-skip" {disabled} onclick={() => (dismissed = [...dismissed, ...offered.map((e) => e.slug)])}>Abaikan</button>
+      <span class="tp-offer-lead">{m.tentang_mentioned()}</span>
+      {#each offered as e (e.slug)}<button type="button" class="tp-suggest" {disabled} aria-label={m.tentang_tag({ title: e.title, label: e.label })} onclick={() => add(e)}><Plus size={14} aria-hidden="true" />{e.title}<small>{e.label}</small></button>{/each}
+      <button type="button" class="tp-skip" {disabled} onclick={() => (dismissed = [...dismissed, ...offered.map((e) => e.slug)])}>{m.tentang_skip()}</button>
     </div>{/if}
 </div>
 

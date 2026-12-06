@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
+  import { intlLocale } from './i18n.ts'
   import { onMount, untrack, tick } from 'svelte'
   import { autosizeText } from './autosize-text'
   import { Editor } from '@tiptap/core'
@@ -44,7 +46,7 @@
   } from '@lucide/svelte'
   let {
     value = $bindable(''),
-    label = 'Isi tulisan',
+    label = m.doc_body_label(),
     max = 20000,
     disabled = false, toolbar = true, compact = false, placeholder = '', autofocus = false, onSubmit,
     mentionChoices, mentionLoading=false, mentionError='', onMentionSelect,
@@ -144,7 +146,7 @@
           const selected=view.state.doc.textBetween(view.state.selection.from,view.state.selection.to,'\n').length
           if (value.length-selected+(event.clipboardData?.getData('text/plain').length ?? 0) > max) {
             event.preventDefault()
-            editorError='Tempelan terlalu panjang. Batas tulisan '+max.toLocaleString('id')+' karakter.'
+            editorError=m.doc_paste_too_long({ limit: max.toLocaleString(intlLocale()) })
             return true
           }
           return false
@@ -219,7 +221,7 @@
   function applyLink(){
     const href=linkValue.trim();let allowed=/^\/(?![\/\\])/.test(href)&&!/[\u0000-\u0020\\]/.test(href)
     try{const url=new URL(href);allowed=['https:','http:'].includes(url.protocol)&&!url.username&&!url.password}catch{/* Local absolute paths are allowed separately. */}
-    if(!href||href.length>2000||!allowed){linkError='Gunakan tautan http/https lengkap atau alamat halaman ETNOS.';return}
+    if(!href||href.length>2000||!allowed){linkError=m.doc_link_invalid();return}
     editor?.chain().focus().extendMarkRange('link').setLink({href}).run();linkEditing=false
   }
   export function focus() {
@@ -258,8 +260,8 @@
   class:document-compact={compact}
   data-revision={revision}
 >
-  {#if toolbar}<div class="document-toolbar" role="toolbar" aria-label="Format tulisan">
-    {#if !source}{#each [{ id: 'bold', label: 'Tebal', icon: Bold }, { id: 'italic', label: 'Miring', icon: Italic }, { id: 'heading', label: 'Subjudul', icon: Heading2 }, { id: 'list', label: 'Daftar', icon: List }, { id: 'ordered', label: 'Daftar bernomor', icon: ListOrdered }, { id: 'quote', label: 'Kutipan', icon: Quote }, {id:'code',label:'Kode sebaris',icon:Code}, { id: 'undo', label: 'Urungkan', icon: Undo2 }, { id: 'redo', label: 'Ulangi', icon: Redo2 }] as tool}<button
+  {#if toolbar}<div class="document-toolbar" role="toolbar" aria-label={m.doc_format()}>
+    {#if !source}{#each [{ id: 'bold', label: m.doc_bold(), icon: Bold }, { id: 'italic', label: m.doc_italic(), icon: Italic }, { id: 'heading', label: m.doc_heading(), icon: Heading2 }, { id: 'list', label: m.doc_list(), icon: List }, { id: 'ordered', label: m.doc_ordered(), icon: ListOrdered }, { id: 'quote', label: m.doc_quote(), icon: Quote }, {id:'code',label:m.doc_code(),icon:Code}, { id: 'undo', label: m.doc_undo(), icon: Undo2 }, { id: 'redo', label: m.doc_redo(), icon: Redo2 }] as tool}<button
           type="button"
           title={tool.label}
           aria-label={tool.label}
@@ -269,7 +271,7 @@
           onclick={() => command(tool.id)}
         >
           <tool.icon size={16} />
-        </button>{/each}<button type="button" aria-label="Sisipkan tautan" title="Sisipkan tautan · Ctrl/⌘ K" {disabled} aria-pressed={linkEditing||active('link')} onmousedown={e=>e.preventDefault()} onclick={()=>void openLink()}><Link size={16}/></button>{/if}
+        </button>{/each}<button type="button" aria-label={m.doc_insert_link()} title={m.doc_insert_link_title()} {disabled} aria-pressed={linkEditing||active('link')} onmousedown={e=>e.preventDefault()} onclick={()=>void openLink()}><Link size={16}/></button>{/if}
     <button
       type="button"
       class="document-source-toggle"
@@ -277,10 +279,10 @@
       aria-pressed={source}
       onclick={toggleSource}
     >
-      <Code size={15} />{source ? 'Markdown' : 'Sumber'}
+      <Code size={15} />{source ? 'Markdown' : m.doc_source()}
     </button>
   </div>{/if}
-  {#if linkEditing}<div class="document-link-editor" role="group" aria-label="Sisipkan tautan"><label for={id+'-link'}>Alamat tautan</label><div><input id={id+'-link'} bind:this={linkInput} bind:value={linkValue} maxlength="2000" placeholder="https://…" inputmode="url" onkeydown={e=>{if(e.key==='Enter'){e.preventDefault();applyLink()}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();linkEditing=false;focus()}}}/><button type="button" onclick={applyLink}>Terapkan</button><button type="button" aria-label="Tutup pengaturan tautan" onclick={()=>{linkEditing=false;focus()}}><X size={16}/></button></div>{#if linkError}<p role="alert">{linkError}</p>{/if}{#if editor?.isActive('link')}<button type="button" onclick={()=>{editor?.chain().focus().unsetLink().run();linkEditing=false}}>Hapus tautan</button>{/if}</div>{/if}
+  {#if linkEditing}<div class="document-link-editor" role="group" aria-label={m.doc_insert_link()}><label for={id+'-link'}>{m.doc_link_address()}</label><div><input id={id+'-link'} bind:this={linkInput} bind:value={linkValue} maxlength="2000" placeholder="https://…" inputmode="url" onkeydown={e=>{if(e.key==='Enter'){e.preventDefault();applyLink()}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();linkEditing=false;focus()}}}/><button type="button" onclick={applyLink}>{m.doc_apply()}</button><button type="button" aria-label={m.doc_close_link()} onclick={()=>{linkEditing=false;focus()}}><X size={16}/></button></div>{#if linkError}<p role="alert">{linkError}</p>{/if}{#if editor?.isActive('link')}<button type="button" onclick={()=>{editor?.chain().focus().unsetLink().run();linkEditing=false}}>{m.doc_remove_link()}</button>{/if}</div>{/if}
   <div bind:this={element} hidden={source}></div>
   {#if mention&&mentionChoices}<AksaraPicker id={mentionId} choices={mentionChoices} loading={mentionLoading} error={mentionError} index={mentionIndex} top={mention.top} left={mention.left} onChoose={chooseMention} onClose={closeMention}/>{/if}
   {#if source}<textarea
@@ -294,14 +296,14 @@
       use:autosizeText={value}
       oninput={()=>editorError=''}
       onkeydown={event=>{if((event.ctrlKey||event.metaKey)&&event.key==='Enter'&&onSubmit&&!event.isComposing){event.preventDefault();event.stopPropagation();onSubmit()}}}
-      onpaste={event=>{const input=event.currentTarget;const pasted=event.clipboardData?.getData('text/plain')??'';if(value.length-(input.selectionEnd-input.selectionStart)+pasted.length>max){event.preventDefault();editorError='Tempelan terlalu panjang. Batas tulisan '+max.toLocaleString('id')+' karakter.'}}}
+      onpaste={event=>{const input=event.currentTarget;const pasted=event.clipboardData?.getData('text/plain')??'';if(value.length-(input.selectionEnd-input.selectionStart)+pasted.length>max){event.preventDefault();editorError=m.doc_paste_too_long({ limit: max.toLocaleString(intlLocale()) })}}}
     ></textarea>{/if}
   {#if editorError}<p role="alert" class="document-editor-error">{editorError}</p>{/if}
   <div class="document-editor-footer" class:near-limit={value.length>max-1000}>
     <span>
       {source && advanced
-        ? 'Format lanjutan dipertahankan di Markdown.'
-        : 'Tautan dapat ditempel di tulisan.'}
+        ? m.doc_advanced_kept()
+        : m.doc_links_paste()}
     </span>
     <span class:over-limit={value.length > max}>
       {value.length.toLocaleString('id')} / {max.toLocaleString('id')}

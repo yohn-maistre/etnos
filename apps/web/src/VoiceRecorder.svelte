@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   // Reusable inline voice recorder + phone/WhatsApp audio importer for posts and Kamus cards.
   import { onDestroy } from 'svelte'
   import { Mic, Square, Upload, Trash2, Play, Pause, LockKeyhole } from '@lucide/svelte'
@@ -54,7 +55,7 @@
   async function start() {
     if (recording) return
     if (!navigator.mediaDevices?.getUserMedia) {
-      onError?.('Browser ini belum mendukung rekaman mikrofon. Gunakan unggah berkas suara.')
+      onError?.(m.voice_rec_unsupported())
       return
     }
     try {
@@ -127,7 +128,7 @@
     } catch (e) {
       stopHardware()
       recording = false
-      onError?.(e instanceof Error ? 'Izin mikrofon belum diberikan: ' + e.message : 'Mikrofon tidak dapat dibuka.')
+      onError?.(e instanceof Error ? m.voice_rec_permission({ reason: e.message }) : m.voice_rec_mic_failed())
     }
   }
 
@@ -151,7 +152,7 @@
       draft = prepared
       onReady?.(prepared)
     } catch (e) {
-      onError?.(e instanceof Error ? e.message : 'Berkas suara belum dapat dibaca.')
+      onError?.(e instanceof Error ? e.message : m.voice_rec_read_failed())
     } finally {
       if (fileInput) fileInput.value = ''
     }
@@ -174,14 +175,14 @@
           <span style={`height:${Math.max(18, p)}%`}></span>
         {/each}
       </div>
-      <button type="button" class="vr-stop" onclick={stop} aria-label="Hentikan rekaman">
-        <Square size={14} /> Selesai
+      <button type="button" class="vr-stop" onclick={stop} aria-label={m.voice_rec_stop()}>
+        <Square size={14} /> {m.voice_rec_done()}
       </button>
     </div>
   {:else if draft}
     <div class="vr-preview">
       <audio bind:this={audioEl} src={draft.previewUrl} onended={() => (playing = false)}></audio>
-      <button type="button" class="vr-play" onclick={togglePlay} aria-label={playing ? 'Jeda rekaman' : 'Putar rekaman'}>
+      <button type="button" class="vr-play" onclick={togglePlay} aria-label={playing ? m.voice_rec_pause() : m.voice_rec_play()}>
         {#if playing}<Pause size={15} />{:else}<Play size={15} />{/if}
       </button>
       <div class="vr-bars vr-static" aria-hidden="true">
@@ -190,7 +191,7 @@
         {/each}
       </div>
       <span class="vr-time">{formatDuration(draft.durationMs)}</span>
-      <button type="button" class="vr-trash" onclick={discard} aria-label="Hapus rekaman">
+      <button type="button" class="vr-trash" onclick={discard} aria-label={m.voice_rec_delete()}>
         <Trash2 size={14} />
       </button>
     </div>
@@ -199,7 +200,7 @@
         <input
           type="text"
           maxlength="120"
-          placeholder="Nama pembicara (opsional, misalnya: Mama Yuliana)"
+          placeholder={m.voice_rec_speaker()}
           bind:value={draft.speaker}
         />
         {#if allowProtocol}
@@ -212,7 +213,7 @@
               }}
             />
             <LockKeyhole size={13} />
-            <span>Hanya anggota komunitas ini yang boleh mendengar</span>
+            <span>{m.voice_rec_members_only()}</span>
           </label>
         {/if}
       </div>
@@ -220,10 +221,10 @@
   {:else}
     <div class="vr-idle">
       <button type="button" class="vr-rec" onclick={start}>
-        <Mic size={15} /> {compact ? 'Rekam pelafalan' : 'Rekam suara'}
+        <Mic size={15} /> {compact ? m.voice_rec_pronunciation() : m.voice_rec_record()}
       </button>
       <button type="button" class="vr-up" onclick={() => fileInput?.click()}>
-        <Upload size={14} /> Unggah audio
+        <Upload size={14} /> {m.voice_rec_upload()}
       </button>
       <input
         bind:this={fileInput}
@@ -232,7 +233,7 @@
         hidden
         onchange={(e) => void pickFile(e.currentTarget.files)}
       />
-      <small class="vr-hint">Maks. 3 menit · Ogg/Opus, WebM, M4A, MP3</small>
+      <small class="vr-hint">{m.voice_rec_hint()}</small>
     </div>
   {/if}
 </div>

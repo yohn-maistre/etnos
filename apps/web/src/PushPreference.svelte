@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   // Pengaturan: push notifications on this device (src/push.ts). Off until the person turns them on.
   import { Bell, BellOff } from '@lucide/svelte'
   import { Button } from '$lib/components/ui/button/index.js'
@@ -20,31 +21,31 @@
         status = 'off'
       } else {
         status = await enablePush()
-        if (status === 'on') notify('Notifikasi menyala di perangkat ini.')
+        if (status === 'on') notify(m.push_turned_on())
       }
     } catch (e) {
-      notify(e instanceof Error ? e.message : 'Notifikasi belum dapat dinyalakan.')
+      notify(e instanceof Error ? e.message : m.push_failed())
     } finally {
       busy = false
     }
   }
   const hint = $derived(
     status === 'unsupported'
-      ? 'Browser ini belum mendukung notifikasi. Di iPhone dan iPad, tambahkan ETNOS ke Layar Utama lalu buka dari sana.'
+      ? m.push_unsupported()
       : status === 'unavailable'
-        ? 'Notifikasi belum dipasang di node ini.'
+        ? m.push_unavailable()
         : status === 'denied'
-          ? 'Notifikasi diblokir untuk ETNOS di browser ini. Izinkan lewat pengaturan situs di browser, lalu coba lagi.'
-          : 'Kabar singkat saat ada balasan untuk postinganmu, saat kamu disebut, atau saat ada pertanyaan Kamus tentang postinganmu. Isi postingan tidak ikut dikirim.',
+          ? m.push_denied()
+          : m.push_hint(),
   )
 </script>
 
-<section class="push-preference" aria-label="Notifikasi di perangkat ini">
+<section class="push-preference" aria-label={m.push_title()}>
   <div class="cx-between">
-    <Label>Notifikasi di perangkat ini</Label>
+    <Label>{m.push_title()}</Label>
     {#if status === 'on' || status === 'off'}
       <Button variant="outline" aria-pressed={status === 'on'} disabled={busy} onclick={toggle}>
-        {#if status === 'on'}<Bell size={16} />Menyala{:else}<BellOff size={16} />Mati{/if}
+        {#if status === 'on'}<Bell size={16} />{m.push_on()}{:else}<BellOff size={16} />{m.push_off()}{/if}
       </Button>
     {/if}
   </div>

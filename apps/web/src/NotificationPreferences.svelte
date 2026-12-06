@@ -1,21 +1,22 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   import { Volume2, VolumeX } from '@lucide/svelte'
   import { Button } from '$lib/components/ui/button/index.js'
   import { Label } from '$lib/components/ui/label/index.js'
   import { notificationPreferences, notifyInfo } from './notifications.svelte'
 </script>
 
-<section class="notification-preferences" aria-label="Suara notifikasi">
+<section class="notification-preferences" aria-label={m.notif_sound()}>
   <div class="cx-between">
-    <Label>Suara notifikasi</Label>
-    <Button variant="outline" aria-label="Suara notifikasi" aria-pressed={notificationPreferences.sound}
+    <Label>{m.notif_sound()}</Label>
+    <Button variant="outline" aria-label={m.notif_sound()} aria-pressed={notificationPreferences.sound}
       onclick={() => notificationPreferences.sound = !notificationPreferences.sound}>
-      {#if notificationPreferences.sound}<Volume2 size={16} />Aktif{:else}<VolumeX size={16} />Senyap{/if}
+      {#if notificationPreferences.sound}<Volume2 size={16} />{m.notif_sound_on()}{:else}<VolumeX size={16} />{m.notif_sound_off()}{/if}
     </Button>
   </div>
-  <p class="cx-hint">Bunyi singkat untuk tindakanmu. Disimpan di perangkat ini.</p>
-  <Label for="notification-volume">Volume</Label>
+  <p class="cx-hint">{m.notif_sound_hint()}</p>
+  <Label for="notification-volume">{m.notif_volume()}</Label>
   <input id="notification-volume" type="range" min="0" max="1" step="0.05"
     disabled={!notificationPreferences.sound} bind:value={notificationPreferences.volume} />
-  <Button variant="ghost" onclick={() => notifyInfo('Begini bunyi notifikasimu.')}>Coba notifikasi</Button>
+  <Button variant="ghost" onclick={() => notifyInfo(m.notif_sound_test_message())}>{m.notif_sound_test()}</Button>
 </section>

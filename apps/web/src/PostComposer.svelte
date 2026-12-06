@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
+  import { intlLocale } from './i18n.ts'
   import {avatarTone} from './avatar-tone'
   import {firstPostUrl} from './post-links'
   import { onDestroy, untrack } from 'svelte'
@@ -57,7 +59,7 @@
       await uploadImages(communityId, [image])
       documentEditor?.insertImage(image.uploaded!.url, image.alt)
     } catch (e) {
-      error = e instanceof Error ? e.message : 'Gambar belum dapat disisipkan.'
+      error = e instanceof Error ? e.message : m.composer_image_insert_failed()
     } finally {
       processing = false
     }
@@ -187,7 +189,7 @@
         if (shared.text && !text.trim()) text = shared.text
         if (shared.title && !title.trim()) { title = shared.title; showTitle = true }
       } catch (e) {
-        error = e instanceof Error ? e.message : 'Rekaman yang dibagikan belum dapat dibaca.'
+        error = e instanceof Error ? e.message : m.composer_shared_recording_failed()
       }
     })
   })
@@ -199,7 +201,7 @@
   $effect(()=>{
     const id=communityId,enabled=mentionEligible,controller=new AbortController()
     mentionChoices=[];mentionError='';mentionLoading=enabled
-    if(enabled)request<ResidentChoice[]>('/v1/resident/choices?community='+encodeURIComponent(id),undefined,controller.signal,true).then(result=>{if(!controller.signal.aborted)mentionChoices=result}).catch(()=>{if(!controller.signal.aborted)mentionError='Aksara belum dapat diperiksa. Kamu tetap dapat menulis.'}).finally(()=>{if(!controller.signal.aborted)mentionLoading=false})
+    if(enabled)request<ResidentChoice[]>('/v1/resident/choices?community='+encodeURIComponent(id),undefined,controller.signal,true).then(result=>{if(!controller.signal.aborted)mentionChoices=result}).catch(()=>{if(!controller.signal.aborted)mentionError=m.composer_aksara_check_failed()}).finally(()=>{if(!controller.signal.aborted)mentionLoading=false})
     return()=>controller.abort()
   })
   $effect(()=>{if(selectedMention&&(!mentionEligible||selectedMention.communityId!==communityId||!text.includes('](/people/'+selectedMention.actor.id+')')))selectedMention=null})
@@ -218,7 +220,7 @@
   function changeDestination(next: string) {
     const before = communities.find((c) => c.id === lastCommunity),
       after = communities.find((c) => c.id === next)
-    if(after?.publication==='atproto'&&format&&text.trim()){error='Tulisan berformat hanya dapat disimpan di komunitas lokal. Pilih komunitas lokal, atau mulai tulisan teks baru untuk AT.';return false}
+    if(after?.publication==='atproto'&&format&&text.trim()){error=m.composer_format_local_only();return false}
     if (
       hasContent &&
       before &&
@@ -248,11 +250,11 @@
     error = ''
     try {
       if (images.length + files.length > 4)
-        throw Error('Maksimal 4 gambar per posting.')
+        throw Error(m.composer_max_images())
       for (const file of Array.from(files))
         images = [...images, await prepareImage(file)]
     } catch (e) {
-      error = e instanceof Error ? e.message : 'Gambar belum dapat ditambahkan.'
+      error = e instanceof Error ? e.message : m.composer_image_add_failed()
     } finally {
       processing = false
       if (picker) picker.value = ''
@@ -270,7 +272,7 @@
   export function send() {
     form?.requestSubmit()
   }
-  function callAksara(){if(!documentEditor?.openMention())error='Pilih Aksara dari editor visual. Markdown lanjutan tetap dipertahankan di mode sumber.'}
+  function callAksara(){if(!documentEditor?.openMention())error=m.composer_call_aksara_hint()}
   async function submit() {
     if (busy || processing || !hasContent || !destination || text.length>textLimit) return
     busy = true
@@ -289,14 +291,14 @@
           closesAt: Date.now() + Number(pollDays) * 86400000,
         }
       if (kind === 'event') {
-        if (!eventTime) throw Error('Pilih waktu acara.')
+        if (!eventTime) throw Error(m.composer_event_time_needed())
         content.event = {
           startsAt: new Date(eventTime).getTime(),
           location: eventLocation,
         }
       }
       if (kind === 'peluang') {
-        if (!peluangOrg.trim()) throw Error('Tulis nama penyelenggara peluang.')
+        if (!peluangOrg.trim()) throw Error(m.composer_peluang_org_needed())
         content.peluang = {
           category: peluangCat,
           organizer: peluangOrg.trim(),
@@ -306,7 +308,7 @@
         }
       }
       if (kind === 'bagasi') {
-        if (!bagasiFrom.trim() || !bagasiTo.trim()) throw Error('Isi kota asal dan tujuan titip bagasi.')
+        if (!bagasiFrom.trim() || !bagasiTo.trim()) throw Error(m.composer_bagasi_cities_needed())
         content.bagasi = {
           kind: bagasiKind,
           from: bagasiFrom.trim(),
@@ -375,7 +377,7 @@
       error =
         e instanceof Error
           ? e.message
-          : 'Belum terkirim. Periksa percakapan sebelum mencoba lagi.'
+          : m.composer_not_sent()
     } finally {
       busy = false
     }
@@ -396,7 +398,7 @@
       {#if onCancelReply}<Button
           variant="ghost"
           size="icon"
-          aria-label="Batal membalas"
+          aria-label={m.composer_cancel_reply()}
           onclick={onCancelReply}
         >
           <X size={16} />
@@ -411,13 +413,13 @@
           <strong>{actor.name}</strong>
           <span class="composer-destination">
             <Choice
-              aria-label="Komunitas"
+              aria-label={m.composer_community()}
               bind:value={communityId}
               onbeforechange={changeDestination}
               disabled={busy || !!pending || images.length > 0}
               items={communities.map((c) => ({
                 value: c.id,
-                label: c.title + (c.visibility === 'public' ? '' : ' · Privat'),
+                label: c.title + (c.visibility === 'public' ? '' : m.composer_private_suffix()),
               }))}
             />
           </span>
@@ -425,40 +427,37 @@
         <p class="composer-scope">
           {#if destination?.visibility === 'public'}<Globe size={14} />
             <span>
-              Publik · semua orang dapat membaca{destination.publication ===
-              'atproto'
-                ? ' · diterbitkan ke AT'
-                : ''}
+              {destination.publication === 'atproto' ? m.composer_scope_public_at() : m.composer_scope_public()}
             </span>{:else}<LockKeyhole size={14} />
             <span>
-              Privat · hanya anggota {destination?.title} dapat membaca
+              {m.composer_scope_private({ community: destination?.title ?? '' })}
             </span>{/if}
         </p>{/if}
       {#if showTitle}<Input
-          aria-label="Judul posting"
-          placeholder="Judul (opsional)"
+          aria-label={m.composer_post_title_label()}
+          placeholder={m.composer_title_optional()}
           bind:value={title}
           maxlength={180}
           disabled={busy || !!pending}
         />{/if}
       <div class="composer-editor" hidden={preview}>
-      {#if format}{#await import('./DocumentEditor.svelte')}<p role="status" class="composer-editor-loading">Menyiapkan editor…</p>{:then module}<module.default bind:this={documentEditor} bind:value={text} label={compact?'Tulis balasan':'Posting'} max={textLimit} disabled={busy||!!pending} toolbar={showFormatting} {compact} autofocus={!compact} placeholder={compact?'Tulis balasan…':kind==='offering'?'Ceritakan yang kamu tawarkan atau butuhkan…':'Apa yang terjadi?'} onSubmit={send} mentionChoices={mentionEligible?mentionChoices:undefined} {mentionLoading} {mentionError} onMentionSelect={choice=>selectedMention={...choice,communityId}}/>{/await}
-      {:else}<Textarea bind:ref={field} bind:value={text} class="composer-text" aria-label={compact?'Tulis balasan':'Posting'} placeholder={compact?'Tulis balasan…':'Apa yang terjadi?'} rows={compact?1:4} maxlength={textLimit} disabled={busy||!!pending} oninput={resize} onkeydown={e=>{if((e.metaKey||e.ctrlKey)&&e.key==='Enter'&&!e.isComposing){e.preventDefault();send()}}}/>{/if}
+      {#if format}{#await import('./DocumentEditor.svelte')}<p role="status" class="composer-editor-loading">{m.composer_editor_loading()}</p>{:then module}<module.default bind:this={documentEditor} bind:value={text} label={compact?m.composer_reply_label():m.composer_post_label()} max={textLimit} disabled={busy||!!pending} toolbar={showFormatting} {compact} autofocus={!compact} placeholder={compact?m.composer_reply_placeholder():kind==='offering'?m.composer_offer_placeholder():m.composer_placeholder()} onSubmit={send} mentionChoices={mentionEligible?mentionChoices:undefined} {mentionLoading} {mentionError} onMentionSelect={choice=>selectedMention={...choice,communityId}}/>{/await}
+      {:else}<Textarea bind:ref={field} bind:value={text} class="composer-text" aria-label={compact?m.composer_reply_label():m.composer_post_label()} placeholder={compact?m.composer_reply_placeholder():m.composer_placeholder()} rows={compact?1:4} maxlength={textLimit} disabled={busy||!!pending} oninput={resize} onkeydown={e=>{if((e.metaKey||e.ctrlKey)&&e.key==='Enter'&&!e.isComposing){e.preventDefault();send()}}}/>{/if}
       </div>
       {#if preview}<div class="composer-preview post-markdown">{#if format}{@html markdown(text)}{:else}<PostText {text}/>{/if}</div>{/if}
       {#if kamusOn && kind !== 'offering' && !preview}<div class="composer-artinya">
-          {#if artinyaOpen || artinya}<label for="composer-artinya">Artinya dalam bahasa Indonesia <small>Tidak wajib</small></label>
-            <Textarea id="composer-artinya" bind:value={artinya} rows={compact ? 1 : 2} maxlength={4000} disabled={busy || !!pending} placeholder="Tulis terjemahan posting ini" />
-          {:else}<button type="button" class="composer-artinya-open" onclick={() => (artinyaOpen = true)}>Tambahkan artinya dalam bahasa Indonesia</button>{/if}
+          {#if artinyaOpen || artinya}<label for="composer-artinya">{m.composer_artinya_label()} <small>{m.composer_optional()}</small></label>
+            <Textarea id="composer-artinya" bind:value={artinya} rows={compact ? 1 : 2} maxlength={4000} disabled={busy || !!pending} placeholder={m.composer_artinya_placeholder()} />
+          {:else}<button type="button" class="composer-artinya-open" onclick={() => (artinyaOpen = true)}>{m.composer_artinya_open()}</button>{/if}
         </div>{/if}
       {#if tentangOn && !preview}<TentangPicker bind:value={tentangTags} text={title + '\n' + text} disabled={busy || !!pending} />
-      {:else if tentangTags.length && !parentId && kind !== 'offering' && destination && destination.visibility !== 'public'}<p class="composer-tentang-note">Posting di komunitas privat tidak ditandai dan tidak tampil di {OBSERVATORY_NAME}.</p>{/if}
-      {#if text.length>textLimit}<p role="alert" class="document-editor-error">Tulisan melewati batas {textLimit.toLocaleString('id')} karakter.</p>{/if}
-      {#if strayAksara}<p class="composer-aksara-hint" role="status">Ini akan jadi posting biasa. Pilih Aksara dari daftar untuk meminta jawaban.</p>{/if}
-      {#if askedEvent}<p class="composer-aksara-hint" role="status">{askedEvent==='draft'?(parentId?'Aksara akan menyiapkan draf acara dari percakapan ini. Penulis percakapan yang memeriksa dan menerbitkannya.':'Aksara akan menyiapkan draf acara dari posting ini. Kamu yang memeriksa dan menerbitkannya.'):'Aksara akan membalas dengan daftar acara yang akan datang.'}</p>{/if}
-      {#if selectedMention && !askedEvent}<div class="composer-aksara-request" role="group" aria-label="Permintaan balasan Aksara"><Bot size={16}/><span><strong>{selectedMention.actor.name}</strong><small>{selectedMention.scope==='sitewide'?'Aksara ETNOS':'Aksara komunitas'} akan diminta membalas di sini · publik</small></span><button type="button" disabled={busy||!!pending} aria-label="Kirim tanpa meminta balasan Aksara" title="Kirim tanpa meminta balasan Aksara" onclick={()=>selectedMention=null}><X size={16}/></button></div>{/if}
+      {:else if tentangTags.length && !parentId && kind !== 'offering' && destination && destination.visibility !== 'public'}<p class="composer-tentang-note">{m.composer_private_untagged({ observatory: OBSERVATORY_NAME })}</p>{/if}
+      {#if text.length>textLimit}<p role="alert" class="document-editor-error">{m.composer_too_long({ limit: textLimit.toLocaleString(intlLocale()) })}</p>{/if}
+      {#if strayAksara}<p class="composer-aksara-hint" role="status">{m.composer_stray_aksara()}</p>{/if}
+      {#if askedEvent}<p class="composer-aksara-hint" role="status">{askedEvent==='draft'?(parentId?m.composer_event_draft_thread():m.composer_event_draft_post()):m.composer_event_list()}</p>{/if}
+      {#if selectedMention && !askedEvent}<div class="composer-aksara-request" role="group" aria-label={m.composer_aksara_request()}><Bot size={16}/><span><strong>{selectedMention.actor.name}</strong><small>{selectedMention.scope==='sitewide'?m.composer_aksara_asked_site():m.composer_aksara_asked_community()}</small></span><button type="button" disabled={busy||!!pending} aria-label={m.composer_send_without_aksara()} title={m.composer_send_without_aksara()} onclick={()=>selectedMention=null}><X size={16}/></button></div>{/if}
       {#if showUrl}<Input
-          aria-label="Tautan posting"
+          aria-label={m.composer_link_label()}
           type="url"
           placeholder="https://…"
           bind:value={url}
@@ -472,36 +471,36 @@
           <LinkPreview url={detectedUrl} />
         </div>{/if}
       {#if showWarning}<Input
-          aria-label="Peringatan konten"
-          placeholder="Peringatan konten"
+          aria-label={m.composer_warning_label()}
+          placeholder={m.composer_warning_label()}
           bind:value={warning}
           maxlength={160}
           disabled={busy || !!pending}
         />{/if}
       {#if seasons.length && kind !== 'offering'}<label class="composer-season"
-          ><span>Musim</span><select bind:value={season} disabled={busy || !!pending}
-            ><option value="">Tanpa musim</option>{#each seasons as s (s.id)}<option value={s.id}>{s.name}</option>{/each}</select
+          ><span>{m.composer_season()}</span><select bind:value={season} disabled={busy || !!pending}
+            ><option value="">{m.composer_no_season()}</option>{#each seasons as s (s.id)}<option value={s.id}>{s.name}</option>{/each}</select
           ></label
         >{/if}
-      {#if kind === 'offering'}<fieldset class="composer-extras offering-create" disabled={busy||!!pending}><legend>Penawaran atau kebutuhan</legend><Choice aria-label="Menawarkan atau mencari" bind:value={offerKind} items={[{value:'offer',label:'Menawarkan'},{value:'request',label:'Mencari'}]}/><div class="offering-form-pair"><Input aria-label={offerKind==='request'?'Anggaran (Rp)':'Harga (Rp)'} type="number" min="0" step="1" bind:value={offerPrice} placeholder={offerKind==='request'?'Anggaran (opsional)':'Harga (opsional)'}/><Input aria-label="Satuan harga" bind:value={offerUnit} maxlength={60} placeholder="Misalnya per ikat"/></div><Choice aria-label="Masa penawaran" bind:value={offerDays} items={[{value:'7',label:'Berlaku 7 hari'},{value:'30',label:'Berlaku 30 hari'},{value:'90',label:'Berlaku 90 hari'}]}/><p class="cx-hint">Kosongkan harga untuk dibicarakan langsung. Kontak dilakukan lewat pesan atau diskusi. ETNOS belum menyediakan pembayaran.</p><Button variant="ghost" size="sm" onclick={()=>kind=''}>Hapus penawaran</Button></fieldset>{/if}
+      {#if kind === 'offering'}<fieldset class="composer-extras offering-create" disabled={busy||!!pending}><legend>{m.composer_offer_legend()}</legend><Choice aria-label={m.composer_offer_kind()} bind:value={offerKind} items={[{value:'offer',label:m.composer_offering()},{value:'request',label:m.composer_looking()}]}/><div class="offering-form-pair"><Input aria-label={offerKind==='request'?m.composer_offer_budget_label():m.composer_offer_price_label()} type="number" min="0" step="1" bind:value={offerPrice} placeholder={offerKind==='request'?m.composer_offer_budget():m.composer_offer_price()}/><Input aria-label={m.composer_offer_unit_label()} bind:value={offerUnit} maxlength={60} placeholder={m.composer_offer_unit()}/></div><Choice aria-label={m.composer_offer_period()} bind:value={offerDays} items={[{value:'7',label:m.composer_offer_7()},{value:'30',label:m.composer_offer_30()},{value:'90',label:m.composer_offer_90()}]}/><p class="cx-hint">{m.composer_offer_hint()}</p><Button variant="ghost" size="sm" onclick={()=>kind=''}>{m.composer_offer_remove()}</Button></fieldset>{/if}
       {#if kind === 'poll'}<fieldset
           class="composer-extras"
           disabled={busy || !!pending}
         >
-          <legend>Jajak pendapat</legend>
+          <legend>{m.composer_poll()}</legend>
           <div class="poll-choice-list">
             {#each pollOptions.keys() as i}<div class="poll-choice-row">
                 <span>{i + 1}</span>
                 <Input
-                  aria-label={'Pilihan ' + (i + 1)}
-                  placeholder={'Pilihan ' + (i + 1)}
+                  aria-label={m.composer_poll_option({ n: i + 1 })}
+                  placeholder={m.composer_poll_option({ n: i + 1 })}
                   bind:value={pollOptions[i]}
                   maxlength={100}
                   required
                 />{#if pollOptions.length > 2}<Button
                     variant="ghost"
                     size="icon"
-                    aria-label={'Hapus pilihan ' + (i + 1)}
+                    aria-label={m.composer_poll_remove({ n: i + 1 })}
                     onclick={() =>
                       (pollOptions = pollOptions.filter((_, n) => n !== i))}
                   >
@@ -516,18 +515,18 @@
               disabled={pollOptions.length >= 6}
               onclick={() => (pollOptions = [...pollOptions, ''])}
             >
-              Tambah pilihan
+              {m.composer_poll_add()}
             </Button><Choice
               compact
-              aria-label="Durasi jajak pendapat"
+              aria-label={m.composer_poll_duration()}
               bind:value={pollDays}
               items={[
-                { value: '1', label: '1 hari' },
-                { value: '3', label: '3 hari' },
-                { value: '7', label: '7 hari' },
+                { value: '1', label: m.composer_days_1() },
+                { value: '3', label: m.composer_days_3() },
+                { value: '7', label: m.composer_days_7() },
               ]}
             /><Button variant="ghost" size="sm" onclick={() => (kind = '')}>
-              Hapus
+              {m.composer_remove()}
             </Button>
           </div>
         </fieldset>{/if}
@@ -535,53 +534,53 @@
           class="composer-extras"
           disabled={busy || !!pending}
         >
-          <legend>Acara</legend>
+          <legend>{m.composer_event()}</legend>
           <Input
-            aria-label="Waktu acara"
+            aria-label={m.composer_event_time()}
             type="datetime-local"
             bind:value={eventTime}
             required
           /><Input
-            aria-label="Lokasi acara"
-            placeholder="Lokasi (opsional)"
+            aria-label={m.composer_event_place()}
+            placeholder={m.composer_place_optional()}
             bind:value={eventLocation}
             maxlength={200}
           /><Button variant="ghost" size="sm" onclick={() => (kind = '')}>
-            Hapus acara
+            {m.composer_event_remove()}
           </Button>
         </fieldset>{/if}
       {#if kind === 'peluang'}<fieldset class="composer-extras" disabled={busy || !!pending}>
-          <legend>Peluang</legend>
-          <Choice aria-label="Jenis peluang" bind:value={peluangCat} items={[{ value: 'beasiswa', label: 'Beasiswa' }, { value: 'hibah', label: 'Hibah' }, { value: 'kerja', label: 'Lowongan kerja' }, { value: 'pelatihan', label: 'Pelatihan' }]} />
+          <legend>{m.composer_peluang()}</legend>
+          <Choice aria-label={m.composer_peluang_kind()} bind:value={peluangCat} items={[{ value: 'beasiswa', label: m.composer_peluang_beasiswa() }, { value: 'hibah', label: m.composer_peluang_hibah() }, { value: 'kerja', label: m.composer_peluang_kerja() }, { value: 'pelatihan', label: m.composer_peluang_pelatihan() }]} />
           <div class="offering-form-pair">
-            <Input aria-label="Penyelenggara" placeholder="Penyelenggara / lembaga" bind:value={peluangOrg} maxlength={140} required />
-            <Input aria-label="Lokasi peluang" placeholder="Lokasi (opsional)" bind:value={peluangLoc} maxlength={140} />
+            <Input aria-label={m.composer_peluang_org_label()} placeholder={m.composer_peluang_org()} bind:value={peluangOrg} maxlength={140} required />
+            <Input aria-label={m.composer_peluang_place()} placeholder={m.composer_place_optional()} bind:value={peluangLoc} maxlength={140} />
           </div>
           <div class="offering-form-pair">
-            <Input aria-label="Batas pendaftaran" type="date" bind:value={peluangDeadline} />
-            <Input aria-label="Tautan pendaftaran" type="url" placeholder="https://… (opsional)" bind:value={peluangUrl} maxlength={2048} />
+            <Input aria-label={m.composer_peluang_deadline()} type="date" bind:value={peluangDeadline} />
+            <Input aria-label={m.composer_peluang_url()} type="url" placeholder={m.composer_url_optional()} bind:value={peluangUrl} maxlength={2048} />
           </div>
-          <Button variant="ghost" size="sm" onclick={() => (kind = '')}>Hapus peluang</Button>
+          <Button variant="ghost" size="sm" onclick={() => (kind = '')}>{m.composer_peluang_remove()}</Button>
         </fieldset>{/if}
       {#if kind === 'bagasi'}<fieldset class="composer-extras" disabled={busy || !!pending}>
-          <legend>Titip bagasi</legend>
-          <Choice aria-label="Jenis titip bagasi" bind:value={bagasiKind} items={[{ value: 'bawa', label: 'Bisa bawa titipan' }, { value: 'titip', label: 'Cari yang bisa bawa' }]} />
+          <legend>{m.composer_bagasi()}</legend>
+          <Choice aria-label={m.composer_bagasi_kind()} bind:value={bagasiKind} items={[{ value: 'bawa', label: m.composer_bagasi_carry() }, { value: 'titip', label: m.composer_bagasi_find() }]} />
           <div class="offering-form-pair">
-            <Input aria-label="Kota asal" placeholder="Dari (mis. Jayapura)" bind:value={bagasiFrom} maxlength={120} required />
-            <Input aria-label="Kota tujuan" placeholder="Ke (mis. Wamena / Nabire)" bind:value={bagasiTo} maxlength={120} required />
+            <Input aria-label={m.composer_bagasi_from_label()} placeholder={m.composer_bagasi_from()} bind:value={bagasiFrom} maxlength={120} required />
+            <Input aria-label={m.composer_bagasi_to_label()} placeholder={m.composer_bagasi_to()} bind:value={bagasiTo} maxlength={120} required />
           </div>
           <div class="offering-form-pair">
-            <Input aria-label="Tanggal berangkat" type="date" bind:value={bagasiDate} />
-            <Input aria-label="Kapasitas atau barang" placeholder="Mis. 5 kg / obat-obatan" bind:value={bagasiCap} maxlength={100} />
+            <Input aria-label={m.composer_bagasi_date()} type="date" bind:value={bagasiDate} />
+            <Input aria-label={m.composer_bagasi_capacity_label()} placeholder={m.composer_bagasi_capacity()} bind:value={bagasiCap} maxlength={100} />
           </div>
-          <p class="cx-hint">Koordinasi dilakukan langsung antar anggota. Pastikan barang aman dan sesuai aturan maskapai atau kapal.</p>
-          <Button variant="ghost" size="sm" onclick={() => (kind = '')}>Hapus titip bagasi</Button>
+          <p class="cx-hint">{m.composer_bagasi_hint()}</p>
+          <Button variant="ghost" size="sm" onclick={() => (kind = '')}>{m.composer_bagasi_remove()}</Button>
         </fieldset>{/if}
       {#if images.length}<div class="composer-images">
           {#each images as image (image.key)}<div class="composer-image-draft">
               <img
                 src={image.preview}
-                alt={image.alt || 'Pratinjau gambar'}
+                alt={image.alt || m.composer_image_preview()}
                 width={image.width}
                 height={image.height}
               />
@@ -589,7 +588,7 @@
                 class="draft-remove"
                 variant="secondary"
                 size="icon"
-                aria-label="Hapus gambar"
+                aria-label={m.composer_image_remove()}
                 disabled={busy || !!pending}
                 onclick={() => remove(image.key)}
               >
@@ -610,8 +609,8 @@
                 >
                   Sisipkan
                 </Button>{/if}{#if altKey === image.key}<Input
-                  aria-label="Teks alternatif gambar"
-                  placeholder="Deskripsikan gambar"
+                  aria-label={m.composer_alt_label()}
+                  placeholder={m.composer_alt_placeholder()}
                   maxlength={1000}
                   disabled={busy || !!image.uploaded}
                   bind:value={image.alt}
@@ -622,14 +621,14 @@
         <VoiceRecorder
           bind:draft={voiceDraft}
           allowProtocol={destination?.visibility === 'public'}
-          onError={(m) => (error = m)}
+          onError={(x) => (error = x)}
         />
       {/if}
       <div class="composer-tools">
-        {#if format&&mentionEligible}<Button variant="ghost" size="icon" aria-label="Panggil Aksara" title="Panggil Aksara · atau ketik @aksara" disabled={busy||!!pending||!documentEditor} onclick={callAksara}><AtSign size={20}/><span class="composer-tool-label">Aksara</span></Button>{/if}
-        {#if !compact && !parentId && destination?.publication === 'local'}<Button variant="ghost" size="icon" aria-label="Tambahkan penawaran" title="Penawaran atau kebutuhan" aria-pressed={kind==='offering'} disabled={busy||!!pending} onclick={()=>{kind=kind==='offering'?'':'offering';if(kind==='offering')showTitle=true}}><ShoppingBag size={20}/><span class="composer-tool-label">Penawaran</span></Button>{/if}
+        {#if format&&mentionEligible}<Button variant="ghost" size="icon" aria-label={m.composer_call_aksara()} title={m.composer_call_aksara_title()} disabled={busy||!!pending||!documentEditor} onclick={callAksara}><AtSign size={20}/><span class="composer-tool-label">Aksara</span></Button>{/if}
+        {#if !compact && !parentId && destination?.publication === 'local'}<Button variant="ghost" size="icon" aria-label={m.composer_add_offer()} title={m.composer_offer_legend()} aria-pressed={kind==='offering'} disabled={busy||!!pending} onclick={()=>{kind=kind==='offering'?'':'offering';if(kind==='offering')showTitle=true}}><ShoppingBag size={20}/><span class="composer-tool-label">{m.composer_offer_tool()}</span></Button>{/if}
         {#if !compact && destination?.publication === 'local'}<Button
-          variant="ghost" size="icon" aria-label="Format tulisan" title="Format tulisan, termasuk tebal, miring, daftar dan Markdown"
+          variant="ghost" size="icon" aria-label={m.composer_format_label()} title={m.composer_format_title()}
           aria-pressed={format&&showFormatting} disabled={busy || !!pending} onclick={() => {if(!format)format=true;else showFormatting=!showFormatting}}
         ><Bold size={20}/><span class="composer-tool-label">Format</span></Button>{/if}
         <input
@@ -639,13 +638,13 @@
           multiple
           class="sr-only"
           tabindex="-1"
-          aria-label="Pilih gambar"
+          aria-label={m.composer_choose_image()}
           onchange={(e) => void add(e.currentTarget.files)}
         />
         <Button
           variant="ghost"
           size="icon"
-          aria-label="Tambahkan gambar"
+          aria-label={m.composer_add_image()}
           disabled={busy ||
             !!pending ||
             processing ||
@@ -661,63 +660,63 @@
         {#if destination?.publication === 'local'}<Button
           variant="ghost"
           size="icon"
-          aria-label="Rekam atau unggah suara"
-          title="Rekam atau unggah pesan suara"
+          aria-label={m.composer_voice_label()}
+          title={m.composer_voice_title()}
           aria-pressed={showVoice || !!voiceDraft}
           disabled={busy || !!pending}
           onclick={() => (showVoice = !showVoice)}
         >
-          <Mic size={20} /><span class="composer-tool-label">Suara</span>
+          <Mic size={20} /><span class="composer-tool-label">{m.composer_voice()}</span>
         </Button>{/if}
         {#if !compact && destination?.publication === 'local'}<Button
             variant="ghost"
             size="icon"
-            aria-label="Tambahkan tautan"
-            title="Tautan"
+            aria-label={m.composer_add_link()}
+            title={m.composer_link()}
             aria-pressed={showUrl}
             disabled={busy || !!pending}
             onclick={() => (showUrl = !showUrl)}
           >
-            <Link size={20} /><span class="composer-tool-label">Tautan</span>
+            <Link size={20} /><span class="composer-tool-label">{m.composer_link()}</span>
           </Button>{#if !parentId}<Button
               variant="ghost"
               size="icon"
-              aria-label="Tambahkan jajak pendapat"
-              title="Jajak pendapat"
+              aria-label={m.composer_add_poll()}
+              title={m.composer_poll()}
               aria-pressed={kind === 'poll'}
               disabled={busy || !!pending}
               onclick={() => (kind = kind === 'poll' ? '' : 'poll')}
             >
-              <Vote size={20} /><span class="composer-tool-label">Polling</span>
-            </Button><Button variant="ghost" size="icon" aria-label="Tambahkan acara" title="Acara" aria-pressed={kind === 'event'} disabled={busy || !!pending} onclick={() => kind = kind === 'event' ? '' : 'event'}><CalendarDays size={20}/><span class="composer-tool-label">Acara</span></Button>{/if}{/if}
+              <Vote size={20} /><span class="composer-tool-label">{m.composer_poll_tool()}</span>
+            </Button><Button variant="ghost" size="icon" aria-label={m.composer_add_event()} title={m.composer_event()} aria-pressed={kind === 'event'} disabled={busy || !!pending} onclick={() => kind = kind === 'event' ? '' : 'event'}><CalendarDays size={20}/><span class="composer-tool-label">{m.composer_event()}</span></Button>{/if}{/if}
         {#if destination?.publication === 'local'}<Dropdown.Root>
             <Dropdown.Trigger
               class="composer-tool"
-              aria-label="Opsi konten"
+              aria-label={m.composer_content_options()}
               disabled={busy || !!pending}
             >
               <Plus size={20} />
             </Dropdown.Trigger><Dropdown.Content>
               <Dropdown.Item onSelect={() => (showTitle = !showTitle)}>
-                <Heading size={16} />Judul
+                <Heading size={16} />{m.composer_title()}
               </Dropdown.Item><Dropdown.Item
                 onSelect={() => (showUrl = !showUrl)}
               >
-                <Link size={16} />Tautan / video
+                <Link size={16} />{m.composer_link_video()}
               </Dropdown.Item><Dropdown.Item
                 onSelect={() => (showWarning = !showWarning)}
               >
-                <ShieldAlert size={16} />Peringatan konten
+                <ShieldAlert size={16} />{m.composer_warning()}
               </Dropdown.Item>{#if !parentId}<Dropdown.Item
                   onSelect={() => (kind = kind === 'poll' ? '' : 'poll')}
                 >
-                  <Vote size={16} />Jajak pendapat
+                  <Vote size={16} />{m.composer_poll()}
                 </Dropdown.Item><Dropdown.Item
                   onSelect={() => (kind = kind === 'event' ? '' : 'event')}
                 >
-                  <CalendarDays size={16} />Acara
+                  <CalendarDays size={16} />{m.composer_event()}
                 </Dropdown.Item>{/if}<Dropdown.Separator
-              /><Dropdown.Item onSelect={()=>documentEditor?.toggleSource()}><Code size={16}/>Sumber Markdown</Dropdown.Item>
+              /><Dropdown.Item onSelect={()=>documentEditor?.toggleSource()}><Code size={16}/>{m.composer_markdown_source()}</Dropdown.Item>
             </Dropdown.Content>
           </Dropdown.Root>{/if}
         {#if text.trim()}<Button
@@ -725,7 +724,7 @@
             size="sm"
             onclick={() => (preview = !preview)}
           >
-            {preview ? 'Tulis' : 'Pratinjau'}
+            {preview ? m.composer_write() : m.composer_preview()}
           </Button>{/if}
         {#if !format && text.length > textLimit-500}<span class="composer-count">
             {(destination?.publication === 'atproto' ? 6000 : 20000) -
@@ -735,7 +734,7 @@
     </div>
     {#if compact}<Button
         class="composer-send"
-        aria-label="Kirim balasan"
+        aria-label={m.composer_send_reply()}
         type="submit"
         size="sm"
         disabled={busy || processing || !hasContent || text.length>textLimit}
@@ -750,19 +749,18 @@
         {#if destination?.visibility === 'public'}<Globe
             size={13}
           />{destination.publication === 'atproto'
-            ? 'Publik · AT'
-            : 'Publik'}{:else}<LockKeyhole size={13} />Hanya anggota{/if}
+            ? m.composer_audience_public_at()
+            : m.composer_audience_public()}{:else}<LockKeyhole size={13} />{m.composer_audience_members()}{/if}
       </span>
       <Button
         type="submit"
         disabled={busy || processing || !hasContent || !destination || text.length>textLimit}
       >
-        {#if busy}<LoaderCircle size={16} class="animate-spin" />{/if}Posting
+        {#if busy}<LoaderCircle size={16} class="animate-spin" />{/if}{m.composer_post()}
       </Button>{/if}
   </div>
   {#if pending && !busy}<p class="composer-retry-note">
-      Pengiriman belum terkonfirmasi. Coba lagi untuk memeriksa posting yang
-      sama.
+      {m.composer_unconfirmed()}
     </p>{/if}
   {#if error}<p class="cx-form-error" role="alert">{error}</p>{/if}
 </form>
@@ -774,22 +772,20 @@
 >
   <AlertDialog.Content>
     <AlertDialog.Header>
-      <AlertDialog.Title>Pindahkan tulisan ke ruang publik?</AlertDialog.Title>
+      <AlertDialog.Title>{m.composer_move_public_title()}</AlertDialog.Title>
       <AlertDialog.Description>
-        Semua orang dapat membaca posting di {communities.find(
-          (c) => c.id === audiencePending,
-        )?.title}. Periksa kembali cerita dan sumber yang boleh dibagikan.
+        {m.composer_move_public_body({ community: communities.find((c) => c.id === audiencePending)?.title ?? '' })}
       </AlertDialog.Description>
     </AlertDialog.Header>
     <AlertDialog.Footer>
-      <AlertDialog.Cancel>Tetap privat</AlertDialog.Cancel><AlertDialog.Action
+      <AlertDialog.Cancel>{m.composer_keep_private()}</AlertDialog.Cancel><AlertDialog.Action
         onclick={() => {
           communityId = audiencePending
           lastCommunity = audiencePending
           audiencePending = ''
         }}
       >
-        Pindahkan ke publik
+        {m.composer_move_public()}
       </AlertDialog.Action>
     </AlertDialog.Footer>
   </AlertDialog.Content>

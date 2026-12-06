@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   import * as Dialog from '$lib/components/ui/dialog/index.js'
   import { Button } from '$lib/components/ui/button/index.js'
   import { Input } from '$lib/components/ui/input/index.js'
@@ -42,19 +43,19 @@
       onSaved(fields)
       open = false
     } catch (e) {
-      error = e instanceof Error ? e.message : 'Profil belum tersimpan.'
+      error = e instanceof Error ? e.message : m.profile_edit_failed()
     } finally {
       busy = false
     }
   }
 </script>
 
-<Button variant="outline" onclick={edit}>Edit profil</Button>
+<Button variant="outline" onclick={edit}>{m.profile_edit()}</Button>
 <Dialog.Root bind:open>
   <Dialog.Content class="platform-dialog profile-edit">
     <Dialog.Header>
-      <Dialog.Title>Edit profil</Dialog.Title><Dialog.Description>
-        Bio, tautan dan lokasi tampil kepada orang yang dapat melihat profilmu.
+      <Dialog.Title>{m.profile_edit()}</Dialog.Title><Dialog.Description>
+        {m.profile_edit_hint()}
       </Dialog.Description>
     </Dialog.Header>
     <form
@@ -65,26 +66,26 @@
       }}
     >
       <Label>
-        Bio<Textarea
+        {m.profile_edit_bio()}<Textarea
           bind:value={bio}
           maxlength={600}
           rows={4}
-          placeholder="Ceritakan sedikit tentang dirimu…"
+          placeholder={m.profile_edit_bio_placeholder()}
         />
       </Label><Label>
-        Situs web<Input
+        {m.profile_edit_website()}<Input
           bind:value={website}
           type="url"
           maxlength={2048}
           placeholder="https://…"
         />
       </Label><Label>
-        Lokasi (opsional)<Input bind:value={location} maxlength={100} />
+        {m.profile_edit_location()}<Input bind:value={location} maxlength={100} />
       </Label>{#if error}<p role="alert">{error}</p>{/if}<Button
         type="submit"
         disabled={busy}
       >
-        {busy ? 'Menyimpan…' : 'Simpan profil'}
+        {busy ? m.profile_edit_saving() : m.profile_edit_save()}
       </Button>
     </form>
   </Dialog.Content>
