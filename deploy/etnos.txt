@@ -117,3 +117,4 @@
 2026-12-05f: zone records on the new account with DNS Edit
 2026-12-05g: node OAuth key with the kid the node reads
 2026-12-06a: identity host back on akun.etnos.space in the new account, move token removed
+2026-12-06b: node binds the resident on the new account
