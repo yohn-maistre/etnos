@@ -118,3 +118,4 @@
 2026-12-05g: node OAuth key with the kid the node reads
 2026-12-06a: identity host back on akun.etnos.space in the new account, move token removed
 2026-12-06b: node binds the resident on the new account
+2026-12-06c: Dasbor (option C) with Angka, steward pushes, invite WhatsApp links; operator routes limited to the steward
