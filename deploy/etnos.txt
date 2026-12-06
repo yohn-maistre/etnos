@@ -120,3 +120,4 @@
 2026-12-06b: node binds the resident on the new account
 2026-12-06c: Dasbor (option C) with Angka, steward pushes, invite WhatsApp links; operator routes limited to the steward
 2026-12-06d W2 Kamus card in threads and Aksara's register by context
+2026-12-06e W3 Bluesky apps: app passwords, service proxy, firehose (relay crawl off)
