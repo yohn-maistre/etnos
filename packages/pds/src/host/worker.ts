@@ -30,6 +30,9 @@ export { HostedAccountDurableObject } from "./account-do.ts";
 export { AuthHubDurableObject } from "./auth-hub.ts";
 export { DirectoryDurableObject } from "./directory-do.ts";
 export { HostedSpaceDurableObject, HostedSpaceIndexDurableObject } from "./spaces.ts";
+export { HostFirehoseDurableObject } from "./firehose.ts";
+import { firehoseHub } from "./firehose.ts";
+import { reannounce, relayHost, requestCrawl } from "./relay-crawl.ts";
 import { handleSpaces, spacesEnabled } from "./spaces.ts";
 import {
 	createPasskeyLoginOptions,
@@ -265,8 +268,22 @@ async function admin(host: Host, request: Request, path: string, ctx: ExecutionC
 			? await host.dir.transition(row.account_id, ["active", "deactivated"], "takendown", now, true)
 			: await host.dir.transition(row.account_id, ["takendown"], "active", now);
 		if (moved && takedown) await host.hub().revokeSubject(row.did!);
+		// Relays stop redistributing a taken-down account and resume after reinstatement.
+		if (moved) await host.account(row).announce(row.did!, takedown ? { active: false, status: "takendown" } : { active: true }).catch(() => undefined);
 		if (moved) await host.dir.audit("operator", takedown ? "account.takedown" : "account.reinstate", row.did, now);
 		return json(moved ? 200 : 409, { status: moved ? (takedown ? "takendown" : "active") : row.status });
+	}
+	// The relay switch (relay-crawl.ts): off unless ETNOS_RELAY_CRAWL names a relay host.
+	if (path === "/admin/relay" && request.method === "GET") {
+		const hub = firehoseHub(host.env);
+		return json(200, { relay: relayHost(host.env), firehose: hub ? await hub.status() : null });
+	}
+	if (path === "/admin/relay/request-crawl" && request.method === "POST") {
+		if (!relayHost(host.env)) return xerr(409, "RelayCrawlOff", "ETNOS_RELAY_CRAWL is not set, so no relay is told about this host");
+		const result = await requestCrawl(host.env).catch(() => null);
+		if (!result) return xerr(502, "UpstreamFailure", "The relay did not answer");
+		await host.dir.audit("operator", "relay.request-crawl", result.relay, now);
+		return json(200, result);
 	}
 	return xerr(404, "NotFound", "No such admin route");
 }
@@ -443,7 +460,7 @@ async function service(host: Host, request: Request, ctx: ExecutionContext): Pro
 				: "Akun hanya bisa dibuat dengan kode undangan dari pengurus. Server ini sedang diuji oleh kelompok kecil.",
 			spaces: spacesEnabled(host.env) ? "alpha" : false,
 			publicRepository: true,
-			firehose: false,
+			firehose: !!host.env.FIREHOSE,
 			passkeys: true,
 		});
 	if (path === "/.well-known/did.json")
@@ -598,6 +615,11 @@ async function service(host: Host, request: Request, ctx: ExecutionContext): Pro
 
 	if (path === "/xrpc/com.atproto.sync.listRepos" && method === "GET") return listRepos(host, url);
 
+	// getRepoStatus answers for an inactive account too, so a relay learns its state (sync spec).
+	if (path === "/xrpc/com.atproto.sync.getRepoStatus" && method === "GET") {
+		const row = await host.dir.resolve(url.searchParams.get("did") ?? "");
+		if (row?.did && (row.status === "deactivated" || row.status === "takendown")) return json(200, { did: row.did, active: false, status: row.status });
+	}
 	if (READ_ROUTES.has(path) || SYNC_ROUTES.has(path)) {
 		// A blob CID is used as part of an R2 key, so anything that is not a plain CID is refused:
 		// otherwise "staged/…" or "space/…" would reach unreferenced uploads or private space blobs.
@@ -835,6 +857,14 @@ const worker = {
 			if (!label || url.port) return xerr(400, "InvalidRequest", "Unexpected host");
 			return handleHost(host, request, label);
 		}
+		// The firehose: a WebSocket held by the hub object (firehose.ts), returned untouched.
+		if (url.pathname === "/xrpc/com.atproto.sync.subscribeRepos") {
+			const hub = firehoseHub(env);
+			if (!hub) return xerr(501, "MethodNotImplemented", "Not available on this host");
+			if (request.method !== "GET" || (request.headers.get("upgrade") ?? "").toLowerCase() !== "websocket")
+				return xerr(426, "InvalidRequest", "subscribeRepos is a WebSocket");
+			return hub.fetch(request);
+		}
 		if (request.headers.get("content-encoding") && request.headers.get("content-encoding") !== "identity")
 			return xerr(415, "InvalidRequest", "Compressed request bodies are not supported");
 		const limit =
@@ -868,6 +898,16 @@ const worker = {
 			console.error("identity host error on", url.pathname, error instanceof Error ? error.name : "unknown");
 			return xerr(503, "Unavailable", "Temporarily unavailable");
 		}
+	},
+	/** Every six hours (wrangler.host.jsonc): re-announce to the relay, only with the switch on and no relay connected. */
+	async scheduled(_controller: ScheduledController, env: HostEnv, ctx: ExecutionContext): Promise<void> {
+		if (hostConfigProblem(env) || !relayHost(env)) return;
+		ctx.waitUntil(
+			reannounce(env).then(
+				(result) => console.log("relay re-announce:", typeof result === "string" ? result : result.status),
+				() => console.warn("relay re-announce failed"),
+			),
+		);
 	},
 } satisfies ExportedHandler<HostEnv>;
 

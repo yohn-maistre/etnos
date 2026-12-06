@@ -2,6 +2,7 @@ import type { HostedAccountDurableObject } from "./account-do.ts";
 import type { AuthHubDurableObject } from "./auth-hub.ts";
 import type { DirectoryDurableObject } from "./directory-do.ts";
 import type { HostedSpaceDurableObject, HostedSpaceIndexDurableObject } from "./spaces.ts";
+import type { HostFirehoseDurableObject } from "./firehose.ts";
 
 /**
  * Configuration of the multi-account identity host. Host-level values only:
@@ -73,7 +74,7 @@ export interface HostEnv {
 	/** Where reports go when the app names no moderation service (default Bluesky's). */
 	MODERATION_DID?: string;
 	/** The host-wide firehose (firehose.ts). Without it subscribeRepos answers 501 and nothing is forwarded. */
-	FIREHOSE?: DurableObjectNamespace;
+	FIREHOSE?: DurableObjectNamespace<HostFirehoseDurableObject>;
 	/**
 	 * The relay told about this host (requestCrawl), as a host name such as bsky.network. Unset, the operator
 	 * route and the scheduled re-announce do nothing: no relay hears of this host until the owner says yes.

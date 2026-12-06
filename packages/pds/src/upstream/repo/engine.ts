@@ -114,6 +114,9 @@ export class RepoEngine {
 	async emitIdentityEvent(...args: Parameters<RepoEngine['emitIdentityEventUnsafe']>): Promise<Awaited<ReturnType<RepoEngine['emitIdentityEventUnsafe']>>> {
 		return this.serial(() => this.emitIdentityEventUnsafe(...args));
 	}
+	async announce(...args: Parameters<RepoEngine['announceUnsafe']>): Promise<Awaited<ReturnType<RepoEngine['announceUnsafe']>>> {
+		return this.serial(() => this.announceUnsafe(...args));
+	}
 	async importRepo(...args: Parameters<RepoEngine['importRepoUnsafe']>): Promise<Awaited<ReturnType<RepoEngine['importRepoUnsafe']>>> {
 		return this.serial(() => this.importRepoUnsafe(...args));
 	}
@@ -900,6 +903,35 @@ export class RepoEngine {
 			status: "deactivated",
 		});
 		await this.broadcast(account);
+	}
+
+	/**
+	 * ETNOS: announce an account's state on the firehose without changing the
+	 * repository: #identity (with the handle), #account (active, or inactive
+	 * with a status such as takendown) and #sync (the current commit), in that
+	 * order, as a new account or a takedown needs (sync 1.1, account
+	 * lifecycle). The repository is created first if it does not exist yet.
+	 */
+	private async announceUnsafe(input: {
+		identity?: { handle?: string };
+		account?: { active: boolean; status?: "takendown" | "suspended" | "deleted" | "deactivated" };
+		sync?: boolean;
+	}): Promise<void> {
+		const repo = await this.getRepo();
+		if (input.identity) await this.broadcast(await this.sequencer.sequenceIdentity({ did: this.did, ...(input.identity.handle ? { handle: input.identity.handle } : {}) }));
+		if (input.account)
+			await this.broadcast(
+				await this.sequencer.sequenceAccount({ did: this.did, active: input.account.active, ...(input.account.status ? { status: input.account.status } : {}) }),
+			);
+		if (input.sync) {
+			const root = repo.cid;
+			const commitBytes = await this.storage.getBytes(root);
+			if (commitBytes) {
+				const blocks = new BlockMap();
+				blocks.set(root, commitBytes);
+				await this.broadcast(await this.sequencer.sequenceSync({ did: this.did, rev: repo.commit.rev, cid: root, blocks }));
+			}
+		}
 	}
 
 	/**

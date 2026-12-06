@@ -85,6 +85,7 @@ export function hostRuntime({ persist, plc, vars = {}, outbound } = {}) {
 				AUTH_HUB: { className: "AuthHubDurableObject", useSQLite: true },
 				SPACES: { className: "HostedSpaceDurableObject", useSQLite: true },
 				SPACES_INDEX: { className: "HostedSpaceIndexDurableObject", useSQLite: true },
+				FIREHOSE: { className: "HostFirehoseDurableObject", useSQLite: true },
 			},
 			d1Databases: ["DIRECTORY"],
 			r2Buckets: ["BLOBS"],

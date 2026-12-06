@@ -49,6 +49,7 @@ ${bindings}
     (name = "DIRECTORY_DO", durableObjectNamespace = "DirectoryDurableObject"),
     (name = "SPACES", durableObjectNamespace = "HostedSpaceDurableObject"),
     (name = "SPACES_INDEX", durableObjectNamespace = "HostedSpaceIndexDurableObject"),
+    (name = "FIREHOSE", durableObjectNamespace = "HostFirehoseDurableObject"),
   ],
   durableObjectNamespaces = [
     (className = "HostedAccountDurableObject", uniqueKey = "strata-pds-account", enableSql = true),
@@ -56,6 +57,7 @@ ${bindings}
     (className = "DirectoryDurableObject", uniqueKey = "strata-pds-directory", enableSql = true),
     (className = "HostedSpaceDurableObject", uniqueKey = "strata-pds-spaces", enableSql = true),
     (className = "HostedSpaceIndexDurableObject", uniqueKey = "strata-pds-spaces-index", enableSql = true),
+    (className = "HostFirehoseDurableObject", uniqueKey = "etnos-pds-firehose", enableSql = true),
   ],
   durableObjectStorage = (localDisk = "storage"),
   globalOutbound = "outbound",

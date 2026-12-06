@@ -12,6 +12,7 @@ import { purgeAccountSpaces } from "./spaces.ts";
 import { signupsClosed, type HostEnv } from "./env.ts";
 import { checkHandle } from "./handles.ts";
 import { registerGenesis } from "./plc.ts";
+import { firehoseHub } from "./firehose.ts";
 import { readGrant } from "./link-grant.ts";
 
 export type Failure = { ok: false; status: number; error: string; message: string };
@@ -130,6 +131,8 @@ export class Host {
 		}
 		await this.dir.transition(row.account_id, ["pending"], "active", Date.now());
 		await this.dir.audit("signup", "account.active", provisioned.did, Date.now());
+		// Tell relays about the new account (#identity, #account, #sync). The account exists either way.
+		await this.account(row).announce(provisioned.did, { identity: true, active: true, sync: true }).catch(() => undefined);
 		const fresh = (await this.dir.byDid(provisioned.did))!;
 		return { ok: true, did: provisioned.did, handle: fresh.handle, row: fresh };
 	}
@@ -173,6 +176,7 @@ export class Host {
 			} while (cursor);
 		}
 		await this.dir.transition(row.account_id, ["deleting"], "deleted", Date.now());
+		await firehoseHub(this.env)?.appendAccountGone(did).catch(() => undefined);
 		await this.dir.audit(actor, "account.delete", did, Date.now());
 	}
 }

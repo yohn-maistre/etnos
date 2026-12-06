@@ -23,6 +23,9 @@
     "ACCOUNT_KEK_CURRENT": "1",
     // AT Protocol spaces, alpha: for testing only; nothing sensitive goes into them.
     "SPACES_ENABLED": "true"
+    // ETNOS_RELAY_CRAWL is deliberately unset. Set to a relay host (bsky.network) only with the owner's yes:
+    // then /admin/relay/request-crawl and the six-hourly re-announce tell that relay about this host, and
+    // posts made in Bluesky apps appear on the Bluesky network (docs/plan/bluesky-apps-2026-12-06.md).
   },
   // Secrets: ACCOUNT_KEK_V1, OPERATOR_TOKEN (set by the workflow; never in the repository).
   "durable_objects": {
@@ -31,6 +34,7 @@
       { "name": "AUTH_HUB", "class_name": "AuthHubDurableObject" },
       { "name": "SPACES", "class_name": "HostedSpaceDurableObject" },
       { "name": "SPACES_INDEX", "class_name": "HostedSpaceIndexDurableObject" },
+      { "name": "FIREHOSE", "class_name": "HostFirehoseDurableObject" },
       { "name": "DIRECTORY_DO", "class_name": "DirectoryDurableObject" }
     ]
   },
@@ -39,8 +43,11 @@
   "r2_buckets": [{ "binding": "BLOBS", "bucket_name": "etnos-identity-blobs" }],
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["HostedAccountDurableObject", "AuthHubDurableObject", "DirectoryDurableObject"] },
-    { "tag": "v2", "new_sqlite_classes": ["HostedSpaceDurableObject", "HostedSpaceIndexDurableObject"] }
+    { "tag": "v2", "new_sqlite_classes": ["HostedSpaceDurableObject", "HostedSpaceIndexDurableObject"] },
+    { "tag": "v3", "new_sqlite_classes": ["HostFirehoseDurableObject"] }
   ],
+  // The relay re-announce (src/host/relay-crawl.ts). It returns at once while ETNOS_RELAY_CRAWL is unset.
+  "triggers": { "crons": ["41 */6 * * *"] },
   // Invocation logs stay off: they would record full URLs.
   "observability": { "enabled": true, "head_sampling_rate": 1, "logs": { "enabled": true, "invocation_logs": false } }
 }

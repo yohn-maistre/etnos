@@ -2,7 +2,7 @@ import { DurableObject } from "cloudflare:workers";
 import type { Repo } from "@atproto/repo";
 import { SqliteRepoStorage } from "./repo/storage";
 import { SqliteOAuthStorage } from "./oauth-storage";
-import { Sequencer } from "./repo/sequencer";
+import { Sequencer, type SeqEvent } from "./repo/sequencer";
 import { AccountStore } from "./account/store";
 import { Firehose } from "./repo/firehose";
 import { RepoEngine } from "./repo/engine";
@@ -128,7 +128,7 @@ export class AccountDurableObject extends DurableObject<PDSEnv> {
 					did: identity.did,
 					signingKey: identity.signingKey,
 					lock: (fn) => this.ctx.blockConcurrencyWhile(fn),
-					broadcast: (event) => this.firehose!.broadcast(event),
+					broadcast: (event) => this.onSequenced(event),
 				});
 				this.repoFacet = new RepoFacet(this.engine, this.storage);
 				this.storageInitialized = true;
@@ -143,6 +143,17 @@ export class AccountDurableObject extends DurableObject<PDSEnv> {
 				}
 			});
 		}
+	}
+
+	/**
+	 * ETNOS: called after each event is sequenced in this object's log. The
+	 * single-identity deployment serves the firehose from this object's own
+	 * WebSockets (upstream behaviour); the multi-account host overrides it to
+	 * forward the event to the host-wide firehose. It must not throw: the
+	 * write that produced the event has already been committed.
+	 */
+	protected async onSequenced(event: SeqEvent): Promise<void> {
+		await this.firehose!.broadcast(event);
 	}
 
 	/**

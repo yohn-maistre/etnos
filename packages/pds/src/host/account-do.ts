@@ -33,6 +33,8 @@ import {
 } from "./crypto.ts";
 import { didForGenesis, genesisOperation, operationCid, signOperation, withServiceEndpoint, withVerificationMethod, type SignedPlcOperation } from "./plc.ts";
 import type { HostEnv } from "./env.ts";
+import type { SeqEvent } from "../upstream/repo/sequencer";
+import { firehoseHub, type EventType } from "./firehose.ts";
 import { ACCOUNT_COPY, ACCOUNT_SKIP, checkTables, dumpTables, loadTables, transferKey, unwrapFromTransfer, wrapForTransfer, type Tables } from "./transfer.ts";
 
 export interface ProvisionInput {
@@ -696,9 +698,87 @@ export class HostedAccountDurableObject extends AccountDurableObject {
 		return written;
 	}
 
+	// ---- The host-wide firehose (firehose.ts) ----
+
+	private forwardTail: Promise<void> = Promise.resolve();
+
+	/**
+	 * After an event is sequenced here, forward it to the host-wide firehose. The local log is the outbox and
+	 * host_firehose_forward the marker of what the hub has taken. Forwards run one at a time and always send
+	 * everything after the marker, so a lost or repeated forward is harmless; a failed one is retried by alarm.
+	 * An account's first event sets the marker just before itself: history from before the firehose is not
+	 * replayed (relays read it with getRepo).
+	 */
+	protected override async onSequenced(event: SeqEvent): Promise<void> {
+		this.hostSchema();
+		const sql = this.ctx.storage.sql;
+		sql.exec("CREATE TABLE IF NOT EXISTS host_firehose_forward (id INTEGER PRIMARY KEY CHECK (id = 1), local_seq INTEGER NOT NULL)");
+		sql.exec("INSERT OR IGNORE INTO host_firehose_forward VALUES (1, ?)", event.seq - 1);
+		await this.forwardToHub();
+	}
+
+	private forwardToHub(): Promise<void> {
+		const next = this.forwardTail
+			.then(async () => {
+				if (await this.forwardOnce()) await this.ctx.storage.setAlarm(Date.now() + 1_000);
+			})
+			.catch(async (error) => {
+				console.warn("firehose forward failed; retrying by alarm:", error instanceof Error ? error.name : "error");
+				await this.ctx.storage.setAlarm(Date.now() + 30_000);
+			});
+		this.forwardTail = next;
+		return next;
+	}
+
+	/** Returns true when events are still waiting after this round. */
+	private async forwardOnce(): Promise<boolean> {
+		const hub = firehoseHub(this.hostEnv);
+		const identity = this.identityRow();
+		if (!hub || !identity || this.tombstoned()) return false;
+		const sql = this.ctx.storage.sql;
+		for (let round = 0; round < 10; round++) {
+			const marker = sql.exec<{ local_seq: number }>("SELECT local_seq FROM host_firehose_forward WHERE id = 1").toArray()[0]?.local_seq;
+			if (marker === undefined) return false;
+			const rows = sql
+				.exec<{ seq: number; event_type: string; payload: ArrayBuffer }>("SELECT seq, event_type, payload FROM firehose_events WHERE seq > ? ORDER BY seq LIMIT 50", marker)
+				.toArray();
+			if (!rows.length) return false;
+			const taken = await hub.append(
+				identity.did,
+				rows.map((r) => ({ localSeq: r.seq, type: r.event_type as EventType, payload: new Uint8Array(r.payload) })),
+			);
+			sql.exec("UPDATE host_firehose_forward SET local_seq = ? WHERE id = 1 AND local_seq < ?", taken, taken);
+			// The hub holds the log relays read; this copy only needs what has not been taken yet.
+			sql.exec("DELETE FROM firehose_events WHERE seq <= ?", taken - 100);
+			if (rows.length < 50) return false;
+		}
+		return true;
+	}
+
+	/**
+	 * Announce this account on the firehose: a new account (#identity with the handle, #account active, #sync),
+	 * or a change of state made by the operator (takedown, reinstatement).
+	 */
+	async announce(expectedDid: string, input: { identity?: boolean; active: boolean; status?: "takendown"; sync?: boolean }): Promise<void> {
+		const row = this.assertAccount(expectedDid);
+		const repo = await this.repo();
+		await repo.announce({
+			...(input.identity ? { identity: { handle: row.handle } } : {}),
+			account: { active: input.active, ...(input.status ? { status: input.status } : {}) },
+			sync: !!input.sync,
+		});
+	}
+
 	override async alarm(): Promise<void> {
 		if (!this.identityRow() || this.tombstoned()) return;
+		let pending = false;
+		try {
+			pending = await this.forwardOnce();
+		} catch {
+			pending = true;
+		}
 		await super.alarm();
+		if (pending) await this.ctx.storage.setAlarm(Date.now() + 60_000);
 	}
 
 	override async fetch(request: Request): Promise<Response> {

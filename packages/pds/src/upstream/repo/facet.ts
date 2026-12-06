@@ -136,6 +136,15 @@ export class RepoFacet extends RpcTarget {
 		return this.engine.deactivateAccount();
 	}
 
+	/** ETNOS: see RepoEngine.announce. */
+	announce(input: {
+		identity?: { handle?: string };
+		account?: { active: boolean; status?: "takendown" | "suspended" | "deleted" | "deactivated" };
+		sync?: boolean;
+	}): Promise<void> {
+		return this.engine.announce(input);
+	}
+
 	emitIdentityEvent(handle?: string): Promise<{ seq: number }> {
 		return this.engine.emitIdentityEvent(handle);
 	}

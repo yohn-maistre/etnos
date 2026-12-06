@@ -420,7 +420,7 @@ test("publication boundary and configuration guards", async () => {
 	try {
 		await migrate(mf);
 		const alice = await signup(mf, "alice");
-		for (const path of ["/xrpc/com.atproto.sync.subscribeRepos", "/xrpc/com.atproto.space.getBlob", "/xrpc/com.atproto.repo.importRepo"])
+		for (const path of ["/xrpc/com.atproto.space.getBlob", "/xrpc/com.atproto.repo.importRepo"])
 			assert.equal((await call(mf, path, { token: alice.accessJwt })).status, 501, path);
 		// The service proxy (host-proxy.test.mjs) needs a session; without one nothing is forwarded.
 		assert.equal((await call(mf, "/xrpc/app.bsky.actor.getProfile?actor=x", { headers: { "atproto-proxy": "did:web:api.bsky.app#bsky_appview" } })).status, 401);
@@ -428,7 +428,7 @@ test("publication boundary and configuration guards", async () => {
 		const health = await (await call(mf, "/health")).json();
 		assert.equal(health.multiAccount, true);
 		assert.equal(health.signup, "invite");
-		assert.equal(health.firehose, false);
+		assert.equal(health.firehose, true);
 	} finally {
 		await mf.dispose();
 		rmSync(dir, { recursive: true, force: true });
