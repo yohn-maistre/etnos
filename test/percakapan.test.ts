@@ -1,4 +1,4 @@
-// P4: Percakapan (docs/plan/one-page-system-2026-11-21.md §4, src/tentang.ts). Every place, page, person and post
+// P4: Percakapan (the internal note "one page system" §4, src/tentang.ts). Every place, page, person and post
 // here is a fixture with an invented name; none is a real place or record.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'

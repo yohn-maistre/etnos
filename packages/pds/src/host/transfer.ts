@@ -1,5 +1,5 @@
 /**
- * Moving every account to a new identity host (docs/ops/cutover-2026-11-28.md, step 3).
+ * Moving every account to a new identity host (the internal note "cutover", step 3).
  * ETNOS code (AGPL-3.0-only).
  *
  * `POST /admin/accounts/export` writes one gzipped JSON file with every account's host state:

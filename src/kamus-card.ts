@@ -1,5 +1,5 @@
 /**
- * The Kamus card in a thread (docs/plan/kamus-card-voice-2026-12-06.md §1).
+ * The Kamus card in a thread (the internal note "kamus card voice" §1).
  *
  * Kamus in posts (src/kamus-ask.ts) underlines words one at a time. The card is its thread form: under a post that
  * holds words from a written source (Steltenpool 1969, a TransNewGuinea.org list), members see **one** card that

@@ -1,5 +1,5 @@
 // The ETNOS identity host, deployed by .github/workflows/deploy-etnos.yml for a test with 5 to 20
-// people (owner approval of 19 November, docs/research/pds-multi-identity-build-2026-11-19.md §6).
+// people (owner approval of 19 November, the internal note "pds multi identity build" §6).
 // The service host stays on workers.dev (PDS_HOSTNAME is passed at deploy time); handles are
 // <name>.etnos.space, answered by the route *.etnos.space/.well-known/atproto-did that the
 // workflow adds. Accounts are made with invite codes only. The directory lives in a Durable Object.
@@ -25,7 +25,7 @@
     "SPACES_ENABLED": "true"
     // ETNOS_RELAY_CRAWL is deliberately unset. Set to a relay host (bsky.network) only with the owner's yes:
     // then /admin/relay/request-crawl and the six-hourly re-announce tell that relay about this host, and
-    // posts made in Bluesky apps appear on the Bluesky network (docs/plan/bluesky-apps-2026-12-06.md).
+    // posts made in Bluesky apps appear on the Bluesky network (the internal note "bluesky apps").
   },
   // Secrets: ACCOUNT_KEK_V1, OPERATOR_TOKEN (set by the workflow; never in the repository).
   "durable_objects": {

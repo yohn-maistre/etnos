@@ -1,5 +1,5 @@
 /**
- * The fixed choices a Situs can make (docs/plan/one-page-system-2026-11-21.md §8): two templates, a palette of
+ * The fixed choices a Situs can make (the internal note "one page system" §8): two templates, a palette of
  * colours that pass contrast in light and dark, and four font pairings that ETNOS serves itself. A lembaga picks
  * from these lists; it never writes a colour, a font name or any CSS of its own. The JSON Schema in
  * `schemas/situs.schema.json` lists the same ids, and a test checks that both agree.

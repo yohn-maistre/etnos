@@ -6,7 +6,7 @@ Serverless GPU worker that converts a 15–90 second walk-around phone video int
 
 - **$30/month free GPU credit** with true scale-to-zero billing (0 idle cost).
 - An L4 GPU costs ~$0.80/hour (~$0.004–$0.01 per fast 20–45 second capture), giving roughly **500 to 3,000+ free 3D reconstructions per month**.
-- Multi-view geometry only (never single-image generative 3D hallucination), honoring `docs/plan/saluran-2026-11-22.md §4`.
+- Multi-view geometry only (never single-image generative 3D hallucination), honoring the internal note "saluran" §4.
 
 ## Deploy in 3 minutes
 

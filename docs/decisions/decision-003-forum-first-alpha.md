@@ -1,6 +1,6 @@
 # Decision 003: forum-first alpha, community-scoped content
 
-Accepted product direction from the owner, 1 November 2026 (Asia/Bangkok). This narrows the first release while retaining the [language-custody research](../research/2026-11-01-community-language-custody.md) as future context.
+Accepted product direction from the owner, 1 November 2026 (Asia/Bangkok). This narrows the first release while retaining the language-custody research as future context.
 
 Start with an operational forum. Each community is the access, moderation and content-management boundary for its posts, replies and attachments. A community is a logical scope; it does not automatically receive a separate physical database, encryption keys or independent hosting. Public Papuan participation and a private Mee discussion space can coexist in the same deployment.
 

@@ -8,7 +8,7 @@ import {parseTranslation,TRANSLATE_INSTRUCTION,TRANSLATION_LIMITS} from '../src/
 import {guessLanguage,translationTarget} from '../apps/web/src/post-language.ts'
 import type {ChatRequest} from '../src/models.ts'
 
-// Translating a public post (docs/plan/english-interface-2026-12-06.md, part 2). People and posts carry "(data uji)".
+// Translating a public post (the internal note "english interface", part 2). People and posts carry "(data uji)".
 
 test('the word guess knows Indonesian, Papuan Malay and English, and stays quiet on anything else',()=>{
  const id=[

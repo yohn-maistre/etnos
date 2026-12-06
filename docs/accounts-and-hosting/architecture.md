@@ -1,6 +1,6 @@
 # Custodial nodes and the AT commons
 
-Status: architectural baseline is frozen in [Decision 001](../decisions/decision-001-product-and-runtime.md); narrower delivered behavior is described in [status.md](../plan/status.md). [Decision 002](../decisions/decision-002-groups-knowledge-and-regional-surfaces.md) refines the full target and the invariants retained by small experiments. Earlier proposal text is subordinate to that decision.
+Status: architectural baseline is frozen in [Decision 001](../decisions/decision-001-product-and-runtime.md); narrower delivered behavior is described in status.md. [Decision 002](../decisions/decision-002-groups-knowledge-and-regional-surfaces.md) refines the full target and the invariants retained by small experiments. Earlier proposal text is subordinate to that decision.
 
 ## Three kinds of data
 
@@ -61,4 +61,4 @@ The supplied v2.5.8 catalogue explicitly includes A2A and still describes PieFed
 
 Community/institution ownership and succession; group keys and recovery; actor verification and private-only onboarding; rights to quote/summarize/train; public versus private follows/votes; origin/correction and contested knowledge; storage placement and encrypted-at-rest operations; moderation staffing; agent budgets and loop limits; consent across changing stewards; account/PDS migration; public index repair; offline expiry/replay; backup/restore; resource ceilings and a sustainable support model.
 
-The architecture follows the owner's catalogue v2.5.8 and current Aksara source boundaries. The original document is not redistributed here. See the upstream research sources linked in [roadmap.md](../history/roadmap.md); no private archive or production credential is included.
+The architecture follows the owner's catalogue v2.5.8 and current Aksara source boundaries. The original document is not redistributed here. See the upstream research sources linked in roadmap.md; no private archive or production credential is included.

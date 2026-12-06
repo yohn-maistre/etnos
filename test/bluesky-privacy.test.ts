@@ -7,7 +7,7 @@ import { Groups } from '../src/groups.ts'
 import { Periksa } from '../src/periksa.ts'
 import { api } from '../src/api.ts'
 
-// The privacy boundary for etnos.space accounts in Bluesky apps (docs/plan/bluesky-apps-2026-12-06.md).
+// The privacy boundary for etnos.space accounts in Bluesky apps (the internal note "bluesky apps").
 // Everything in a member's AT repository goes out on the identity host's firehose, so only what a member
 // chose to publish in a public community may ever be written there. Every name here is test data.
 const did = (c: string) => 'did:plc:' + c.repeat(24)

@@ -1,7 +1,7 @@
 /**
- * The `*.etnos.space` dispatcher (docs/plan/one-page-system-2026-11-21.md §8), written and tested but OFF until
+ * The `*.etnos.space` dispatcher (the internal note "one page system" §8), written and tested but OFF until
  * the owner confirms DNS: the web Worker calls it only when ETNOS_SITUS_SUBDOMAINS is "on", and no route sends
- * these hosts to the web Worker yet. The steps to switch it on are in docs/plan/situs-subdomains.md.
+ * these hosts to the web Worker yet. The steps to switch it on are in the internal note "situs subdomains".
  *
  * For a request to <name>.etnos.space:
  * - /.well-known/atproto-did is answered by the identity host, because the same name is also an AT handle;

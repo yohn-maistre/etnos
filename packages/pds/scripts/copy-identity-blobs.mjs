@@ -1,5 +1,5 @@
 // Copies every object of the identity host's blob bucket (BLOBS, `etnos-identity-blobs`) from the old
-// Cloudflare account to the new one over R2's S3 API (docs/ops/cutover-2026-11-28.md, step 3).
+// Cloudflare account to the new one over R2's S3 API (the internal note "cutover", step 3).
 // Objects keep their keys and content type. An object already in the new bucket with the same size
 // and ETag is skipped, so the script can be run again until it reports nothing left to copy.
 //

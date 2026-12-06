@@ -5,7 +5,7 @@ import type {Models} from './models.ts'
 import {dayOf} from './angka.ts'
 import {guessLanguage,postBody,type PostLanguage} from '../apps/web/src/post-language.ts'
 
-/** Translating a public post, like "Translate post" elsewhere (docs/plan/english-interface-2026-12-06.md, part 2).
+/** Translating a public post, like "Translate post" elsewhere (the internal note "english interface", part 2).
  *
  * - Only a post that anyone may read: a public community, not hidden, not deleted, in a thread that is not hidden.
  *   The check runs on every read and every new translation, before the cache and before the model, and again after

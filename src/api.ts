@@ -206,7 +206,7 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
         else if(path==='/v1/groups')result=groups.list(actor?.id)
         else if(path==='/v1/group-memberships')result=groups.memberships(authenticated())
         else if(parts.length===3&&parts[1]==='groups')result=lembaga.page(actor?.id,parts[2])
-        // Lembaga, claims and Kios (docs/plan/one-page-system-2026-11-21.md §5 and §7).
+        // Lembaga, claims and Kios (the internal note "one page system" §5 and §7).
         else if(parts.length===4&&parts[1]==='groups'&&parts[3]==='logo')return lembaga.logo(actor?.id,parts[2])
         else if(parts.length===4&&parts[1]==='groups'&&parts[3]==='claims')result=lembaga.claims(authenticated(),parts[2])
         else if(path==='/v1/entry-claims')result=lembaga.queue(authenticated())
@@ -219,7 +219,7 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
         else if(path==='/v1/privasi')result=deployment.publicInfo()
         // The node operator's report queue (src/reports.ts).
         else if(path==='/v1/operator/reports')result={reports:operatorReports.queue(authenticated())}
-        // Situs (docs/plan/one-page-system-2026-11-21.md §8). The page itself is HTML; the web Worker serves it at /situs/<name>.
+        // Situs (the internal note "one page system" §8). The page itself is HTML; the web Worker serves it at /situs/<name>.
         else if(parts.length===4&&parts[1]==='groups'&&parts[3]==='situs')result=situs.info(actor?.id,parts[2])
         else if(parts.length===5&&parts[1]==='groups'&&parts[3]==='situs'&&parts[4]==='state')result=situs.state(authenticated(),parts[2])
         else if(parts.length===5&&parts[1]==='groups'&&parts[3]==='situs'&&parts[4]==='export')result=situs.exportFiles(authenticated(),parts[2])
@@ -238,9 +238,9 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
         else if(parts.length===4&&parts[1]==='groups'&&parts[3]==='spaces')result=groups.spaces(actor?.id,parts[2])
         else if(parts.length===4&&parts[1]==='groups'&&parts[3]==='members')result=groups.members(authenticated(),parts[2])
         else if(path==='/v1/contexts')result=groups.contexts()
-        // One public shape for every entry page (docs/plan/one-page-system-2026-11-21.md §3); always read as an anonymous reader.
+        // One public shape for every entry page (the internal note "one page system" §3); always read as an anonymous reader.
         else if(path==='/v1/entri')result=await entryIndex(entrySource())
-        // Percakapan (docs/plan/one-page-system-2026-11-21.md §4, src/tentang.ts): names for the composer, an entry's tab, the prompt after posting.
+        // Percakapan (the internal note "one page system" §4, src/tentang.ts): names for the composer, an entry's tab, the prompt after posting.
         else if(path==='/v1/tentang/names')result={entries:entryNames(await entryCat())}
         else if(parts.length===4&&parts[1]==='entri'&&parts[3]==='percakapan')result=tentang.percakapan(actor?.id,await entryCat(),decodeURIComponent(parts[2]),{inside:url.searchParams.get('inside')==='1',cursor:url.searchParams.get('cursor')??undefined,limit:url.searchParams.has('limit')?Number(url.searchParams.get('limit')):undefined})
         else if(parts.length===4&&parts[1]==='posts'&&parts[3]==='tandai')result=tentang.suggest(authenticated(),parts[2],await entryCat())

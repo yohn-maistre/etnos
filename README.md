@@ -67,7 +67,7 @@ People across Tanah Papua already write and record knowledge every day, but exis
 
 </details>
 
-The full case and cited sources live in [framing and impact](docs/plan/framing-and-impact-2026-11-17.md) and [rationale threads](docs/plan/rationale-threads-2026-11-19.md).
+The full case and cited sources are kept in the maintainers' private records.
 
 ## How it works
 
@@ -206,10 +206,6 @@ test/                  Unit, boundary and workerd integration tests
 
 | Document | What it holds |
 | --- | --- |
-| [docs/plan/what-etnos-is.md](docs/plan/what-etnos-is.md) | The whole picture in plain words |
-| [docs/plan/one-page-system-2026-11-21.md](docs/plan/one-page-system-2026-11-21.md) | The four kinds, entry pages, Kamus in posts, lembaga, Percakapan and Situs |
-| [docs/plan/saluran-2026-11-22.md](docs/plan/saluran-2026-11-22.md) | How photos, sound, 3D and time feed the Ensiklopedia |
-| [docs/plan/many-etnos-2026-11-21.md](docs/plan/many-etnos-2026-11-21.md) | Many homes and one shared language |
 | [docs/ops/fresh-cloudflare-migration.md](docs/ops/fresh-cloudflare-migration.md) | Dedicated Cloudflare Free account migration runbook |
 | [docs/accounts-and-hosting/engineering.md](docs/accounts-and-hosting/engineering.md) | Developer and operator guide |
 

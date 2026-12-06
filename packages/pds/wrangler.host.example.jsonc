@@ -1,7 +1,7 @@
 // Template for the ETNOS identity host. NOT deployed. The owner fills in the
 // D1 database_id after `wrangler d1 create`, sets secrets with `wrangler secret
 // put`, and approves the routes and DNS. See
-// docs/research/pds-multi-identity-build-2026-11-19.md for the ordered steps.
+// the internal note "pds multi identity build" for the ordered steps.
 {
   "name": "etnos-identity-host",
   "main": "src/host/worker.ts",

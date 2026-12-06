@@ -1,5 +1,5 @@
 /**
- * Kios (docs/plan/one-page-system-2026-11-21.md §7): a person or a lembaga switches it on, and their open offers
+ * Kios (the internal note "one page system" §7): a person or a lembaga switches it on, and their open offers
  * show as a small shop on their profile or lembaga page and on the place entries they sell in ("Kios di Wamena").
  * A Kios is only a view of `offerings`. It lists; it never takes payment or holds money (Permendag 31/2023 Pasal
  * 21(3)), and people make contact by Pesan or by a WhatsApp link the seller sets.

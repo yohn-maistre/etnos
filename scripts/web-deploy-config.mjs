@@ -3,7 +3,7 @@
 // the account, and a fresh Cloudflare account has neither `westpapua-watch-engine` (WATCH_NEWS) nor,
 // until the owner deploys it, `strata-resident-pi` (RESIDENT_PI). The code reads public news without
 // WATCH_NEWS and runs without the resident. The deploy workflow calls this when the repository
-// variable ETNOS_OMIT_SERVICES lists binding names (docs/ops/cutover-2026-11-28.md).
+// variable ETNOS_OMIT_SERVICES lists binding names (the internal note "cutover").
 //
 //   node scripts/web-deploy-config.mjs "WATCH_NEWS RESIDENT_PI"
 import { readFileSync, writeFileSync } from "node:fs";

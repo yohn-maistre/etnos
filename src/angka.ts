@@ -1,5 +1,5 @@
 /**
- * Angka: the numbers behind the Dasbor (docs/plan/dasbor-2026-12-06.md).
+ * Angka: the numbers behind the Dasbor (the internal note "dasbor").
  *
  * One service answers by scope, the whole node or one community, and checks access each time it is asked: the node
  * scope is for the operator only, a community scope for that community's current owners and moderators and for the

@@ -1,5 +1,5 @@
 /**
- * Percakapan: how posts reach an entry (docs/plan/one-page-system-2026-11-21.md §4), without any model.
+ * Percakapan: how posts reach an entry (the internal note "one page system" §4), without any model.
  *
  * Storage of *tentang* (a post is about an entry):
  * - An entry that is a context (a place, a region, a language, a topic) keeps the relation it already had,

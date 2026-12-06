@@ -1,5 +1,5 @@
 /**
- * One entry page for every kind (docs/plan/one-page-system-2026-11-21.md §2 and §3): a read adapter over today's
+ * One entry page for every kind (the internal note "one page system" §2 and §3): a read adapter over today's
  * tables. It changes no storage. Everything it returns is public: contexts, accepted revisions of public wiki pages,
  * the public part of the knowledge model, listed communities, public groups, open datasets and the static viewer
  * records. It reads as an anonymous reader whoever asks, so a member's private rooms never shape a public page.

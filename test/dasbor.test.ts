@@ -10,7 +10,7 @@ import {exportNode,importNode} from '../src/node-backup.ts'
 import {FREE_TIER} from '../src/usage.ts'
 import {fixture,did,origin} from './oauth-fixture.ts'
 
-// Dasbor (docs/plan/dasbor-2026-12-06.md): one numbers service by scope, access checked at use, counts only.
+// Dasbor (the internal note "dasbor"): one numbers service by scope, access checked at use, counts only.
 const DAY=86400000
 const pid=(c:string)=>'did:plc:'+c.repeat(24)
 function node(start=Date.UTC(2026,11,6,9)){

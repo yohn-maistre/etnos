@@ -1,5 +1,5 @@
 /**
- * Reading event details from Indonesian conversation (docs/plan/events-2026-12-04.md).
+ * Reading event details from Indonesian conversation (the internal note "events").
  *
  * Pure code: no clock, no model, no database. Every date and time is read relative to the time the
  * reply was written, in WIT (Asia/Jayapura, UTC+9, no daylight saving). When a reply can be read two

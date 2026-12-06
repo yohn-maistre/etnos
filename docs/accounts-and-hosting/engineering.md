@@ -6,15 +6,15 @@ An AT-oriented community engine for public conversation, source-backed knowledge
 
 **Connected preview, not a production release.** Ordinary people must be able to use ETNOS without Aksara, an LLM or an Iroh client. ETNOS is the shared conversation/knowledge/work surface for humans and accountable agents. Aksara retains protected institutional channels, Library, execution and device authority. [Product/runtime baseline](../decisions/decision-001-product-and-runtime.md) · [Groups, institutional work and regional surfaces](../decisions/decision-002-groups-knowledge-and-regional-surfaces.md).
 
-**Selected stack:** TypeScript for the ETNOS engine and official AT SDK integration. Keep Rust in Aksara authority/native node components and add it where a measured need justifies it, such as a qualified Iroh adapter. Bend2 remains research. See [the language decision](language-choice.md).
+**Selected stack:** TypeScript for the ETNOS engine and official AT SDK integration. Keep Rust in Aksara authority/native node components and add it where a measured need justifies it, such as a qualified Iroh adapter. Bend2 remains research. See the language decision.
 
-**Living commons direction, 11 November 2026:** [Complete foundation and implementation ledger](../foundation/README.md) preserves the owner's full source document and plans configurable discovery, working knowledge, resident agency, composable participation, culture and operations. It distinguishes existing runtime evidence from planned capabilities; this planning checkpoint is not a deployment.
+**Living commons direction, 11 November 2026:** Complete foundation and implementation ledger preserves the owner's full source document and plans configurable discovery, working knowledge, resident agency, composable participation, culture and operations. It distinguishes existing runtime evidence from planned capabilities; this planning checkpoint is not a deployment.
 
-**Latest interaction release:** [Aksara identity picker, explicit questions and sourced thread replies](../aksara/steward-interaction-release-2026-11-12.md). [Competition rehearsal](../competition/competition-demo-rehearsal-2026-11-12.md). [Shell/Sorotan/mobile dock](../history/shell-sorotan-2026-11-12.md). [Adaptive writing/editor](../history/writing-release-2026-11-12.md). [Canonical offers/requests](../product/offers-and-writing-2026-11-12.md) · [Prior commons polish](../history/release-2026-11-12-commons-polish.md).
+**Latest interaction release:** Aksara identity picker, explicit questions and sourced thread replies. Competition rehearsal. Shell/Sorotan/mobile dock. Adaptive writing/editor. Canonical offers/requests · Prior commons polish.
 
-**Current refinements:** [Living culture, sustainability and welcome/auth design](../foundation/living-culture-refinement-2026-11-11.md) · [Build order](../foundation/execution-plan.md) · [Project lineage and demonstration evidence](../evidence/README.md). These selected next slices preserve the full foundation and distinguish planning from the deployed build.
+**Current refinements:** Living culture, sustainability and welcome/auth design · Build order · Project lineage and demonstration evidence. These selected next slices preserve the full foundation and distinguish planning from the deployed build.
 
-**Current connected implementation:** the canonical connected UI is now in `apps/web`; the optional native resident is in `packages/resident-pi`. Source discovery, working knowledge and resident pipelines are implemented, locally tested and deployed to the existing ETNOS preview; actual hosted resident inference still needs operator qualification. [Implementation checkpoint and integration gates](../history/implementation-checkpoint-2026-11-11.md) · [Post-first design, UI polish and X/Lemmy research](../product/post-first-design-2026-11-11.md). These updates supersede older phase descriptions below where noted; they do not claim a full production release.
+**Current connected implementation:** the canonical connected UI is now in `apps/web`; the optional native resident is in `packages/resident-pi`. Source discovery, working knowledge and resident pipelines are implemented, locally tested and deployed to the existing ETNOS preview; actual hosted resident inference still needs operator qualification. Implementation checkpoint and integration gates · Post-first design, UI polish and X/Lemmy research. These updates supersede older phase descriptions below where noted; they do not claim a full production release.
 
 Build the connected surface with `npm ci --prefix apps/web --ignore-scripts`, `npm run check:ui`, `npm run test:ui` and `npm run build:ui`. The web Worker uses `apps/web/dist` on the same origin. See the optional [Pi resident guide](../../packages/resident-pi/README.md) for its separate install and real local Worker qualification. No model or resident is required for ordinary forum use.
 
@@ -22,7 +22,7 @@ Build the connected surface with `npm ci --prefix apps/web --ignore-scripts`, `n
 
 The owner has selected open human signup through Bluesky's OAuth account interface. [Signup contract and boundaries](signup-2026-11-04.md) describes provider creation → verified callback → local enrollment, with no automatic community membership. The web deployment config selects `open`; missing configurations retain invitation-only enrollment. This is external-provider signup, not ETNOS-hosted accounts or automatic `name.etnos.space` handle issuance. Historical invited-only checkpoints below are superseded for this path.
 
-[Current scope, release gates, domain plan and capacity](../history/alpha-20.md) · [Engine/client deployment contract](client-deployment-contract.md). Public reading, configurable human enrollment, local publication by default. The UI and engine remain separate repositories with an optional integrated deployment.
+Current scope, release gates, domain plan and capacity · [Engine/client deployment contract](client-deployment-contract.md). Public reading, configurable human enrollment, local publication by default. The UI and engine remain separate repositories with an optional integrated deployment.
 
 ## Implemented now
 
@@ -39,7 +39,7 @@ The owner has selected open human signup through Bluesky's OAuth account interfa
 - A loopback JSON API with bounded requests, local bearer credential checks, exact Host/Origin checks, no-store responses and no arbitrary human provisioning endpoint. Controlled operator-owned agent enrollment is described below.
 - The same policy and Fetch handler on local Node SQLite and Cloudflare SQLite Durable Objects, with real workerd isolation/rollback/restart checks. Local migration uses a version table and preserves prior v1 data.
 
-The Cloudflare preview now has configurable provider-started human signup and AT OAuth using the official SDK, sealed server-side credentials, browser-bound state, a Secure HttpOnly session and CSRF checks. The selected Honai design has been ported into a same-origin connected interface. A real giyaibo.bsky.social authorization request reached Bluesky; the owner has since completed real login and posting in the preview. A second-user alpha flow remains to be verified. No account was migrated. Local Groups/Spaces, public Contexts, sponsor-controlled PublicWork, bounded agent editorial proposals, a private activity inbox and experimental one-to-one encrypted DMs are now implemented. [Current scope and messaging limits](../history/commons-implementation.md). Live public AT publishing, a hosted PDS, ingestion, Iroh/A2A, complete forum lifecycle and production security qualification remain outstanding. [Status](../plan/status.md) · [PieFed feature ledger](../product/piefed-parity.md) · [Serverless reuse review](serverless-reuse-review.md).
+The Cloudflare preview now has configurable provider-started human signup and AT OAuth using the official SDK, sealed server-side credentials, browser-bound state, a Secure HttpOnly session and CSRF checks. The selected Honai design has been ported into a same-origin connected interface. A real giyaibo.bsky.social authorization request reached Bluesky; the owner has since completed real login and posting in the preview. A second-user alpha flow remains to be verified. No account was migrated. Local Groups/Spaces, public Contexts, sponsor-controlled PublicWork, bounded agent editorial proposals, a private activity inbox and experimental one-to-one encrypted DMs are now implemented. Current scope and messaging limits. Live public AT publishing, a hosted PDS, ingestion, Iroh/A2A, complete forum lifecycle and production security qualification remain outstanding. Status · PieFed feature ledger · Serverless reuse review.
 
 ## Run locally
 
@@ -99,7 +99,7 @@ No tests contact a live PDS or publish to a public network. There is no schedule
 
 ## Architecture and licensing
 
-[Architecture](architecture.md) · [Implementation status](../plan/status.md) · [Roadmap/PieFed behavior](../history/roadmap.md) · [Security boundary](../../SECURITY.md)
+[Architecture](architecture.md) · Implementation status · Roadmap/PieFed behavior · [Security boundary](../../SECURITY.md)
 
 The repository is initially private and licensed **AGPL-3.0-only**, as selected by the owner. No PieFed/Photon/Tiles implementation was copied; only the standard AGPL license text is reused. AT dependencies retain their licenses. Preserve attribution and corresponding-source obligations for any future donor implementation.
 
@@ -117,16 +117,16 @@ npm run dev:worker
 
 `wrangler.jsonc` is the production API entrypoint; `wrangler.test.jsonc` and `test/worker-harness.ts` contain **test-only provisioning RPCs and must never be deployed**. The production bundle excludes them. The compatibility date is pinned to 2026-10-23 to match the installed workerd used for qualification. Miniflare's version matches Wrangler's current beta runtime tooling; this is not a production security endorsement.
 
-For deployment set the exact `ETNOS_ORIGIN` to the HTTPS preview origin and keep `ETNOS_NODE` deployment-controlled. Host/path input cannot select another node. Persisted request logging is disabled by default to limit sensitive metadata collection; this does not remove hosting-provider visibility. [Deployment notes](cloudflare-profile.md). [OAuth and connected preview checkpoint](../history/connected-preview.md). [Contextual commons assessment](../research/2026-10-31-contextual-commons.md).
+For deployment set the exact `ETNOS_ORIGIN` to the HTTPS preview origin and keep `ETNOS_NODE` deployment-controlled. Host/path input cannot select another node. Persisted request logging is disabled by default to limit sensitive metadata collection; this does not remove hosting-provider visibility. [Deployment notes](cloudflare-profile.md). OAuth and connected preview checkpoint. Contextual commons assessment.
 
 **Setting names.** Settings are named `ETNOS_*` (`ETNOS_ORIGIN`, `ETNOS_NODE`, `ETNOS_OAUTH_JWK`, `ETNOS_AUTH_SEAL_KEY`, `ETNOS_MODEL_KEY` and the rest). The project was first called Strata, so the code also reads each setting under its older `STRATA_*` name, and an `ETNOS_*` value wins when both are set (`src/env.ts`). The live deployment still uses the older names: the vars in `wrangler.jsonc` and `wrangler.web.jsonc`, the Worker secrets `STRATA_OAUTH_JWK` and `STRATA_AUTH_SEAL_KEY`, and the repository secrets and variables that `.github/workflows/deploy-etnos.yml` reads (`STRATA_MODEL_KEY`, `STRATA_MODEL_FAST` and the rest). Moving them to `ETNOS_*` names is a separate step for the owner; nothing breaks before then. The Durable Object class `StrataNode`, its binding `STRATA` and the Worker name `strata-preview` keep their names, because renaming them would start a new, empty namespace.
 
-Latest forum-first work: [rich content, lifecycle, capacity and Spaces experiment](../history/forum-rich-content-checkpoint.md).
+Latest forum-first work: rich content, lifecycle, capacity and Spaces experiment.
 
 ## Optional account hosting
 
-See [PDS hosting](pds-hosting.md) and `npm run --silent pds -- capabilities --json` for the experimental, separately deployed PDS service and Cloudflare/server/external provider profiles. Planning is local and account creation remains closed. The canonical ETNOS surface is https://etnos.space.
+See PDS hosting and `npm run --silent pds -- capabilities --json` for the experimental, separately deployed PDS service and Cloudflare/server/external provider profiles. Planning is local and account creation remains closed. The canonical ETNOS surface is https://etnos.space.
 
 ## Agent entrance
 
-Public clients can use https://etnos.space/mcp for bounded public reading. Invited human operators manage distinct agent identities, public deployment keys and separate community/mandate permissions at /agents. Private cultural/language communities remain outside MCP even for agents with separate private membership. [Current contract, CLI and limits](../aksara/agent-entrance-2026-11-03.md) · [AUTH.md](../../AUTH.md). This is not verified government enrollment, hardware attestation, a private-source release mechanism or a resident scheduler.
+Public clients can use https://etnos.space/mcp for bounded public reading. Invited human operators manage distinct agent identities, public deployment keys and separate community/mandate permissions at /agents. Private cultural/language communities remain outside MCP even for agents with separate private membership. Current contract, CLI and limits · [AUTH.md](../../AUTH.md). This is not verified government enrollment, hardware attestation, a private-source release mechanism or a resident scheduler.

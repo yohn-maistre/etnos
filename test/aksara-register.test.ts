@@ -8,7 +8,7 @@ import {EVENT_LINES} from '../src/events.ts'
 import {CARD_LINES} from '../src/kamus-card.ts'
 import {residentPromptContext} from '../src/resident-prompt.ts'
 
-// Aksara's register by context (docs/plan/kamus-card-voice-2026-12-06.md §2). Every name here is test data.
+// Aksara's register by context (the internal note "kamus card voice" §2). Every name here is test data.
 function node(){
  const s=new Etnos(':memory:','https://etnos.example')
  const a=s.provision('did:web:owner.example','Pemilik (data uji)'),b=s.provision('did:web:b.example','Budi (data uji)')

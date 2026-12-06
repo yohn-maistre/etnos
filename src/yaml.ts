@@ -1,6 +1,6 @@
 /**
  * A small, strict YAML subset for the ETNOS files (etnos.yaml, lembaga.yaml, situs.yaml; see
- * docs/plan/one-page-system-2026-11-21.md §9). It reads block mappings, block sequences, plain and quoted scalars,
+ * the internal note "one page system" §9). It reads block mappings, block sequences, plain and quoted scalars,
  * one-line flow sequences of scalars, `[]`, `{}`, `|` and `>` block text, and comments. Anchors, aliases, tags,
  * flow mappings with content, complex keys and several documents are refused with a plain message, so a file
  * always means one thing. `stringify` writes only this subset, so every exported file reads back unchanged.

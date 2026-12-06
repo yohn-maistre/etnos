@@ -17,7 +17,7 @@ export const PUSH_SUBSCRIPTION_DAYS = 60
 export const PUSH_REQUEST_DAYS = 30
 const DAY = 86400000
 const PER_ACTOR = 10
-/** A steward hears about new items at most once in this long (docs/plan/dasbor-2026-12-06.md). */
+/** A steward hears about new items at most once in this long (the internal note "dasbor"). */
 export const STEWARD_BATCH_MS = 600000
 export type BrokeKind = 'backup' | 'model-key' | 'free-plan'
 const BROKE: Record<BrokeKind, string> = {

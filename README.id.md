@@ -58,7 +58,7 @@ Orang di seluruh Tanah Papua sudah menulis dan merekam pengetahuan setiap hari, 
 
 </details>
 
-Rincian latar belakang dan daftar sumbernya tersimpan di [framing and impact](docs/plan/framing-and-impact-2026-11-17.md) dan [rationale threads](docs/plan/rationale-threads-2026-11-19.md).
+Rincian latar belakang dan daftar sumbernya tersimpan dalam catatan pribadi para pengelola.
 
 ## Cara kerjanya
 
@@ -199,10 +199,6 @@ Dokumen teknis berikut berbahasa Inggris.
 
 | Dokumen | Isinya |
 | --- | --- |
-| [docs/plan/what-etnos-is.md](docs/plan/what-etnos-is.md) | Gambaran utuh dengan kata sederhana |
-| [docs/plan/one-page-system-2026-11-21.md](docs/plan/one-page-system-2026-11-21.md) | Empat jenis catatan, halaman entri, Kamus dalam posting, lembaga, Percakapan dan Situs |
-| [docs/plan/saluran-2026-11-22.md](docs/plan/saluran-2026-11-22.md) | Cara foto, suara, 3D dan waktu masuk ke Ensiklopedia |
-| [docs/plan/many-etnos-2026-11-21.md](docs/plan/many-etnos-2026-11-21.md) | Banyak rumah dan satu bahasa bersama |
 | [docs/ops/fresh-cloudflare-migration.md](docs/ops/fresh-cloudflare-migration.md) | Panduan migrasi ke akun Cloudflare Free terpisah |
 | [docs/accounts-and-hosting/engineering.md](docs/accounts-and-hosting/engineering.md) | Panduan pengembang dan operator |
 

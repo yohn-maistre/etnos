@@ -1,5 +1,5 @@
 /**
- * Lembaga (docs/plan/one-page-system-2026-11-21.md §5): a group of kind `institution` or `collective`, with its own
+ * Lembaga (the internal note "one page system" §5): a group of kind `institution` or `collective`, with its own
  * part of its page ("Dari lembaga ini"), its jenis, and at most one claimed encyclopedia entry.
  *
  * Two voices on one page. What the lembaga says about itself (about, contacts, website, logo, sourced recognition)

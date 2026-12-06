@@ -16,7 +16,7 @@ Deterministic, no model, no network. Fetch the datasets first (see seed/kamus/RE
 where /tmp/etnos-src holds tng/, abvd/, berrywestpapuan/ and papuanvoices/, each with the CLDF files languages.csv,
 parameters.csv, forms.csv and sources.bib (abvd also contributions.csv).
 
-Licences of datasets that were checked and left out are listed in docs/research/peta-kata-sources-2026-11-27.md.
+Licences of datasets that were checked and left out are listed in the internal note "peta kata sources".
 """
 import csv
 import json

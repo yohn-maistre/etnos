@@ -1,5 +1,5 @@
 /**
- * The world model's coordinates and depth (docs/observatory/world-model-and-starter-data-2026-11-20.md §5.2–5.3).
+ * The world model's coordinates and depth (the internal note "world model and starter data" §5.2–5.3).
  *
  * Every thing gets three coordinates, each stored with its basis (rule, model, measurement or person):
  * - size: the typical spatial extent, as a range in log10 metres;

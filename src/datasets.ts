@@ -1,5 +1,5 @@
 /**
- * The dataset record (docs/observatory/data-observatory-2026-11-20.md §5): a catalogue entry for a table, a
+ * The dataset record (the internal note "data observatory" §5): a catalogue entry for a table, a
  * map layer, a word list, an image collection or any other body of data about a place and its world.
  *
  * Fields follow DCAT 3 (title, description, publisher, landing page, licence, dates, languages, keywords,

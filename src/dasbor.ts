@@ -1,5 +1,5 @@
 /**
- * Dasbor routes (docs/plan/dasbor-2026-12-06.md). Every answer is built by Angka (src/angka.ts), which checks access
+ * Dasbor routes (the internal note "dasbor"). Every answer is built by Angka (src/angka.ts), which checks access
  * at the moment of the request: the node section for the operator only, a community for its current owners and
  * moderators (and the operator).
  *

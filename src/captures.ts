@@ -2,7 +2,7 @@
  * 3D captures (.spz Gaussian Splats, .ply, .glb), async Video-to-Splat jobs
  * (Modal.com free-tier GPU worker), and clickable 3D spatial pins (W4).
  *
- * Honors docs/plan/saluran-2026-11-22.md §4:
+ * Honors the internal note "saluran" §4:
  * - Direct bring-a-capture (.spz / .ply / .glb from Scaniverse, KIRI, Polycam)
  * - Multi-view video-to-splat queue (no single-image generative hallucination)
  * - Strict magic-byte container validation, read-time community access control,

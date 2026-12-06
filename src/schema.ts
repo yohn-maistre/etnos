@@ -727,7 +727,7 @@ CREATE TABLE IF NOT EXISTS local_contexts_collections(
 UPDATE communities SET archived=1 WHERE id='b35c9621-699b-4f76-a451-a730020a22f6' AND title='Pemberitahuan' AND description='Geng';
 UPDATE communities SET archived=1 WHERE id='95996cee-2410-4c38-b402-c2211a1593ef' AND title='Koordinasi daerah' AND description LIKE 'Hen tecahi%';
 `, `
--- Acara from a thread (docs/plan/events-2026-12-04.md, src/events.ts). A draft belongs to one thread and is
+-- Acara from a thread (the internal note "events", src/events.ts). A draft belongs to one thread and is
 -- published only by the thread's human author. event_asks holds Aksara's answers to "@aksara ... acara" posts,
 -- event_reminders marks each reminder once, and event_followups the one question after an event ends.
 CREATE TABLE IF NOT EXISTS event_drafts(
@@ -753,7 +753,7 @@ CREATE TRIGGER IF NOT EXISTS event_note AFTER INSERT ON posts WHEN NEW.parent_id
   AND NEW.author_id=(SELECT author_id FROM posts WHERE id=NEW.parent_id);
 END;
 `, `
--- Dasbor (docs/plan/dasbor-2026-12-06.md, src/angka.ts). Counts only, never names or content.
+-- Dasbor (the internal note "dasbor", src/angka.ts). Counts only, never names or content.
 -- Active people: per scope ('node' or 'c:<community id>') and UTC day, a keyed hash of the scope and the actor id. The
 -- key changes each month and is deleted 31 days after it was made; hashes older than 31 days go too, and only the
 -- daily count (activity_days) stays.
@@ -837,7 +837,7 @@ CREATE TRIGGER IF NOT EXISTS steward_report_alert AFTER INSERT ON reports BEGIN
  WHERE p.id=NEW.post_id AND m.actor_id<>NEW.reporter_id AND EXISTS(SELECT 1 FROM push_subscriptions s WHERE s.actor_id=m.actor_id);
 END;
 `,`
--- Translations of public posts (docs/plan/english-interface-2026-12-06.md, part 2): one per post and target language,
+-- Translations of public posts (the internal note "english interface", part 2): one per post and target language,
 -- tied to the hash of the text it was made from. The log counts each new translation for the daily limits.
 CREATE TABLE IF NOT EXISTS post_translations(
  post_id TEXT NOT NULL REFERENCES posts(id), target TEXT NOT NULL CHECK(target IN ('id','en')), source TEXT NOT NULL CHECK(source IN ('id','en')),

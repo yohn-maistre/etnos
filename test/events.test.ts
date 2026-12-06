@@ -7,7 +7,7 @@ import {Events,icsText,fold} from '../src/events.ts'
 import {PushCenter,pushInput} from '../src/push.ts'
 import {b64u,vapidKeys,type VapidKeys} from '../src/web-push.ts'
 
-// Acara from a thread (docs/plan/events-2026-12-04.md). Every name and place here is test data.
+// Acara from a thread (the internal note "events"). Every name and place here is test data.
 const did=(c:string)=>'did:plc:'+c.repeat(24)
 // Friday 4 December 2026, 10:00 WIT.
 const FRI=Date.parse('2026-12-04T01:00:00Z'),HOUR=3600000

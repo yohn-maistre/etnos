@@ -1,4 +1,4 @@
-// P6: etnos.yaml (docs/plan/one-page-system-2026-11-21.md §9). Every name here is a fixture.
+// P6: etnos.yaml (the internal note "one page system" §9). Every name here is a fixture.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'

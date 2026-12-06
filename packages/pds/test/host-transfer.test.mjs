@@ -1,5 +1,5 @@
 // Moving every account to a new identity host: POST /admin/accounts/export on the old host, then
-// POST /admin/accounts/import on an empty new host with another KEK (docs/ops/cutover-2026-11-28.md,
+// POST /admin/accounts/import on an empty new host with another KEK (the internal note "cutover",
 // step 3). Synthetic fixture accounts only; the PLC directory is the in-memory fake.
 import { test } from "node:test";
 import assert from "node:assert/strict";

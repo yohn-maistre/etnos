@@ -1,5 +1,5 @@
 /**
- * Kios house rules (docs/plan/one-page-system-2026-11-21.md §7). One list, shown when someone opens a Kios and
+ * Kios house rules (the internal note "one page system" §7). One list, shown when someone opens a Kios and
  * checked on every offer and request by a plain word match; people report the rest with the normal report button.
  *
  * A rule is written as phrases of lowercase words, the same form an operator uses in etnos.yaml

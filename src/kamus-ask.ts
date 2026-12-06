@@ -1,4 +1,4 @@
-/** Kamus in posts (docs/plan/one-page-system-2026-11-21.md §10, docs/research/language-from-nothing-2026-11-21.md).
+/** Kamus in posts (the internal note "one page system" §10, the internal note "language from nothing").
  *
  * Talk in a community becomes a dictionary that the community owns. Every step here produces a question for a
  * member, never a published fact, and no model reads anything:

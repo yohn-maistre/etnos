@@ -37,4 +37,4 @@ The deployment receipt below is updated only after a real upload and external ve
 
 ## Superseding connected preview checkpoint
 
-The API-only first deployment above is historical. The preview now uses a same-origin Honai asset binding, official AT OAuth with controlled enrollment, and application sessions. See [connected-preview.md](../history/connected-preview.md) for current behavior and its remaining gates. No hosted PDS, real account migration or live AT publication has been performed.
+The API-only first deployment above is historical. The preview now uses a same-origin Honai asset binding, official AT OAuth with controlled enrollment, and application sessions. See connected-preview.md for current behavior and its remaining gates. No hosted PDS, real account migration or live AT publication has been performed.

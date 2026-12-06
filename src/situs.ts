@@ -1,5 +1,5 @@
 /**
- * Situs (docs/plan/one-page-system-2026-11-21.md §8): a lembaga's own website, built only from what the lembaga
+ * Situs (the internal note "one page system" §8): a lembaga's own website, built only from what the lembaga
  * already shows in public. A Situs is a `situs.yaml` draft (template, theme, navigation, typed blocks) plus
  * published versions. Publishing copies what the blocks point at into a snapshot, so a page view never asks a
  * PDS or anything private; the page is rendered from that snapshot (src/situs-render.ts).

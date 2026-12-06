@@ -1,5 +1,5 @@
 /**
- * Aksara's register by context (docs/plan/kamus-card-voice-2026-12-06.md §2).
+ * Aksara's register by context (the internal note "kamus card voice" §2).
  *
  * Two registers, both Indonesian, both labelled as AI:
  * - `santai`: the texting voice of docs/voice.md, with the Papuan pronouns sa, ko, tong, kam and pu. Everyday

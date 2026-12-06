@@ -9,7 +9,7 @@ import {Periksa} from '../src/periksa.ts'
 import {Resident} from '../src/resident.ts'
 import {api} from '../src/api.ts'
 
-// The Kamus card in a thread (docs/plan/kamus-card-voice-2026-12-06.md §1). The seed below is written for these
+// The Kamus card in a thread (the internal note "kamus card voice" §1). The seed below is written for these
 // tests and is not dictionary data; names carry "(data uji)".
 const lexicon:KamusLexicon={
  contact:new Set(['sa','pu','deng','ada','di','ini','mama','bapa','bagus','kam','ke','dan','tadi','pergi']),

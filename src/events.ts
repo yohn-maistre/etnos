@@ -1,5 +1,5 @@
 /**
- * Acara: events from a thread (docs/plan/events-2026-12-04.md).
+ * Acara: events from a thread (the internal note "events").
  *
  * Everything here is node code. Listing, drafting, reminders, the .ics file and the follow-up after an event
  * work with no model and no resident runtime. Aksara's answers are thread cards that this code writes in

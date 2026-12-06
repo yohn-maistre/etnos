@@ -9,21 +9,23 @@ ETNOS is open-source software (AGPL-3.0-only) for community conversation that be
 - **Abstraksi** is the owner's organisation. It maintains ETNOS, and the npm scope is `@abstraksi/*`. Abstraksi's wider Aksara Systems Catalogue is private reference material and is not in this repository. Quote it only by section reference.
 - **Aksara** is the AI librarian inside ETNOS (*pustakawan AI*). It summarises news, drafts Ensiklopedia pages and asks questions, always with sources, always labelled as AI, and never votes. People reach it only by mentioning `@aksara` in a post; there is no private chat with it. "Aksara" also means a writing system, so the sidebar names it by its role: *Pustakawan*, with the sparkle icon and *Aksara* as a small second line, in the top group after Beranda, Jelajah and Komunitas (owner, 28 November 2026). The sidebar label carries no "AI"; Aksara's posts and its own page at `/aksara` keep their AI disclosure. Do not call it an assistant in the interface, because that suggests a chat.
 - **The owner** is the GitHub user `yohn-maistre` (Bluesky `giyaibo.bsky.social`). The owner is Papuan, decides product, naming, privacy and anything outward-facing, and reviews by screenshot.
-- **The aim** is Tanah Papua first, and many ETNOS homes later (one per people or region, sharing lexicons and global identifiers). Overlap with existing projects (Mukurtu, Living Dictionaries, Local Contexts) is fine. ETNOS is not building for one community only. See [docs/plan/many-etnos-2026-11-21.md](docs/plan/many-etnos-2026-11-21.md).
+- **The aim** is Tanah Papua first, and many ETNOS homes later (one per people or region, sharing lexicons and global identifiers). Overlap with existing projects (Mukurtu, Living Dictionaries, Local Contexts) is fine. ETNOS is not building for one community only. See `../abstraksi/projects/etnos/docs/plan/many-etnos-2026-11-21.md`.
 
 ## 2. Read these first, in this order
 
 1. [README.md](README.md) for the tour, the features table and the diagrams ([README.id.md](README.id.md) is the Indonesian version).
-2. [docs/plan/what-etnos-is.md](docs/plan/what-etnos-is.md) for the whole picture in plain words.
+2. `../abstraksi/projects/etnos/docs/plan/what-etnos-is.md` for the whole picture in plain words.
 3. [PRODUCT.md](PRODUCT.md) for users, purpose and principles, and [DESIGN.md](DESIGN.md) for the visual system (Grafit).
 4. [docs/voice.md](docs/voice.md) and [docs/naming.md](docs/naming.md). They bind every word that a user, a jury or a partner reads.
-5. [docs/plan/one-page-system-2026-11-21.md](docs/plan/one-page-system-2026-11-21.md) for the four kinds of thing, entry pages, Kamus, lembaga, Percakapan and Situs.
-6. [docs/plan/saluran-2026-11-22.md](docs/plan/saluran-2026-11-22.md) for how photos, sound, 3D and time feed the Ensiklopedia.
-7. [docs/plan/lessons-2026-11-20.md](docs/plan/lessons-2026-11-20.md) for design and technical lessons.
+5. `../abstraksi/projects/etnos/docs/plan/one-page-system-2026-11-21.md` for the four kinds of thing, entry pages, Kamus, lembaga, Percakapan and Situs.
+6. `../abstraksi/projects/etnos/docs/plan/saluran-2026-11-22.md` for how photos, sound, 3D and time feed the Ensiklopedia.
+7. `../abstraksi/projects/etnos/docs/plan/lessons-2026-11-20.md` for design and technical lessons.
 8. [docs/accounts-and-hosting/engineering.md](docs/accounts-and-hosting/engineering.md) for running, building and operating the code.
-9. [docs/README.md](docs/README.md) indexes every other document. `docs/history/` holds dated records; read them for evidence, not for current state.
+9. [docs/README.md](docs/README.md) indexes the public documents. Plans, research and dated history are in `../abstraksi/projects/etnos/docs/README.md` and its folders; read the history for evidence, not for current state.
 
-Making a launch video, a deck or other media? Read [docs/launch/video-brief.md](docs/launch/video-brief.md) after sections 1 to 5 of this file.
+The `../abstraksi/` folder is a private sibling checkout of the maintainers. It may be absent for outside contributors; everything needed to build, run and deploy ETNOS is in this repository.
+
+Making a launch video, a deck or other media? Read `../abstraksi/projects/etnos/docs/launch/video-brief.md` after sections 1 to 5 of this file.
 
 ## 3. Working with the owner
 
@@ -106,7 +108,7 @@ Making a launch video, a deck or other media? Read [docs/launch/video-brief.md](
 | `packages/splat-worker/` | The Modal GPU job that trains 3D Gaussian splats from video |
 | `schemas/` | `etnos.yaml`, `lembaga.yaml` and `situs.yaml` schemas |
 | `seed/`, `src/catalogues/` | Shipped catalogues and seeds (Tanah Papua, Kamus core list) |
-| `docs/` | Plans, decisions, research, history and assets |
+| `docs/` | Public documents: writing rules, decision records, hosting and ops notes, README assets |
 | `deploy/` | Release markers |
 | `test/` | Node and Worker tests (`apps/web/tests` and `packages/pds/test` hold their own) |
 
@@ -137,7 +139,7 @@ All of them must pass (on 6 December: 474 root tests with 1 skipped, 45 web test
 - Settings are read as `ETNOS_*` first, falling back to `STRATA_*`; headers are `x-etnos-*` with `x-strata-*` accepted. These live names stay as they are, because changing them would break data or sessions: the Worker `strata-preview`, the Durable Object class `StrataNode`, the binding `STRATA`, the cookies `__Host-strata*`, the NSID `org.example.strata.post`, the OAuth key id and the DM vault strings.
 - The shell intercepts link clicks for client routing. A component that handles a click itself calls `preventDefault()`.
 - Screenshots: run `npx vite --port 5191` in `apps/web` and, in Playwright, route `**/v1/**` and `**/auth/**` to `https://etnos.space`. Without the `/auth/` route every page shows "Halaman ini tidak ditemukan".
-- The identity host answers XRPC with `access-control-allow-origin: *` and handles CORS preflight. Since 6 December 2026 it proxies Bluesky app calls (signed service JWTs from the account object), takes app passwords, and publishes a firehose (`HostFirehoseDurableObject`). Relays are told about the host only when the var `ETNOS_RELAY_CRAWL` is set, and it is unset; until then posts made in Bluesky apps stay on the host (`docs/plan/bluesky-apps-2026-12-06.md`).
+- The identity host answers XRPC with `access-control-allow-origin: *` and handles CORS preflight. Since 6 December 2026 it proxies Bluesky app calls (signed service JWTs from the account object), takes app passwords, and publishes a firehose (`HostFirehoseDurableObject`). Relays are told about the host only when the var `ETNOS_RELAY_CRAWL` is set, and it is unset; until then posts made in Bluesky apps stay on the host (`../abstraksi/projects/etnos/docs/plan/bluesky-apps-2026-12-06.md`).
 
 ### Git, commits and deploys
 
@@ -172,7 +174,7 @@ Models: the operator picks a keyed provider in the Dasbor, *Aksara* (`/dashboard
   - Clean-up of test communities on the live site.
   - Situs pricing, and the land rule in the Kios rules.
 - **Next for the lead:**
-  - Docs that the Situs code already links to (`docs/plan/situs-subdomains.md`, `docs/operator-guide.md`).
+  - Docs that the Situs code already mentions (a Situs subdomains runbook and an operator guide, neither written yet).
   - One namespace for people handles and Situs names.
   - A current "what is built" page that replaces the older status notes.
-- **Competition:** ETNOS was prepared for BUDAYA GO! 2026 but was not registered. Do not describe it as entered anywhere. Documents in `docs/competition/` are history.
+- **Competition:** ETNOS was prepared for BUDAYA GO! 2026 but was not registered. Do not describe it as entered anywhere. Documents in `../abstraksi/projects/etnos/docs/competition/` are history.

@@ -180,7 +180,7 @@ jobs:
           host="$PDS_HOSTNAME"
           # The host's own name (docs/ops/fresh-cloudflare-migration.md §6) comes from deploy/identity-host-name.txt
           # when the variable is unset. An empty file keeps the workers.dev name, which a fresh account needs
-          # while accounts are imported (docs/ops/cutover-2026-11-28.md step 3).
+          # while accounts are imported (the internal note "cutover" step 3).
           if [ -z "$host" ]; then host=$(grep -v '^#' ../../deploy/identity-host-name.txt 2>/dev/null | tr -d ' \r' | grep -m1 . || true); fi
           if [ -z "$host" ]; then
             sub=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/subdomain" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).result.subdomain))')
@@ -290,7 +290,7 @@ jobs:
               echo "Host route: $(printf '%s' "$r" | jq -c '{success, errors}')"
             fi
           fi
-          # A fresh zone (the move to a new account, docs/ops/cutover-2026-11-28.md) has none of these, and each is
+          # A fresh zone (the move to a new account, the internal note "cutover") has none of these, and each is
           # made only when missing. The apex goes to the web Worker as a Custom Domain unless a route or a Custom
           # Domain already serves it. Mail for the domain is Namecheap's forwarding, so its MX and SPF records
           # are made only when the zone has no MX record at all.

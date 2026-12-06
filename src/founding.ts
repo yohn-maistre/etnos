@@ -27,7 +27,7 @@ export class Founding{
   if(c.forming_until==null||!c.founding_visibility)return null
   return {until:c.forming_until,lapsed:c.forming_until<=now,visibility:c.founding_visibility,admission:c.founding_admission??'invite'}
  }
- /** The three optional fields of creation (docs/plan/one-page-system-2026-11-21.md §6) are applied in the same
+ /** The three optional fields of creation (the internal note "one page system" §6) are applied in the same
   * transaction: `about` (Tentang apa atau di mana), `languages` (Bahasa yang dipakai, which switches the Kamus on)
   * and `groupId` (Dikelola oleh, only for a steward of that lembaga). A hidden community takes no public labels. */
  found(actorId:string,b:{title:string;description:string;visibility:Community['visibility'];admission?:Community['admission'];about?:string[];languages?:string[];groupId?:string},groups?:Groups){

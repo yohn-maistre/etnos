@@ -1,6 +1,6 @@
 # Decision 001: ETNOS's product, authority and runtime boundary
 
-Accepted architectural baseline, 1 November 2026. Feature delivery remains incremental and is tracked in `product/piefed-parity.md` and `plan/status.md`. This decision supersedes conflicting proposals in `product/identity-and-commons-proposal.md`; it does not declare unimplemented authentication, private peering or security qualification complete.
+Accepted architectural baseline, 1 November 2026. Feature delivery remains incremental and is tracked in the internal note "piefed parity" and the internal note "status". This decision supersedes conflicting proposals in the internal note "identity and commons proposal"; it does not declare unimplemented authentication, private peering or security qualification complete.
 
 ## Product roles
 

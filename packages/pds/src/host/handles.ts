@@ -14,7 +14,7 @@ export const RESERVED_LABELS = new Set([
 	"support", "root", "system", "steward", "operator", "official", "resmi", "test",
 	"dev", "staging", "static", "cdn", "assets", "media", "blob", "blobs", "relay",
 	"plc", "did", "handle", "ns", "ns1", "ns2", "smtp", "imap", "ftp", "localhost",
-	// Situs and the app's own sections (docs/plan/one-page-system-2026-11-21.md §8).
+	// Situs and the app's own sections (the internal note "one page system" §8).
 	"situs", "wiki", "kios", "lembaga", "komunitas", "kabar", "news", "studio", "mcp", "agents", "agen",
 	"docs", "blog", "preview", "beta", "demo", "identity", "host", "email", "webmail", "autoconfig",
 	"autodiscover", "pesan", "jelajah", "beranda",

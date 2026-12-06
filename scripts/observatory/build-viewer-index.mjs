@@ -2,7 +2,7 @@
 // apps/web/public/observatory/viewer/objects.json, so the server can say which entry each record belongs to
 // without bundling the records themselves. Run it after build-viewer-seed.mjs (that script calls it at the end).
 //
-// A record is media on one entry (docs/plan/one-page-system-2026-11-21.md §2):
+// A record is media on one entry (the internal note "one page system" §2):
 // - a landform record is about a thing of the knowledge model (its `about`), and belongs to that entry;
 // - a species record is its own entry of the kind makhluk, unless ENTRY below names another;
 // - a 3D object or image set is its own entry of the kind benda;

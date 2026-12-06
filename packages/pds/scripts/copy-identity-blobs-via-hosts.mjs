@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Copies every account blob from the old identity host to the new one over the operator routes
 // (GET /admin/accounts/blobs, GET and PUT /admin/accounts/blob). Run it after the import, while the new
-// host answers on its workers.dev name (docs/ops/cutover-2026-11-28.md, step 3). No R2 keys are needed.
+// host answers on its workers.dev name (the internal note "cutover", step 3). No R2 keys are needed.
 // A blob already on the new host is skipped, so the script can be run again.
 //
 //   OLD_HOST=https://akun.etnos.space NEW_HOST=https://etnos-identity-host.<sub>.workers.dev \

@@ -163,7 +163,7 @@ export async function importAccounts(host: Host, request: Request): Promise<Resp
 
 /**
  * Blobs move host to host over the operator routes below, so the copy needs only the operator token and no
- * R2 keys (docs/ops/cutover-2026-11-28.md, step 3). Only keys under an account's DID are listed or written.
+ * R2 keys (the internal note "cutover", step 3). Only keys under an account's DID are listed or written.
  */
 const BLOB_KEY = /^did:[a-z]+:[A-Za-z0-9._:%-]{1,200}\/[A-Za-z0-9._-]{1,200}(\/[A-Za-z0-9._-]{1,200}){0,4}$/;
 /** The DID that owns a blob key: everything before the first slash ("<did>/<cid>", "<did>/staged/<cid>", "<did>/space/…"). */

@@ -16,7 +16,7 @@ ETNOS is open-source software (AGPL-3.0), and etnos.space is its first deploymen
 
 The problem in one line: what is alive is not recorded, and what is recorded is not alive. What is written about Tanah Papua is mostly written by outsiders, while what Papuans say every day disappears in chats and feeds. Badan Bahasa counts 428 languages in Tanah Papua, and regional-language use in Provinsi Papua is among the lowest in Indonesia (BPS 2024 as reported; check the table before quoting). Internet use in Maluku and Papua is 69.74% against 81.72% nationally (APJII 2026). In our own seed, 92% of quoted sentences come from Wikipedia, and culture and ecology are under 6% of what is written.
 
-The legal ground: UUD 1945 Art. 18B(2), 28I(3) and 32(2); UU 21/2001 as amended by UU 2/2021 (Otonomi Khusus Papua) Art. 43, 44, 57 and 58 on adat rights, the intellectual property of Orang Asli Papua, culture and languages; UU 5/2017 on Pemajuan Kebudayaan; UU 28/2014 Art. 38 on traditional cultural expressions; UU 27/2022 on personal data. Details and sources are in docs/plan/framing-and-impact-2026-11-17.md and docs/plan/rationale-threads-2026-11-19.md.
+The legal ground: UUD 1945 Art. 18B(2), 28I(3) and 32(2); UU 21/2001 as amended by UU 2/2021 (Otonomi Khusus Papua) Art. 43, 44, 57 and 58 on adat rights, the intellectual property of Orang Asli Papua, culture and languages; UU 5/2017 on Pemajuan Kebudayaan; UU 28/2014 Art. 38 on traditional cultural expressions; UU 27/2022 on personal data. Details and sources are in the internal note "framing and impact" and the internal note "rationale threads".
 
 The main measure of success is the share of the record written by people of the region, alongside how many statements are checked by them and how many gaps they close.
 

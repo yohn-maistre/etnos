@@ -1,5 +1,5 @@
 /**
- * etnos.yaml (docs/plan/one-page-system-2026-11-21.md §9): one file that describes a deployment, shaped by
+ * etnos.yaml (the internal note "one page system" §9): one file that describes a deployment, shaped by
  * schemas/etnos.schema.json. Studio shows the current settings as this file, checks an edited copy and applies
  * the safe part. The file never holds a key, token or password; a copy that seems to is refused whole.
  *

@@ -1,4 +1,4 @@
-// P5: Situs, a lembaga's own website (docs/plan/one-page-system-2026-11-21.md §8). Every name here is a fixture.
+// P5: Situs, a lembaga's own website (the internal note "one page system" §8). Every name here is a fixture.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
