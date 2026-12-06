@@ -24,6 +24,7 @@
     type Membership,
   } from './api'
   import Choice from './Choice.svelte'
+  import { m } from './paraglide/messages.js'
   import ContentSkeleton from './ContentSkeleton.svelte'
   import { tabScroll } from './tab-scroll'
   import { Button } from '$lib/components/ui/button/index.js'
@@ -61,10 +62,10 @@
     error = $state(''),
     pending = $state(true)
   const kindNames: Record<string, string> = {
-    region: 'Wilayah',
-    place: 'Tempat',
-    language: 'Bahasa',
-    topic: 'Topik',
+    region: m.dir_kind_region(),
+    place: m.dir_kind_place(),
+    language: m.dir_kind_language(),
+    topic: m.dir_kind_topic(),
   }
   $effect(() => {
     const actor = auth.actor?.id,
@@ -140,7 +141,7 @@
   // their regencies, provinces, languages, then topics and kinds of institution.
   const browsing = $derived(!query.trim() && !placeKind)
   const tree = $derived(contextTree(places))
-  const topicBasis = 'Daftar awal yang dapat diubah komunitas. Ranah budaya, jenis lembaga dan jenis komunitas di bawahnya dipakai sebagai pembanding.'
+  const topicBasis = m.dir_topic_basis()
   const otherPlaces = $derived(tree.other.filter((o) => o.kind !== 'topic')),
     otherTopics = $derived(tree.other.filter((o) => o.kind === 'topic'))
   let languageQuery = $state(''),
@@ -167,11 +168,11 @@
   }
 </script>
 
-<section class="community-directory" aria-label="Direktori">
+<section class="community-directory" aria-label={m.dir_label()}>
   <div class="directory-controls">
     <!-- Places, languages and topics are labels you look at: they live under Jelajah, not beside rooms you join. -->
-    {#if view === 'places' || view === 'topics'}<a class="directory-up" href="/explore"><ArrowLeft size={16} />Jelajah</a>{:else}<nav class="directory-tabs" aria-label="Direktori komunitas" use:tabScroll>
-      {#each [['rooms', 'Komunitas', '/communities'], ['organizations', 'Lembaga', '/groups']] as [id, label, url]}
+    {#if view === 'places' || view === 'topics'}<a class="directory-up" href="/explore"><ArrowLeft size={16} />{m.shell_nav_explore()}</a>{:else}<nav class="directory-tabs" aria-label={m.dir_tabs()} use:tabScroll>
+      {#each [['rooms', m.shell_nav_communities(), '/communities'], ['organizations', m.page_organisations(), '/groups']] as [id, label, url]}
         <button
           aria-current={view === id || (view === 'joined' && id === 'rooms')
             ? 'page'
@@ -185,29 +186,29 @@
     {#if !['places', 'topics'].includes(view) || auth.steward}<Button
         variant="outline"
         aria-label={view === 'organizations'
-          ? 'Buat lembaga'
+          ? m.dir_create_org()
           : view === 'topics'
-            ? 'Buat topik'
+            ? m.dir_create_topic()
             : view === 'places'
-              ? 'Buat tempat atau bahasa'
-              : 'Buat komunitas'}
+              ? m.dir_create_place()
+              : m.dir_create_community()}
         onclick={create}
       >
-        <Plus size={16} />Buat
+        <Plus size={16} />{m.dir_create()}
       </Button>{/if}
   </div>
   <div class="directory-filters">
     <div class="directory-input-row">
       <label class="directory-search">
         <Search size={18} /><Input
-          aria-label="Cari di direktori"
+          aria-label={m.dir_search()}
           placeholder={view === 'organizations'
-            ? 'Cari lembaga…'
+            ? m.dir_search_orgs()
             : view === 'topics'
-              ? 'Cari topik…'
+              ? m.dir_search_topics()
               : view === 'places'
-                ? 'Cari tempat, bahasa atau topik…'
-                : 'Cari komunitas…'}
+                ? m.dir_search_places()
+                : m.dir_search_communities()}
           bind:value={query}
         />
       </label>
@@ -219,22 +220,22 @@
               view === 'joined' ? '/communities' : '/communities?view=joined',
             )}
         >
-          Diikuti
+          {m.dir_joined()}
         </Button>{/if}
     </div>
     {#if (view === 'rooms' || view === 'joined') && groups.length}<Choice
-        aria-label="Lembaga pengelola komunitas"
+        aria-label={m.dir_org_filter()}
         bind:value={organization}
         items={[
-          { value: '', label: 'Semua lembaga' },
+          { value: '', label: m.dir_all_orgs() },
           ...groups.map((g) => ({ value: g.id, label: g.title })),
         ]}
       />{/if}
     {#if view === 'places'}<Choice
-        aria-label="Jenis tempat dan konteks"
+        aria-label={m.dir_kind_filter()}
         bind:value={placeKind}
         items={[
-          { value: '', label: 'Semua jenis' },
+          { value: '', label: m.dir_all_kinds() },
           ...Object.entries(kindNames)
             .map(([value, label]) => ({
               value,
@@ -252,10 +253,10 @@
     {#if query.trim()}
       {#each organizationsList as group (group.id)}{@render lembagaRow(group)}{/each}
     {:else}
-      {#if jenisList.length > 1}<nav class="context-map-jump lembaga-jump" aria-label="Jenis lembaga">
-          {#each jenisList as j (j.slug)}<a href={'#jenis-' + j.slug}>{j.title || 'Semua'}</a>{/each}
+      {#if jenisList.length > 1}<nav class="context-map-jump lembaga-jump" aria-label={m.dir_org_kinds()}>
+          {#each jenisList as j (j.slug)}<a href={'#jenis-' + j.slug}>{j.title || m.scope_kind_all()}</a>{/each}
         </nav>{/if}
-      {#each jenisList as section (section.slug)}<section id={'jenis-' + section.slug} class="directory-section lembaga-section" aria-label={section.title || 'Lembaga'}>
+      {#each jenisList as section (section.slug)}<section id={'jenis-' + section.slug} class="directory-section lembaga-section" aria-label={section.title || m.dir_org_fallback()}>
           {#if section.title}<h2>{section.title} <span>{section.items.length}</span></h2>{/if}
           {#each section.items as group (group.id)}{@render lembagaRow(group)}{/each}
         </section>{/each}
@@ -263,27 +264,27 @@
     {#if !organizationsList.length && !pending && !error}<p
         class="search-state"
       >
-        Belum ada lembaga yang cocok.
+        {m.dir_no_orgs()}
       </p>{/if}
   {:else if (view === 'places' || view === 'topics') && browsing && places.length}
     <div class="context-map">
       {#if view === 'places' && (tree.regions.length || tree.provinces.length || tree.languages.length)}<nav
           class="context-map-jump"
-          aria-label="Bagian direktori"
+          aria-label={m.dir_sections()}
         >
-          {#if tree.regions.length}<a href="#wilayah-adat">Wilayah adat</a>{/if}
-          {#if tree.provinces.length}<a href="#provinsi">Provinsi</a>{/if}
-          {#if tree.languages.length}<a href="#bahasa">Bahasa</a>{/if}
-          {#if tree.topics.length}<a href="#topik">Topik</a>{/if}
+          {#if tree.regions.length}<a href="#wilayah-adat">{m.dir_regions()}</a>{/if}
+          {#if tree.provinces.length}<a href="#provinsi">{m.dir_provinces()}</a>{/if}
+          {#if tree.languages.length}<a href="#bahasa">{m.dir_languages()}</a>{/if}
+          {#if tree.topics.length}<a href="#topik">{m.dir_topics()}</a>{/if}
         </nav>{/if}
       {#if view === 'places' && tree.regions.length}<section
           id="wilayah-adat"
           class="context-map-section"
           aria-labelledby="wilayah-adat-heading"
         >
-          <h2 id="wilayah-adat-heading">Wilayah adat</h2>
+          <h2 id="wilayah-adat-heading">{m.dir_regions()}</h2>
           <p class="context-map-note">
-            Wilayah di sini digeneralisasi dan tidak menunjukkan batas tanah adat.
+            {m.dir_regions_note()}
           </p>
           {#each tree.regions as branch (branch.node.id)}{@render branchBlock(branch, true)}{/each}
         </section>{/if}
@@ -292,7 +293,7 @@
           class="context-map-section"
           aria-labelledby="provinsi-heading"
         >
-          <h2 id="provinsi-heading">Provinsi</h2>
+          <h2 id="provinsi-heading">{m.dir_provinces()}</h2>
           {#each tree.provinces as branch (branch.node.id)}{@render branchBlock(branch, false)}{/each}
         </section>{/if}
       {#if view === 'places' && otherPlaces.length}<section
@@ -300,7 +301,7 @@
           aria-labelledby="tempat-lain-heading"
         >
           <h2 id="tempat-lain-heading">
-            {tree.regions.length || tree.provinces.length ? 'Tempat lain' : 'Tempat & wilayah'}
+            {tree.regions.length || tree.provinces.length ? m.dir_other_places() : m.dir_places_regions()}
           </h2>
           {#each otherPlaces as place (place.id)}{@render contextRow(place)}{/each}
         </section>{/if}
@@ -310,13 +311,13 @@
           aria-labelledby="bahasa-heading"
         >
           <h2 id="bahasa-heading">
-            Bahasa <span>{tree.languages.length}</span>
+            {m.dir_languages()} <span>{tree.languages.length}</span>
           </h2>
           <label class="context-map-filter">
             <Languages size={17} /><Input
               type="search"
-              aria-label="Cari bahasa"
-              placeholder={'Cari di antara ' + tree.languages.length + ' bahasa atau rumpun…'}
+              aria-label={m.dir_search_languages()}
+              placeholder={m.dir_search_languages_placeholder({ count: tree.languages.length })}
               bind:value={languageQuery}
               autocomplete="off"
             />
@@ -325,13 +326,13 @@
             {#each shownLanguages as l (l.id)}<a href={'/wiki/' + l.slug}>{l.title}</a>{/each}
           </div>
           {#if !languageMatches.length}<p class="context-map-note">
-              Belum ada bahasa yang cocok.
+              {m.dir_no_languages()}
             </p>{:else if shownLanguages.length < languageMatches.length}<Button
               variant="outline"
               class="context-map-more"
               onclick={() => (allLanguages = true)}
             >
-              Tampilkan semua {languageMatches.length} bahasa
+              {m.dir_all_languages({ count: languageMatches.length })}
             </Button>{/if}
         </section>{/if}
       {#if tree.topics.length || tree.lensBranches.length || otherTopics.length}<section
@@ -339,7 +340,7 @@
           class="context-map-section"
           aria-labelledby="topik-heading"
         >
-          <h2 id="topik-heading">Topik <span>{tree.topics.length}</span></h2>
+          <h2 id="topik-heading">{m.dir_topics()} <span>{tree.topics.length}</span></h2>
           <p class="context-map-note">{topicBasis}</p>
           <div class="context-chips">
             {#each [...tree.topics.map((b) => b.node), ...otherTopics] as t (t.id)}<a href={'/wiki/' + t.slug}><Hash size={14} />{t.title}</a>{/each}
@@ -356,13 +357,13 @@
         <p>
           {view === 'topics'
             ? query
-              ? 'Belum ada topik yang cocok.'
-              : 'Belum ada topik.'
+              ? m.dir_no_topics_match()
+              : m.dir_no_topics()
             : query
-              ? 'Belum ada tempat atau bahasa yang cocok.'
-              : 'Belum ada tempat atau bahasa yang ditautkan.'}
+              ? m.dir_no_places_match()
+              : m.dir_no_places()}
         </p>
-        <a href="/communities">Jelajahi komunitas</a>
+        <a href="/communities">{m.dir_explore_communities()}</a>
       </div>{/if}
   {:else}
     {#each selectedGroups as group}<section class="directory-section">
@@ -376,15 +377,15 @@
       </section>{/each}
     {#if ungrouped.length}<section class="directory-section">
         {#if selectedGroups.length}<h2>
-            Komunitas lain
+            {m.dir_other_communities()}
           </h2>{/if}{#each ungrouped as room}{@render roomRow(room)}{/each}
       </section>{/if}
     {#if !rooms.length && !pending}<div class="search-state directory-empty">
         <Users size={25} />
         <p>
           {view === 'joined'
-            ? 'Ruang yang kamu ikuti akan muncul di sini.'
-            : 'Belum ada komunitas yang cocok.'}
+            ? m.dir_joined_empty()
+            : m.dir_no_communities()}
         </p>
       </div>{/if}
   {/if}
@@ -396,7 +397,7 @@
       <strong>{group.title}</strong>
       <p>{group.description}</p>
       <small>
-        {jenisTitle(jenisOf(group), 'Lembaga')}{#if group.spaces?.length}{' · '}{group.spaces.length} komunitas{/if}
+        {jenisTitle(jenisOf(group), m.dir_org_fallback())}{#if group.spaces?.length}{' · '}{m.dir_community_count({ count: group.spaces.length })}{/if}
       </small>
     </div>
     <ArrowUpRight size={17} />
@@ -411,8 +412,8 @@
       <small>
         {#if room.visibility === 'public'}<Globe
             size={12}
-          />Publik{:else}<LockKeyhole size={12} />Khusus anggota{/if}{#if memberships.some((m) => m.community_id === room.id)}
-          · Anggota{/if}
+          />{m.community_public()}{:else}<LockKeyhole size={12} />{m.community_members_only()}{/if}{#if memberships.some((x) => x.community_id === room.id)}
+          · {m.community_role_member()}{/if}
       </small>
     </div>
     <ArrowUpRight size={17} />
@@ -445,7 +446,7 @@
       <small>{branch.children.length}</small>
     </summary>
     <div class="context-chips">
-      <a class="context-chip-parent" href={'/wiki/' + branch.node.slug}>Buka {branch.node.title}<ArrowUpRight size={14} /></a>
+      <a class="context-chip-parent" href={'/wiki/' + branch.node.slug}>{m.dir_open({ name: branch.node.title })}<ArrowUpRight size={14} /></a>
       {#each branch.children as c (c.id)}<a href={'/wiki/' + c.slug}>{c.title}</a>{/each}
     </div>
   </details>

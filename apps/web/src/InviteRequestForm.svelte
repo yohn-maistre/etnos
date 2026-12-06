@@ -9,6 +9,7 @@
   import { Checkbox } from '$lib/components/ui/checkbox/index.js'
   import { ApiError, request } from './api'
   import { browserSubscription, pushSupported } from './push'
+  import { m } from './paraglide/messages.js'
 
   let { compact = false }: { compact?: boolean } = $props()
   let name = $state(''),
@@ -41,10 +42,10 @@
     } catch (e) {
       error =
         e instanceof ApiError && e.status === 429
-          ? 'Terlalu banyak permintaan dari jaringan ini. Coba lagi nanti.'
+          ? m.invite_error_rate()
           : e instanceof ApiError && e.status === 409
-            ? 'Pendaftaran sedang terbuka, jadi kamu bisa langsung bergabung.'
-            : 'Permintaan belum terkirim. Periksa isiannya, lalu coba lagi.'
+            ? m.invite_error_open()
+            : m.invite_error_failed()
     } finally {
       busy = false
     }
@@ -53,39 +54,39 @@
 
 <section class="invite-request" class:compact aria-labelledby="invite-request-title">
   {#if sent}
-    <h2 id="invite-request-title">Permintaanmu sudah terkirim</h2>
-    <p>Hanya pengelola ETNOS yang dapat membacanya. Jika disetujui, pengelola mengirim tautan undangan lewat kontak yang kamu tulis.</p>
-    {#if notifying}<p>Perangkat ini juga akan mendapat notifikasi saat permintaanmu disetujui.</p>{/if}
+    <h2 id="invite-request-title">{m.invite_sent_title()}</h2>
+    <p>{m.invite_sent_text()}</p>
+    {#if notifying}<p>{m.invite_sent_notify()}</p>{/if}
   {:else}
-    <h2 id="invite-request-title">Minta undangan</h2>
-    <p>Tulis namamu dan cara menghubungimu. Pengelola akan mengirim tautan undangan jika masih ada tempat.</p>
+    <h2 id="invite-request-title">{m.invite_title()}</h2>
+    <p>{m.invite_intro()}</p>
     <form onsubmit={send}>
       <FieldGroup>
         <Field>
-          <FieldLabel for="invite-request-name">Nama</FieldLabel>
+          <FieldLabel for="invite-request-name">{m.invite_name()}</FieldLabel>
           <Input id="invite-request-name" bind:value={name} maxlength={80} autocomplete="name" required />
         </Field>
         <Field>
-          <FieldLabel for="invite-request-contact">Cara menghubungimu</FieldLabel>
+          <FieldLabel for="invite-request-contact">{m.invite_contact()}</FieldLabel>
           <Input id="invite-request-contact" bind:value={contact} maxlength={160} required />
-          <FieldDescription>Misalnya nomor WhatsApp, akun Bluesky atau alamat surel.</FieldDescription>
+          <FieldDescription>{m.invite_contact_hint()}</FieldDescription>
         </Field>
         <Field>
-          <FieldLabel for="invite-request-reason">Alasan singkat</FieldLabel>
+          <FieldLabel for="invite-request-reason">{m.invite_reason()}</FieldLabel>
           <Textarea id="invite-request-reason" bind:value={reason} maxlength={600} rows={3} />
-          <FieldDescription>Misalnya komunitas, tempat atau bahasa yang ingin kamu tulis.</FieldDescription>
+          <FieldDescription>{m.invite_reason_hint()}</FieldDescription>
         </Field>
         {#if canNotify}
           <label class="invite-request-notify">
             <Checkbox checked={wantNotify} onCheckedChange={(v) => (wantNotify = v === true)} />
-            <span>Kabari aku lewat notifikasi di perangkat ini saat permintaanku disetujui</span>
+            <span>{m.invite_notify()}</span>
           </label>
         {/if}
         {#if error}<p role="alert" class="cx-form-error">{error}</p>{/if}
         <Button type="submit" disabled={busy || !name.trim() || !contact.trim()} class="w-full">
-          {#if busy}<LoaderCircle class="animate-spin" />{:else}<Send size={16} />{/if}Kirim permintaan
+          {#if busy}<LoaderCircle class="animate-spin" />{:else}<Send size={16} />{/if}{m.invite_send()}
         </Button>
-        <FieldDescription>Hanya pengelola yang dapat membaca permintaan ini. Tidak ada surel yang dikirim.</FieldDescription>
+        <FieldDescription>{m.invite_private_note()}</FieldDescription>
       </FieldGroup>
     </form>
   {/if}

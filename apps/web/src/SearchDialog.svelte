@@ -15,6 +15,7 @@
   import * as Dialog from '$lib/components/ui/dialog/index.js'
   import { Button } from '$lib/components/ui/button/index.js'
   import { request, type Post } from './api'
+  import { m } from './paraglide/messages.js'
   import {
     categories,
     resultGroups,
@@ -104,7 +105,7 @@
           }
         } catch (e) {
           if (!controller.signal.aborted)
-            error = e instanceof Error ? e.message : 'Pencarian belum tersedia'
+            error = e instanceof Error ? e.message : m.search_failed()
         } finally {
           if (!controller.signal.aborted) pending = false
         }
@@ -120,13 +121,12 @@
 
 <Dialog.Root bind:open>
   <Dialog.Content class="search-dialog" showCloseButton={false}>
-    <Dialog.Title class="sr-only">Cari ETNOS</Dialog.Title>
+    <Dialog.Title class="sr-only">{m.shell_search_etnos()}</Dialog.Title>
     <Dialog.Description class="sr-only">
-      Cari orang, percakapan, komunitas dan wiki. Gunakan panah untuk memilih,
-      Enter untuk membuka.
+      {m.search_description()}
     </Dialog.Description>
     <Command.Root
-      label="Cari ETNOS"
+      label={m.shell_search_etnos()}
       class="search-command"
       shouldFilter={false}
       loop
@@ -136,13 +136,13 @@
         <Search size={20} /><Command.Input
           bind:value={query}
           maxlength={100}
-          placeholder="Cari ETNOS (kata, topik, atau makna lintas komunitas)"
-          aria-label="Cari ETNOS"
-        /><Dialog.Close class="search-close" aria-label="Tutup pencarian">
+          placeholder={m.search_placeholder()}
+          aria-label={m.shell_search_etnos()}
+        /><Dialog.Close class="search-close" aria-label={m.search_close()}>
           Esc
         </Dialog.Close>
       </div>
-      <div class="search-filters" role="group" aria-label="Jenis hasil">
+      <div class="search-filters" role="group" aria-label={m.search_kinds()}>
         {#each categories as [key, label]}<button
             aria-pressed={category === key}
             onclick={() => (category = key)}
@@ -152,18 +152,18 @@
       </div>
       <Command.List class="command-results" aria-busy={pending}>
         {#if pending}<div class="search-state" role="status">
-            <LoaderCircle size={18} class="animate-spin" />Mencari…
+            <LoaderCircle size={18} class="animate-spin" />{m.search_searching()}
           </div>
         {:else if error}<div class="search-state" role="alert">
             {error}<Button
               variant="outline"
               onclick={() => go('/find?q=' + encodeURIComponent(query))}
             >
-              Buka pencarian
+              {m.search_open_page()}
             </Button>
           </div>
         {:else}
-          {#if !query}<p class="search-section-label">Di ETNOS</p>{/if}
+          {#if !query}<p class="search-section-label">{m.search_on_etnos()}</p>{/if}
           {#each groups as group}<Command.Group value={group.key}>
               <Command.GroupHeading class="search-section-label">
                 {group.label}
@@ -186,7 +186,7 @@
             </Command.Group>{/each}
           {#if extraSemantic.length}<Command.Group value="semantic">
               <Command.GroupHeading class="search-section-label">
-                Serupa lintas komunitas ({semantic?.mode === 'bge-m3' ? 'semantik' : 'topik'})
+                {semantic?.mode === 'bge-m3' ? m.search_similar_semantic() : m.search_similar_topic()}
               </Command.GroupHeading>
               <Command.GroupItems>
                 {#each extraSemantic as item (item.post.id)}<Command.Item
@@ -204,22 +204,22 @@
               </Command.GroupItems>
             </Command.Group>{/if}
           {#if !groups.length && !extraSemantic.length}<div class="search-state">
-              <strong>{query ? 'Belum ada hasil' : 'Mulai menjelajah'}</strong>
+              <strong>{query ? m.home_empty_results() : m.search_start()}</strong>
               <p>
                 {query
-                  ? 'Coba nama, topik, atau kata lain.'
-                  : 'Temukan komunitas dan percakapan pertama.'}
+                  ? m.search_try_other()
+                  : m.search_find_first()}
               </p>
               <Button variant="outline" onclick={() => go('/explore')}>
-                Jelajah
+                {m.shell_nav_explore()}
               </Button>
             </div>{/if}
         {/if}
       </Command.List>
       <div class="search-footer">
-        <span>↑ ↓ Pilih · Enter Buka</span>
+        <span>{m.search_keys()}</span>
         <button onclick={() => go('/find?q=' + encodeURIComponent(query))}>
-          Lihat semua hasil <ArrowUpRight size={14} />
+          {m.search_see_all()} <ArrowUpRight size={14} />
         </button>
       </div>
     </Command.Root>

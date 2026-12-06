@@ -1,6 +1,7 @@
 <script lang="ts">
   import { FileText, ListTodo, ArrowUpRight } from '@lucide/svelte'
   import { request } from './api'
+  import { m } from './paraglide/messages.js'
   let { postId }: { postId: string } = $props()
   let works = $state<
     {
@@ -13,12 +14,12 @@
     }[]
   >([])
   const states: Record<string, string> = {
-    proposed: 'Direncanakan',
-    adopted: 'Diadopsi',
-    active: 'Berjalan',
-    blocked: 'Terhambat',
-    completed: 'Selesai',
-    withdrawn: 'Ditarik',
+    proposed: m.work_state_proposed(),
+    adopted: m.work_state_adopted(),
+    active: m.work_state_active(),
+    blocked: m.work_state_blocked(),
+    completed: m.work_state_completed(),
+    withdrawn: m.work_state_withdrawn(),
   }
   $effect(() => {
     const id = postId,
@@ -36,7 +37,7 @@
 
 {#if works.length}<details class="thread-work">
     <summary>
-      <ListTodo size={15} />Karya & tindak lanjut
+      <ListTodo size={15} />{m.work_follow_up()}
     </summary>
     <div>
       {#each works as work}<a

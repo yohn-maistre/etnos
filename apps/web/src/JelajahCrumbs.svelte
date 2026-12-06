@@ -2,12 +2,13 @@
   // The crumb above every Ensiklopedia page. The Ensiklopedia is a section of Jelajah, so the trail starts there:
   // Jelajah › Ensiklopedia › … The /wiki index itself passes `home` and shows only Jelajah.
   import { OBSERVATORY_NAME } from './observatory-name.ts'
+  import { m } from './paraglide/messages.js'
 
   let { trail = [], home = false }: { trail?: { title: string; href?: string }[]; home?: boolean } = $props()
-  const items = $derived([{ title: 'Jelajah', href: '/explore' }, ...(home ? [] : [{ title: OBSERVATORY_NAME, href: '/wiki' }]), ...trail])
+  const items = $derived([{ title: m.shell_nav_explore(), href: '/explore' }, ...(home ? [] : [{ title: OBSERVATORY_NAME, href: '/wiki' }]), ...trail])
 </script>
 
-<nav class="jc" aria-label="Letak halaman">
+<nav class="jc" aria-label={m.crumbs_label()}>
   {#each items as c, i (i)}{#if i}<span class="jc-sep" aria-hidden="true">›</span>{/if}{#if c.href}<a href={c.href}>{c.title}</a>{:else}<span>{c.title}</span>{/if}{/each}
 </nav>
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   import { ArrowUpRight, Hash, Sparkles } from '@lucide/svelte'
   import { request, type Post } from './api'
 
@@ -39,12 +40,12 @@
 </script>
 
 {#if data && (data.topics.length || data.related.length)}
-  <section class="rp-wrap" aria-label="Topik dan percakapan serupa lintas komunitas">
+  <section class="rp-wrap" aria-label={m.related_label()}>
     {#if data.topics.length}
       <div class="rp-topics">
         <span class="rp-label">
           <Sparkles size={13} aria-hidden="true" />
-          <span>Topik terkait</span>
+          <span>{m.related_topics()}</span>
         </span>
         <div class="rp-chips">
           {#each data.topics as t (t.slug)}
@@ -60,8 +61,8 @@
     {#if data.related.length}
       <div class="rp-related">
         <div class="rp-head">
-          <h3>Percakapan serupa di komunitas lain</h3>
-          <small>{data.mode === 'bge-m3' ? 'Pencarian semantik' : 'Kemiripan teks'}</small>
+          <h3>{m.related_similar()}</h3>
+          <small>{data.mode === 'bge-m3' ? m.related_semantic() : m.related_text()}</small>
         </div>
         <ul class="rp-list">
           {#each data.related as item (item.post.id)}

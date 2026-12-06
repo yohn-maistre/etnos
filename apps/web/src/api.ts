@@ -1,4 +1,6 @@
 import { beginRequest } from './network.svelte'
+import { m } from './paraglide/messages.js'
+import { intlLocale } from './i18n.ts'
 export type Actor = {
   id: string
   did: string
@@ -267,7 +269,7 @@ export async function request<T>(
     })
     const data = await response
       .json()
-      .catch(() => ({ error: 'Layanan belum dapat dihubungi.' }))
+      .catch(() => ({ error: m.error_unreachable() }))
     if (!response.ok)
       throw new ApiError(response.status, apiErrorMessage(response.status))
     if (body !== undefined) writes++
@@ -280,7 +282,7 @@ export async function request<T>(
       throw e
     throw new ApiError(
       0,
-      'Koneksi terputus. Periksa jaringan lalu coba lagi. Jika sedang mengirim, periksa hasilnya sebelum mengulang.',
+      m.error_offline(),
     )
   } finally {
     done()
@@ -288,33 +290,33 @@ export async function request<T>(
 }
 export function apiErrorMessage(status: number) {
   if (status === 401)
-    return 'Sesi masuk berakhir. Masuk kembali untuk melanjutkan.'
+    return m.error_401()
   if (status === 403)
-    return 'Akses atau izin untuk tindakan ini belum tersedia. Periksa keanggotaan dan hubungi pengelola.'
+    return m.error_403()
   if (status === 404)
-    return 'Halaman tidak tersedia atau kamu belum memiliki akses.'
+    return m.error_404()
   if (status === 409)
-    return 'Data sudah berubah. Muat versi terbaru dan periksa kembali sebelum mengirim lagi.'
+    return m.error_409()
   if (status === 413)
-    return 'Berkas atau tulisan terlalu besar. Kurangi ukurannya lalu coba lagi.'
+    return m.error_413()
   // Offers and requests that break a Kios house rule (src/kios-rules.ts on the server).
   if (status === 422)
-    return 'Isi ini melanggar aturan kios, jadi belum dapat dibagikan. Ubah isinya lalu kirim lagi.'
+    return m.error_422()
   if (status === 429)
-    return 'Terlalu banyak permintaan. Tunggu sebentar sebelum mencoba lagi.'
+    return m.error_429()
   if (status >= 500)
-    return 'Layanan sementara tidak tersedia. Coba lagi sebentar. Jika sedang mengirim, periksa hasilnya sebelum mengulang.'
-  return 'Permintaan belum dapat diproses. Periksa isian dan pilihan, lalu coba lagi.'
+    return m.error_500()
+  return m.error_other()
 }
 export const relativeDate = (value: number) => {
   const n = Math.max(0, Date.now() - value)
   return n < 60000
-    ? 'baru'
+    ? m.time_now()
     : n < 3600000
-      ? `${Math.floor(n / 60000)}m`
+      ? m.time_minutes_short({ count: Math.floor(n / 60000) })
       : n < 86400000
-        ? `${Math.floor(n / 3600000)}j`
-        : new Date(value).toLocaleDateString('id', {
+        ? m.time_hours_short({ count: Math.floor(n / 3600000) })
+        : new Date(value).toLocaleDateString(intlLocale(), {
             day: 'numeric',
             month: 'short',
           })
@@ -330,11 +332,11 @@ export const clip = (t: string | undefined, n: number) => {
 }
 export const relativeLong = (value: number) => {
   const n = Math.max(0, Date.now() - value)
-  if (n < 60000) return 'baru saja'
-  if (n < 3600000) return `${Math.floor(n / 60000)} menit lalu`
-  if (n < 86400000) return `${Math.floor(n / 3600000)} jam lalu`
-  if (n < 172800000) return 'kemarin'
-  return new Date(value).toLocaleDateString('id', { day: 'numeric', month: 'long' })
+  if (n < 60000) return m.time_just_now()
+  if (n < 3600000) return m.time_minutes_ago({ count: Math.floor(n / 60000) })
+  if (n < 86400000) return m.time_hours_ago({ count: Math.floor(n / 3600000) })
+  if (n < 172800000) return m.time_yesterday()
+  return new Date(value).toLocaleDateString(intlLocale(), { day: 'numeric', month: 'long' })
 }
 export const initials = (name: string) =>
   name

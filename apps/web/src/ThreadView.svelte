@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   import { tick } from 'svelte'
   import PostCard from './PostCard.svelte'
   import ThreadBranch from './ThreadBranch.svelte'
@@ -92,7 +93,7 @@
       extra = [...extra, ...page.items.filter((p) => !known.has(p.id))]
       next = page.nextCursor
     } catch (e) {
-      onError(e instanceof Error ? e.message : 'Balasan belum dapat dimuat.')
+      onError(e instanceof Error ? e.message : m.thread_replies_failed())
     } finally {
       busy = false
     }
@@ -104,7 +105,7 @@
       href={'/square/' + post.parent_id}
       class="thread-parent-link"
     >
-      <ArrowUpLeft size={16} />Balasan sebelumnya
+      <ArrowUpLeft size={16} />{m.thread_previous_reply()}
     </a>{/if}
   <PostCard
     {post}
@@ -124,7 +125,7 @@
   {#if rootCard && kamusCards?.lines}<KamusThreadCard communityId={post.community_id} postId={rootCard.postId} text={rootCard.text} words={rootCard.words} lines={kamusCards.lines} />{/if}
   <div class="thread-reply-dock" id="reply">
     {#if post.locked}<p class="thread-empty">
-        Percakapan dikunci oleh moderator.
+        {m.thread_locked()}
       </p>{:else if actor && member && community}{#key post.id}<PostComposer
           bind:this={composer}
           {actor}
@@ -144,26 +145,26 @@
         variant="ghost"
         class="reply-signin"
       >
-        {actor ? 'Gabung komunitas untuk membalas' : 'Masuk untuk membalas'}
+        {actor ? m.thread_join_to_reply() : m.thread_login_to_reply()}
       </Button>{/if}
   </div>
-  <section id="replies" aria-label="Balasan" class="thread-discussion">
+  <section id="replies" aria-label={m.thread_replies()} class="thread-discussion">
     {#if community?.visibility==='public'&&community?.publication==='local'}<ResidentRequests postId={post.id} replyCount={post.replies} onAnswered={onRefresh}/>{/if}
     <ThreadEvents postId={post.id} replyCount={post.replies}/>
     <div class="thread-toolbar">
       <h2>
-        Balasan <span>
+        {m.thread_replies()} <span>
           {post.parent_id ? post.directReplies : post.replies}
         </span>
       </h2>
       <Choice
-        aria-label="Urutkan balasan"
+        aria-label={m.thread_sort()}
         compact
         bind:value={sort}
         items={[
-          { value: 'old', label: 'Terlama' },
-          { value: 'new', label: 'Terbaru' },
-          { value: 'top', label: 'Teratas' },
+          { value: 'old', label: m.thread_sort_old() },
+          { value: 'new', label: m.scope_feed_new() },
+          { value: 'top', label: m.thread_sort_top() },
         ]}
       />
     </div>
@@ -179,12 +180,11 @@
       />{/each}
     {#if next}<div class="thread-more">
         <Button variant="ghost" disabled={busy} onclick={more}>
-          {#if busy}<LoaderCircle size={16} class="animate-spin" />{/if}Muat
-          balasan sebelumnya
+          {#if busy}<LoaderCircle size={16} class="animate-spin" />{/if}{m.thread_load_earlier()}
         </Button>
-        <span>Urutan diterapkan pada balasan yang dimuat</span>
+        <span>{m.thread_sort_note()}</span>
       </div>{:else if !replies.length}<p class="thread-empty">
-        Mulai percakapan
+        {m.thread_start()}
       </p>{/if}
   </section>
   {#if community?.visibility === 'public'}
@@ -199,8 +199,8 @@
   >
     <Dialog.Content class="platform-dialog knowledge-dialog">
       <Dialog.Header>
-        <Dialog.Title>Bahan wiki</Dialog.Title><Dialog.Description>
-          Pilih bahan dari percakapan ini untuk ditinjau.
+        <Dialog.Title>{m.thread_wiki_material()}</Dialog.Title><Dialog.Description>
+          {m.thread_wiki_material_hint()}
         </Dialog.Description>
       </Dialog.Header>
       <blockquote class="knowledge-source">
@@ -210,7 +210,7 @@
         variant="outline"
         onclick={draftWiki}
       >
-        Mulai draf wiki
+        {m.thread_wiki_draft()}
       </Button>
     </Dialog.Content>
   </Dialog.Root>{/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   import { onMount } from 'svelte'
   import { ArrowUpRight, Newspaper } from '@lucide/svelte'
   import { news, loadNews, newsDate } from './news.svelte'
@@ -14,12 +15,12 @@
 <section
   class="news-section"
   class:compact
-  aria-label="Kabar"
+  aria-label={m.news_title()}
 >
   <div class="news-section-head">
-    <h2>Kabar</h2>
+    <h2>{m.news_title()}</h2>
     <a href="/news">
-      Lihat semua <ArrowUpRight size={13} />
+      {m.news_see_all()} <ArrowUpRight size={13} />
     </a>
   </div>
   {#if news.pending}<ContentSkeleton rows={2} />
@@ -57,7 +58,7 @@
               </p>{/if}
             <span>
               {newsDate(item.publishedAt)}{item.sourceCount
-                ? ` · ${item.sourceCount} sumber`
+                ? ' · ' + m.news_sources({ count: item.sourceCount })
                 : ''}<ArrowUpRight size={13} />
             </span>
           </div>
@@ -68,6 +69,6 @@
             </small>{/if}
         </a>{/each}
     </div>{:else}<p class="news-unavailable">
-      Kabar belum dapat dimuat. Coba lagi sebentar.
+      {m.news_unavailable()}
     </p>{/if}
 </section>

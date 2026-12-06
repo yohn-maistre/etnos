@@ -3,6 +3,7 @@
   import { Button } from '$lib/components/ui/button/index.js'
   import { ChevronLeft, ChevronRight, X } from '@lucide/svelte'
   import PostText from './PostText.svelte'
+  import { m } from './paraglide/messages.js'
   import type { MediaAttachment } from './api'
   let {
     images,
@@ -40,18 +41,16 @@
       <button
         class="post-image"
         type="button"
-        aria-label={'Buka gambar ' +
-          (i + 1) +
-          (image.alt ? ': ' + image.alt : '')}
+        aria-label={image.alt ? m.media_open_image_alt({ n: i + 1, alt: image.alt }) : m.media_open_image({ n: i + 1 })}
         onclick={() => {
-          selected = images.findIndex((m) => m.id === image.id)
+          selected = images.findIndex((x) => x.id === image.id)
           open = true
           showAlt = false
         }}
       >
         <img
           src={image.url}
-          alt={image.alt || 'Gambar pada posting'}
+          alt={image.alt || m.media_image_alt()}
           width={image.width}
           height={image.height}
           loading="lazy"
@@ -59,7 +58,7 @@
           onerror={() => (failed[image.id] = true)}
         />
         {#if failed[image.id]}<span class="image-failed-label"
-            >Gambar tidak dapat dimuat</span
+            >{m.media_image_failed()}</span
           >{/if}
         {#if image.alt}<span class="image-alt-label">ALT</span>{/if}
       </button>
@@ -75,14 +74,14 @@
     }}
   >
     <Dialog.Title class="sr-only">
-      Gambar {selected + 1} dari {images.length}
+      {m.media_viewer_title({ n: selected + 1, total: images.length })}
     </Dialog.Title>
     <Dialog.Description class="sr-only">
-      Gunakan panah untuk melihat gambar lain
+      {m.media_viewer_hint()}
     </Dialog.Description>
     <div class="viewer-bar">
       <span>{selected + 1} / {images.length}</span>
-      <Dialog.Close aria-label="Tutup gambar" class="viewer-close">
+      <Dialog.Close aria-label={m.media_close()} class="viewer-close">
         <X size={20} />
       </Dialog.Close>
     </div>
@@ -103,7 +102,7 @@
       {#if images.length > 1}<Button
           variant="ghost"
           size="icon"
-          aria-label="Gambar sebelumnya"
+          aria-label={m.media_previous()}
           onclick={() => move(-1)}
         >
           <ChevronLeft size={20} />
@@ -113,12 +112,12 @@
           aria-pressed={showAlt}
           onclick={() => (showAlt = !showAlt)}
         >
-          Teks alternatif
+          {m.media_alt_text()}
         </Button>{/if}
       {#if images.length > 1}<Button
           variant="ghost"
           size="icon"
-          aria-label="Gambar berikutnya"
+          aria-label={m.media_next()}
           onclick={() => move(1)}
         >
           <ChevronRight size={20} />

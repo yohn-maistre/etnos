@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   // A small window onto the sky over this deployment's place: the real sun
   // position by day, the real stars by night, over an ink-dithered ridge in the
   // reader's accent. Pure calculation from the device clock; no requests.
@@ -92,10 +93,10 @@
   })
   const description = $derived(
     sky.phase === 'malam'
-      ? `Langit di atas ${label} sekarang malam, ${sky.placed.length} bintang terang terlihat`
+      ? m.sky_night({ place: label, count: sky.placed.length })
       : sky.phase === 'senja'
-        ? `Langit di atas ${label} sekarang senja`
-        : `Langit di atas ${label} sekarang siang`,
+        ? m.sky_dusk({ place: label })
+        : m.sky_day({ place: label }),
   )
 
   onMount(() => {

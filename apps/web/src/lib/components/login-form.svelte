@@ -14,6 +14,7 @@
   import { onMount, untrack } from 'svelte'
   import { request } from '../../api'
   import InviteRequestForm from '../../InviteRequestForm.svelte'
+  import { m } from '../../paraglide/messages.js'
   let {
     handle = $bindable(''),
     publishing = $bindable(false),
@@ -74,19 +75,19 @@
 <Card.Root class={'login-card' + (embedded ? ' login-card-embedded' : '')}>
   <Card.Header>
     <KeyRound size={23} class="text-primary mb-3" /><Card.Title class="text-xl">
-      {signup ? 'Bergabung dengan ETNOS' : 'Masuk ke ETNOS'}
+      {signup ? m.login_title_join() : m.login_title()}
     </Card.Title><Card.Description>
       {signup
         ? hosted
-          ? 'Buat akun ETNOS. Nama akunmu akan berakhiran .etnos.space.'
-          : 'Buat akun Bluesky atau gunakan akun yang sudah ada.'
-        : 'Masukkan nama akun ETNOS, Bluesky atau akun AT lain yang sudah terhubung.'}
+          ? m.login_join_hosted()
+          : m.login_join_bluesky()
+        : m.login_description()}
     </Card.Description>
   </Card.Header>
   <Card.Content>
     {#if requesting}
       <InviteRequestForm compact />
-      <Button type="button" variant="link" class="px-0 mt-2" onclick={() => (requesting = false)}>Kembali, saya punya kode</Button>
+      <Button type="button" variant="link" class="px-0 mt-2" onclick={() => (requesting = false)}>{m.login_have_code()}</Button>
     {:else}
     <form
       onsubmit={(e) => {
@@ -97,7 +98,7 @@
     >
       <FieldGroup>
         {#if !signup}<Field>
-            <FieldLabel for="at-handle">Handle akun</FieldLabel><Input
+            <FieldLabel for="at-handle">{m.login_handle()}</FieldLabel><Input
               id="at-handle"
               bind:value={handle}
               placeholder="nama.etnos.space"
@@ -106,17 +107,17 @@
               spellcheck={false}
               required
             /><FieldDescription>
-              Kata sandi tetap di penyedia akunmu.{#if accountHost}{' '}Lupa kata sandi akun ETNOS? <a class="cx-text-link" href={accountHost + '/akun/pulihkan'}>Pulihkan akun</a>{/if}
+              {m.login_password_stays()}{#if accountHost}{' '}{m.login_forgot()} <a class="cx-text-link" href={accountHost + '/akun/pulihkan'}>{m.login_recover()}</a>{/if}
             </FieldDescription>
           </Field>{:else}
           <p class="text-sm text-muted-foreground">
             {hosted
-              ? 'Akun dibuat di server akun ETNOS dengan kode undangan dari pengurus. Setelah itu kamu kembali ke ETNOS.'
-              : 'Kamu akan kembali ke ETNOS setelah menyelesaikan pendaftaran di Bluesky. Kata sandi tetap di Bluesky.'}
+              ? m.login_hosted_note()
+              : m.login_bluesky_note()}
           </p>
           {#if enrollment === 'invite'}<Field>
               <FieldLabel for="enrollment-invitation">
-                Kode undangan ETNOS
+                {m.login_invite_code()}
               </FieldLabel>
               <Input
                 id="enrollment-invitation"
@@ -127,21 +128,21 @@
                 spellcheck={false}
               />
               <FieldDescription>
-                Belum punya kode? <button type="button" class="cx-text-link" onclick={() => (requesting = true)}>Minta undangan</button>
+                {m.login_no_code()} <button type="button" class="cx-text-link" onclick={() => (requesting = true)}>{m.login_request_invite()}</button>
               </FieldDescription>
             </Field>{:else if enrollment === 'closed'}<p role="status">
-              Pendaftaran sedang ditutup. Kamu tetap dapat membaca.
+              {m.login_closed()}
             </p>
           {:else if optionsError}<p role="alert">
-              Pendaftaran belum dapat diperiksa.
+              {m.login_options_failed()}
             </p>
             <Button type="button" variant="outline" onclick={options}>
-              Coba lagi
+              {m.common_retry()}
             </Button>{/if}
         {/if}
         {#if signup && (enrollment === 'open' || enrollment === 'invite') && !requesting}<Field orientation="horizontal">
             <Checkbox id="signup-age" bind:checked={ageConfirmed} /><FieldLabel for="signup-age">
-              Usiaku {minimumAge} tahun atau lebih
+              {m.login_age({ age: minimumAge })}
             </FieldLabel>
           </Field>{/if}
         {#if livePublishing && !signup}<Field orientation="horizontal">
@@ -149,12 +150,11 @@
               id="publishing-consent"
               bind:checked={publishing}
             /><FieldLabel for="publishing-consent">
-              Izinkan penerbitan ke AT
+              {m.login_publishing()}
             </FieldLabel>
           </Field>{/if}
         {#if submitError}<p role="alert" class="cx-form-error">{submitError}</p>{:else if failed}<p role="alert" class="cx-form-error">
-            Masuk belum selesai. Jika akun Blueskymu sudah dibuat, gunakan akun
-            itu saat mencoba lagi.
+            {m.login_failed()}
           </p>{/if}
         <Button
           type="submit"
@@ -163,19 +163,19 @@
           class="w-full"
         >
           {#if busy}<LoaderCircle class="animate-spin" />{/if}{signup
-            ? hosted ? 'Buat akun ETNOS' : 'Lanjutkan dengan Bluesky'
-            : 'Lanjutkan'}<ArrowUpRight size={16} />
+            ? hosted ? m.login_create_etnos() : m.login_continue_bluesky()
+            : m.login_continue()}<ArrowUpRight size={16} />
         </Button>
         {#if signup && accountHost}<Button type="button" variant="outline" class="w-full" disabled={busy} onclick={() => (provider = provider === 'host' ? 'bluesky' : 'host')}>
-            {provider === 'host' ? 'Gunakan akun Bluesky' : 'Buat akun ETNOS saja'}
+            {provider === 'host' ? m.login_use_bluesky() : m.login_etnos_only()}
           </Button>{/if}
-        {#if signup}<FieldDescription>Ruang privat tetap memerlukan persetujuan komunitas.</FieldDescription>{/if}
+        {#if signup}<FieldDescription>{m.login_private_note()}</FieldDescription>{/if}
       </FieldGroup>
     </form>
     {/if}
   </Card.Content>
   <Card.Footer class="border-t text-sm text-muted-foreground">
-    <a href="/explore" class="cx-text-link" onclick={(event) => { if (onbrowse) { event.preventDefault(); event.stopPropagation(); onbrowse() } }}>Tetap membaca tanpa masuk</a>
+    <a href="/explore" class="cx-text-link" onclick={(event) => { if (onbrowse) { event.preventDefault(); event.stopPropagation(); onbrowse() } }}>{m.login_keep_reading()}</a>
     <Button
       type="button"
       variant="link"
@@ -186,7 +186,7 @@
         invitation = ''
       }}
     >
-      {signup ? 'Sudah bergabung? Masuk' : 'Baru di ETNOS? Bergabung'}
+      {signup ? m.login_switch_to_login() : m.login_switch_to_join()}
     </Button>
   </Card.Footer>
 </Card.Root>

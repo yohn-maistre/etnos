@@ -17,6 +17,8 @@
   import type { Glimpse } from './ensiklopedia-glimpse.ts'
   import { loadViewerObjects, type ViewerObject } from './viewer-data.ts'
   import { OBSERVATORY_NAME } from './observatory-name.ts'
+  import { m } from './paraglide/messages.js'
+  import { intlLocale } from './i18n.ts'
   import type { RegionLayer, TopicTile } from './explore-data'
 
   let { regionLayers, atlas, topics, failed = false }: { regionLayers: RegionLayer[]; atlas: Atlas | null; topics: TopicTile[]; failed?: boolean } = $props()
@@ -51,56 +53,56 @@
   const TOPICS_FIRST = 9
   let allTopics = $state(false)
   const codeOf = $derived(new Map((glimpse?.languages ?? []).map((l) => [l.slug, l.code])))
-  const fmt = (n: number) => n.toLocaleString('id-ID')
+  const fmt = (n: number) => n.toLocaleString(intlLocale())
   const written = $derived((index?.entries ?? []).filter((e) => e.article).length)
 </script>
 
 <section id="ensiklopedia" class="jelajah-section je" aria-labelledby="ensiklopedia-title" bind:this={root}>
   <div class="jelajah-head">
     <h2 id="ensiklopedia-title">{OBSERVATORY_NAME}</h2>
-    <a href="/wiki">Lihat semua</a>
+    <a href="/wiki">{m.je_see_all()}</a>
   </div>
-  <p class="jelajah-lede">{index ? fmt(index.entries.length) + ' entri tentang tempat, bahasa, suku dan alam Tanah Papua. ' + fmt(written) + ' di antaranya sudah ditulis.' : 'Tempat, bahasa, suku dan alam Tanah Papua, dengan sumbernya.'}</p>
+  <p class="jelajah-lede">{index ? m.je_lede({ entries: fmt(index.entries.length), written: fmt(written) }) : m.je_lede_loading()}</p>
 
   <div id="tempat" class="je-block">
     <div class="je-sub">
-      <h3>Tempat</h3>
+      <h3>{m.je_places()}</h3>
       <div class="je-sub-end">
         {#if regionLayers.length > 1}<div class="je-arrows">
-            <button type="button" aria-label="Wilayah sebelumnya" disabled={!canPrev} onclick={() => rail?.scrollPrev()}><ChevronLeft size={17} /></button>
-            <button type="button" aria-label="Wilayah berikutnya" disabled={!canNext} onclick={() => rail?.scrollNext()}><ChevronRight size={17} /></button>
+            <button type="button" aria-label={m.je_previous_region()} disabled={!canPrev} onclick={() => rail?.scrollPrev()}><ChevronLeft size={17} /></button>
+            <button type="button" aria-label={m.je_next_region()} disabled={!canNext} onclick={() => rail?.scrollNext()}><ChevronRight size={17} /></button>
           </div>{/if}
-        <a href="/wiki/jenis/tempat">Semua tempat</a>
+        <a href="/wiki/jenis/tempat">{m.je_all_places()}</a>
       </div>
     </div>
     {#if regionLayers.length}
       <div class="je-rail" use:emblaCarouselSvelte={{ options: { align: 'start', containScroll: 'trimSnaps', dragFree: true }, plugins: [] }} onemblaInit={onRail}>
-        <ul class="place-scroll" aria-label="Wilayah adat">
+        <ul class="place-scroll" aria-label={m.dir_regions()}>
           {#each regionLayers as s (s.slug)}<li>
               <a href={s.href}>
                 <span class="place-map" aria-hidden="true">{#if atlas}<RegionArt {atlas} lit={[s.slug]} terrain />{/if}</span>
                 <strong>{s.title}</strong>
-                <span class="place-meta">{s.places.length} kabupaten dan kota · {s.languages} bahasa</span>
+                <span class="place-meta">{m.je_region_meta({ places: s.places.length, languages: s.languages })}</span>
               </a>
             </li>{/each}
         </ul>
       </div>
-      <p class="jelajah-foot">Wilayah adat di sini dipakai sebagai acuan dan tidak menunjukkan batas tanah adat.</p>
-    {:else if !failed}<p class="jelajah-note" role="status">Memuat…</p>{/if}
+      <p class="jelajah-foot">{m.je_regions_note()}</p>
+    {:else if !failed}<p class="jelajah-note" role="status">{m.common_loading()}</p>{/if}
   </div>
 
   <div id="bahasa" class="je-block">
     <div class="je-sub">
-      <h3>Bahasa</h3>
-      <div class="je-sub-end"><a href="/wiki/jenis/bahasa">Semua bahasa</a></div>
+      <h3>{m.je_languages()}</h3>
+      <div class="je-sub-end"><a href="/wiki/jenis/bahasa">{m.je_all_languages()}</a></div>
     </div>
     <a class="je-bahasa" href={glimpse ? '/wiki/peta-kata?konsep=' + glimpse.concept.key : '/wiki/peta-kata'}>
       <span class="je-bahasa-map"><PetaKataGlimpse forms={glimpse?.forms ?? null} {codeOf} labels={glimpse?.specimen ?? []} /></span>
       <span class="je-bahasa-text">
         {#if glimpse}
-          <strong>Kata untuk <em>{glimpse.concept.id}</em> di {fmt(glimpse.forms.size)} bahasa</strong>
-          <small>{fmt(glimpse.languages.length)} bahasa Tanah Papua di peta, {fmt(glimpse.languages.filter((l) => l.concepts > 0).length)} di antaranya punya kata dasar.</small>
-        {:else}<strong>Peta Kata</strong><small>Kata dasar dalam bahasa-bahasa Tanah Papua, di titik setiap bahasa.</small>{/if}
+          <strong>{m.je_word_for_prefix()} <em>{glimpse.concept.id}</em> {m.je_word_for_count({ count: fmt(glimpse.forms.size) })}</strong>
+          <small>{m.je_on_map({ count: fmt(glimpse.languages.length), basic: fmt(glimpse.languages.filter((l) => l.concepts > 0).length) })}</small>
+        {:else}<strong>{m.page_word_map()}</strong><small>{m.je_word_map_hint()}</small>{/if}
       </span>
     </a>
   </div>
@@ -110,10 +112,10 @@
   </div>
 
   {#if topics.length}<div id="topik" class="je-block">
-      <div class="je-sub"><h3>Topik</h3></div>
+      <div class="je-sub"><h3>{m.je_topics()}</h3></div>
       <ul class="pill-set">
         {#each allTopics ? topics : topics.slice(0, TOPICS_FIRST) as t (t.slug)}<li><a class="pill" href={'/wiki/' + t.slug}>{t.title}</a></li>{/each}
-        {#if topics.length > TOPICS_FIRST}<li><button type="button" class="pill ghost" aria-expanded={allTopics} onclick={() => (allTopics = !allTopics)}>{allTopics ? 'Lebih sedikit' : 'Semua ' + topics.length + ' topik'}</button></li>{/if}
+        {#if topics.length > TOPICS_FIRST}<li><button type="button" class="pill ghost" aria-expanded={allTopics} onclick={() => (allTopics = !allTopics)}>{allTopics ? m.je_fewer() : m.je_all_topics({ count: topics.length })}</button></li>{/if}
       </ul>
     </div>{/if}
 
@@ -121,7 +123,7 @@
     {#if near}<KnowledgeMapCard />{/if}
   </div>
 
-  <a class="je-all" href="/wiki">Buka {OBSERVATORY_NAME} lengkap</a>
+  <a class="je-all" href="/wiki">{m.je_open_all({ name: OBSERVATORY_NAME })}</a>
 </section>
 
 <style>

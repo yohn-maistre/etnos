@@ -5,6 +5,8 @@
   // the other kinds, topics and the knowledge map, with the full index at /wiki. Each section has its own
   // component inside one rhythm of headings, rows and hover fills, and follows the place chosen in the switcher.
   import { onMount } from 'svelte'
+  import { m } from './paraglide/messages.js'
+  import { intlLocale } from './i18n.ts'
   import ExploreTile from './ExploreTile.svelte'
   import ExploreRow from './ExploreRow.svelte'
   import ExploreTalked from './ExploreTalked.svelte'
@@ -76,8 +78,8 @@
   // News pictures that fail to load fall back to the landscape print instead of a broken-image icon.
   let brokenImages = $state(new Set<string>())
   const imageFailed = (id: string) => { brokenImages = new Set([...brokenImages, id]) }
-  const newsDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }) : '')
-  const newsMeta = (i: NewsItem) => [newsDate(i.publishedAt), i.sourceCount ? i.sourceCount + ' sumber' : ''].filter(Boolean).join(' · ')
+  const newsDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(intlLocale(), { day: 'numeric', month: 'short' }) : '')
+  const newsMeta = (i: NewsItem) => [newsDate(i.publishedAt), i.sourceCount ? m.news_sources({ count: i.sourceCount }) : ''].filter(Boolean).join(' · ')
 
   const bySlug = $derived(new Map(contexts.map((c) => [c.slug, c])))
   const focus = $derived(placeScope.slug ? (regionsOf(placeScope.slug, contexts, langs)[0] ?? '') : '')
@@ -92,7 +94,7 @@
   const TONES = ['#1f4e8c', '#3d6a3f', '#9a6b1f', '#5b4b8a', '#1e6a72', '#b7775c']
   const toneOf = (id: string) => TONES[[...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % TONES.length]
   const initials = (t: string) => t.replace(/&/g, ' ').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('')
-  const admission: Record<string, string> = { open: 'Terbuka', approval: 'Perlu persetujuan', invite: 'Dengan undangan' }
+  const admission: Record<string, string> = { open: m.admission_open(), approval: m.admission_approval(), invite: m.community_invite_only() }
 
   // Everything under the chosen region, so the conversation tiles can follow the switcher too.
   const within = $derived.by(() => {
@@ -113,9 +115,9 @@
     requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView())
   })
   const anchors = [
-    ['kabar', 'Kabar'],
-    ['dibicarakan', 'Dibicarakan'],
-    ['komunitas', 'Komunitas'],
+    ['kabar', m.explore_tab_news()],
+    ['dibicarakan', m.explore_tab_talked()],
+    ['komunitas', m.shell_nav_communities()],
     ['ensiklopedia', 'Ensiklopedia'],
   ]
   // The section bar scrolls inside the page: no navigation, no reload. The address keeps the section in its
@@ -153,18 +155,18 @@
 </script>
 
 <div class="jelajah">
-  <nav class="jelajah-tabs" aria-label="Bagian Jelajah">
+  <nav class="jelajah-tabs" aria-label={m.explore_tabs()}>
     {#each anchors as [id, label]}<a href={'#' + id} aria-current={current === id ? 'location' : undefined} onclick={(e) => jump(e, id)}><span>{label}</span></a>{/each}
   </nav>
 
-  {#if failed}<p class="jelajah-note pad" role="alert">Daftar tempat, bahasa dan topik belum dapat dimuat. Coba muat ulang halaman.</p>{/if}
+  {#if failed}<p class="jelajah-note pad" role="alert">{m.explore_failed()}</p>{/if}
 
   <section id="kabar" class="jelajah-section" aria-labelledby="kabar-title">
     <div class="jelajah-head">
-      <h2 id="kabar-title">Kabar hari ini{#if placeScope.slug} di {placeScope.title}{/if}</h2>
-      <a href="/news">Semua kabar</a>
+      <h2 id="kabar-title">{placeScope.slug ? m.explore_news_title_in({ place: placeScope.title }) : m.explore_news_title()}</h2>
+      <a href="/news">{m.explore_all_news()}</a>
     </div>
-    {#if news === null}<div class="news-skeleton" aria-hidden="true"><span></span><span></span><span></span></div><p class="sr-only" role="status">Memuat kabar</p>
+    {#if news === null}<div class="news-skeleton" aria-hidden="true"><span></span><span></span><span></span></div><p class="sr-only" role="status">{m.explore_loading_news()}</p>
     {:else if news.length}
       {@const [lead, ...rest] = news}
       <div class="news-top" class:solo={rest.length < 2}>
@@ -186,24 +188,24 @@
       {#if rest.length > 2}<ul class="open-list">
           {#each rest.slice(2) as item (item.id)}<ExploreRow title={item.title} meta={newsMeta(item)} href={'/news/' + item.id} image={item.image} />{/each}
         </ul>{/if}
-      {#if newsSource}<p class="jelajah-foot">Setiap kabar meringkas beberapa liputan. Sumber aslinya tercantum di halaman kabar.</p>{/if}
-    {:else}<p class="jelajah-note">{newsFailed ? 'Kabar belum dapat dimuat saat ini.' : 'Belum ada kabar untuk tempat ini.'} <a href="/news">Buka halaman Kabar</a></p>{/if}
+      {#if newsSource}<p class="jelajah-foot">{m.explore_news_foot()}</p>{/if}
+    {:else}<p class="jelajah-note">{newsFailed ? m.explore_news_failed() : m.explore_news_none()} <a href="/news">{m.explore_open_news()}</a></p>{/if}
   </section>
 
   <section id="dibicarakan" class="jelajah-section" aria-labelledby="dibicarakan-title">
-    <div class="jelajah-head"><h2 id="dibicarakan-title">Sedang dibicarakan{#if focus} di {placeScope.title}{/if}</h2></div>
+    <div class="jelajah-head"><h2 id="dibicarakan-title">{focus ? m.explore_talked_title_in({ place: placeScope.title }) : m.explore_talked_title()}</h2></div>
     <ExploreTalked recorded={contexts} {within} {communities} />
   </section>
 
   {#if events.length}<section id="acara" class="jelajah-section" aria-labelledby="acara-title">
-      <div class="jelajah-head"><h2 id="acara-title">Acara</h2></div>
+      <div class="jelajah-head"><h2 id="acara-title">{m.explore_events()}</h2></div>
       <EventList items={events} />
     </section>{/if}
 
   <section id="komunitas" class="jelajah-section" aria-labelledby="komunitas-title">
     <div class="jelajah-head">
-      <h2 id="komunitas-title">Komunitas dan lembaga</h2>
-      <a href="/communities">Semua komunitas</a>
+      <h2 id="komunitas-title">{m.explore_communities_title()}</h2>
+      <a href="/communities">{m.rail_all_communities()}</a>
     </div>
     {#if communities.length}
       <ul class="people-list">
@@ -212,18 +214,18 @@
               <span class="avatar" style={'--tone:' + toneOf(c.id)} aria-hidden="true">{initials(c.title)}</span>
               <span class="who">
                 <strong>{c.title}</strong>
-                <span class="meta">Publik · {admission[c.admission] ?? 'Terbuka'}</span>
+                <span class="meta">{m.explore_public_admission({ admission: admission[c.admission] ?? m.admission_open() })}</span>
                 {#if c.description}<span class="bio">{c.description}</span>{/if}
               </span>
-              <span class="pill small" aria-hidden="true">Lihat</span>
+              <span class="pill small" aria-hidden="true">{m.explore_see()}</span>
             </a>
           </li>{/each}
       </ul>
-    {:else if !failed}<p class="jelajah-note" role="status">Memuat…</p>{/if}
-    <ul class="pill-set quiet" aria-label="Lainnya">
-      <li><a class="pill ghost" href="/groups">Lembaga</a></li>
-      <li><a class="pill ghost" href="/offers">Penawaran</a></li>
-      <li><a class="pill ghost" href="/work">Kerja publik</a></li>
+    {:else if !failed}<p class="jelajah-note" role="status">{m.common_loading()}</p>{/if}
+    <ul class="pill-set quiet" aria-label={m.explore_more()}>
+      <li><a class="pill ghost" href="/groups">{m.page_organisations()}</a></li>
+      <li><a class="pill ghost" href="/offers">{m.page_offers()}</a></li>
+      <li><a class="pill ghost" href="/work">{m.page_public_work()}</a></li>
     </ul>
   </section>
 

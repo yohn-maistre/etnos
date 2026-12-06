@@ -13,16 +13,17 @@ export type ContextNode = {
   indexed?: number
 }
 export type ContextBranch = { node: ContextNode; children: ContextNode[] }
+import { m } from './paraglide/messages.js'
 
 export const facetNames: Record<string, string> = {
-  'customary-region': 'Wilayah adat',
-  province: 'Provinsi',
-  regency: 'Kabupaten',
-  city: 'Kota',
-  'institution-kind': 'Jenis lembaga',
-  'cultural-domain': 'Ranah budaya',
-  'community-kind': 'Jenis komunitas',
-  'topic-group': 'Kelompok topik',
+  'customary-region': m.facet_customary_region(),
+  province: m.facet_province(),
+  regency: m.facet_regency(),
+  city: m.facet_city(),
+  'institution-kind': m.facet_institution_kind(),
+  'cultural-domain': m.facet_cultural_domain(),
+  'community-kind': m.facet_community_kind(),
+  'topic-group': m.facet_topic_group(),
 }
 
 const byTitle = (a: ContextNode, b: ContextNode) => a.title.localeCompare(b.title, 'id')

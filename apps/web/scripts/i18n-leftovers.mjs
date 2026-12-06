@@ -20,7 +20,11 @@ const WORDS = new Set(
   bahasa tempat topik berita sumber tulisan posting kiriman balasan halaman navigasi pencarian anggota pengelola
   privat publik terbuka baru hari jam menit kemarin minggu bulan tahun sedang dibicarakan sorotan lainnya
   selengkapnya semuanya memuat dimuat gagal berhasil terkirim tersedia belum diperiksa lewati sebelumnya berikutnya
-  kosong permintaan undangan daftar sandi nama surel diketuk ketuk geser lanjut lanjutkan selesai mulai`.split(/\s+/).filter(Boolean),
+  kosong permintaan undangan daftar sandi nama surel diketuk ketuk geser lanjut lanjutkan selesai mulai
+  diterima ditolak usulan revisi diskusi acara suara penawaran pemilik kelola gambar laporan draf buang terima tolak
+  pulihkan dikunci disematkan disembunyikan tamu agen dijeda lisensi kode terkait warna tekstur halus penuh polos
+  serat privasi konteks gulir pasangan huruf sendiri ponsel sampul judul pemutar perangkat atribusi orang kabar
+  peta ruang lembaga tanggal waktu bagian semua lain lagi gabungkan pengetahuan cerita tanya jawab pilihan ganti`.split(/\s+/).filter(Boolean),
 )
 
 /** Converted components: every .svelte file under src that imports the generated messages. */

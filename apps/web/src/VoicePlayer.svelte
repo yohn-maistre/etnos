@@ -4,6 +4,7 @@
   import { Play, Pause, LockKeyhole, PencilLine, Sparkles } from '@lucide/svelte'
   import { request, type VoiceAttachment } from './api'
   import { formatDuration, resamplePeaks } from './voice'
+  import { m } from './paraglide/messages.js'
 
   let {
     clip,
@@ -63,7 +64,7 @@
       editing = false
       onUpdated?.(updated)
     } catch (e) {
-      note = e instanceof Error ? e.message : 'Transkrip belum tersimpan.'
+      note = e instanceof Error ? e.message : m.voice_save_failed()
     } finally {
       busy = false
     }
@@ -81,10 +82,10 @@
         draftText = res.transcript
         onUpdated?.(res)
       } else {
-        note = 'Tidak ada ucapan yang terdeteksi otomatis. Silakan gunakan Bantu tulis.'
+        note = m.voice_no_speech()
       }
     } catch (e) {
-      note = e instanceof Error ? e.message : 'Transkrip otomatis belum tersedia.'
+      note = e instanceof Error ? e.message : m.voice_auto_failed()
     } finally {
       busy = false
     }
@@ -106,40 +107,40 @@
   ></audio>
 
   <div class="vp-row">
-    <button type="button" class="vp-play" onclick={toggle} aria-label={playing ? 'Jeda rekaman suara' : 'Putar rekaman suara'}>
+    <button type="button" class="vp-play" onclick={toggle} aria-label={playing ? m.voice_pause() : m.voice_play()}>
       {#if playing}<Pause size={15} />{:else}<Play size={15} />{/if}
     </button>
-    <div class="vp-wave" role="group" aria-label="Gelombang suara">
+    <div class="vp-wave" role="group" aria-label={m.voice_wave()}>
       {#each bars as height, i (i)}
         <button
           type="button"
           class="vp-bar"
           class:vp-passed={i / bars.length <= progress}
           style={`height:${Math.max(16, height)}%`}
-          aria-label={`Lompat ke ${Math.round((i / bars.length) * 100)}%`}
+          aria-label={m.voice_seek({ percent: Math.round((i / bars.length) * 100) })}
           onclick={() => seek(i)}
         ></button>
       {/each}
     </div>
     <span class="vp-time">{formatDuration(playing ? currentMs : effectiveTotal)}</span>
-    <button type="button" class="vp-speed" class:vp-slow={slow} onclick={toggleSpeed} title="Kecepatan putar">
+    <button type="button" class="vp-speed" class:vp-slow={slow} onclick={toggleSpeed} title={m.voice_speed()}>
       {slow ? '0.75×' : '1×'}
     </button>
   </div>
 
   {#if clip.speaker || clip.protocol === 'restricted' || (!compact && canHelpWrite)}
     <div class="vp-foot">
-      {#if clip.speaker}<span class="vp-speaker">Suara: {clip.speaker}</span>{/if}
+      {#if clip.speaker}<span class="vp-speaker">{m.voice_speaker({ name: clip.speaker })}</span>{/if}
       {#if clip.protocol === 'restricted'}
-        <span class="vp-lock"><LockKeyhole size={12} /> Khusus anggota</span>
+        <span class="vp-lock"><LockKeyhole size={12} /> {m.community_members_only()}</span>
       {/if}
       {#if !compact && canHelpWrite && !editing}
         <button type="button" class="vp-action" onclick={() => { draftText = clip.transcript; editing = true }}>
-          <PencilLine size={12} /> {clip.transcript ? 'Sunting tulisan' : 'Bantu tulis'}
+          <PencilLine size={12} /> {clip.transcript ? m.voice_edit() : m.voice_help_write()}
         </button>
         {#if !clip.transcript}
           <button type="button" class="vp-action" disabled={busy} onclick={autoTranscribe}>
-            <Sparkles size={12} /> {busy ? 'Memproses...' : 'Transkrip ID'}
+            <Sparkles size={12} /> {busy ? m.voice_processing() : m.voice_auto()}
           </button>
         {/if}
       {/if}
@@ -152,10 +153,10 @@
 
   {#if editing}
     <form class="vp-edit" onsubmit={(e) => { e.preventDefault(); void saveTranscript() }}>
-      <textarea rows="2" maxlength="2000" placeholder="Tulis apa yang diucapkan dalam rekaman ini..." bind:value={draftText}></textarea>
+      <textarea rows="2" maxlength="2000" placeholder={m.voice_placeholder()} bind:value={draftText}></textarea>
       <div class="vp-edit-actions">
-        <button type="button" onclick={() => (editing = false)}>Batal</button>
-        <button type="submit" class="vp-save" disabled={busy}>{busy ? 'Menyimpan...' : 'Simpan tulisan'}</button>
+        <button type="button" onclick={() => (editing = false)}>{m.common_cancel()}</button>
+        <button type="submit" class="vp-save" disabled={busy}>{busy ? m.voice_saving() : m.voice_save()}</button>
       </div>
     </form>
   {/if}

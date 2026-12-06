@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   import { ChevronRight, Check, ExternalLink, LoaderCircle } from '@lucide/svelte'
   import { Button } from '$lib/components/ui/button/index.js'
   import { Textarea } from '$lib/components/ui/textarea/index.js'
@@ -40,16 +41,16 @@
   const summary = $derived(
     [
       // A post whose link card is the source (a news story, an entry) does not claim to have none.
-      count ? count + ' sumber' : hasSources ? 'Sumber' : post.content?.url ? 'Periksa' : 'Belum ada sumber',
-      answers?.right ? answers.right + ' membenarkan' : '',
-      replies ? replies + ' tanggapan' : '',
+      count ? m.sources_count({ count }) : hasSources ? m.sources_label() : post.content?.url ? m.sources_check() : m.sources_none(),
+      answers?.right ? m.sources_confirmed({ count: answers.right }) : '',
+      replies ? m.sources_responses({ count: replies }) : '',
     ]
       .filter(Boolean)
       .join(' · '),
   )
   function blocked() {
     if (canAnswer) return false
-    onError(loggedIn ? 'Gabung komunitas untuk menjawab.' : 'Masuk untuk menjawab.')
+    onError(loggedIn ? m.sources_join_to_answer() : m.sources_login_to_answer())
     return true
   }
   async function confirm() {
@@ -58,7 +59,7 @@
     try {
       Object.assign(post, await request<Post>(`/v1/posts/${post.id}/confirm`, { value: !answers.mine }))
     } catch (e) {
-      onError(e instanceof Error ? e.message : 'Belum tersimpan.')
+      onError(e instanceof Error ? e.message : m.common_not_saved())
     } finally {
       busy = false
     }
@@ -84,10 +85,10 @@
       mode = null
       text = ''
       link = ''
-      sent = 'Terima kasih. Tanggapanmu tampil sebagai balasan.'
+      sent = m.sources_thanks()
       onAnswered?.()
     } catch (e) {
-      onError(e instanceof Error ? e.message : 'Tanggapan belum terkirim.')
+      onError(e instanceof Error ? e.message : m.sources_send_failed())
     } finally {
       busy = false
     }
@@ -105,16 +106,16 @@
       </ol>{:else if tail}<div class="post-sources-tail">
         {#if post.content?.format === 'markdown'}<div class="post-markdown">{@html markdown(shown, [])}</div>{:else}<PostText text={shown} />{/if}
       </div>{/if}
-    {#if hasSources}<small class="post-sources-note">Sumber dicantumkan oleh {post.author.name}. Periksa sebelum mengutip.</small>{/if}
-    {#if answers}<div class="post-answers" role="group" aria-label="Jawab posting ini">
-        <Button variant="outline" size="sm" aria-pressed={answers.mine} disabled={busy} onclick={confirm}>{#if answers.mine}<Check size={14} />{/if}Benar</Button>
-        <Button variant="outline" size="sm" aria-pressed={mode === 'wrong'} disabled={busy} onclick={() => start('wrong')}>Ada yang salah</Button>
-        <Button variant="outline" size="sm" aria-pressed={mode === 'more'} disabled={busy} onclick={() => start('more')}>Saya tahu lebih</Button>
+    {#if hasSources}<small class="post-sources-note">{m.sources_note({ name: post.author.name })}</small>{/if}
+    {#if answers}<div class="post-answers" role="group" aria-label={m.sources_answer()}>
+        <Button variant="outline" size="sm" aria-pressed={answers.mine} disabled={busy} onclick={confirm}>{#if answers.mine}<Check size={14} />{/if}{m.sources_right()}</Button>
+        <Button variant="outline" size="sm" aria-pressed={mode === 'wrong'} disabled={busy} onclick={() => start('wrong')}>{m.rich_answer_wrong()}</Button>
+        <Button variant="outline" size="sm" aria-pressed={mode === 'more'} disabled={busy} onclick={() => start('more')}>{m.rich_answer_more()}</Button>
       </div>
       {#if mode}<form class="post-answer-form" onsubmit={send}>
-          <Textarea bind:value={text} maxlength={4000} required rows={3} aria-label={mode === 'wrong' ? 'Apa yang salah' : 'Apa yang kamu tahu'} placeholder={mode === 'wrong' ? 'Apa yang salah, dan bagaimana yang benar?' : 'Apa yang kamu tahu? Dari siapa kamu mendengarnya?'} />
-          <Input bind:value={link} type="url" maxlength={2048} aria-label="Tautan sumber" placeholder="Tautan sumber, jika ada" />
-          <div><Button type="button" variant="ghost" size="sm" onclick={() => (mode = null)}>Batal</Button><Button type="submit" size="sm" disabled={busy || !text.trim()}>{#if busy}<LoaderCircle size={14} class="animate-spin" />{/if}Kirim</Button></div>
+          <Textarea bind:value={text} maxlength={4000} required rows={3} aria-label={mode === 'wrong' ? m.sources_what_wrong() : m.sources_what_know()} placeholder={mode === 'wrong' ? m.sources_wrong_placeholder() : m.sources_know_placeholder()} />
+          <Input bind:value={link} type="url" maxlength={2048} aria-label={m.sources_link()} placeholder={m.sources_link_placeholder()} />
+          <div><Button type="button" variant="ghost" size="sm" onclick={() => (mode = null)}>{m.common_cancel()}</Button><Button type="submit" size="sm" disabled={busy || !text.trim()}>{#if busy}<LoaderCircle size={14} class="animate-spin" />{/if}{m.common_send()}</Button></div>
         </form>{/if}
       {#if sent}<p class="post-answer-sent" role="status">{sent}</p>{/if}{/if}
   </div>

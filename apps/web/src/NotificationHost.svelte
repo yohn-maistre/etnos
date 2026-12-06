@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   import { Toaster } from '@yusufceng1z/ding-svelte'
   import { appearance } from './appearance.svelte'
   import { configureNotifications } from './notifications.svelte'
@@ -21,6 +22,6 @@
   <Toaster
     position={compact ? 'top-center' : 'bottom-center'}
     theme={appearance.theme}
-    labels={{ region: 'Notifikasi', dismiss: 'Tutup notifikasi' }}
+    labels={{ region: m.notify_region(), dismiss: m.notify_dismiss() }}
   />
 </div>

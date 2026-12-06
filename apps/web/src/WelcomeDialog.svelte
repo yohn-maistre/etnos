@@ -8,6 +8,7 @@
   import BrandWordmark from './BrandWordmark.svelte'
   import LandscapePrint from './LandscapePrint.svelte'
   import { chooseWelcomeArtwork, type WelcomeArtwork } from './site-branding'
+  import { m } from './paraglide/messages.js'
   let {
     mode = 'welcome', intro = false, ready = true, exiting = false, handle = $bindable(''),
     publishing = $bindable(false), livePublishing = false,
@@ -87,19 +88,19 @@
     onEscapeKeydown={(event) => { if (busy) event.preventDefault() }}
     onInteractOutside={(event) => { if (busy) event.preventDefault() }}
   >
-    <Dialog.Title class="sr-only">{stage === 'welcome' ? 'Selamat datang di ETNOS' : 'Bergabung atau masuk ke ETNOS'}</Dialog.Title>
-    <Dialog.Description class="sr-only">Percakapan, kabar sekitar dan pengetahuan bersama. Kamu dapat menjelajahi ETNOS tanpa akun.</Dialog.Description>
+    <Dialog.Title class="sr-only">{stage === 'welcome' ? m.welcome_title() : m.welcome_title_join()}</Dialog.Title>
+    <Dialog.Description class="sr-only">{m.welcome_description()}</Dialog.Description>
     <div class="welcome-wordmark" aria-hidden="true"><BrandWordmark animate={intro}/></div>
-    <Button class="welcome-close" variant="ghost" size="icon" aria-label="Tutup sambutan" disabled={busy} onclick={onclose}><X size={20}/></Button>
+    <Button class="welcome-close" variant="ghost" size="icon" aria-label={m.welcome_close()} disabled={busy} onclick={onclose}><X size={20}/></Button>
     <div class="welcome-form-pane" inert={arriving && morph.current < .65}>
       {#if stage === 'welcome'}
         <div class="welcome-introduction">
-          <h2>Tempat untuk bertemu, berbagi, dan menyusun pengetahuan bersama.</h2>
+          <h2>{m.welcome_heading()}</h2>
           <div class="welcome-actions">
-            <Button class="welcome-join" onclick={() => stage = 'signup'}>Bergabung <ArrowRight size={17}/></Button>
-            <Button class="welcome-signin" variant="outline" onclick={() => stage = 'login'}>Sudah punya akun? Masuk</Button>
+            <Button class="welcome-join" onclick={() => stage = 'signup'}>{m.welcome_join()} <ArrowRight size={17}/></Button>
+            <Button class="welcome-signin" variant="outline" onclick={() => stage = 'login'}>{m.welcome_have_account()}</Button>
           </div>
-          <Button class="welcome-browse" variant="link" onclick={onclose}>Jelajahi dulu <ArrowUpRight size={15}/></Button>
+          <Button class="welcome-browse" variant="link" onclick={onclose}>{m.welcome_browse()} <ArrowUpRight size={15}/></Button>
         </div>
       {:else}
         <LoginForm embedded initialMode={stage} bind:handle bind:publishing {livePublishing} {busy} {failed} {submitError} {onsubmit} onbrowse={onclose}/>

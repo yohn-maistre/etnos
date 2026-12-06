@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   import { onMount, type Snippet } from 'svelte'
   import Sandpile from './Sandpile.svelte'
   let {
@@ -98,16 +99,16 @@
     <span
       role="status"
       aria-label={refreshing
-        ? 'Memuat ulang…'
+        ? m.refresh_loading()
         : distance >= 64
-          ? 'Lepaskan untuk memuat ulang'
-          : 'Tarik untuk memuat ulang'}
+          ? m.refresh_release()
+          : m.refresh_pull()}
     >
       {refreshing
-        ? 'Memuat ulang…'
+        ? m.refresh_loading()
         : distance >= 64
-          ? 'Lepaskan untuk memuat ulang'
-          : 'Tarik untuk memuat ulang'}
+          ? m.refresh_release()
+          : m.refresh_pull()}
     </span>
   </div>{/if}
 {@render children()}

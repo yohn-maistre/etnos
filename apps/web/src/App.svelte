@@ -72,6 +72,7 @@
   import { entryRail } from './entry-rail.svelte'
   import { contextRedirect, entryTab, isEntrySegment, isPageId } from './entry-routes.ts'
   import { OBSERVATORY_NAME } from './observatory-name.ts'
+  import { m } from './paraglide/messages.js'
   import { videoEmbed, directVideo } from './markdown'
   import {
     applyAppearance,
@@ -257,8 +258,8 @@
         saved: Date.now(),
       }
       wikiDraftStatus = saveWikiDraft(wikiDraftOwner, draft)
-        ? 'Draf tersimpan di tab ini selama 24 jam'
-        : 'Penyimpanan tab tidak tersedia. Tetap di halaman ini agar draf tidak hilang.'
+        ? m.app_draft_saved()
+        : m.app_draft_unsaved()
     }
   })
   let previousDraftActor: string | undefined
@@ -333,61 +334,61 @@
   )
   const heading = $derived(
     parts[0] === 'dashboard'
-      ? 'Dasbor'
+      ? m.page_dashboard()
       : parts[0] === 'offers'
-        ? 'Penawaran'
+        ? m.page_offers()
       : parts[0] === 'knowledge'
-        ? 'Catatan bersama'
+        ? m.page_shared_notes()
         : parts[0] === 'agents'
-      ? 'Agen & koneksi'
+      ? m.page_agents()
       : parts[0] === 'tentang'
-        ? 'Tentang ETNOS'
+        ? m.shell_nav_about()
       : parts[0] === 'gabung'
-        ? 'Undangan'
+        ? m.page_invitation()
       : parts[0] === 'privasi'
-        ? 'Privasi'
+        ? m.shell_privacy()
       : parts[0] === 'mulai'
-        ? 'Mulai'
+        ? m.page_start()
       : parts[0] === 'lini-masa'
-        ? 'Lini masa'
+        ? m.page_timeline()
       : parts[0] === 'voices'
-        ? 'Suara komunitas'
+        ? m.page_voices()
         : parts[0] === 'jadwal' || parts[0] === 'aksara'
           ? 'Aksara'
         : parts[0] === 'peta-kata'
-          ? 'Peta Kata'
+          ? m.page_word_map()
         : parts[0] === 'news'
-          ? 'Kabar'
+          ? m.page_news()
           : path === '/'
-            ? 'Beranda'
+            ? m.shell_nav_home()
             : parts[0] === 'explore'
-              ? 'Jelajah'
+              ? m.shell_nav_explore()
               : parts[0] === 'communities'
-                ? (community?.title ?? 'Komunitas')
+                ? (community?.title ?? m.shell_nav_communities())
                 : parts[0] === 'wiki'
-                  ? parts[1] === 'data' ? 'Katalog data' : OBSERVATORY_NAME
+                  ? parts[1] === 'data' ? m.page_data_catalogue() : OBSERVATORY_NAME
                   : parts[0] === 'saved'
-                    ? 'Tersimpan'
+                    ? m.shell_nav_saved()
                     : parts[0] === 'preferences'
-                      ? 'Pengaturan'
+                      ? m.shell_nav_settings()
                       : parts[0] === 'login'
-                        ? 'Masuk'
+                        ? m.shell_login()
                         : parts[0] === 'find'
-                          ? 'Cari'
+                          ? m.page_search()
                           : parts[0] === 'square'
-                            ? 'Percakapan'
+                            ? m.page_conversation()
                             : parts[0] === 'people'
-                              ? 'Profil'
+                              ? m.page_profile()
                               : parts[0] === 'messages'
-                                ? 'Pesan'
+                                ? m.shell_nav_messages()
                                 : parts[0] === 'notifications'
-                                  ? 'Aktivitas'
+                                  ? m.shell_nav_activity()
                                   : parts[0] === 'groups'
-                                    ? 'Lembaga'
+                                    ? m.page_organisations()
                                     : parts[0] === 'work'
-                                      ? 'Kerja publik'
+                                      ? m.page_public_work()
                                       : path === '/topics' || path === '/contexts'
-                                        ? 'Tempat, bahasa & topik'
+                                        ? m.page_places_topics()
                                         : 'ETNOS',
   )
   /** /gabung serves two links: a community founding link (token in the fragment) and an ETNOS invitation (?kode=). */
@@ -712,7 +713,7 @@
       }
     } catch (e) {
       if (mine === generation) {
-        error = e instanceof Error ? e.message : 'Belum dapat memuat halaman.'
+        error = e instanceof Error ? e.message : m.app_load_failed()
         errorStatus = e instanceof ApiError ? e.status : 0
         if (e instanceof ApiError && e.status === 401) {
           auth = { actor: null, csrf: null, steward: false }
@@ -750,7 +751,7 @@
   function startOffering(id=''){
     const eligible=communities.filter(c=>c.publication==='local'&&memberships.some(m=>m.community_id===c.id))
     const room=id?eligible.find(c=>c.id===id):eligible.find(c=>c.visibility==='public')??eligible[0]
-    if(!room){fail('Gabung ke komunitas dengan penerbitan lokal untuk membagikan penawaran.');return}
+    if(!room){fail(m.app_offer_needs_room());return}
     open('compose',room.id);composeKind='offering'
   }
   function open(kind: typeof modal, id = '') {
@@ -832,7 +833,7 @@
       ])
     } catch (e) {
       modalError =
-        e instanceof Error ? e.message : 'Belum dapat memuat antrean.'
+        e instanceof Error ? e.message : m.app_queue_failed()
     }
   }
   async function submit() {
@@ -868,7 +869,7 @@
           message: text,
         })
         modal = null
-        notify('Permintaan bergabung dikirim.')
+        notify(m.app_join_requested())
       } else if (modal === 'wiki') {
         const p = await request<WikiPage>(
           `/v1/communities/${communityId}/wiki`,
@@ -883,7 +884,7 @@
                 .filter(Boolean),
               language,
               perspective:
-                perspective || auth.actor?.name || 'Kontribusi komunitas',
+                perspective || auth.actor?.name || m.app_community_contribution(),
             },
           },
         )
@@ -893,7 +894,7 @@
       } else if (modal === 'proposal' && selectedPage) {
         if (wikiConflict)
           throw Error(
-            'Revisi berubah. Bandingkan draf dengan halaman terbaru sebelum mengirim.',
+            m.app_revision_changed(),
           )
         await request(`/v1/wiki/${selectedPage.id}/proposals`, {
           baseRevision: wikiBase,
@@ -908,13 +909,13 @@
         forgetWikiDraft()
         modal = null
         await load()
-        notify('Usulan dikirim untuk ditinjau.')
+        notify(m.app_proposal_sent())
       }
     } catch (e) {
       modalError =
         e instanceof Error
           ? e.message
-          : 'Status belum pasti. Muat ulang sebelum mencoba lagi.'
+          : m.app_status_unknown()
     } finally {
       busy = false
     }
@@ -940,10 +941,10 @@
         const status = (e as { status?: number })?.status
         authDialogError =
           mode === 'login' && status === 403
-            ? 'Akun ini belum terdaftar di ETNOS. Pilih Bergabung di bawah, lalu masukkan kode undangan.'
+            ? m.app_login_not_registered()
             : mode === 'login' && status === 400
-              ? 'Nama akun belum ditemukan. Tulis lengkap, misalnya nama.bsky.social atau nama.etnos.space.'
-              : e instanceof Error ? e.message : 'Masuk belum dapat dilanjutkan. Coba lagi.'
+              ? m.app_login_handle_missing()
+              : e instanceof Error ? e.message : m.app_login_failed()
         throw e
       }
     })
@@ -1001,7 +1002,7 @@
     await mutate(async () => {
       await request(`/v1/wiki-revisions/${revisionId}/review`, { accept })
       await load()
-      notify(accept ? 'Ditandai sudah ditinjau.' : 'Perubahan dikembalikan.')
+      notify(accept ? m.app_marked_reviewed() : m.app_change_reverted())
     })
   }
   async function decide(p: Proposal, accept: boolean) {
@@ -1011,7 +1012,7 @@
         accept,
       })
       await load()
-      notify(accept ? 'Revisi diterima.' : 'Usulan ditolak.')
+      notify(accept ? m.app_revision_accepted() : m.app_proposal_declined())
     })
   }
   $effect(() => {
@@ -1102,11 +1103,11 @@
     />
   {:else if path === '/recover-messages'}<VaultTransfer recovery />
   {:else if error && errorStatus === 404}<div class="page-missing" role="alert">
-      <h1>{parts[0] === 'wiki' ? 'Halaman ini tidak ditemukan di ' + OBSERVATORY_NAME : 'Halaman ini tidak ditemukan'}</h1>
-      <p>Tautannya mungkin keliru atau sudah lama, halamannya mungkin sudah dipindah atau ditarik, atau halaman ini hanya bisa dibuka oleh anggota komunitasnya.</p>
+      <h1>{parts[0] === 'wiki' ? m.missing_title_in({ section: OBSERVATORY_NAME }) : m.missing_title()}</h1>
+      <p>{m.missing_text()}</p>
       <div class="page-missing-actions">
-        <Button href={parts[0] === 'wiki' ? '/wiki' : '/'} variant="outline">{parts[0] === 'wiki' ? 'Kembali ke ' + OBSERVATORY_NAME : 'Ke Beranda'}</Button>
-        <Button variant="ghost" onclick={() => (searchDialogOpen = true)}>Cari di ETNOS</Button>
+        <Button href={parts[0] === 'wiki' ? '/wiki' : '/'} variant="outline">{parts[0] === 'wiki' ? m.missing_back_to({ section: OBSERVATORY_NAME }) : m.common_to_home()}</Button>
+        <Button variant="ghost" onclick={() => (searchDialogOpen = true)}>{m.missing_search()}</Button>
       </div>
     </div>
   {:else if error}<div class="etnos-card">
@@ -1118,7 +1119,7 @@
         type="button"
         variant="outline"
       >
-        <RefreshCw size={14} />Coba lagi
+        <RefreshCw size={14} />{m.common_retry()}
       </Button>
     </div>
   {:else if path === '/jadwal' || path === '/aksara'}{#await import('./JadwalPage.svelte') then module}<module.default />{/await}
@@ -1170,17 +1171,17 @@
         {auth}
       />{/await}
   {:else if path === '/preferences'}
-    <div class="cx-page-head"><h1>Pengaturan</h1></div>
+    <div class="cx-page-head"><h1>{m.shell_nav_settings()}</h1></div>
     <Card.Root class="etnos-card etnos-preferences">
       {#if auth.actor}<PushPreference />{/if}
       <AppearancePanel />
       {#if auth.steward || memberships.some((m) => ['owner', 'moderator'].includes(m.role))}<a class="cx-list-row" href="/dashboard">Dasbor <ChevronRight size={16}/></a>{/if}
       <VaultTransfer actorId={auth.actor?.id} />
       <a class="cx-list-row" href="/tentang">
-        Tentang ETNOS <ChevronRight size={16} />
+        {m.settings_about()} <ChevronRight size={16} />
       </a>
       <a class="cx-list-row" href="/labs/spaces">
-        AT Spaces · uji protokol alpha <ChevronRight size={16} />
+        {m.settings_spaces_lab()} <ChevronRight size={16} />
       </a>
       {#if auth.actor}<div>
           <strong>{auth.actor.name}</strong>
@@ -1189,7 +1190,7 @@
           </p>
         </div>
         <p class="cx-hint">
-          Akun tetap berada di PDS asal. Tidak ada migrasi akun.
+          {m.settings_account_note()}
         </p>
         <Button
           class="cx-button"
@@ -1198,7 +1199,7 @@
           type="button"
           variant="outline"
         >
-          <LogOut size={16} />Keluar dari perangkat ini
+          <LogOut size={16} />{m.settings_logout()}
         </Button>
         {#if auth.steward}<form
             class="cx-form"
@@ -1207,17 +1208,15 @@
               mutate(async () => {
                 await request('/auth/invite', { handle: inviteHandle })
                 inviteHandle = ''
-                notify(
-                  'Akun dapat masuk. Keanggotaan komunitas tetap terpisah.',
-                )
+                notify(m.settings_invited())
               })
             }}
           >
             <Label>
-              Undang akun ke ETNOS
+              {m.settings_invite_label()}
               <Input
                 bind:value={inviteHandle}
-                placeholder="nama.domain"
+                placeholder={m.settings_invite_placeholder()}
                 required
               />
             </Label>
@@ -1227,14 +1226,14 @@
               type="submit"
               variant="outline"
             >
-              Undang akun
+              {m.settings_invite_button()}
             </Button>
           </form>{/if}{:else}<Button
           href="/login"
           class="cx-button primary"
           variant="default"
         >
-          Masuk
+          {m.shell_login()}
         </Button>{/if}
     </Card.Root>
   {:else if parts[0] === 'messages'}
@@ -1324,10 +1323,10 @@
           <span class="cx-avatar sage avatar-tinted" style={avatarTone(community.id)}>{initials(community.title)}</span>
           {#if currentMembership}<Badge variant="secondary">
               {currentMembership.role === 'member'
-                ? 'Anggota'
+                ? m.community_role_member()
                 : currentMembership.role === 'owner'
-                  ? 'Pemilik'
-                  : 'Moderator'}
+                  ? m.community_role_owner()
+                  : m.community_role_moderator()}
             </Badge>{:else if community.admission === 'open'}<Button
               class="cx-button primary small"
               disabled={busy}
@@ -1339,32 +1338,32 @@
               type="button"
               variant="default"
             >
-              Gabung
+              {m.community_join()}
             </Button>{:else if community.admission === 'approval'}<Button
               class="cx-button small"
               onclick={() => open('join', community.id)}
               type="button"
               variant="outline"
             >
-              Minta bergabung
+              {m.community_request_join()}
             </Button>{:else}<Badge variant="secondary">
-              Dengan undangan
+              {m.community_invite_only()}
             </Badge>{/if}
         </div>
         <h1>{community.title}</h1>
         <p>{community.description}</p>
-        {#if auth.actor}<div class="community-report"><Button variant="link" size="sm" class="text-muted-foreground px-0 h-8 font-normal" onclick={() => (reportCommunity = true)}><Flag size={14} />Laporkan komunitas</Button></div>
+        {#if auth.actor}<div class="community-report"><Button variant="link" size="sm" class="text-muted-foreground px-0 h-8 font-normal" onclick={() => (reportCommunity = true)}><Flag size={14} />{m.community_report()}</Button></div>
           <ReportDialog bind:open={reportCommunity} kind="community" target={community.id} />{/if}
         {#if community.forming_until != null && currentMembership}<FoundingRoom {community} onChanged={() => load(true)} />{/if}
         <CommunityPlaces communityId={community.id} steward={isSteward(community.id)} hidden={community.visibility === 'hidden-private'} tick={labelsTick} onEdit={() => open('manage', community!.id)} />
         <div class="etnos-caption">
-          {#if community.forming_until != null}<LockKeyhole size={13} />Belum terbuka{:else if community.visibility === 'public'}<Globe
+          {#if community.forming_until != null}<LockKeyhole size={13} />{m.community_not_open()}{:else if community.visibility === 'public'}<Globe
               size={13}
-            />Publik{:else}<LockKeyhole size={13} />Khusus anggota{/if}
+            />{m.community_public()}{:else}<LockKeyhole size={13} />{m.community_members_only()}{/if}
           <span>·</span>
           {community.publication === 'atproto'
-            ? 'Penerbitan AT tersedia'
-            : 'Percakapan di ETNOS'}
+            ? m.community_at_publishing()
+            : m.community_on_etnos()}
         </div>
         <div class="cx-actions" style="margin-top:18px">
           {#if currentMembership}<Button
@@ -1373,14 +1372,14 @@
               type="button"
               variant="default"
             >
-              <Plus size={14} />Posting
+              <Plus size={14} />{m.community_post()}
             </Button>{/if}{#if isSteward(community.id)}<Button
               class="cx-button small"
               onclick={() => (tab = 'kelola')}
               type="button"
               variant="outline"
             >
-              <ShieldCheck size={14} />Kelola
+              <ShieldCheck size={14} />{m.community_manage()}
             </Button>{/if}
         </div>
       </div>
@@ -1392,17 +1391,17 @@
           <Tabs.List
             variant="line"
             class="page-tabs"
-            aria-label="Isi komunitas"
+            aria-label={m.community_tabs()}
           >
-            <Tabs.Trigger value="discussion">Diskusi</Tabs.Trigger><Tabs.Trigger value="events">Acara</Tabs.Trigger><Tabs.Trigger
+            <Tabs.Trigger value="discussion">{m.community_tab_discussion()}</Tabs.Trigger><Tabs.Trigger value="events">{m.community_tab_events()}</Tabs.Trigger><Tabs.Trigger
               value="wiki"
             >
               Wiki
             </Tabs.Trigger>{#if kamusStarted[community.id] || (auth.steward && community.visibility === 'hidden-private')}<Tabs.Trigger value="kamus">Kamus</Tabs.Trigger>{/if}<Tabs.Trigger value="media">
               Media
             </Tabs.Trigger><Tabs.Trigger value="voices">
-              Suara
-            </Tabs.Trigger><Tabs.Trigger value="offers">Penawaran</Tabs.Trigger><Tabs.Trigger value="about">Tentang</Tabs.Trigger>{#if isSteward(community.id) || auth.steward}<Tabs.Trigger value="kelola">Kelola</Tabs.Trigger>{/if}
+              {m.community_tab_voices()}
+            </Tabs.Trigger><Tabs.Trigger value="offers">{m.community_tab_offers()}</Tabs.Trigger><Tabs.Trigger value="about">{m.community_tab_about()}</Tabs.Trigger>{#if isSteward(community.id) || auth.steward}<Tabs.Trigger value="kelola">{m.community_manage()}</Tabs.Trigger>{/if}
           </Tabs.List>
         </div>
         <Tabs.Content value={tab}>
@@ -1419,13 +1418,13 @@
               <p class="etnos-body">{community.description}</p>
               <p class="cx-hint">
                 {community.visibility === 'public'
-                  ? 'Isi dapat dibaca publik.'
-                  : 'Isi hanya tersedia bagi anggota saat ini (pengelola server masih dapat membaca isi ruang ini; gunakan Pesan langsung untuk percakapan terenkripsi ujung ke ujung).'}
+                  ? m.community_about_public()
+                  : m.community_about_private()}
                 {community.admission === 'approval'
-                  ? 'Permintaan bergabung ditinjau pengelola.'
+                  ? m.community_about_approval()
                   : community.admission === 'invite'
-                    ? 'Keanggotaan melalui undangan.'
-                    : 'Keanggotaan terbuka.'}
+                    ? m.community_about_invite()
+                    : m.community_about_open()}
               </p>
               {#if community.visibility !== 'public' && currentMembership}
                 {#await import('./AtSpaceCard.svelte') then module}
@@ -1444,7 +1443,7 @@
                   type="button"
                   variant="outline"
                 >
-                  <Plus size={14} />Halaman baru
+                  <Plus size={14} />{m.community_new_page()}
                 </Button>{/if}
             </Card.Root>{:else}{#each posts.filter((p) => tab !== 'media' || p.media?.length || p.voice?.length || videoEmbed(p.content?.url ?? '') || directVideo(p.content?.url ?? '')) as p}<PostCard
                 post={p}
@@ -1454,7 +1453,7 @@
                 onError={fail}
               />{/each}{#if nextCursor}<div class="profile-more">
                 <Button variant="outline" disabled={busy} onclick={more}>
-                  Muat posting lain
+                  {m.common_more_posts()}
                 </Button>
               </div>{/if}{#if !posts.filter((p) => tab !== 'media' || p.media?.length || p.voice?.length || videoEmbed(p.content?.url ?? '') || directVideo(p.content?.url ?? '')).length && !loading}<div
                 class="etnos-nodata"
@@ -1462,39 +1461,39 @@
                 <MessageCircle size={26} />
                 <h2>
                   {tab === 'media'
-                    ? 'Belum ada media yang dimuat'
-                    : 'Belum ada percakapan'}
+                    ? m.community_empty_media()
+                    : m.community_empty()}
                 </h2>
                 <p>
                   {tab === 'media'
-                    ? 'Gambar dan video dari percakapan muncul di sini.'
+                    ? m.community_empty_media_hint()
                     : currentMembership
-                      ? 'Mulai percakapan pertama.'
-                      : 'Gabung komunitas untuk ikut berbicara.'}
+                      ? m.community_empty_member_hint()
+                      : m.community_empty_visitor_hint()}
                 </p>
-                {#if tab !== 'media' && currentMembership}<Button class="cx-button primary small" onclick={() => open('compose', community!.id)} type="button">Tulis percakapan</Button>{:else if tab !== 'media' && auth.actor && community.admission === 'open'}<Button class="cx-button primary small" disabled={busy} onclick={() => mutate(async () => { await request(`/v1/communities/${community!.id}/join`, {}); await load() })} type="button">Gabung sekarang</Button>{/if}
+                {#if tab !== 'media' && currentMembership}<Button class="cx-button primary small" onclick={() => open('compose', community!.id)} type="button">{m.community_write()}</Button>{:else if tab !== 'media' && auth.actor && community.admission === 'open'}<Button class="cx-button primary small" disabled={busy} onclick={() => mutate(async () => { await request(`/v1/communities/${community!.id}/join`, {}); await load() })} type="button">{m.community_join_now()}</Button>{/if}
               </div>{/if}{/if}
         </Tabs.Content>
       </Tabs.Root>
     {:else if !loading}<div class="etnos-nodata">
         <LockKeyhole size={26} />
-        <h2>Komunitas tidak tersedia</h2>
-        <p>Komunitas mungkin tidak ada atau memerlukan akses.</p>
+        <h2>{m.community_unavailable()}</h2>
+        <p>{m.community_unavailable_hint()}</p>
         <Button href="/communities" class="cx-button" variant="outline">
-          Komunitas
+          {m.shell_nav_communities()}
         </Button>
       </div>{/if}
   {:else if path === '/communities'}
     {#if auth.actor && new SvelteURLSearchParams(search).get('welcome') === '1'}
       <div class="signup-welcome" role="status">
         <div>
-          <strong>Selamat datang, {auth.actor.name}</strong>
-          <p>Pilih komunitas untuk mulai ikut berbicara.</p>
+          <strong>{m.communities_welcome({ name: auth.actor.name })}</strong>
+          <p>{m.communities_welcome_hint()}</p>
         </div>
         <Button
           variant="ghost"
           size="icon"
-          aria-label="Tutup sambutan"
+          aria-label={m.welcome_close()}
           onclick={() => navigate('/communities')}
         >
           <X size={16} />
@@ -1537,7 +1536,7 @@
             }
           : undefined}
       />{:else if !loading}<div class="etnos-nodata">
-        <h2>Posting tidak tersedia</h2>
+        <h2>{m.thread_unavailable()}</h2>
       </div>{/if}
   {:else if parts[0] === 'gabung' && !foundingLink()}
     {#await import('./JoinInvite.svelte')}<ContentSkeleton />{:then module}<module.default actor={auth.actor ?? null} />{/await}
@@ -1575,22 +1574,22 @@
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label="Salin tautan profil"
-                title="Salin tautan profil"
+                aria-label={m.profile_copy_link()}
+                title={m.profile_copy_link()}
                 onclick={async () => {
                   try {
                     await navigator.clipboard.writeText(
                       location.origin + '/people/' + actor.id,
                     )
-                    notify('Tautan profil disalin.')
+                    notify(m.profile_link_copied())
                   } catch {
-                    notifyError('Tautan belum dapat disalin.')
+                    notifyError(m.common_copy_failed())
                   }
                 }}
               >
                 <Share2 size={18} />
               </Button>
-              {#if auth.actor && auth.actor.id !== actor.id}<Button variant="ghost" size="icon" aria-label="Laporkan profil" title="Laporkan profil" onclick={() => (reportProfile = true)}><Flag size={18} /></Button>
+              {#if auth.actor && auth.actor.id !== actor.id}<Button variant="ghost" size="icon" aria-label={m.profile_report()} title={m.profile_report()} onclick={() => (reportProfile = true)}><Flag size={18} /></Button>
                 <ReportDialog bind:open={reportProfile} kind="profile" target={actor.id} />{/if}
               {#if auth.actor?.id === actor.id && actor.kind === 'human'}{#await import('./ProfileEdit.svelte') then module}<module.default
                     {actor}
@@ -1615,13 +1614,13 @@
                     })}
                 >
                   {following.some((a) => a.id === actor.id)
-                    ? 'Mengikuti'
-                    : 'Ikuti'}
+                    ? m.profile_following()
+                    : m.profile_follow()}
                 </Button>{/if}
               {#if auth.actor && auth.actor.id !== actor.id && actor.kind === 'human'}<Button
                   href={'/messages?to=' + actor.id}
                   variant="outline"
-                  aria-label="Kirim pesan"
+                  aria-label={m.profile_message()}
                 >
                   <MessagesSquare size={17} />
                 </Button>{/if}
@@ -1638,12 +1637,12 @@
                 ? '@' + actor.name
                 : actor.kind === 'agent'
                   ? actor.agent?.role === 'guest'
-                    ? 'AI tamu'
+                    ? m.profile_guest_ai()
                     : 'AI'
-                  : 'Anggota ETNOS'}
+                  : m.profile_member()}
             </p>
           </div>
-          {#if actor.bio}<p class="profile-bio">{actor.bio}</p>{:else if auth.actor?.id === actor.id && actor.kind === 'human'}<p class="profile-bio-hint">Tambahkan bio singkat lewat Edit profil.</p>{/if}
+          {#if actor.bio}<p class="profile-bio">{actor.bio}</p>{:else if auth.actor?.id === actor.id && actor.kind === 'human'}<p class="profile-bio-hint">{m.profile_bio_hint()}</p>{/if}
           {#if actor.website || actor.location}<div
               class="profile-public-fields"
             >
@@ -1659,27 +1658,27 @@
                 </a>{/if}
             </div>{/if}
           <details class="profile-identity">
-            <summary>Identitas AT</summary>
+            <summary>{m.profile_at_identity()}</summary>
             <p class="cx-hint">{actor.did}</p>
           </details>
           {#if actor.agent}<p class="agent-attribution">
               {actor.agent.family === 'aksara'
                 ? 'Aksara'
-                : 'Agen tamu'}{#if actor.agent.operator}
-                · Dikelola oleh <a href={'/people/' + actor.agent.operator.id}>
+                : m.profile_guest_agent()}{#if actor.agent.operator}
+                · {m.profile_run_by()} <a href={'/people/' + actor.agent.operator.id}>
                   {actor.agent.operator.name}
                 </a>{/if}{#if actor.agent.group}
                 · <a href={'/groups/' + actor.agent.group.id}>
                   {actor.agent.group.title}
                 </a>{/if}{#if actor.agent.suspended}
-                · Dijeda{/if}
+                · {m.profile_paused()}{/if}
             </p>{/if}
         </div>
       </section>
       <KiosBlock owner={{ kind: 'actor', id: actor.id }} inline onCreate={auth.actor?.id === actor.id ? () => startOffering() : undefined} />
       <div class="section-tab-scroll" use:tabScroll>
-        <div class="profile-tabs" role="group" aria-label="Isi profil">
-          {#each [['posts', 'Posting'], ['replies', 'Balasan'], ['media', 'Media'], ['offerings','Penawaran']] as [value, label]}<button
+        <div class="profile-tabs" role="group" aria-label={m.profile_tabs()}>
+          {#each [['posts', m.profile_tab_posts()], ['replies', m.profile_tab_replies()], ['media', m.profile_tab_media()], ['offerings', m.community_tab_offers()]] as [value, label]}<button
               aria-pressed={profileTab === value}
               onclick={() => (profileTab = value)}
             >
@@ -1697,18 +1696,16 @@
         />{/each}
       {#if nextCursor}<div class="profile-more">
           <Button variant="outline" disabled={busy} onclick={more}>
-            Muat posting lain
+            {m.common_more_posts()}
           </Button>
         </div>{/if}
       {#if !profilePosts.length && !loading}<p class="search-state">
-          Belum ada posting yang dapat kamu lihat.
+          {m.profile_empty()}
         </p>{/if}
       {/if}<ThreadEnd/>
     {:else if !loading}<div class="etnos-nodata">
-        <h2>Profil tidak tersedia</h2>
-        <p>
-          Identitas anggota privat tidak ditampilkan dalam direktori publik.
-        </p>
+        <h2>{m.profile_unavailable()}</h2>
+        <p>{m.profile_unavailable_hint()}</p>
       </div>{/if}
   {:else if path === '/' || path === '/saved' || path === '/find'}
     <FeedRefresh
@@ -1717,16 +1714,16 @@
       onRefresh={load}
     >
       {#if path === '/saved'}<div class="cx-page-head">
-          <h1>Tersimpan</h1>
+          <h1>{m.home_saved()}</h1>
           <Bookmark size={18} />
         </div>{:else if path === '/find'}<div class="cx-page-head">
-          <h1>Hasil pencarian</h1>
-        </div>{:else}<h1 class="sr-only">Beranda</h1>
+          <h1>{m.home_search_results()}</h1>
+        </div>{:else}<h1 class="sr-only">{m.shell_nav_home()}</h1>
         <SkyStrip />
         <!-- Visitors see the same bar, but it leads to Masuk; writing needs an account. -->
         {#if !auth.actor}<div class="cx-composer-bar visitor-bar">
-          <span class="cx-avatar sage avatar-tinted" style={avatarTone('visitor')} aria-hidden="true">+</span>
-          <Button href="/login" variant="outline">Daftar atau masuk untuk ikut berdiskusi</Button>
+          <span class="cx-avatar sage" style="background:var(--brand-soft);color:var(--brand)" aria-hidden="true">+</span>
+          <Button href="/login" variant="outline">{m.home_visitor_bar()}</Button>
         </div>{:else}<div class="cx-composer-bar">
           <span class="cx-avatar sage avatar-tinted" style={avatarTone(auth.actor.id)}>
             {initials(auth.actor.name)}
@@ -1736,7 +1733,7 @@
             type="button"
             variant="outline"
           >
-            Apa yang terjadi?
+            {m.home_compose_prompt()}
           </Button>
           <Button
             class="cx-button primary"
@@ -1744,7 +1741,7 @@
             type="button"
             variant="default"
           >
-            Posting
+            {m.shell_post()}
           </Button>
         </div>{/if}{/if}
       {#if loading && !displayPosts.length}<ContentSkeleton />{/if}
@@ -1766,34 +1763,34 @@
           </div>
           <h2>
             {path === '/saved'
-              ? 'Simpan untuk nanti'
+              ? m.home_empty_saved()
               : path === '/find'
-                ? 'Belum ada hasil'
+                ? m.home_empty_results()
                 : feedTab === 'following'
-                  ? 'Ikuti percakapan mereka'
+                  ? m.home_empty_following()
                   : homeFilter.kind === 'kerja'
-                    ? 'Belum ada kerja bersama'
+                    ? m.home_empty_work()
                     : homeFilter.kind === 'aksara'
-                      ? 'Belum ada posting Aksara'
-                      : 'Belum ada percakapan'}
+                      ? m.home_empty_aksara()
+                      : m.community_empty()}
           </h2>
           <p>
             {path === '/saved'
-              ? 'Posting yang kamu simpan tersedia selama kamu memiliki akses.'
+              ? m.home_empty_saved_hint()
               : feedTab === 'following'
-                ? 'Cari peserta dan pilih Ikuti di profil mereka.'
+                ? m.home_empty_following_hint()
                 : homeFilter.kind === 'kerja'
-                  ? 'Pekerjaan lembaga dan permintaan antar Aksara muncul di sini.'
+                  ? m.home_empty_work_hint()
                   : homeFilter.kind === 'aksara'
-                    ? 'Pilih program lain atau kembali ke semua posting.'
-                    : 'Jelajahi komunitas atau mulai percakapan.'}
+                    ? m.home_empty_aksara_hint()
+                    : m.home_empty_hint()}
           </p>
           <Button
             href={path === '/saved' && !auth.actor ? '/login' : '/communities'}
             class="cx-button"
             variant="outline"
           >
-            {path === '/saved' && !auth.actor ? 'Masuk' : 'Lihat komunitas'}
+            {path === '/saved' && !auth.actor ? m.shell_login() : m.home_see_communities()}
           </Button>
         </div>{/if}
       {#if nextCursor && path === '/'}<div class="etnos-card">
@@ -1804,14 +1801,14 @@
             type="button"
             variant="outline"
           >
-            Muat posting lain
+            {m.common_more_posts()}
           </Button>
         </div>{/if}
       {#if !loading}<ThreadEnd/>{/if}
     </FeedRefresh>
   {:else}<div class="etnos-nodata">
-      <h2>Halaman tidak tersedia</h2>
-      <Button href="/" class="cx-button" variant="outline">Beranda</Button>
+      <h2>{m.page_unavailable()}</h2>
+      <Button href="/" class="cx-button" variant="outline">{m.shell_nav_home()}</Button>
     </div>{/if}
   {#snippet rail()}
     {#if parts[0] === 'people' && profile}<div class="cx-context-block"><KiosBlock owner={{ kind: 'actor', id: profile.id }} onCreate={auth.actor?.id === profile.id ? () => startOffering() : undefined} /></div>
@@ -1823,7 +1820,7 @@
       />
     {/if}
     {#if selectedPost?.contexts?.length}<div class="cx-context-block">
-        <h2>Terkait</h2>
+        <h2>{m.rail_related()}</h2>
         {#each selectedPost.contexts as context}<a
             class="rail-context-link"
             href={'/wiki/' + context.slug}
@@ -1834,13 +1831,13 @@
     {#if community?.description && parts[0] === 'communities'}<div
         class="cx-context-block"
       >
-        <h2>Tentang {community.title}</h2>
+        <h2>{m.rail_about({ name: community.title })}</h2>
         <p class="cx-hint">{community.description}</p>
       </div>{/if}
     {#if !(parts[0] === 'wiki' && isEntrySegment(parts[1]) && entryRail.entry)}<div class="cx-context-block">
       <div class="cx-section-head">
-        <h2>Komunitas</h2>
-        <a href="/communities" aria-label="Semua komunitas">
+        <h2>{m.shell_nav_communities()}</h2>
+        <a href="/communities" aria-label={m.rail_all_communities()}>
           <ArrowUpRight size={16} />
         </a>
       </div>
@@ -1854,11 +1851,11 @@
           <span>
             <strong>{c.title}</strong>
             <small>
-              {c.visibility === 'public' ? 'Publik' : 'Khusus anggota'}
+              {c.visibility === 'public' ? m.community_public() : m.community_members_only()}
             </small>
           </span>
         </a>{/each}{#if !communities.length}<p class="cx-hint">
-          Ruang komunitas akan muncul di sini.
+          {m.rail_no_communities()}
         </p>{/if}
     </div>{/if}
     <a href="/wiki" class="rail-knowledge-link">
@@ -1879,12 +1876,12 @@
         target="_blank"
         rel="noreferrer"
       >
-        Kode sumber
+        {m.rail_source_code()}
       </a>
       <a href="/third-party-notices.txt" target="_blank" rel="noreferrer">
-        Lisensi
+        {m.rail_licences()}
       </a>
-      <span>Kode terbuka ETNOS · pratinjau</span>
+      <span>{m.rail_open_source()}</span>
     </div>
   {/snippet}
 </PlatformShell>
@@ -1922,7 +1919,7 @@
           variant="ghost"
           size="icon"
           class="compose-cancel"
-          aria-label="Tutup komposer"
+          aria-label={m.modal_close_composer()}
           disabled={composeState.busy}
           onclick={closeModal}
         >
@@ -1933,30 +1930,30 @@
           disabled={!composeState.canSubmit}
           onclick={() => composerApi?.send()}
         >
-          Posting
+          {m.shell_post()}
         </Button>{/if}
       <Dialog.Title>
         {modal === 'compose'
-          ? 'Posting baru'
+          ? m.shell_new_post()
           : modal === 'community'
-            ? 'Komunitas baru'
+            ? m.modal_new_community()
             : modal === 'wiki'
-              ? 'Halaman Wiki'
+              ? m.modal_wiki_page()
               : modal === 'proposal'
-                ? 'Usulkan perubahan'
+                ? m.modal_propose()
                 : modal === 'join'
-                  ? 'Minta bergabung'
-                  : 'Kelola komunitas'}
+                  ? m.community_request_join()
+                  : m.modal_manage()}
       </Dialog.Title><Dialog.Description class="sr-only">
-        Isi formulir dan tinjau sebelum mengirim.
+        {m.modal_description()}
       </Dialog.Description>
     </Dialog.Header>
     {#if modal === 'manage'}<div class="etnos-stack" style="margin-top:20px">
         {#if communities.find((c) => c.id === communityId)}<CommunitySettings
             community={communities.find((c) => c.id === communityId)!}
             onSaved={(next) => (communities = communities.map((c) => (c.id === next.id ? { ...c, ...next } : c)))}
-          /><section class="community-labels-settings" aria-label="Label komunitas"><h3 style="font-size:15px;margin:0 0 10px">Label komunitas</h3><CommunityLabels {communityId} hidden={communities.find((c) => c.id === communityId)?.visibility === 'hidden-private'} onSaved={() => { labelsTick++; delete kamusStarted[communityId] }} /></section><CommunitySeasons {communityId} />{/if}
-        <h3 style="font-size:15px">Permintaan bergabung</h3>
+          /><section class="community-labels-settings" aria-label={m.modal_labels()}><h3 style="font-size:15px;margin:0 0 10px">{m.modal_labels()}</h3><CommunityLabels {communityId} hidden={communities.find((c) => c.id === communityId)?.visibility === 'hidden-private'} onSaved={() => { labelsTick++; delete kamusStarted[communityId] }} /></section><CommunitySeasons {communityId} />{/if}
+        <h3 style="font-size:15px">{m.modal_join_requests()}</h3>
         {#each joinRequests.filter((r) => r.state === 'pending') as r}<article
             class="etnos-review"
           >
@@ -1976,7 +1973,7 @@
                 type="button"
                 variant="outline"
               >
-                Terima
+                {m.modal_accept()}
               </Button>
               <Button
                 class="cx-button small"
@@ -1992,15 +1989,15 @@
                 type="button"
                 variant="outline"
               >
-                Tolak
+                {m.modal_decline()}
               </Button>
             </div>
           </article>{/each}{#if !joinRequests.some((r) => r.state === 'pending')}<p
             class="cx-hint"
           >
-            Tidak ada permintaan yang menunggu.
+            {m.modal_no_requests()}
           </p>{/if}
-        <h3 style="font-size:15px">Laporan</h3>
+        <h3 style="font-size:15px">{m.modal_reports()}</h3>
         {#each reports.filter((r) => r.state === 'open') as r}<article
             class="etnos-review"
           >
@@ -2009,7 +2006,7 @@
               class="cx-text-link"
               onclick={() => (modal = null)}
             >
-              Lihat posting<ArrowUpRight size={13} />
+              {m.modal_see_post()}<ArrowUpRight size={13} />
             </a>
             <p>{r.reason}</p>
             <Button
@@ -2026,24 +2023,24 @@
               type="button"
               variant="outline"
             >
-              Tandai ditinjau
+              {m.modal_mark_reviewed()}
             </Button>
           </article>{/each}{#if !reports.some((r) => r.state === 'open')}<p
             class="cx-hint"
           >
-            Tidak ada laporan yang menunggu.
+            {m.modal_no_reports()}
           </p>{/if}
       </div>
       <details class="form-details">
-        <summary>Posting dan catatan moderator</summary>
+        <summary>{m.modal_moderation()}</summary>
         {#each moderation.posts as item}<div class="etnos-review">
             <a href={'/square/' + item.id}>
-              {item.text.slice(0, 120) || 'Posting'}
+              {item.text.slice(0, 120) || m.shell_post()}
             </a>
             <small>
-              {item.hidden ? 'Disembunyikan' : ''}
-              {item.locked ? 'Dikunci' : ''}
-              {item.pinned ? 'Disematkan' : ''}
+              {item.hidden ? m.modal_hidden() : ''}
+              {item.locked ? m.modal_locked() : ''}
+              {item.pinned ? m.modal_pinned() : ''}
             </small>
             {#if item.hidden}<Button
                 variant="outline"
@@ -2057,18 +2054,18 @@
                     await manage(communityId)
                   } catch (e) {
                     modalError =
-                      e instanceof Error ? e.message : 'Belum tersimpan.'
+                      e instanceof Error ? e.message : m.common_not_saved()
                   }
                 }}
               >
-                Pulihkan
+                {m.modal_restore()}
               </Button>{/if}
           </div>{/each}{#each moderation.events.slice(0, 20) as event}<p
             class="cx-hint"
           >
             {event.action} · {event.reason}
           </p>{/each}{#if !moderation.events.length}<p class="cx-hint">
-            Belum ada tindakan moderator.
+            {m.modal_no_actions()}
           </p>{/if}
       </details>
     {:else if modal === 'compose' && auth.actor}<PostComposer
@@ -2100,13 +2097,13 @@
         }}
       >
         {#if modal === 'wiki'}<Label>
-            Komunitas
+            {m.shell_nav_communities()}
             <Choice
               bind:value={communityId}
               required
               items={communities
                 .filter((c) => isSteward(c.id) && c.visibility === 'public')
-                .map((c) => ({ value: c.id, label: c.title + ' · Publik' }))}
+                .map((c) => ({ value: c.id, label: m.modal_public_suffix({ name: c.title }) }))}
             />
           </Label>{/if}
         {#if modal === 'community'}<CommunityKindPicker
@@ -2118,126 +2115,124 @@
             }}
           />{/if}
         {#if modal === 'community' || modal === 'wiki'}<Label>
-            Nama
+            {m.modal_name()}
             <Input bind:value={title} maxlength={160} required />
           </Label>{/if}
         {#if modal === 'community'}<Label>
-            Tentang komunitas
+            {m.modal_about_community()}
             <Textarea
               bind:value={description}
               maxlength={2000}
               rows={3}
-              placeholder="Apa yang dibicarakan di sini?"
+              placeholder={m.modal_about_placeholder()}
               required
             ></Textarea>
           </Label>
           <Label>
-            Siapa yang dapat membaca?
+            {m.modal_who_reads()}
             <Choice
               bind:value={visibility}
               required
-              aria-label="Siapa yang dapat membaca?"
+              aria-label={m.modal_who_reads()}
               items={[
                 {
                   value: 'public',
-                  label: 'Semua orang · publik',
+                  label: m.modal_reads_public(),
                 },
                 {
                   value: 'listed-private',
-                  label: 'Anggota · nama terlihat publik',
+                  label: m.modal_reads_listed(),
                 },
-                { value: 'hidden-private', label: 'Anggota · disembunyikan' },
+                { value: 'hidden-private', label: m.modal_reads_hidden() },
               ]}
             />
           </Label>
           {#if visibility === 'public'}<Label>
-              Siapa yang dapat bergabung?
+              {m.modal_who_joins()}
               <Choice
                 bind:value={communityAdmission}
-                aria-label="Siapa yang dapat bergabung?"
+                aria-label={m.modal_who_joins()}
                 items={[
-                  { value: 'open', label: 'Siapa saja langsung bergabung' },
-                  { value: 'approval', label: 'Dengan persetujuan pengelola' },
+                  { value: 'open', label: m.modal_joins_open() },
+                  { value: 'approval', label: m.modal_joins_approval() },
                 ]}
               />
             </Label>{/if}
           {#if visibility}<div class="audience-notice" role="status">
               <strong>
                 {visibility === 'public'
-                  ? 'Nama, deskripsi dan percakapan dapat dibaca semua orang.'
+                  ? m.modal_notice_public()
                   : visibility === 'listed-private'
-                    ? 'Hanya anggota membaca percakapan. Nama dan deskripsi terlihat publik.'
-                    : 'Nama, deskripsi dan percakapan hanya terlihat oleh anggota.'}
+                    ? m.modal_notice_listed()
+                    : m.modal_notice_hidden()}
               </strong>
               <p>
                 {visibility === 'public'
                   ? communityAdmission === 'open'
-                    ? 'Siapa saja yang sudah masuk dapat langsung bergabung dan menulis.'
-                    : 'Bergabung perlu persetujuan pengelola. Persetujuan ini tidak membatasi pembaca.'
-                  : 'Anggota baru hanya masuk melalui undangan.'}
+                    ? m.modal_notice_open()
+                    : m.modal_notice_approval()
+                  : m.modal_notice_invite()}
               </p>
             </div>{/if}
           <CommunityLabels hidden={visibility === 'hidden-private'} bind:about={communityAbout} bind:languages={communityLanguages} bind:groupId={communityGroup} />{/if}
         {#if modal === 'join'}<Label>
-            Pesan untuk pengelola<Textarea
+            {m.modal_join_message()}<Textarea
               bind:value={text}
               maxlength={500}
-              placeholder="Perkenalkan diri singkat atau alasan ingin bergabung."
+              placeholder={m.modal_join_placeholder()}
               required
               rows={5}
             />
           </Label>{/if}
         {#if modal === 'wiki' || modal === 'proposal'}
           <div class="wiki-draft-notice">
-            <p>Draf untuk wiki publik · terbit setelah tinjauan manusia.</p>
+            <p>{m.wiki_draft_notice()}</p>
             {#if wikiRestored}<strong>
-                Draf dipulihkan dari tab ini.
+                {m.wiki_draft_restored()}
               </strong>{/if}
             {#if wikiDraftStatus}<small role="status">
                 {wikiDraftStatus}
               </small>{/if}
             {#if wikiConflict}<p role="alert">
-                Halaman sudah berubah sejak draf ini dibuat. Draf tetap
-                disimpan. Buka halaman terbaru di tab lain untuk membandingkan
-                sebelum melanjutkan.
+                {m.wiki_draft_conflict()}
               </p>
               <a
                 href={'/wiki/' + selectedPage?.id}
                 target="_blank"
                 rel="noopener"
               >
-                Buka revisi terbaru
+                {m.wiki_open_latest()}
               </a>
               <Button
                 type="button"
                 variant="outline"
                 onclick={() => (wikiBase = selectedPage?.revision_id ?? null)}
               >
-                Sudah dibandingkan · gunakan revisi terbaru
+                {m.wiki_use_latest()}
               </Button>{/if}
           </div>
           <div class="wiki-editor-field">
             <Label>
-              Isi tulisan
+              {m.wiki_body()}
             </Label>{#await import('./DocumentEditor.svelte') then module}<module.default
                 bind:value={text}
-                label="Isi revisi"
+                label={m.wiki_body_label()}
                 max={50000}
                 disabled={busy}
               />{/await}
           </div>
           <details class="wiki-draft-details" open>
-            <summary>Sumber, bahasa & atribusi</summary>
+            <summary>{m.wiki_sources_details()}</summary>
             <Label>
-              Sumber publik<Textarea
+              {m.wiki_sources()}<Textarea
                 bind:value={citations}
-                placeholder="Satu URL https per baris"
+                placeholder={m.wiki_sources_placeholder()}
                 rows={3}
               />
             </Label><Label>
-              Bahasa<Input bind:value={language} maxlength={40} required />
+              {m.wiki_language()}<Input bind:value={language} maxlength={40} required />
             </Label><Label>
-              Atribusi<Input
+              {m.wiki_attribution()}<Input
                 bind:value={perspective}
                 maxlength={300}
                 required
@@ -2245,8 +2240,7 @@
             </Label>
           </details>
           <p class="cx-hint">
-            Draf hanya terlihat oleh penulis dan peninjau yang berwenang.
-            Halaman terbit setelah tinjauan manusia.
+            {m.wiki_draft_private()}
           </p>
         {/if}
         {#if modalError}<p class="cx-form-error" role="alert">
@@ -2265,10 +2259,10 @@
             variant="default"
           >
             {#if busy}<LoaderCircle size={15} />{/if}{modal === 'join'
-              ? 'Kirim permintaan'
+              ? m.modal_send_request()
               : modal === 'proposal' || modal === 'wiki'
-                ? 'Ajukan untuk tinjauan'
-                : 'Buat'}<Send size={14} />
+                ? m.modal_submit_review()
+                : m.modal_create()}<Send size={14} />
           </Button>
         </div>
       </form>{/if}
@@ -2278,14 +2272,14 @@
 <AlertDialog.Root bind:open={discardDraft}>
   <AlertDialog.Content class="draft-confirm">
     <AlertDialog.Header>
-      <AlertDialog.Title>Buang draf?</AlertDialog.Title><AlertDialog.Description
+      <AlertDialog.Title>{m.draft_discard_title()}</AlertDialog.Title><AlertDialog.Description
       >
         {modal === 'wiki' || modal === 'proposal'
-          ? 'Tulisan, sumber dan atribusi dalam draf ini akan dihapus dari tab ini.'
-          : 'Tulisan dan lampiran yang belum dikirim akan dilepas.'}
+          ? m.draft_discard_wiki()
+          : m.draft_discard_post()}
       </AlertDialog.Description>
     </AlertDialog.Header><AlertDialog.Footer>
-      <AlertDialog.Cancel>Lanjut menulis</AlertDialog.Cancel><AlertDialog.Action
+      <AlertDialog.Cancel>{m.draft_keep_writing()}</AlertDialog.Cancel><AlertDialog.Action
         onclick={() => {
           if (modal === 'wiki' || modal === 'proposal') forgetWikiDraft()
           composeState = { dirty: false, busy: false, canSubmit: false }
@@ -2293,7 +2287,7 @@
           discardDraft = false
         }}
       >
-        Buang draf
+        {m.draft_discard()}
       </AlertDialog.Action>
     </AlertDialog.Footer>
   </AlertDialog.Content>

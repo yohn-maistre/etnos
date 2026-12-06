@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   // What a community says about itself on its page: what it is about or where it is, the languages people write in,
   // and the lembaga that runs it. The labels are public and grant nothing. They are edited in one place, the
   // community settings (CommunityLabels.svelte); a steward gets a link there.
@@ -28,15 +29,15 @@
 {#if labels.length || group || (steward && !hidden && onEdit)}
   <div class="community-places">
     {#if about.length}
-      <div class="cp-chips" aria-label="Tentang apa atau di mana">
+      <div class="cp-chips" aria-label={m.places_about()}>
         {#each about as c (c.id)}<a href={'/wiki/' + c.slug}>{#if c.kind === 'place' || c.kind === 'region'}<MapPin size={13} aria-hidden="true" />{/if}{c.title}</a>{/each}
       </div>
     {/if}
     {#if languages.length || group}<p class="cp-line">
-        {#if languages.length}<span><Languages size={14} aria-hidden="true" />Ditulis dalam bahasa {#each languages as l, i (l.id)}{#if i}{i === languages.length - 1 ? ' dan ' : ', '}{/if}<a href={'/wiki/' + l.slug}>{l.title}</a>{/each}</span>{/if}
-        {#if group}<span><Building2 size={14} aria-hidden="true" />Dikelola oleh <a href={'/groups/' + group.id}>{group.title}</a></span>{/if}
+        {#if languages.length}<span><Languages size={14} aria-hidden="true" />{m.places_written_in()} {#each languages as l, i (l.id)}{#if i}{i === languages.length - 1 ? m.places_and() : ', '}{/if}<a href={'/wiki/' + l.slug}>{l.title}</a>{/each}</span>{/if}
+        {#if group}<span><Building2 size={14} aria-hidden="true" />{m.profile_run_by()} <a href={'/groups/' + group.id}>{group.title}</a></span>{/if}
       </p>{/if}
-    {#if steward && onEdit && !hidden}<button type="button" class="cp-edit" onclick={onEdit}>{labels.length ? 'Atur label' : 'Tandai tempat, topik dan bahasa komunitas ini'}</button>{/if}
+    {#if steward && onEdit && !hidden}<button type="button" class="cp-edit" onclick={onEdit}>{labels.length ? m.places_set_labels() : m.places_tag_prompt()}</button>{/if}
   </div>
 {/if}
 

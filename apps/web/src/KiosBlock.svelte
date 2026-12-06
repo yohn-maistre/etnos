@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   // The Kios of a person or a lembaga (docs/plan/one-page-system-2026-11-21.md §7): their open offers in public
   // communities as a compact block, with contact by Pesan or a WhatsApp link the seller sets. No checkout and no
   // payment. Whoever may open it sees the switch; opening shows the house rules first.
@@ -38,7 +39,7 @@
       kios = (await request<{ kios: KiosView }>('/v1/kios', { ownerKind: owner.kind, ownerId: owner.id, ...body })).kios
       rulesOpen = false
     } catch (e) {
-      problem = e instanceof Error ? e.message : 'Belum tersimpan.'
+      problem = e instanceof Error ? e.message : m.common_not_saved()
     } finally {
       busy = false
     }
@@ -56,8 +57,8 @@
 {#if kios && visible}
   <section class="kios" class:inline aria-labelledby={uid + '-title'}>
     <div class="kios-head">
-      <h2 id={uid + '-title'}><ShoppingBag size={16} aria-hidden="true" />Kios</h2>
-      {#if kios.canManage}<label class="kios-switch"><span>{kios.open ? 'Buka' : 'Tutup'}</span><Switch checked={kios.open} disabled={busy} aria-label="Buka kios" onCheckedChange={toggle} /></label>{/if}
+      <h2 id={uid + '-title'}><ShoppingBag size={16} aria-hidden="true" />{m.kios_title()}</h2>
+      {#if kios.canManage}<label class="kios-switch"><span>{kios.open ? m.kios_open() : m.kios_closed()}</span><Switch checked={kios.open} disabled={busy} aria-label={m.kios_open_label()} onCheckedChange={toggle} /></label>{/if}
     </div>
     {#if kios.open}
       {#if kios.items.length}<ul class="kios-items">
@@ -69,14 +70,14 @@
               </a>
             </li>{/if}{/each}
         </ul>
-      {:else}<p class="kios-note">Belum ada penawaran yang terbuka. Penawaran di komunitas publik tampil di sini.</p>{/if}
+      {:else}<p class="kios-note">{m.kios_none()}</p>{/if}
       <div class="kios-contact">
-        {#if owner.kind === 'actor' && !kios.canManage}<Button variant="outline" size="sm" href={'/messages?to=' + encodeURIComponent(owner.id)}><MessageCircle size={15} />Kirim pesan</Button>{/if}
+        {#if owner.kind === 'actor' && !kios.canManage}<Button variant="outline" size="sm" href={'/messages?to=' + encodeURIComponent(owner.id)}><MessageCircle size={15} />{m.profile_message()}</Button>{/if}
         {#if kios.whatsapp}<Button variant="outline" size="sm" href={whatsappLink(kios.whatsapp, kios.owner.title)} target="_blank" rel="noreferrer">WhatsApp<ArrowUpRight size={14} /></Button>{/if}
-        {#if kios.canManage && onCreate}<Button variant="ghost" size="sm" onclick={onCreate}>Buat penawaran</Button>{/if}
+        {#if kios.canManage && onCreate}<Button variant="ghost" size="sm" onclick={onCreate}>{m.kios_create()}</Button>{/if}
       </div>
-      <p class="kios-foot">Pembayaran tidak lewat ETNOS. Sepakati langsung dengan penjual.</p>
-    {:else if kios.canManage}<p class="kios-note">Buka kios supaya penawaranmu di komunitas publik tampil di sini dan di halaman tempat yang kamu pilih.</p>{/if}
+      <p class="kios-foot">{m.kios_foot()}</p>
+    {:else if kios.canManage}<p class="kios-note">{m.kios_open_hint()}</p>{/if}
     {#if problem && !rulesOpen}<p class="kios-note" role="alert">{problem}</p>{/if}
   </section>
 {/if}
@@ -84,21 +85,21 @@
 <Dialog.Root bind:open={rulesOpen}>
   <Dialog.Content class="platform-dialog">
     <Dialog.Header>
-      <Dialog.Title>Buka kios</Dialog.Title>
-      <Dialog.Description>Kios menampilkan penawaranmu yang terbuka di komunitas publik. Orang menghubungimu lewat Pesan atau WhatsApp, dan pembayaran tidak lewat ETNOS.</Dialog.Description>
+      <Dialog.Title>{m.kios_open_label()}</Dialog.Title>
+      <Dialog.Description>{m.kios_dialog_text()}</Dialog.Description>
     </Dialog.Header>
     <form class="kios-form" onsubmit={(e) => { e.preventDefault(); void save({ open: true, acceptRules: true, whatsapp: whatsapp.trim() }) }}>
       <div class="kios-rules">
-        <h3>Aturan kios</h3>
+        <h3>{m.kios_rules()}</h3>
         <ul>{#each kios?.rules ?? [] as r (r.key)}<li>{r.label}</li>{/each}</ul>
-        <p>Penawaran yang melanggar aturan ini ditolak, dan orang lain dapat melaporkannya.</p>
+        <p>{m.kios_rules_note()}</p>
       </div>
-      <Label for={uid + '-wa'}>Nomor WhatsApp (boleh dikosongkan)</Label>
+      <Label for={uid + '-wa'}>{m.kios_whatsapp()}</Label>
       <Input id={uid + '-wa'} type="tel" inputmode="tel" autocomplete="tel" bind:value={whatsapp} placeholder="0812 3456 7890" maxlength={20} />
       {#if problem}<p class="kios-note" role="alert">{problem}</p>{/if}
       <div class="kios-actions">
-        <Button type="button" variant="ghost" onclick={() => (rulesOpen = false)}>Batal</Button>
-        <Button type="submit" disabled={busy}>Setuju dan buka</Button>
+        <Button type="button" variant="ghost" onclick={() => (rulesOpen = false)}>{m.common_cancel()}</Button>
+        <Button type="submit" disabled={busy}>{m.kios_agree()}</Button>
       </div>
     </form>
   </Dialog.Content>

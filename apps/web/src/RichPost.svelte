@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
+  import { intlLocale } from './i18n.ts'
   import { eventWhen } from './event-time'
   import {
     ExternalLink,
@@ -44,7 +46,7 @@
   const text = $derived(card ? post.text.replace(CARD_FENCE, '').trim() : post.text)
   const folded = $derived(post.author.kind === 'agent' && !post.content?.sources?.length ? splitSources(text) : null)
   const body = $derived(folded?.body ?? text)
-  const answerLabel = { wrong: 'Ada yang salah', more: 'Saya tahu lebih' } as const
+  const answerLabel = { wrong: m.rich_answer_wrong(), more: m.rich_answer_more() } as const
   let revealed = $state(false),
     expanded = $state(false),
     busy = $state(false)
@@ -69,7 +71,7 @@
         await request<Post>(`/v1/posts/${post.id}/${route}`, b),
       )
     } catch (e) {
-      onError(e instanceof Error ? e.message : 'Belum tersimpan.')
+      onError(e instanceof Error ? e.message : m.common_not_saved())
     } finally {
       busy = false
     }
@@ -87,12 +89,12 @@
   role="presentation"
 >
   {#if post.deleted}<p class="post-tombstone">
-      Posting dihapus.
+      {m.rich_deleted()}
     </p>{:else}
     {#if post.content?.warning && !revealed}<div class="content-warning">
         <span>{post.content.warning}</span>
         <Button variant="outline" size="sm" onclick={() => (revealed = true)}>
-          Tampilkan
+          {m.rich_show()}
         </Button>
       </div>{:else}
       {#if post.content?.title}<h2 class="post-title">
@@ -111,7 +113,7 @@
           class="post-read-more"
           onclick={() => (expanded = true)}
         >
-          Baca selengkapnya
+          {m.rich_read_more()}
         </button>{/if}
       {#if words}<KamusArtinya postId={post.id} count={words.a} member={canVote} viewer={kamus.viewer} />{/if}
       {#if card}{#await import('./cards/OpenCard.svelte') then m}<m.default source={card} />{/await}{/if}
@@ -151,7 +153,7 @@
         </div>{/if}
       <!-- The source panel sits under the card, so a post reads text, card, then where it came from. -->
       {#if post.content?.sources?.length || folded || post.answers}<SourcesPanel {post} tail={folded?.tail ?? ''} open={detail} {loggedIn} canAnswer={canVote} {onError} {onAnswered} />{/if}
-      {#if post.poll}<div class="post-poll" aria-label="Jajak pendapat">
+      {#if post.poll}<div class="post-poll" aria-label={m.rich_poll()}>
           {#each post.poll.options as option, i}<button
               class:chosen={post.poll.myVote === i}
               disabled={busy || post.poll.closed || !canVote}
@@ -175,16 +177,13 @@
               {#if option.votes !== null}<small>{option.votes}</small>{/if}
             </button>{/each}
           <small>
-            {#if post.poll.results === 'shown'}Hasil dari {post.poll.total}
-              penjawab di ETNOS{:else}Hasil tampil setelah 10 orang menjawab.{/if}
+            {#if post.poll.results === 'shown'}{m.rich_poll_results({ count: post.poll.total ?? 0 })}{:else}{m.rich_poll_hidden()}{/if}
             · {post.poll.closed
-              ? 'Ditutup'
-              : new Date(post.poll.closesAt).toLocaleString(
-                  'id-ID',
-                )}{#if !canVote && !post.poll.closed}
-              · Gabung untuk memilih{/if}
+              ? m.rich_poll_closed()
+              : new Date(post.poll.closesAt).toLocaleString(intlLocale())}{#if !canVote && !post.poll.closed}
+              · {m.rich_poll_join()}{/if}
           </small>
-          <small>Pilihanmu tidak ditampilkan ke siapa pun.</small>
+          <small>{m.rich_poll_private()}</small>
         </div>{/if}
       {#if post.event}<div class="post-event">
           <CalendarDays size={20} />
@@ -194,8 +193,8 @@
                 <MapPin size={13} />{post.event.location}
               </span>{/if}
             <small>
-              {post.event.going} ikut · {post.event.interested} tertarik ·
-              <a class="post-event-ics" href={'/v1/posts/' + post.id + '/event.ics'} download>Simpan ke kalender</a>
+              {m.rich_event_counts({ going: post.event.going, interested: post.event.interested })} ·
+              <a class="post-event-ics" href={'/v1/posts/' + post.id + '/event.ics'} download>{m.rich_event_calendar()}</a>
             </small>
           </div>
           <Button
@@ -207,41 +206,41 @@
                 response: post.event?.myResponse === 'going' ? null : 'going',
               })}
           >
-            {post.event.myResponse === 'going' ? 'Akan ikut' : 'Ikut'}
+            {post.event.myResponse === 'going' ? m.rich_event_going() : m.rich_event_join()}
           </Button>
         </div>{/if}
       {#if post.content?.peluang}
         {@const pl = post.content.peluang}
-        <aside class="post-structured-card" aria-label="Peluang">
+        <aside class="post-structured-card" aria-label={m.rich_opportunity()}>
           <div class="psc-head">
-            <span class="psc-badge">{pl.category === 'beasiswa' ? 'Beasiswa' : pl.category === 'hibah' ? 'Hibah' : pl.category === 'kerja' ? 'Lowongan kerja' : 'Pelatihan'}</span>
+            <span class="psc-badge">{pl.category === 'beasiswa' ? m.rich_scholarship() : pl.category === 'hibah' ? m.rich_grant() : pl.category === 'kerja' ? m.rich_job() : m.rich_training()}</span>
             <strong>{pl.organizer}</strong>
           </div>
           <div class="psc-meta">
             {#if pl.location}<span><MapPin size={13} />{pl.location}</span>{/if}
-            {#if pl.deadline}<span>Batas: {new Date(pl.deadline).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}</span>{/if}
+            {#if pl.deadline}<span>{m.rich_deadline({ date: new Date(pl.deadline).toLocaleDateString(intlLocale(), { day: 'numeric', month: 'short', year: 'numeric' }) })}</span>{/if}
           </div>
           {#if pl.applyUrl}
-            <a class="psc-link" href={pl.applyUrl} target="_blank" rel="noopener noreferrer nofollow" referrerpolicy="no-referrer">Buka tautan pendaftaran <ExternalLink size={13} /></a>
+            <a class="psc-link" href={pl.applyUrl} target="_blank" rel="noopener noreferrer nofollow" referrerpolicy="no-referrer">{m.rich_apply_link()} <ExternalLink size={13} /></a>
           {/if}
         </aside>
       {/if}
       {#if post.content?.bagasi}
         {@const bg = post.content.bagasi}
-        <aside class="post-structured-card" aria-label="Titip bagasi">
+        <aside class="post-structured-card" aria-label={m.rich_baggage()}>
           <div class="psc-head">
-            <span class="psc-badge">{bg.kind === 'bawa' ? 'Bisa bawa titipan' : 'Cari titipan bagasi'}</span>
+            <span class="psc-badge">{bg.kind === 'bawa' ? m.rich_baggage_can_carry() : m.rich_baggage_looking()}</span>
             <strong>{bg.from} → {bg.to}</strong>
           </div>
           <div class="psc-meta">
-            {#if bg.departAt}<span>Berangkat: {new Date(bg.departAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}</span>{/if}
-            {#if bg.capacity}<span>Muatan: {bg.capacity}</span>{/if}
+            {#if bg.departAt}<span>{m.rich_departs({ date: new Date(bg.departAt).toLocaleDateString(intlLocale(), { day: 'numeric', month: 'short', year: 'numeric' }) })}</span>{/if}
+            {#if bg.capacity}<span>{m.rich_capacity({ capacity: bg.capacity })}</span>{/if}
           </div>
         </aside>
       {/if}
     {/if}
     {#if post.locked}<small class="post-state">
-        <LockKeyhole size={12} />Percakapan dikunci
+        <LockKeyhole size={12} />{m.rich_locked()}
       </small>{/if}
   {/if}
 </div>

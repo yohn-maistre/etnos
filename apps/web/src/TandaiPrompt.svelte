@@ -5,6 +5,7 @@
   import { X } from '@lucide/svelte'
   import { Button } from '$lib/components/ui/button/index.js'
   import { tandai, answerTandai, closeTandai } from './tentang.svelte.ts'
+  import { m } from './paraglide/messages.js'
 
   const item = $derived(tandai.items[0] ?? null)
   const name = $derived(item?.entries[0]?.title ?? item?.text ?? '')
@@ -12,18 +13,18 @@
 
 {#if item}<div class="tandai" role="dialog" aria-modal="false" aria-labelledby="tandai-question">
     <div class="tandai-head">
-      <p id="tandai-question">Tandai <strong>{name}</strong>?</p>
-      <button type="button" class="tandai-close" aria-label="Tutup saran" onclick={closeTandai}><X size={16} /></button>
+      <p id="tandai-question">{m.tandai_question()} <strong>{name}</strong>?</p>
+      <button type="button" class="tandai-close" aria-label={m.tandai_close()} onclick={closeTandai}><X size={16} /></button>
     </div>
-    {#if item.entries.length === 1}<p class="tandai-note">Posting ini akan tampil di halaman {item.entries[0].title} di Ensiklopedia.</p>
+    {#if item.entries.length === 1}<p class="tandai-note">{m.tandai_note({ title: item.entries[0].title })}</p>
       <div class="tandai-actions">
-        <Button size="sm" disabled={tandai.busy} onclick={() => answerTandai(item.entries[0].slug)}>Ya</Button>
-        <Button size="sm" variant="ghost" disabled={tandai.busy} onclick={() => answerTandai(null)}>Tidak</Button>
+        <Button size="sm" disabled={tandai.busy} onclick={() => answerTandai(item.entries[0].slug)}>{m.tandai_yes()}</Button>
+        <Button size="sm" variant="ghost" disabled={tandai.busy} onclick={() => answerTandai(null)}>{m.tandai_no()}</Button>
       </div>
-    {:else}<p class="tandai-note">Ada {item.entries.length} entri dengan nama ini. Pilih yang kamu maksud.</p>
+    {:else}<p class="tandai-note">{m.tandai_choose({ count: item.entries.length })}</p>
       <div class="tandai-actions">
         {#each item.entries as e (e.slug)}<Button size="sm" variant="outline" disabled={tandai.busy} onclick={() => answerTandai(e.slug)}>{e.label}</Button>{/each}
-        <Button size="sm" variant="ghost" disabled={tandai.busy} onclick={() => answerTandai(null)}>Tidak</Button>
+        <Button size="sm" variant="ghost" disabled={tandai.busy} onclick={() => answerTandai(null)}>{m.tandai_no()}</Button>
       </div>{/if}
     {#if tandai.error}<p class="tandai-error" role="alert">{tandai.error}</p>{/if}
   </div>{/if}

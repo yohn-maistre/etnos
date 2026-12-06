@@ -2,6 +2,7 @@
   import { ExternalLink } from '@lucide/svelte'
   import { localNewsPath, newsHeadline, newsStoryId } from './wiki-sources'
   import { loadEntry } from './entri'
+  import { m } from './paraglide/messages.js'
   let {
     url,
     title = '',
@@ -47,7 +48,7 @@
           preview = {
             title: e.title,
             description: lead.split(/(?<=[.!?])\s/)[0] ?? '',
-            site: e.kindLabel + (e.article?.review === 'unreviewed' ? ' · Belum diperiksa' : ''),
+            site: e.kindLabel + (e.article?.review === 'unreviewed' ? m.link_unreviewed() : ''),
             image: e.media.find((m) => m.thumb)?.thumb ?? null,
           }
         })
@@ -56,7 +57,7 @@
     }
     if (local) {
       const id = newsStoryId(target)
-      if (id) void newsHeadline(id).then((h) => { if (!abort.signal.aborted && h) preview = { title: h.title, description: '', site: 'Kabar', image: null } })
+      if (id) void newsHeadline(id).then((h) => { if (!abort.signal.aborted && h) preview = { title: h.title, description: '', site: m.link_news(), image: null } })
       return () => abort.abort()
     }
     try {
@@ -100,7 +101,7 @@
       onerror={(e) => e.currentTarget.setAttribute('hidden', '')}
     />{/if}
   <div>
-    <small>{preview?.site ?? (entry ? 'Ensiklopedia' : local ? 'Kabar' : new URL(url).hostname)}</small>
+    <small>{preview?.site ?? (entry ? 'Ensiklopedia' : local ? m.link_news() : new URL(url).hostname)}</small>
     <strong>{preview?.title || title || (entry ? decodeURIComponent(entry.slice(6)).replace(/-/g, ' ') : url)}</strong>
     {#if preview?.description}<p>{preview.description}</p>{/if}
   </div>

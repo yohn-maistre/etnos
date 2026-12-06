@@ -10,6 +10,8 @@
   import { Checkbox } from '$lib/components/ui/checkbox/index.js'
   import { ApiError, request, type Actor } from './api'
   import InviteRequestForm from './InviteRequestForm.svelte'
+  import { m } from './paraglide/messages.js'
+  import { intlLocale } from './i18n.ts'
 
   let { actor }: { actor: Actor | null } = $props()
   const KEY = 'etnos-invite-pending'
@@ -47,7 +49,7 @@
       })
       .catch(() => (phase = 'invalid'))
   })
-  const until = $derived(expires ? new Date(expires).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '')
+  const until = $derived(expires ? new Date(expires).toLocaleDateString(intlLocale(), { day: 'numeric', month: 'long', year: 'numeric' }) : '')
 
   async function start(provider: 'host' | 'bluesky') {
     if (busy) return
@@ -66,62 +68,62 @@
       busy = ''
       error =
         e instanceof ApiError && e.status === 403
-          ? 'Undangan ini sudah tidak berlaku. Minta tautan baru kepada pengelola.'
+          ? m.join_error_expired()
           : e instanceof ApiError && e.status === 400
-            ? 'Nama akun belum ditemukan. Tulis lengkap, misalnya nama.bsky.social.'
-            : 'Belum dapat dilanjutkan. Coba lagi sebentar.'
+            ? m.join_error_handle()
+            : m.join_error_failed()
     }
   }
 </script>
 
 <section class="join-invite" aria-labelledby="join-invite-title">
   {#if phase === 'loading'}
-    <p class="join-note" role="status">Memeriksa undangan…</p>
+    <p class="join-note" role="status">{m.join_checking()}</p>
   {:else if actor}
-    <h1 id="join-invite-title">Kamu sudah masuk</h1>
-    <p>Kamu masuk sebagai {actor.name}. Undangan ini dapat dipakai orang lain yang kamu ajak.</p>
-    <Button variant="outline" href="/">Ke Beranda</Button>
+    <h1 id="join-invite-title">{m.join_signed_in_title()}</h1>
+    <p>{m.join_signed_in_text({ name: actor.name })}</p>
+    <Button variant="outline" href="/">{m.common_to_home()}</Button>
   {:else if phase === 'valid'}
     <span class="join-mark" aria-hidden="true"><MailOpen size={20} /></span>
-    <h1 id="join-invite-title">Kamu diundang ke ETNOS</h1>
-    <p>ETNOS sedang diuji oleh kelompok kecil. Undangan ini berlaku sampai {until}. Pilih cara bergabung.</p>
-    <label class="join-age"><Checkbox bind:checked={ageConfirmed} /><span>Usiaku {minimumAge} tahun atau lebih</span></label>
+    <h1 id="join-invite-title">{m.join_invited_title()}</h1>
+    <p>{m.join_invited_text({ date: until })}</p>
+    <label class="join-age"><Checkbox bind:checked={ageConfirmed} /><span>{m.login_age({ age: minimumAge })}</span></label>
     <div class="join-ways">
       {#if hostInvites}
         <article class="join-way">
-          <h2>Buat akun ETNOS</h2>
-          <p>Nama akunmu akan berakhiran .etnos.space. Akun ini juga dapat dipakai di aplikasi AT Protocol lain.</p>
+          <h2>{m.login_create_etnos()}</h2>
+          <p>{m.join_hosted_text()}</p>
           <Button class="w-full" disabled={!!busy || !ageConfirmed} onclick={() => start('host')}>
-            {#if busy === 'host'}<LoaderCircle class="animate-spin" />{/if}Buat akun ETNOS<ArrowUpRight size={16} />
+            {#if busy === 'host'}<LoaderCircle class="animate-spin" />{/if}{m.login_create_etnos()}<ArrowUpRight size={16} />
           </Button>
         </article>
       {/if}
       <article class="join-way">
-        <h2>Pakai akun Bluesky</h2>
+        <h2>{m.join_bluesky_title()}</h2>
         <form onsubmit={(e) => { e.preventDefault(); void start('bluesky') }}>
           <Field>
-            <FieldLabel for="join-handle">Nama akun Bluesky</FieldLabel>
+            <FieldLabel for="join-handle">{m.join_bluesky_handle()}</FieldLabel>
             <Input id="join-handle" bind:value={handle} placeholder="nama.bsky.social" autocomplete="username" autocapitalize="none" spellcheck={false} />
-            <FieldDescription>Belum punya akun Bluesky? Kosongkan kolom ini untuk membuat akun di Bluesky.</FieldDescription>
+            <FieldDescription>{m.join_bluesky_hint()}</FieldDescription>
           </Field>
           <Button type="submit" variant={hostInvites ? 'outline' : 'default'} class="w-full" disabled={!!busy || !ageConfirmed}>
-            {#if busy === 'bluesky'}<LoaderCircle class="animate-spin" />{/if}Lanjutkan dengan Bluesky<ArrowUpRight size={16} />
+            {#if busy === 'bluesky'}<LoaderCircle class="animate-spin" />{/if}{m.login_continue_bluesky()}<ArrowUpRight size={16} />
           </Button>
         </form>
       </article>
     </div>
     {#if error}<p class="join-error" role="alert">{error}</p>{/if}
-    <p class="join-note">Kata sandimu tetap di penyedia akunmu. Komunitas privat tetap memerlukan persetujuan komunitasnya.</p>
+    <p class="join-note">{m.join_note()}</p>
   {:else}
     {#if phase === 'invalid'}
-      <h1 id="join-invite-title">Undangan ini tidak berlaku</h1>
-      <p>Tautan sudah lewat waktunya, sudah dipakai habis, atau dicabut oleh pengelola. Kamu dapat meminta undangan baru di bawah ini.</p>
+      <h1 id="join-invite-title">{m.join_invalid_title()}</h1>
+      <p>{m.join_invalid_text()}</p>
     {:else}
-      <h1 id="join-invite-title">Bergabung dengan ETNOS</h1>
-      <p>ETNOS dibuka dengan undangan selama masa uji. Semua yang publik tetap dapat dibaca tanpa akun.</p>
+      <h1 id="join-invite-title">{m.join_title()}</h1>
+      <p>{m.join_text()}</p>
     {/if}
     <div class="join-request"><InviteRequestForm /></div>
-    <a class="join-note" href="/explore">Tetap membaca tanpa masuk</a>
+    <a class="join-note" href="/explore">{m.login_keep_reading()}</a>
   {/if}
 </section>
 

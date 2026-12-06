@@ -3,9 +3,10 @@
   // organisation was asked, where that request stands.
   import { Building2 } from '@lucide/svelte'
   import type { WorkLabel } from './api'
+  import { m } from './paraglide/messages.js'
   let { work }: { work: WorkLabel } = $props()
-  const status = { diusulkan: 'Diusulkan', dikerjakan: 'Dikerjakan', selesai: 'Selesai', ditarik: 'Ditarik' }
-  const asked = { pending: 'menunggu persetujuan', approved: 'disetujui', declined: 'ditolak', withdrawn: 'ditarik' }
+  const status = { diusulkan: m.work_status_proposed(), dikerjakan: m.work_status_doing(), selesai: m.work_state_completed(), ditarik: m.work_state_withdrawn() }
+  const asked = { pending: m.work_asked_pending(), approved: m.work_asked_approved(), declined: m.work_asked_declined(), withdrawn: m.work_asked_withdrawn() }
 </script>
 
 <p class="work-line" data-status={work.status}>
@@ -14,10 +15,10 @@
   <a href={'/groups/' + work.group.id}><Building2 size={13} aria-hidden="true" />{work.group.title}</a>
   {#if work.requestedOf && work.requestState}
     <span class="work-sep" aria-hidden="true">·</span>
-    <span>Meminta bantuan <a href={'/groups/' + work.requestedOf.id}>{work.requestedOf.title}</a> · {asked[work.requestState]}</span>
+    <span>{m.work_asked_of()} <a href={'/groups/' + work.requestedOf.id}>{work.requestedOf.title}</a> · {asked[work.requestState]}</span>
   {:else if work.requestState}
     <span class="work-sep" aria-hidden="true">·</span>
-    <span>Meminta bantuan lembaga lain · {asked[work.requestState]}</span>
+    <span>{m.work_asked_other()} · {asked[work.requestState]}</span>
   {/if}
 </p>
 

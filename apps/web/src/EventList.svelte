@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   // Events as Jelajah rows: the title, where and in which community, the time in WIT, and a date tile on the
   // right where other rows carry a thumbnail. Used on Jelajah, community pages, place pages and Aksara's answers.
   import ExploreRow from './ExploreRow.svelte'
@@ -9,8 +10,8 @@
   const text = (e: EventItem) => [e.location || (showPlace ? e.place?.title ?? '' : ''), showCommunity ? e.community.title : ''].filter(Boolean).join(' · ')
   const meta = (e: EventItem) => {
     const d = eventDay(e.startsAt)
-    const when = `${d.weekday} ${d.day} ${d.month} · ${eventClock(e.startsAt)}${e.endsAt ? ' sampai ' + eventClock(e.endsAt) : ''} WIT`
-    return when + (e.going ? ` · ${e.going} ikut` : '') + (e.myResponse === 'going' ? ' · kamu ikut' : '')
+    const when = `${d.weekday} ${d.day} ${d.month} · ${eventClock(e.startsAt)}${e.endsAt ? ' ' + m.event_until() + ' ' + eventClock(e.endsAt) : ''} WIT`
+    return when + (e.going ? ' · ' + m.events_going_count({ count: e.going }) : '') + (e.myResponse === 'going' ? ' · ' + m.events_you_going() : '')
   }
 </script>
 

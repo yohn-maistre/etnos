@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   // Report a profile or a community to the node operator (src/reports.ts). Posts use the dialog in PostCard.
   import { LoaderCircle } from '@lucide/svelte'
   import * as Dialog from '$lib/components/ui/dialog/index.js'
@@ -19,9 +20,9 @@
       await request('/v1/reports', { kind, target, reason: reason.trim() })
       open = false
       reason = ''
-      notify('Laporan dikirim kepada pengelola.')
+      notify(m.report_sent_operators())
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Laporan belum terkirim.')
+      notify(err instanceof Error ? err.message : m.post_report_failed())
     } finally {
       busy = false
     }
@@ -31,13 +32,13 @@
 <Dialog.Root bind:open>
   <Dialog.Content class="platform-dialog">
     <Dialog.Header>
-      <Dialog.Title>{kind === 'profile' ? 'Laporkan profil' : 'Laporkan komunitas'}</Dialog.Title>
-      <Dialog.Description>Laporan hanya terlihat oleh pengelola ETNOS. Namamu tidak ditampilkan kepada yang dilaporkan.</Dialog.Description>
+      <Dialog.Title>{kind === 'profile' ? m.profile_report() : m.community_report()}</Dialog.Title>
+      <Dialog.Description>{m.report_hint()}</Dialog.Description>
     </Dialog.Header>
     <form class="cx-form" onsubmit={send}>
-      <Label for={'report-' + target}>Alasan laporan</Label>
-      <Textarea id={'report-' + target} bind:value={reason} maxlength={2000} required placeholder="Apa yang perlu ditinjau?" />
-      <Button type="submit" disabled={busy || !reason.trim()}>{#if busy}<LoaderCircle size={15} class="animate-spin" />{/if}Kirim laporan</Button>
+      <Label for={'report-' + target}>{m.post_report_reason()}</Label>
+      <Textarea id={'report-' + target} bind:value={reason} maxlength={2000} required placeholder={m.post_report_placeholder()} />
+      <Button type="submit" disabled={busy || !reason.trim()}>{#if busy}<LoaderCircle size={15} class="animate-spin" />{/if}{m.post_report_send()}</Button>
     </form>
   </Dialog.Content>
 </Dialog.Root>

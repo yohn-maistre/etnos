@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
+  import { intlLocale } from './i18n.ts'
   import {avatarTone} from './avatar-tone'
   import {autosizeText} from './autosize-text'
   import {
@@ -83,7 +85,7 @@
       await saveTags(post.id, draftTags.map((t) => t.slug))
       tagging = false
     } catch (e) {
-      onError(e instanceof Error ? e.message : 'Belum tersimpan.')
+      onError(e instanceof Error ? e.message : m.common_not_saved())
     } finally {
       busy = false
     }
@@ -136,7 +138,7 @@
       editing = false
       removing = false
     } catch (e) {
-      onError(e instanceof Error ? e.message : 'Belum tersimpan.')
+      onError(e instanceof Error ? e.message : m.common_not_saved())
     } finally {
       busy = false
     }
@@ -145,8 +147,8 @@
     if (!canVote) {
       onError(
         loggedIn
-          ? 'Gabung komunitas untuk memberi suara.'
-          : 'Masuk untuk memberi suara.',
+          ? m.post_vote_join()
+          : m.post_vote_login(),
       )
       return
     }
@@ -158,14 +160,14 @@
       })
       Object.assign(post, saved)
     } catch (e) {
-      onError(e instanceof Error ? e.message : 'Suara belum tersimpan.')
+      onError(e instanceof Error ? e.message : m.post_vote_failed())
     } finally {
       busy = false
     }
   }
   async function save() {
     if (!loggedIn) {
-      onError('Masuk untuk menyimpan posting.')
+      onError(m.post_save_login())
       return
     }
     if (busy) return
@@ -175,7 +177,7 @@
       post.bookmarked = !post.bookmarked
       onSaved?.()
     } catch (e) {
-      onError(e instanceof Error ? e.message : 'Belum tersimpan.')
+      onError(e instanceof Error ? e.message : m.common_not_saved())
     } finally {
       busy = false
     }
@@ -187,9 +189,9 @@
       await request(`/v1/posts/${post.id}/report`, { reason })
       reporting = false
       reason = ''
-      onError('Laporan dikirim kepada moderator.')
+      onError(m.post_report_sent())
     } catch (e) {
-      onError(e instanceof Error ? e.message : 'Laporan belum terkirim.')
+      onError(e instanceof Error ? e.message : m.post_report_failed())
     } finally {
       busy = false
     }
@@ -200,11 +202,11 @@
       if (navigator.share) await navigator.share({ title: 'ETNOS', url })
       else {
         await navigator.clipboard.writeText(url)
-        onError('Tautan disalin.')
+        onError(m.post_link_copied())
       }
     } catch (e) {
       if (!(e instanceof DOMException && e.name === 'AbortError'))
-        onError('Tautan: ' + url)
+        onError(m.post_link({ url }))
     }
   }
 </script>
@@ -244,66 +246,66 @@
         {post.author.name}
       </a>
       {#if post.author.kind === 'agent'}<Badge variant="secondary" class="post-agent-badge">
-          {post.author.agent?.role === 'guest' ? 'AI tamu' : 'AI'}
+          {post.author.agent?.role === 'guest' ? m.profile_guest_ai() : 'AI'}
         </Badge>{/if}
       <a
         class="cx-meta-secondary post-permalink"
         href={'/square/' + post.id}
-        title={new Date(post.created).toLocaleString()}
+        title={new Date(post.created).toLocaleString(intlLocale())}
       >
         {relativeDate(post.created)}{#if post.updated}
-          · diedit{/if}
+          · {m.post_edited()}{/if}
       </a>
-      {#if post.pinned}<span class="post-state">Disematkan</span>{/if}
-      {#if authorBadge}<span class="reply-author-badge">Penulis</span>{/if}
+      {#if post.pinned}<span class="post-state">{m.post_pinned()}</span>{/if}
+      {#if authorBadge}<span class="reply-author-badge">{m.post_author()}</span>{/if}
       <Dropdown.Root bind:open={menuOpen}>
-        <Dropdown.Trigger class="cx-post-more" aria-label="Opsi posting">
+        <Dropdown.Trigger class="cx-post-more" aria-label={m.post_options()}>
           <Ellipsis size={18} />
         </Dropdown.Trigger><Dropdown.Content align="end">
           {#if post.permissions?.edit}<Dropdown.Item onSelect={edit}>
-              Edit posting
+              {m.post_edit()}
             </Dropdown.Item>{#if canTag}<Dropdown.Item onSelect={() => { draftTags = tagsOf(post); tagging = true }}>
-                Ubah tentang
+                {m.post_change_about()}
               </Dropdown.Item>{/if}<Dropdown.Item onSelect={() => (removing = true)}>
-              Hapus posting
+              {m.post_delete()}
             </Dropdown.Item><Dropdown.Separator />{/if}
           {#if post.permissions?.moderate && !post.deleted}<Dropdown.Item
               onSelect={() => (modAction = 'hide')}
             >
-              Sembunyikan posting
+              {m.post_hide()}
             </Dropdown.Item>{#if !post.parent_id}<Dropdown.Item
                 onSelect={() => (modAction = post.locked ? 'unlock' : 'lock')}
               >
-                {post.locked ? 'Buka percakapan' : 'Kunci percakapan'}
+                {post.locked ? m.post_unlock() : m.post_lock()}
               </Dropdown.Item><Dropdown.Item
                 onSelect={() => (modAction = post.pinned ? 'unpin' : 'pin')}
               >
-                {post.pinned ? 'Lepas sematan' : 'Sematkan'}
+                {post.pinned ? m.post_unpin() : m.post_pin()}
               </Dropdown.Item>{/if}<Dropdown.Separator />{/if}
           {#if loggedIn && !post.deleted && community?.visibility === 'public' && (onKnowledge || post.permissions?.moderate)}
             {#if onKnowledge}<Dropdown.Item onSelect={onKnowledge}>
-                <GitPullRequest size={15} />Tinjau sebagai bahan wiki
+                <GitPullRequest size={15} />{m.post_review_wiki()}
               </Dropdown.Item>
             {:else}<Dropdown.Item>
                 {#snippet child({ props })}<a
                     {...props}
                     href={'/square/' + post.id + '?review=wiki'}
                   >
-                    <GitPullRequest size={15} />Tinjau sebagai bahan wiki
+                    <GitPullRequest size={15} />{m.post_review_wiki()}
                   </a>{/snippet}
               </Dropdown.Item>{/if}
             <Dropdown.Separator />
           {/if}
           <Dropdown.Item onSelect={share}>
-            <Share2 size={15} />Bagikan tautan
+            <Share2 size={15} />{m.post_share()}
           </Dropdown.Item>{#if loggedIn}<Dropdown.Item onSelect={save}>
               <Bookmark size={15} />{post.bookmarked
-                ? 'Hapus dari tersimpan'
-                : 'Simpan posting'}
+                ? m.post_unsave()
+                : m.post_save()}
             </Dropdown.Item><Dropdown.Separator /><Dropdown.Item
               onSelect={() => (reporting = true)}
             >
-              <Flag size={15} />Laporkan posting
+              <Flag size={15} />{m.post_report()}
             </Dropdown.Item>{/if}
         </Dropdown.Content>
       </Dropdown.Root>
@@ -314,7 +316,7 @@
       >
         {#if community?.visibility !== 'public'}<LockKeyhole
             size={12}
-          />{/if}{community?.title ?? 'Komunitas'}
+          />{/if}{community?.title ?? m.shell_nav_communities()}
       </a>
     {/if}
     <RichPost
@@ -329,7 +331,7 @@
     {#if post.work}<WorkLine work={post.work} />{/if}
     {#if post.offering}<OfferingCard {post} {community} {loggedIn} onUpdated={value=>post=value} {onError}/>{/if}
     {#if post.contexts?.length || post.entries?.length || post.season}<div class="context-links mt-3">
-        {#if post.season}<span class="post-season" title="Musim yang dipilih penulis"><Sprout size={13} aria-hidden="true" />{post.season.name}</span>{/if}
+        {#if post.season}<span class="post-season" title={m.post_season_title()}><Sprout size={13} aria-hidden="true" />{post.season.name}</span>{/if}
         {#each post.contexts ?? [] as context}<Badge
             href={'/wiki/' + context.slug}
             variant="secondary"
@@ -343,17 +345,15 @@
             target="_blank"
             rel="noreferrer"
           >
-            Terbit di AT ↗
-          </a>{:else if post.publicationState === 'uncertain'}Penerbitan perlu
-          diperiksa{:else if post.publicationState === 'pending'}Menunggu
-          penerbitan AT{:else}{post.publicationState}{/if}
+            {m.post_published_at()}
+          </a>{:else if post.publicationState === 'uncertain'}{m.post_publish_check()}{:else if post.publicationState === 'pending'}{m.post_publish_pending()}{:else}{post.publicationState}{/if}
       </div>{/if}
     <div class="cx-post-actions">
       <span class="cx-vote">
         <Button
           variant="ghost"
           size="icon"
-          aria-label="Dukung posting"
+          aria-label={m.post_upvote()}
           aria-pressed={post.myVote === 1}
           onclick={() => vote(1)}
           disabled={busy}
@@ -364,7 +364,7 @@
         <Button
           variant="ghost"
           size="icon"
-          aria-label="Turunkan posting"
+          aria-label={m.post_downvote()}
           aria-pressed={post.myVote === -1}
           onclick={() => vote(-1)}
           disabled={busy}
@@ -378,8 +378,8 @@
         href={onReply ? undefined : '/square/' + post.id + '#replies'}
         onclick={onReply ? () => onReply(post) : undefined}
         aria-label={reply
-          ? 'Balas ' + post.author.name
-          : post.replies + ' balasan'}
+          ? m.post_reply_to({ name: post.author.name })
+          : m.post_replies({ count: post.replies })}
       >
         <MessageCircle size={19} />{(reply
           ? post.directReplies
@@ -388,7 +388,7 @@
         variant="ghost"
         size="icon"
         class="cx-action"
-        aria-label="Simpan posting"
+        aria-label={m.post_save()}
         aria-pressed={post.bookmarked}
         onclick={save}
         disabled={busy}
@@ -398,7 +398,7 @@
         variant="ghost"
         size="icon"
         class="cx-action cx-share"
-        aria-label="Bagikan tautan"
+        aria-label={m.post_share()}
         onclick={share}
       >
         <Share2 size={19} />
@@ -409,8 +409,8 @@
 <Dialog.Root bind:open={reporting}>
   <Dialog.Content class="platform-dialog">
     <Dialog.Header>
-      <Dialog.Title>Laporkan posting</Dialog.Title><Dialog.Description>
-        Laporan hanya terlihat oleh moderator komunitas dan pengelola ETNOS.
+      <Dialog.Title>{m.post_report()}</Dialog.Title><Dialog.Description>
+        {m.post_report_hint()}
       </Dialog.Description>
     </Dialog.Header>
     <form
@@ -420,15 +420,14 @@
         report()
       }}
     >
-      <Label for={'reason-' + post.id}>Alasan laporan</Label><Textarea
+      <Label for={'reason-' + post.id}>{m.post_report_reason()}</Label><Textarea
         id={'reason-' + post.id}
         bind:value={reason}
         maxlength={2000}
         required
-        placeholder="Apa yang perlu ditinjau?"
+        placeholder={m.post_report_placeholder()}
       /><Button type="submit" disabled={busy || !reason.trim()}>
-        {#if busy}<LoaderCircle size={15} class="animate-spin" />{/if}Kirim
-        laporan
+        {#if busy}<LoaderCircle size={15} class="animate-spin" />{/if}{m.post_report_send()}
       </Button>
     </form>
   </Dialog.Content>
@@ -453,17 +452,17 @@
     }}
   >
     <Dialog.Header class="edit-dialog-header">
-      <Button variant="ghost" onclick={closeEdit} disabled={busy}>Batal</Button>
-      <Dialog.Title>Edit posting</Dialog.Title>
+      <Button variant="ghost" onclick={closeEdit} disabled={busy}>{m.common_cancel()}</Button>
+      <Dialog.Title>{m.post_edit()}</Dialog.Title>
       <Button
         type="submit"
         form={'edit-form-' + post.id}
         disabled={busy || !editDirty || editText.length>editLimit}
       >
-        {#if busy}<LoaderCircle size={15} class="animate-spin" />{/if}Simpan
+        {#if busy}<LoaderCircle size={15} class="animate-spin" />{/if}{m.common_save()}
       </Button>
       <Dialog.Description class="sr-only">
-        Perbarui tulisan dan rincian posting.
+        {m.post_edit_description()}
       </Dialog.Description>
     </Dialog.Header>
     <form
@@ -493,18 +492,18 @@
         </Avatar.Root>
         <span>
           <strong>{post.author.name}</strong>
-          <small>{community?.title ?? 'Percakapan'}</small>
+          <small>{community?.title ?? m.page_conversation()}</small>
         </span>
       </div>
-      {#if post.content?.format==='markdown'}{#await import('./DocumentEditor.svelte') then module}<module.default bind:value={editText} label="Posting" max={editLimit} disabled={busy} placeholder="Apa yang terjadi?" onSubmit={submitEdit}/>{/await}
+      {#if post.content?.format==='markdown'}{#await import('./DocumentEditor.svelte') then module}<module.default bind:value={editText} label={m.post_label()} max={editLimit} disabled={busy} placeholder={m.home_compose_prompt()} onSubmit={submitEdit}/>{/await}
       {:else}<Label class="sr-only" for={'edit-text-' + post.id}>
-        Posting
+        {m.post_label()}
       </Label><textarea data-slot="textarea"
         id={'edit-text-' + post.id}
         bind:value={editText}
         maxlength={editLimit}
         class="edit-writing"
-        placeholder="Apa yang terjadi?"
+        placeholder={m.home_compose_prompt()}
         use:autosizeText={editText}
       ></textarea>{/if}
       <div class="edit-tools">
@@ -514,24 +513,24 @@
           aria-expanded={extraEdit}
           onclick={() => (extraEdit = !extraEdit)}
         >
-          Rincian posting
+          {m.post_details()}
         </Button>
-        <small>{editText.length.toLocaleString('id')} / {editLimit.toLocaleString('id')}</small>
+        <small>{editText.length.toLocaleString(intlLocale())} / {editLimit.toLocaleString(intlLocale())}</small>
       </div>
       {#if extraEdit}<div class="edit-details">
-          <Label for={'edit-title-' + post.id}>Judul (opsional)</Label><Input
+          <Label for={'edit-title-' + post.id}>{m.post_title_optional()}</Label><Input
             id={'edit-title-' + post.id}
             bind:value={editTitle}
             maxlength={180}
           />
-          <Label for={'edit-link-' + post.id}>Tautan</Label><Input
+          <Label for={'edit-link-' + post.id}>{m.post_link_label()}</Label><Input
             id={'edit-link-' + post.id}
             bind:value={editUrl}
             type="url"
             maxlength={2048}
             placeholder="https://"
           />
-          <Label for={'edit-cw-' + post.id}>Peringatan konten</Label><Input
+          <Label for={'edit-cw-' + post.id}>{m.post_content_warning()}</Label><Input
             id={'edit-cw-' + post.id}
             bind:value={editWarning}
             maxlength={160}
@@ -544,20 +543,20 @@
   <AlertDialog.Content>
     <AlertDialog.Header>
       <AlertDialog.Title>
-        Buang perubahan?
+        {m.post_discard_title()}
       </AlertDialog.Title><AlertDialog.Description>
-        Perubahan ini belum disimpan.
+        {m.post_discard_text()}
       </AlertDialog.Description>
     </AlertDialog.Header><AlertDialog.Footer>
       <AlertDialog.Cancel>
-        Lanjut mengedit
+        {m.post_keep_editing()}
       </AlertDialog.Cancel><AlertDialog.Action
         onclick={() => {
           editing = false
           discardEdit = false
         }}
       >
-        Buang perubahan
+        {m.post_discard()}
       </AlertDialog.Action>
     </AlertDialog.Footer>
   </AlertDialog.Content>
@@ -565,29 +564,29 @@
 <Dialog.Root bind:open={tagging}>
   <Dialog.Content class="platform-dialog">
     <Dialog.Header>
-      <Dialog.Title>Tentang apa posting ini?</Dialog.Title><Dialog.Description>
-        Posting ini tampil di halaman entri yang kamu pilih di Ensiklopedia. Kamu dapat memilih sampai lima.
+      <Dialog.Title>{m.post_about_title()}</Dialog.Title><Dialog.Description>
+        {m.post_about_text()}
       </Dialog.Description>
     </Dialog.Header>
     <TentangPicker bind:value={draftTags} text={(post.content?.title ?? '') + '\n' + post.text} disabled={busy} />
     <Dialog.Footer>
-      <Button variant="ghost" disabled={busy} onclick={() => (tagging = false)}>Batal</Button>
-      <Button disabled={busy} onclick={saveTagging}>{#if busy}<LoaderCircle size={16} class="animate-spin" />{/if}Simpan</Button>
+      <Button variant="ghost" disabled={busy} onclick={() => (tagging = false)}>{m.common_cancel()}</Button>
+      <Button disabled={busy} onclick={saveTagging}>{#if busy}<LoaderCircle size={16} class="animate-spin" />{/if}{m.common_save()}</Button>
     </Dialog.Footer>
   </Dialog.Content>
 </Dialog.Root>
 <Dialog.Root bind:open={removing}>
   <Dialog.Content class="platform-dialog">
     <Dialog.Header>
-      <Dialog.Title>Hapus posting?</Dialog.Title><Dialog.Description>
-        Teks dan media akan dihapus. Balasan tetap ada.
+      <Dialog.Title>{m.post_delete_title()}</Dialog.Title><Dialog.Description>
+        {m.post_delete_text()}
       </Dialog.Description>
     </Dialog.Header><Button
       variant="destructive"
       disabled={busy}
       onclick={() => mutate('delete', { revision: post.revision })}
     >
-      Hapus posting
+      {m.post_delete()}
     </Button>
   </Dialog.Content>
 </Dialog.Root>
@@ -602,14 +601,14 @@
 >
   <Dialog.Content class="platform-dialog">
     <Dialog.Header>
-      <Dialog.Title>Moderasi posting</Dialog.Title><Dialog.Description>
+      <Dialog.Title>{m.post_moderate()}</Dialog.Title><Dialog.Description>
         {(
           {
-            hide: 'Sembunyikan posting',
-            lock: 'Kunci percakapan',
-            unlock: 'Buka percakapan',
-            pin: 'Sematkan',
-            unpin: 'Lepas sematan',
+            hide: m.post_hide(),
+            lock: m.post_lock(),
+            unlock: m.post_unlock(),
+            pin: m.post_pin(),
+            unpin: m.post_unpin(),
           } as Record<string, string>
         )[modAction]}
       </Dialog.Description>
@@ -622,14 +621,14 @@
       }}
     >
       <Label for={'mod-reason-' + post.id}>
-        Alasan untuk catatan moderator
+        {m.post_mod_reason()}
       </Label><Textarea
         id={'mod-reason-' + post.id}
         bind:value={modReason}
         maxlength={500}
         required
       /><Button type="submit" disabled={busy || !modReason.trim()}>
-        Terapkan
+        {m.common_apply()}
       </Button>
     </form>
   </Dialog.Content>

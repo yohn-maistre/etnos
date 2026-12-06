@@ -1,1 +1,15 @@
-{"*":["Bahasa Indonesia","Tanah Papua","Wilayah adat"]}
+{
+  "*": [
+    "Bahasa Indonesia",
+    "Tanah Papua",
+    "Wilayah adat"
+  ],
+  "src/App.svelte": [
+    "Ditinjau pengelola melalui ETNOS",
+    "Ditinjau melalui antrean moderator"
+  ],
+  "src/ThreadEvents.svelte": [
+    "Acara ini sudah terbit.",
+    "Acara ini su terbit. Jangan lupa datang e."
+  ]
+}

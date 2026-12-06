@@ -3,6 +3,7 @@
   import { Play, ExternalLink } from '@lucide/svelte'
   import { videoEmbed, directVideo } from './markdown'
   import { appearance } from './appearance.svelte'
+  import { m } from './paraglide/messages.js'
   let { url }: { url: string } = $props()
   let element = $state<HTMLDivElement>(),
     visible = $state(false),
@@ -83,7 +84,7 @@
       {:else}<button
           type="button"
           class="video-cover"
-          aria-label={enabled ? 'Putar video' : 'Muat pratinjau video'}
+          aria-label={enabled ? m.video_play() : m.video_load()}
           onclick={() => {
             if (!enabled) {
               manual = true
@@ -102,12 +103,12 @@
             <Play size={25} fill="currentColor" />
           </span>
           <span class="sr-only">
-            {enabled ? 'Putar video' : 'Muat pratinjau video'}
+            {enabled ? m.video_play() : m.video_load()}
           </span>
         </button>{/if}
       {#if !playing}<a
           class="video-card-caption"
-          title={card?.title || 'Buka video asli'}
+          title={card?.title || m.video_open_original()}
           href={url}
           target="_blank"
           rel="noopener noreferrer nofollow"
@@ -122,7 +123,7 @@
                     : 'Video')}
             </small>
             <strong>
-              {card?.title || 'Tonton video'}
+              {card?.title || m.video_watch()}
             </strong>
           </span>
           <ExternalLink size={15} />

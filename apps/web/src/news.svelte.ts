@@ -1,4 +1,5 @@
 import { beginRequest } from './network.svelte'
+import { intlLocale } from './i18n.ts'
 export type NewsPlace = {
   name: string
   slug: string
@@ -78,7 +79,7 @@ export function loadNews() {
 }
 export function newsDate(value: string | null) {
   return value
-    ? new Intl.DateTimeFormat('id', {
+    ? new Intl.DateTimeFormat(intlLocale(), {
         day: 'numeric',
         month: 'short',
         timeZone: 'Asia/Jayapura',
