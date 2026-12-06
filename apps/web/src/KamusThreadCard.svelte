@@ -141,8 +141,7 @@
   .ktc-answers { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
   .ktc-pill { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 16px; border: 1px solid var(--border); border-radius: 999px; background: var(--background); color: var(--foreground); font: inherit; font-size: 14px; font-weight: 550; cursor: pointer; }
   .ktc-pill:hover:not(:disabled) { background: color-mix(in oklab, var(--foreground) 4%, var(--background)); }
-  .ktc-pill.yes { background: var(--foreground); border-color: var(--foreground); color: var(--background); min-width: 64px; justify-content: center; }
-  .ktc-pill.yes:hover:not(:disabled) { background: color-mix(in oklab, var(--foreground) 88%, var(--background)); }
+  .ktc-pill.yes { min-width: 64px; justify-content: center; }
   .ktc-pill.ghost { border-color: transparent; background: none; color: var(--muted-foreground); }
   .ktc-pill.ghost:hover:not(:disabled) { color: var(--foreground); background: color-mix(in oklab, var(--foreground) 4%, transparent); }
   .ktc-pill:disabled { opacity: 0.6; cursor: default; }

@@ -41,10 +41,10 @@ export type CardAnswer = 'yes' | 'no' | 'skip'
  * calm is plain and factual. */
 export const CARD_LINES = {
   santai: {
-    intro: (n: number) => n > 1 ? `Sa cek ${n} kata ini di kamus lama, yang su tua sekali. Artinya masih sama ka, atau su lain sekarang?` : 'Sa cek kata ini di kamus lama, yang su tua sekali. Artinya masih sama ka, atau su lain sekarang?',
-    yes: 'Oke, sa catat. Anggota lain juga ikut periksa.',
-    sent: 'Mantap, ko pu arti su masuk Periksa, di samping arti lama. Nanti anggota lain yang cek.',
-    skip: 'Santai, nanti orang lain yang jawab.',
+    intro: (n: number) => n > 1 ? `Sa dapat ${n} kata ini di kamus lama. Kamus itu su lebih tua dari tong pu bapa-bapa, jadi sa mo tanya. Artinya masih sama ka, atau tong su pake lain?` : 'Sa dapat kata ini di kamus lama. Kamus itu su lebih tua dari tong pu bapa-bapa, jadi sa mo tanya. Artinya masih sama ka, atau tong su pake lain?',
+    yes: 'Oke, sa catat. Kamus tua itu ternyata masih tau juga. Yang lain nanti ikut cek.',
+    sent: 'Mantap, ko pu arti su masuk Periksa, di samping arti lama. Kalo yang lain setuju, kamus tua itu dapat pelajaran baru.',
+    skip: 'Santai sudah, sa tanya yang lain saja.',
   },
   tenang: {
     intro: (n: number) => n > 1 ? `${n} kata dalam tulisan ini tercatat di kamus lama. Apakah artinya masih dipakai sekarang?` : 'Kata ini tercatat di kamus lama. Apakah artinya masih dipakai sekarang?',
@@ -158,12 +158,14 @@ export class KamusCards {
     if (!language) return none
     const senses = this.sensesOf(language.code)
     if (!senses.size) return none
-    const register = registerFor(s, { communityId, postId: rootId }).register, line = CARD_LINES[register]
+    const choice = registerFor(s, { communityId, postId: rootId }), register = choice.register, line = CARD_LINES[register]
+    // A thread about a disaster or a death is no place for a vocabulary question, so it gets no card at all.
+    const quiet = choice.reason === 'bencana' || choice.reason === 'berita-berat'
     const posts = s.all<{ id: string; text: string; content: string }>(
       "SELECT p.id,p.text,p.content FROM posts p JOIN actors a ON a.id=p.author_id WHERE p.root_id=? AND p.community_id=? AND p.deleted=0 AND p.hidden=0 AND a.kind='human' ORDER BY p.created,p.id LIMIT 300", rootId, communityId)
     const used = new Set<string>(), cards: (Card & { text: string })[] = []
     for (const p of posts) {
-      if (cards.length >= THREAD_CARDS) break
+      if (quiet || cards.length >= THREAD_CARDS) break
       const markdown = (JSON.parse(p.content || '{}') as { format?: string }).format === 'markdown'
       const words = this.wordsOf(markdown ? plainOfMarkdown(p.text) : p.text, senses, used).filter((w) => this.open(viewer!, communityId, w.sense)).map((w) => this.view(w.sense, w.form))
       if (words.length) cards.push({ postId: p.id, words, text: line.intro(words.length) })

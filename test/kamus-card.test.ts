@@ -162,10 +162,11 @@ test('the card’s lines follow the thread’s register; a private community wor
   assert.equal(sent.status,200,JSON.stringify(sent.body))
   assert.equal(calls,0,'the card and its answers never call a model')
   assert.throws(()=>new Resident(s).createMentionPost(b.actor.id,{communityId:room.id,text:'@aksara arti noukai?',agentMention:{actorId:'x',choiceKey:'x'}}),/Not found/,'a private community never reaches the hosted resident')
-  // A disaster thread gets the calm lines, with no Papuan pronouns and nothing playful.
+  // A disaster thread is calm and gets no vocabulary question at all, even with a dictionary word in it.
   const calm=s.createPost(b.actor.id,room.id,'Banjir di kampung, noukai su mengungsi (data uji).')
   const quiet=await call(a.token,`/v1/posts/${calm.id}/kamus-cards`)
+  assert.equal(quiet.status,200)
   assert.equal(quiet.body.register,'tenang')
-  assert.equal(quiet.body.cards[0].text,CARD_LINES.tenang.intro(1))
+  assert.equal(quiet.body.cards.length,0)
  }finally{s.close()}
 })

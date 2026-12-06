@@ -83,13 +83,22 @@ on what P2 *Kamus in posts* already does, and does not replace it.
   tease. The tease never punches down: never about language ability, ethnicity, religion, loss or conflict, and never
   in the calm register. A test checks that every calm fixed line has no Papuan pronoun and no playful marker.
 
+Lead review on 6 December, before deploy:
+
+- A thread about a disaster or a death (`bencana`, `berita-berat`) gets no Kamus card at all. A vocabulary question
+  under a post about people evacuating is wrong in any register.
+- *Ya*, *Bukan* and *Tidak tahu* carry equal weight. A filled *Ya* nudged people to confirm the 1969 meaning, which
+  skews the data the card exists to collect.
+- The casual card lines were rewritten with more play, per the owner's voice direction.
+
 Casual fixed lines, for the owner to read:
 
-- Kamus card, two words: *Sa cek 2 kata ini di kamus lama, yang su tua sekali. Artinya masih sama ka, atau su lain
-  sekarang?*
-- After *Ya*: *Oke, sa catat. Anggota lain juga ikut periksa.*
-- After *Bukan* and *Kirim*: *Mantap, ko pu arti su masuk Periksa, di samping arti lama. Nanti anggota lain yang cek.*
-- After *Tidak tahu*: *Santai, nanti orang lain yang jawab.*
+- Kamus card, two words: *Sa dapat 2 kata ini di kamus lama. Kamus itu su lebih tua dari tong pu bapa-bapa, jadi sa mo
+  tanya. Artinya masih sama ka, atau tong su pake lain?* The joke is on the dictionary, never on the people.
+- After *Ya*: *Oke, sa catat. Kamus tua itu ternyata masih tau juga. Yang lain nanti ikut cek.*
+- After *Bukan* and *Kirim*: *Mantap, ko pu arti su masuk Periksa, di samping arti lama. Kalo yang lain setuju, kamus
+  tua itu dapat pelajaran baru.*
+- After *Tidak tahu*: *Santai sudah, sa tanya yang lain saja.*
 - Acara, nothing found: *Sa su cek, belum ada acara minggu ini yang tercatat. Sepi e. Kalau tong ada rencana, tulis di
   sini lalu minta sa bikin drafnya.*
 - Acara, published: *Acara ini su terbit. Jangan lupa datang e.*
