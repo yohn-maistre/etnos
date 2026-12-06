@@ -65,7 +65,7 @@ button:disabled,.btn[aria-disabled=true]{pointer-events:none;opacity:.5}
 .btn.outline,button.outline,button.account{border-color:var(--border);background:var(--card);color:var(--foreground);box-shadow:var(--shadow-xs)}
 @media (prefers-color-scheme:dark){.btn.outline,button.outline,button.account{border-color:var(--input);background:var(--input-bg)}}
 .btn.outline:hover,button.outline:hover,button.account:hover{background:var(--muted);color:var(--foreground)}
-button.link{width:auto;height:auto;padding:0;border:0;border-radius:2px;background:none;color:var(--primary);font-weight:400;box-shadow:none;text-underline-offset:4px;white-space:normal;text-align:left}
+button.link{width:auto;height:auto;padding:0;border:0;border-radius:2px;background:none;color:var(--primary);font-weight:400;box-shadow:none;text-decoration:underline;text-underline-offset:4px;white-space:normal;text-align:left}
 button.link:hover{background:none;color:var(--primary);text-decoration:underline}
 button.link:focus-visible{box-shadow:0 0 0 3px color-mix(in oklab,var(--ring) 50%,transparent)}
 .sep{display:flex;align-items:center;gap:.75rem;color:var(--muted-foreground);font-size:.875rem;line-height:1.25rem}
@@ -77,6 +77,14 @@ button.link:focus-visible{box-shadow:0 0 0 3px color-mix(in oklab,var(--ring) 50
 .stack.form{gap:1.25rem}
 .btn.wrap{white-space:normal;height:auto;min-height:2.25rem;padding-block:.5rem}
 .code{margin:0;font:600 1.05rem/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.04em;overflow-wrap:anywhere;user-select:all}
+.sub{margin:0;font-size:.9375rem;line-height:1.4;font-weight:600}
+.list{display:flex;flex-direction:column;margin:0;padding:0;list-style:none;border:1px solid var(--border);border-radius:var(--radius)}
+.item{display:flex;align-items:center;gap:.75rem;padding:.625rem .75rem}
+.item+.item{border-top:1px solid var(--border)}
+.item .grow{display:flex;flex-direction:column;gap:.125rem;flex:1;min-width:0}
+.item .name{font-weight:500;overflow-wrap:anywhere}
+button.small{width:auto;height:2rem;padding:0 .75rem}
+::selection{background:color-mix(in oklab,var(--ring) 30%,transparent)}
 .foot{padding-bottom:2.5rem;color:var(--muted-foreground);font-size:.8125rem;line-height:1.5}
 `;
 
@@ -108,7 +116,108 @@ export function homePage(name: string, domain: string): Response {
 		card(
 			`Penyedia akun ${name}`,
 			`Server ini menyimpan akun AT Protocol dengan nama di bawah ${esc(domain)}. Akun hanya bisa dibuat dengan kode undangan dari pengurus. Server ini sedang diuji oleh kelompok kecil.`,
-			`<a class="btn" href="/akun/baru">Buat akun</a>`,
+			`<div class="stack"><a class="btn" href="/akun/baru">Buat akun</a><a class="btn outline" href="/akun">Kelola akun dan sandi aplikasi</a></div>`,
+		),
+	);
+}
+
+// ---- The account page: app passwords for Bluesky apps (account-page.ts) ----
+
+/** Sign in to the account page with the account name and the account password. */
+export function accountSigninPage(name: string, domain: string, values: { handle?: string; error?: string }, status = 200): Response {
+	return page(
+		`Kelola akun ${name}`,
+		card(
+			"Kelola akun",
+			"Masuk dengan nama akun dan kata sandi utama untuk mengatur sandi aplikasi.",
+			`${errorBox(values.error)}
+<form class="stack form" method="post" action="/akun/masuk">
+<div class="field"><label class="label" for="handle">Nama akun</label>
+<input class="input" id="handle" name="handle" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="253" placeholder="nama.${esc(domain)}" value="${esc(values.handle)}"></div>
+<div class="field"><label class="label" for="password">Kata sandi</label>
+<input class="input" id="password" name="password" type="password" autocomplete="current-password" required maxlength="256"></div>
+<button type="submit">Masuk</button>
+</form>`,
+			`<p>Lupa kata sandi? <a href="/akun/pulihkan">Pulihkan akun</a></p>`,
+		),
+		status,
+	);
+}
+
+export interface AppPasswordView {
+	name: string;
+	createdAt: string;
+	privileged: boolean;
+}
+
+const tanggal = (iso: string) => {
+	try {
+		return new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jayapura" }).format(new Date(iso));
+	} catch {
+		return iso.slice(0, 10);
+	}
+};
+
+/** How to sign in to a Bluesky app with this host, and whether posts reach the Bluesky network yet. */
+function blueskyHelp(host: string, federated: boolean): string {
+	return `<p>Di aplikasi Bluesky, pilih Masuk, lalu ubah penyedia hosting menjadi Kustom dan isi <strong>${esc(host)}</strong>. Setelah itu tulis nama akunmu dan sandi aplikasi.</p>
+<p>${
+		federated
+			? "Yang kamu tulis di aplikasi Bluesky bersifat publik dan tampil di jaringan Bluesky."
+			: "Yang kamu tulis di aplikasi Bluesky bersifat publik. Untuk sementara tulisan itu tersimpan di akunmu dan belum tampil di jaringan Bluesky."
+	}</p>`;
+}
+
+/** The signed-in account page: the list of app passwords, a form to make one, and a way to revoke each. */
+export function appPasswordsPage(
+	name: string,
+	handle: string,
+	host: string,
+	federated: boolean,
+	passwords: AppPasswordView[],
+	values: { name?: string; privileged?: boolean; error?: string } = {},
+	status = 200,
+): Response {
+	const list = passwords.length
+		? `<ul class="list">${passwords
+				.map(
+					(p) => `<li class="item"><div class="grow"><span class="name">${esc(p.name)}</span><span class="desc">Dibuat ${esc(tanggal(p.createdAt))}${p.privileged ? ". Bisa membuka pesan langsung." : "."}</span></div>
+<form method="post" action="/akun/sandi-aplikasi/cabut"><input type="hidden" name="name" value="${esc(p.name)}"><button class="outline small" type="submit" aria-label="Cabut sandi aplikasi ${esc(p.name)}">Cabut</button></form></li>`,
+				)
+				.join("")}</ul>`
+		: `<p class="desc">Belum ada sandi aplikasi.</p>`;
+	return page(
+		`Sandi aplikasi ${name}`,
+		card(
+			"Sandi aplikasi",
+			`Masuk sebagai <strong>${esc(handle)}</strong>.`,
+			`<p>Sandi aplikasi dipakai untuk masuk ke aplikasi Bluesky dan aplikasi AT Protocol lain tanpa memberikan kata sandi utama. Sandi ini tidak bisa mengubah atau menghapus akunmu, dan bisa dicabut kapan saja.</p>
+${list}
+<form class="stack form" method="post" action="/akun/sandi-aplikasi">
+<h2 class="sub">Buat sandi aplikasi</h2>${errorBox(values.error)}
+<div class="field"><label class="label" for="name">Nama</label>
+<input class="input" id="name" name="name" type="text" autocomplete="off" required maxlength="64" placeholder="Bluesky di HP" value="${esc(values.name)}">
+<p class="desc">Nama ini membantumu mengingat aplikasi mana yang memakai sandi ini.</p></div>
+<div class="field"><div class="field row"><input class="check" id="privileged" type="checkbox" name="privileged" value="1"${values.privileged ? " checked" : ""}><label class="label" for="privileged">Izinkan pesan langsung</label></div>
+<p class="desc">Centang hanya jika aplikasi ini perlu membuka pesan langsung Bluesky.</p></div>
+<button type="submit">Buat sandi aplikasi</button>
+</form>`,
+			`${blueskyHelp(host, federated)}<form method="post" action="/akun/keluar"><button class="link" type="submit">Keluar dari halaman ini</button></form>`,
+		),
+		status,
+	);
+}
+
+/** A new app password, shown once. */
+export function newAppPasswordPage(name: string, label: string, password: string, host: string, federated: boolean): Response {
+	return page(
+		`Sandi aplikasi ${name}`,
+		card(
+			"Sandi aplikasi baru",
+			`Untuk <strong>${esc(label)}</strong>. Salin sandi ini sekarang, karena sandi ini hanya ditampilkan sekali.`,
+			`<div class="box"><p class="code">${esc(password)}</p></div>
+${blueskyHelp(host, federated)}
+<a class="btn" href="/akun">Selesai</a>`,
 		),
 	);
 }
@@ -271,6 +380,7 @@ export function describeScope(scope: string): string[] {
 		else if (part.startsWith("repo:")) lines.push(`Menulis catatan jenis ${part.slice(5).split("?")[0]} di akunmu.`);
 		else if (part === "transition:generic") lines.push("Membaca dan menulis semua catatan di akunmu.");
 		else if (part === "transition:email") lines.push("Melihat alamat email akunmu.");
+		else if (part === "transition:chat.bsky") lines.push("Membaca dan mengirim pesan langsung Bluesky.");
 		else lines.push(`Izin teknis ${part}.`);
 	}
 	return lines;

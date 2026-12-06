@@ -33,6 +33,7 @@ export { HostedSpaceDurableObject, HostedSpaceIndexDurableObject } from "./space
 export { HostFirehoseDurableObject } from "./firehose.ts";
 import { firehoseHub } from "./firehose.ts";
 import { stripImageMetadata } from "./media.ts";
+import { accountPage } from "./account-page.ts";
 import { reannounce, relayHost, requestCrawl } from "./relay-crawl.ts";
 import { handleSpaces, spacesEnabled } from "./spaces.ts";
 import {
@@ -482,6 +483,10 @@ async function service(host: Host, request: Request, ctx: ExecutionContext): Pro
 		return grant ? resetLinkPage(host.displayName, grant.handle, link) : messagePage("Tautan pemulihan tidak berlaku", LINK_FAILED, 400);
 	}
 	if (path === "/akun/pulihkan" && method === "POST") return recoverForm(host, request);
+	if (path.startsWith("/akun")) {
+		const page = await accountPage(host, request, path);
+		if (page) return page;
+	}
 	if (path.startsWith("/admin/")) return admin(host, request, path, ctx);
 
 	const oauth = await handleOAuth(host, request);
