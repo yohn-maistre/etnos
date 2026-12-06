@@ -14,14 +14,19 @@ export function contrast(a: string, b: string) {
     y = luminance(b)
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)
 }
-export function accentRoles(seed: string, dark: boolean) {
-  const background = dark ? '#151516' : '#faf9f6'
+export function accentRoles(
+  seed: string,
+  dark: boolean,
+  surfaces?: { background: string; raised: string },
+) {
+  const background = surfaces?.background ?? (dark ? '#151516' : '#faf9f6')
+  const raised = surfaces?.raised ?? (dark ? '#2a292c' : '#eeeae5')
   const base = rgb(seed),
     target = dark ? 255 : 0
   let ink = seed
   for (
     let step = 0;
-    step <= 100 && contrast(ink, dark ? '#2a292c' : '#eeeae5') < 4.7;
+    step <= 100 && contrast(ink, raised) < 4.7;
     step++
   )
     ink = hex(base.map((n) => n + ((target - n) * step) / 100))

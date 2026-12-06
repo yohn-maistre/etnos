@@ -1,4 +1,4 @@
-import { baseRoles } from './appearance-bases.ts'
+import { accentSeed, baseRoles } from './appearance-bases.ts'
 import { contrast } from './appearance-color.ts'
 
 export const THEME_SHIFT_MS = 30000
@@ -68,7 +68,9 @@ export function themeFrame(
       color = mixColor(seed, safeInk, step / 100)
     return color
   }
-  roles['--brand'] = readableAccent(accent)
+  roles['--brand'] = readableAccent(
+    mixColor(accentSeed(accent, base, fromDark), accentSeed(accent, base, !fromDark), t),
+  )
   roles['--brand-foreground'] =
     contrast(roles['--brand'], '#ffffff') >
     contrast(roles['--brand'], '#000000')

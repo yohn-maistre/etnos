@@ -100,3 +100,23 @@ test('slow automatic shifts preserve body and action contrast through both direc
         )
       }
 })
+
+test('Catatan lapangan: plum by day, ochre by night, every text role readable on its surfaces', async () => {
+  const { bases, baseRoles, accentSeed, DEFAULT_ACCENT, DEFAULT_BASE } = await import('../src/appearance-bases.ts')
+  assert.equal(bases[0].id, DEFAULT_BASE)
+  assert.equal(bases[1].id, 'graphite')
+  assert.equal(accentSeed(DEFAULT_ACCENT, DEFAULT_BASE, false), DEFAULT_ACCENT)
+  assert.equal(accentSeed(DEFAULT_ACCENT, DEFAULT_BASE, true), '#e3ab6c')
+  assert.equal(accentSeed(DEFAULT_ACCENT, 'graphite', true), DEFAULT_ACCENT, 'the pair belongs to Catatan lapangan only')
+  assert.equal(accentSeed('#3d6a3f', DEFAULT_BASE, true), '#3d6a3f', 'a chosen accent is never swapped')
+  for (const dark of [false, true]) {
+    const r = baseRoles(DEFAULT_BASE, dark)
+    for (const surface of [r['--page-ground'], r['--background'], r['--secondary']]) {
+      assert.ok(contrast(r['--foreground'], surface) >= 7, `ink on ${surface}`)
+      assert.ok(contrast(r['--muted-foreground'], surface) >= 4.5, `muted on ${surface}`)
+    }
+    const a = accentRoles(accentSeed(DEFAULT_ACCENT, DEFAULT_BASE, dark), dark, { background: r['--background'], raised: r['--secondary'] })
+    assert.ok(contrast(a.ink, r['--background']) >= 4.5, `accent on ${dark ? 'plum' : 'paper'}`)
+    assert.ok(contrast(a.ink, a.foreground) >= 4.5, 'label on the accent button')
+  }
+})

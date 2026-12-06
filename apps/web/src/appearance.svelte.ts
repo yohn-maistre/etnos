@@ -1,5 +1,6 @@
 /** Presentation only. No identity, membership or institution preferences live here. */
 export const palettes = [
+  { id: 'catatan', name: 'Catatan lapangan', color: '#6b2550' },
   { id: 'tinta-danau', name: 'Tinta danau', color: '#1f4e8c' },
   { id: 'lumut', name: 'Lumut', color: '#3d6a3f' },
   { id: 'oker-tua', name: 'Oker tua', color: '#9a6b1f' },
@@ -15,19 +16,19 @@ export const palettes = [
   { id: 'ochre', name: 'Oker', color: '#bc945e' },
   { id: 'rose', name: 'Ros', color: '#b9848a' },
 ] as const
-const APPEARANCE_VERSION = 2
+const APPEARANCE_VERSION = 3
 export const appearance = $state({
   theme: 'dark' as 'dark' | 'light',
   themeMode: 'clock' as ThemeMode,
-  accent: '#1f4e8c',
-  base: 'graphite',
+  accent: '#6b2550',
+  base: 'catatan',
   texture: 'grain',
   textureStrength: 'soft',
   fontPair: 'geist',
   externalMedia: true,
 })
 import { accentRoles } from './appearance-color'
-import { bases, baseRoles } from './appearance-bases'
+import { bases, baseRoles, accentSeed, DEFAULT_ACCENT, DEFAULT_BASE } from './appearance-bases'
 import { fontPairs, loadFontPair } from './font-pairs'
 import {
   scheduledTheme,
@@ -45,7 +46,7 @@ let lastAppearance: {
 let stopShift: (() => void) | undefined
 
 export function applyAppearance() {
-  if (!/^#[0-9a-f]{6}$/i.test(appearance.accent)) appearance.accent = '#1f4e8c'
+  if (!/^#[0-9a-f]{6}$/i.test(appearance.accent)) appearance.accent = DEFAULT_ACCENT
   appearance.theme = scheduledTheme(appearance.themeMode)
   const root = document.documentElement,
     dark = appearance.theme === 'dark'
@@ -83,7 +84,7 @@ export function applyAppearance() {
   }
   if (!shift) finishTheme()
   root.dataset.themeMode = appearance.themeMode
-  if (!bases.some((b) => b.id === appearance.base)) appearance.base = 'graphite'
+  if (!bases.some((b) => b.id === appearance.base)) appearance.base = DEFAULT_BASE
   if (!['none', 'grain', 'dither'].includes(appearance.texture))
     appearance.texture = 'grain'
   root.dataset.texture = appearance.texture
@@ -100,9 +101,13 @@ export function applyAppearance() {
     /* Readable fallback on offline font loads. */
   })
   root.dataset.base = appearance.base
-  for (const [name, value] of Object.entries(baseRoles(appearance.base, dark)))
+  const ramp = baseRoles(appearance.base, dark)
+  for (const [name, value] of Object.entries(ramp))
     root.style.setProperty(name, value)
-  const roles = accentRoles(appearance.accent, dark)
+  const roles = accentRoles(accentSeed(appearance.accent, appearance.base, dark), dark, {
+    background: ramp['--background'],
+    raised: ramp['--secondary'],
+  })
   root.style.setProperty('--brand', roles.ink)
   root.style.setProperty('--brand-foreground', roles.foreground)
   root.style.setProperty('--brand-soft', roles.soft)
@@ -176,9 +181,10 @@ export function restoreAppearance() {
     if (['clock', 'light', 'dark'].includes(saved?.themeMode))
       appearance.themeMode = saved.themeMode
     else if (theme === 'light' || theme === 'dark') appearance.themeMode = theme
-    if (/^#[0-9a-f]{6}$/i.test(saved?.accent)) appearance.accent = saved.accent
-    // Version 2 made Grafit the default base; earlier saves move to it once.
+    // Version 3 made Catatan lapangan the default base and its plum and ochre pair the default accent; earlier
+    // saves move to both once.
     const current = saved?.version === APPEARANCE_VERSION
+    if (current && /^#[0-9a-f]{6}$/i.test(saved?.accent)) appearance.accent = saved.accent
     if (current && bases.some((b) => b.id === saved?.base)) appearance.base = saved.base
     if (typeof saved?.externalMedia === 'boolean')
       appearance.externalMedia = saved.externalMedia

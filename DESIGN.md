@@ -1,20 +1,21 @@
 ---
 name: Grafit
-description: The visual system of ETNOS. Neutral graphite surfaces, heavy type, open rows and pills, ink-print landscapes as the only imagery.
+description: The visual system of ETNOS. Catatan lapangan surfaces by default (field-notes paper by day, plum by night), Grafit neutrals as the second base, heavy type, open rows and pills, ink-print landscapes as the only imagery.
 colors:
-  ground-light: "#fafafa"
-  surface-light: "#ffffff"
-  raised-light: "#f2f2f2"
-  border-light: "#e5e5e5"
-  ink-light: "#171717"
-  muted-light: "#666666"
-  ground-dark: "#0a0a0a"
-  surface-dark: "#171717"
-  raised-dark: "#242424"
-  border-dark: "#303030"
-  ink-dark: "#f5f5f5"
-  muted-dark: "#a1a1a1"
-  accent: "#1f4e8c"
+  ground-light: "#ebe2d2"
+  surface-light: "#f5eee2"
+  raised-light: "#e9dfcd"
+  border-light: "#d6c7b1"
+  ink-light: "#2c1320"
+  muted-light: "#6c5760"
+  ground-dark: "#2c1320"
+  surface-dark: "#351a29"
+  raised-dark: "#422536"
+  border-dark: "#553245"
+  ink-dark: "#f3eadd"
+  muted-dark: "#c9aebb"
+  accent-light: "#6b2550"
+  accent-dark: "#e3ab6c"
   wash-ink: "#ffffff"
   gap-mark: "#e0a83a"
   class-place: "#4f7a5e"
@@ -109,10 +110,10 @@ Graphite is a pencil's core: neutral, heavy when pressed, sharp at the edge. ETN
 
 The register comes from Threads and X, where ETNOS started: one centred column inside a rounded shell card, rows that run to the column edges on hover, pills for every choice, thumbnails on the right. It has Swiss roots (a grotesk typeface, hierarchy by weight and size, flush left, no ornament) without a strict Swiss grid. It is a social product first, so it reads at thumb speed on a phone over a slow connection.
 
-Grafit was named on 20 November 2026 after the Jelajah redesign, which is the reference surface. The other bases (Kabut, Kertas, Batu, Tinta) stay as reader choices on the same structure.
+Grafit was named on 20 November 2026 after the Jelajah redesign, which is the reference surface. On 6 December 2026 the owner made **Catatan lapangan** the default base so the app continues the launch reel (Abstraksi `brand/motion/teaser-v3.6`): field-notes paper by day and the reel's Midnight Violet plum (#2c1320) by night, with plum ink and a plum accent on paper and an ochre accent on plum. Grafit stays the second base, the neutral one that suits any accent. The structure, type and rules below hold on every base. The other bases (Kabut, Kertas, Batu, Tinta) stay as reader choices.
 
 **Key Characteristics:**
-- Neutral graphite surfaces; colour only for the reader's accent, entry classes on the knowledge map and the gap mark.
+- Catatan lapangan surfaces by default, Grafit neutrals as the second base; colour only for the reader's accent, entry classes on the knowledge map and the gap mark.
 - Heavy titles (700 to 800), 15 to 16px body, 13.5px meta.
 - Open rows and pills instead of nested cards; varied shapes per section on one rhythm.
 - One cover primitive (`cover-wash`) for image-led cards.
@@ -120,12 +121,21 @@ Grafit was named on 20 November 2026 after the Jelajah redesign, which is the re
 
 ## Colors
 
-The palette is graphite neutrals plus one accent the reader can change.
+The palette is one base ramp plus one accent the reader can change. The default is Catatan lapangan; Grafit is the second base.
 
 ### Primary
-- **Accent blue** (#1f4e8c): the default accent (`--brand`), set by `appearance.svelte.ts` and adjustable by the reader. Used for the current tab bar, links that need emphasis, focus rings and the selected state of small controls. Never for large fills.
+- **Catatan lapangan accent** (#6b2550 plum by day, #e3ab6c ochre by night): the default accent (`--brand`), a pair that belongs to the Catatan lapangan base only (`accentSeed` in `appearance-bases.ts`). Any accent the reader picks is used as it is. Used for the current tab bar, links that need emphasis, focus rings and the selected state of small controls. Never for large fills. Ochre is never text on paper (1.8:1).
+- **Accent blue** (#1f4e8c): the former default, now the *Tinta danau* choice.
 
-### Neutral
+### Catatan lapangan (default base)
+- **Ground** (#ebe2d2 paper / #2c1320 plum): the page behind the shell card (`--page-ground`).
+- **Surface** (#f5eee2 / #351a29): the shell card and sheets.
+- **Raised** (#e9dfcd / #422536): secondary fills, hover backgrounds.
+- **Border** (#d6c7b1 / #553245): hairlines.
+- **Ink** (#2c1320 / #f3eadd): text and the primary button. Plum ink on paper is 14.9:1; paper ink on plum is 14.4:1.
+- **Muted** (#6c5760 / #c9aebb): meta lines.
+
+### Grafit (second base)
 - **Grafit Ground** (#fafafa light / #0a0a0a dark): the page behind the shell card (`--page-ground`).
 - **Grafit Surface** (#ffffff / #171717): the shell card and sheets.
 - **Grafit Raised** (#f2f2f2 / #242424): secondary fills, hover backgrounds, thumbnails while loading.
