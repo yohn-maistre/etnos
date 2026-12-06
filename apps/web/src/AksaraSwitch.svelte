@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
+  import { intlLocale } from './i18n.ts'
   // One switch for Aksara across every public community the operator looks after. On sets Aksara up where it is
   // new (30-day permissions that renew while it stays on, questions through @aksara, the daily schedule) and wakes
   // a paused one; off pauses it everywhere. Each community shows what Aksara did today and anything that stopped it.
@@ -15,7 +17,7 @@
     error = $state(''),
     skipped = $state<{ title: string; reason?: string }[]>([])
   const on = $derived(!!view?.communities.some((c) => c.enabled && c.mine))
-  const date = (t: number) => new Date(t).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })
+  const date = (t: number) => new Date(t).toLocaleDateString(intlLocale(), { day: 'numeric', month: 'short' })
 
   const GOOGLE_BASE = 'https://generativelanguage.googleapis.com/v1beta/openai'
   const OPENROUTER_BASE = 'https://openrouter.ai/api/v1'
@@ -38,8 +40,8 @@
   const keyShape = $derived.by(() => {
     const k = keyInput.trim()
     if (!k) return ''
-    if (providerPreset === 'google' && !/^AIza[\w-]{30,}$/.test(k)) return 'Kunci Google AI Studio biasanya diawali “AIza”. Untuk OpenRouter, pilih tombol OpenRouter di atas.'
-    if (providerPreset === 'openrouter' && !/^sk-or-/.test(k)) return 'Kunci OpenRouter biasanya diawali “sk-or-”.'
+    if (providerPreset === 'google' && !/^AIza[\w-]{30,}$/.test(k)) return m.as_google_shape()
+    if (providerPreset === 'openrouter' && !/^sk-or-/.test(k)) return m.as_or_shape()
     return ''
   })
   function applyKeyText(raw: string) {
@@ -49,7 +51,7 @@
     else if (k.startsWith('AIza')) providerPreset = 'google'
   }
   async function pasteKey() {
-    try { applyKeyText(await navigator.clipboard.readText()) } catch { keyNote = 'Peramban tidak mengizinkan menempel otomatis. Tempel manual dengan Ctrl+V.' }
+    try { applyKeyText(await navigator.clipboard.readText()) } catch { keyNote = m.as_paste_blocked() }
   }
   async function saveKey() {
     if (busy || !keyInput.trim()) return
@@ -62,16 +64,16 @@
       showKey = false
       editingKey = false
       await load()
-      keyNote = 'Kunci diterima. ' + r.available + ' model tersedia' + (r.choice ? ', model awal ' + r.choice.fast + '.' : '.')
-    } catch (e) { error = e instanceof Error ? e.message : 'Kunci belum tersimpan.' } finally { busy = false }
+      keyNote = r.choice ? m.as_key_ok_first({ n: r.available, model: r.choice.fast }) : m.as_key_ok({ n: r.available })
+    } catch (e) { error = e instanceof Error ? e.message : m.sk_not_saved() } finally { busy = false }
   }
   async function removeKey() {
-    if (busy || !confirm('Hapus kunci model dari Dasbor? Aksara kembali ke kunci GitHub atau ke Workers AI tanpa kunci.')) return
+    if (busy || !confirm(m.as_confirm_remove())) return
     busy = true
-    try { await request('/v1/ops/model-key', { remove: true }); await load(); keyNote = 'Kunci dihapus.' } catch (e) { error = e instanceof Error ? e.message : 'Kunci belum terhapus.' } finally { busy = false }
+    try { await request('/v1/ops/model-key', { remove: true }); await load(); keyNote = m.as_key_removed() } catch (e) { error = e instanceof Error ? e.message : m.sk_not_removed() } finally { busy = false }
   }
   async function load() {
-    try { view = await request<Overview>('/v1/resident/overview') } catch (e) { error = e instanceof Error ? e.message : 'Status Aksara belum dapat dimuat.' }
+    try { view = await request<Overview>('/v1/resident/overview') } catch (e) { error = e instanceof Error ? e.message : m.as_status_failed() }
     try {
       models = await request<Models>('/v1/ops/models', undefined, undefined, true)
       fast = models.route.keyed?.fast ?? ''
@@ -86,8 +88,8 @@
     try {
       await request('/v1/ops/model', { fast, synthesis: synthesis || undefined })
       await load()
-      savedNote = 'Model disimpan. Tugas berikutnya memakai model ini.'
-    } catch (e) { error = e instanceof Error ? e.message : 'Model belum tersimpan.' } finally { busy = false }
+      savedNote = m.as_model_saved()
+    } catch (e) { error = e instanceof Error ? e.message : m.as_model_not_saved() } finally { busy = false }
   }
   onMount(load)
   async function toggle(next: boolean) {
@@ -99,7 +101,7 @@
       skipped = r.results.filter((x) => x.state === 'dilewati')
       await load()
       onChanged?.()
-    } catch (e) { error = e instanceof Error ? e.message : 'Belum dapat diubah.' } finally { busy = false }
+    } catch (e) { error = e instanceof Error ? e.message : m.as_change_failed() } finally { busy = false }
   }
 </script>
 
@@ -108,55 +110,55 @@
     <div class="as-head">
       <div>
         <h2>Aksara</h2>
-        <p>{on ? 'Aktif. Aksara merangkum kabar, meneliti Ensiklopedia, mengisi Periksa, dan menjawab saat disebut.' : 'Dijeda. Aksara tidak membuat tugas baru.'}</p>
+        <p>{on ? m.as_on() : m.as_off()}</p>
       </div>
-      <Switch checked={on} disabled={busy || !view.communities.length} onCheckedChange={(v) => toggle(v)} aria-label={on ? 'Jeda Aksara' : 'Aktifkan Aksara'} />
+      <Switch checked={on} disabled={busy || !view.communities.length} onCheckedChange={(v) => toggle(v)} aria-label={on ? m.as_pause() : m.as_enable()} />
     </div>
     <dl class="as-facts">
-      <div><dt>Model utama</dt><dd>{models?.route.keyed ? models.route.keyed.fast + ' · ' + models.route.keyed.host : view.model?.keyed ? view.model.keyed.fast + ' · ' + view.model.keyed.host : (view.model?.keyless ?? 'Belum ada model') + ' · tanpa kunci'}</dd></div>
-      <div><dt>Cadangan otomatis</dt><dd>{models?.route.keyless ?? view.model?.keyless ?? 'Workers AI Gemma 4'}</dd></div>
-      <div><dt>Batas harian</dt><dd>{view.budget.modelCalls} panggilan model untuk seluruh situs</dd></div>
+      <div><dt>{m.as_main()}</dt><dd>{models?.route.keyed ? models.route.keyed.fast + ' · ' + models.route.keyed.host : view.model?.keyed ? view.model.keyed.fast + ' · ' + view.model.keyed.host : (view.model?.keyless ?? m.as_no_model()) + ' · ' + m.as_keyless()}</dd></div>
+      <div><dt>{m.as_fallback()}</dt><dd>{models?.route.keyless ?? view.model?.keyless ?? 'Workers AI Gemma 4'}</dd></div>
+      <div><dt>{m.as_daily()}</dt><dd>{m.as_calls({ n: view.budget.modelCalls })}</dd></div>
     </dl>
     {#if models?.route.keyed && models.available?.length}<form class="as-model" onsubmit={(e) => { e.preventDefault(); void saveModel() }}>
-        <label>Model untuk tugas biasa
-          <select bind:value={fast}>{#each models.available as m (m)}<option value={m}>{m}</option>{/each}</select>
+        <label>{m.as_fast()}
+          <select bind:value={fast}>{#each models.available as id (id)}<option value={id}>{id}</option>{/each}</select>
         </label>
-        <label>Model untuk tulisan panjang (Ensiklopedia)
-          <select bind:value={synthesis}><option value="">Sama dengan di atas</option>{#each models.available as m (m)}<option value={m}>{m}</option>{/each}</select>
+        <label>{m.as_synthesis()}
+          <select bind:value={synthesis}><option value="">{m.as_same()}</option>{#each models.available as id (id)}<option value={id}>{id}</option>{/each}</select>
         </label>
-        <button type="submit" class="as-save" disabled={busy || !fast}>Simpan model</button>
-        <small>{models.available.length} model dari {models.route.keyed.host}. Bila penyedia utama penuh atau batasnya habis, Aksara otomatis beralih ke Workers AI.{savedNote ? ' ' + savedNote : ''}</small>
-      </form>{:else if models?.route.keyed && !models.available}<p class="as-note">Daftar model dari penyedia belum dapat dimuat. Periksa kuncinya.</p>{/if}
+        <button type="submit" class="as-save" disabled={busy || !fast}>{m.as_save_model()}</button>
+        <small>{m.as_models_from({ n: models.available.length, host: models.route.keyed.host })}{savedNote ? ' ' + savedNote : ''}</small>
+      </form>{:else if models?.route.keyed && !models.available}<p class="as-note">{m.as_list_failed()}</p>{/if}
     {#if models}<div class="as-key">
         {#if models.key && !editingKey}<div class="as-key-row">
-            <div><span class="as-key-label">Kunci model</span><span class="as-key-value">{models.key.source === 'studio' ? '••••' + models.key.last4 + (models.key.added ? ' · ditambahkan ' + date(models.key.added) : '') : 'Dari GitHub (ETNOS_MODEL_KEY)'}</span></div>
-            <div class="as-key-actions"><button type="button" onclick={() => (editingKey = true)}>Ganti</button>{#if models.key.source === 'studio'}<button type="button" onclick={removeKey} disabled={busy}>Hapus</button>{/if}</div>
+            <div><span class="as-key-label">{m.as_key()}</span><span class="as-key-value">{models.key.source === 'studio' ? '••••' + models.key.last4 + (models.key.added ? ' · ' + m.sk_added({ date: date(models.key.added) }) : '') : m.as_from_github()}</span></div>
+            <div class="as-key-actions"><button type="button" onclick={() => (editingKey = true)}>{m.sk_replace()}</button>{#if models.key.source === 'studio'}<button type="button" onclick={removeKey} disabled={busy}>{m.sk_remove()}</button>{/if}</div>
           </div>{:else}<form class="as-key-form" autocomplete="off" onsubmit={(e) => { e.preventDefault(); void saveKey() }}>
-            <label for="aksara-key">Kunci model</label>
-            <div class="as-presets" role="group" aria-label="Pilih penyedia model">
+            <label for="aksara-key">{m.as_key()}</label>
+            <div class="as-presets" role="group" aria-label={m.as_pick_provider()}>
               <button type="button" class:active={providerPreset === 'google'} onclick={() => (providerPreset = 'google')}>Google AI Studio</button>
               <button type="button" class:active={providerPreset === 'openrouter'} onclick={() => (providerPreset = 'openrouter')}>OpenRouter</button>
-              <button type="button" class:active={providerPreset === 'custom'} onclick={() => (providerPreset = 'custom')}>Penyedia lain</button>
+              <button type="button" class:active={providerPreset === 'custom'} onclick={() => (providerPreset = 'custom')}>{m.as_other()}</button>
             </div>
             <p class="as-note">
               {#if providerPreset === 'openrouter'}
-                Pakai kunci OpenRouter (termasuk model gratis <code>:free</code>), dengan cadangan otomatis ke Workers AI. <a href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer">Buat kunci di OpenRouter<ArrowUpRight size={12} /></a>
+                {m.as_or_hint_a()} <code>:free</code> {m.as_or_hint_b()} <a href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer">{m.as_or_make()}<ArrowUpRight size={12} /></a>
               {:else if providerPreset === 'google'}
-                {models.key ? 'Kunci baru menggantikan yang lama setelah diperiksa.' : 'Tanpa kunci, Aksara memakai ' + (models.route.keyless ?? 'Workers AI') + ' dengan batas kecil.'} <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Buat kunci di Google AI Studio<ArrowUpRight size={12} /></a>
+                {models.key ? m.as_new_key() : m.as_no_key({ model: models.route.keyless ?? 'Workers AI' })} <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">{m.as_google_make()}<ArrowUpRight size={12} /></a>
               {:else}
-                Masukkan alamat API yang kompatibel dengan OpenAI (HTTPS).
+                {m.as_custom()}
               {/if}
             </p>
             {#if providerPreset === 'custom'}
-              <label class="as-custom-url">Alamat API<input type="url" bind:value={baseUrl} placeholder={GOOGLE_BASE} autocomplete="off" spellcheck="false" /></label>
+              <label class="as-custom-url">{m.as_api()}<input type="url" bind:value={baseUrl} placeholder={GOOGLE_BASE} autocomplete="off" spellcheck="false" /></label>
             {/if}
             <div class="as-key-field">
               <input id="aksara-key" type={showKey ? 'text' : 'password'} value={keyInput} oninput={(e) => applyKeyText(e.currentTarget.value)} placeholder={providerPreset === 'openrouter' ? 'sk-or-v1-…' : 'AIza…'} autocomplete="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true" onpaste={(e) => { e.preventDefault(); applyKeyText(e.clipboardData?.getData('text') ?? '') }} aria-describedby="aksara-key-hint" />
-              <button type="button" onclick={() => (showKey = !showKey)} aria-label={showKey ? 'Sembunyikan kunci' : 'Tampilkan kunci'} aria-pressed={showKey}>{#if showKey}<EyeOff size={16} />{:else}<Eye size={16} />{/if}</button>
-              <button type="button" onclick={pasteKey} aria-label="Tempel dari papan klip"><ClipboardPaste size={16} /></button>
+              <button type="button" onclick={() => (showKey = !showKey)} aria-label={showKey ? m.sk_hide() : m.sk_show()} aria-pressed={showKey}>{#if showKey}<EyeOff size={16} />{:else}<Eye size={16} />{/if}</button>
+              <button type="button" onclick={pasteKey} aria-label={m.as_paste()}><ClipboardPaste size={16} /></button>
             </div>
-            <small id="aksara-key-hint">{keyShape || 'Kunci diperiksa ke penyedia, lalu disimpan di node ini dan tidak ditampilkan lagi.'}</small>
-            <div class="as-key-actions"><button type="submit" class="as-save" disabled={busy || keyInput.trim().length < 10}>{busy ? 'Memeriksa…' : 'Periksa & simpan'}</button>{#if editingKey}<button type="button" onclick={() => { editingKey = false; keyInput = '' }}>Batal</button>{/if}</div>
+            <small id="aksara-key-hint">{keyShape || m.as_key_hint()}</small>
+            <div class="as-key-actions"><button type="submit" class="as-save" disabled={busy || keyInput.trim().length < 10}>{busy ? m.sk_checking() : m.sk_save()}</button>{#if editingKey}<button type="button" onclick={() => { editingKey = false; keyInput = '' }}>{m.common_cancel()}</button>{/if}</div>
           </form>{/if}
         {#if keyNote}<p class="as-note" role="status">{keyNote}</p>{/if}
       </div>{/if}
@@ -165,13 +167,13 @@
             <span class="as-dot" class:live={c.enabled && c.ready} aria-hidden="true"></span>
             <div>
               <strong>{c.title}</strong>
-              <small>{#if !c.configured}Belum disiapkan{:else if !c.mine}Dijalankan operator lain{:else if !c.enabled}Dijeda{:else if !c.ready}{c.reason ?? 'Belum dapat bekerja'}{:else}{c.jobsToday} dari {c.dailyLimit} tugas hari ini{c.wikiLive ? ' · wiki langsung terbit' : ' · wiki tunggu tinjauan'}{#if c.expires}{' · izin sampai ' + date(c.expires)}{/if}{/if}</small>
+              <small>{#if !c.configured}{m.as_not_set()}{:else if !c.mine}{m.as_other_op()}{:else if !c.enabled}{m.as_paused()}{:else if !c.ready}{c.reason ?? m.as_cannot()}{:else}{m.as_jobs({ done: c.jobsToday, limit: c.dailyLimit ?? 0 })}{' · ' + (c.wikiLive ? m.as_wiki_live() : m.as_wiki_review())}{#if c.expires}{' · ' + m.as_until({ date: date(c.expires) })}{/if}{/if}</small>
             </div>
           </li>{/each}
-      </ul>{:else}<p class="as-note">Belum ada komunitas publik yang kamu kelola.</p>{/if}
-    {#if skipped.length}<p class="as-note">Komunitas yang dilewati adalah {skipped.map((s) => s.title + (s.reason ? ' (' + s.reason + ')' : '')).join(', ')}.</p>{/if}
+      </ul>{:else}<p class="as-note">{m.as_none()}</p>{/if}
+    {#if skipped.length}<p class="as-note">{m.as_skipped({ list: skipped.map((s) => s.title + (s.reason ? ' (' + s.reason + ')' : '')).join(', ') })}</p>{/if}
     {#if error}<p class="commons-alert" role="status">{error}</p>{/if}
-    <p class="as-note">Semua yang ditulis Aksara diberi label AI dan sumber, dan dapat dihapus atau dikoreksi. Halaman Ensiklopedia yang langsung terbit tetap ditandai belum ditinjau sampai seseorang memeriksanya.</p>
+    <p class="as-note">{m.as_note()}</p>
   </section>
 {/if}
 

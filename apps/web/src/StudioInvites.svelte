@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
+  import { intlLocale } from './i18n.ts'
   // Dasbor, Undangan: the operator makes invitation links and works through the request queue (src/oauth.ts).
   // A link made here is shown once, right after it is made; the node keeps only its hash. An approved request keeps
   // its link sealed on the node, so its ready message can be copied or sent by WhatsApp until the link is used.
@@ -28,12 +30,12 @@
     resetHandle = $state(''),
     resetUrl = $state('')
 
-  const date = (t: number) => new Date(t).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
+  const date = (t: number) => new Date(t).toLocaleDateString(intlLocale(), { day: 'numeric', month: 'short', year: 'numeric' })
   function status(i: Invitation) {
-    if (i.revoked) return 'Dicabut'
-    if (i.uses >= i.maxUses) return 'Sudah dipakai habis'
-    if (i.expires <= Date.now()) return 'Kedaluwarsa'
-    return 'Aktif'
+    if (i.revoked) return m.si_revoked()
+    if (i.uses >= i.maxUses) return m.si_used_up()
+    if (i.expires <= Date.now()) return m.si_expired()
+    return m.si_active()
   }
   async function load() {
     error = ''
@@ -46,7 +48,7 @@
       requests = b.requests
       hostLinks = !!(await request<{ hostInvites?: boolean }>('/auth/options', undefined, undefined, true).catch(() => ({ hostInvites: false }))).hostInvites
     } catch (e) {
-      error = e instanceof Error ? e.message : 'Undangan belum dapat dimuat.'
+      error = e instanceof Error ? e.message : m.si_load_failed()
     }
   }
   $effect(() => {
@@ -59,7 +61,7 @@
       await fn()
       await load()
     } catch (e) {
-      notify(e instanceof Error ? e.message : 'Permintaan belum berhasil.')
+      notify(e instanceof Error ? e.message : m.si_failed())
     } finally {
       busy = false
     }
@@ -67,9 +69,9 @@
   async function copy(url: string) {
     try {
       await navigator.clipboard.writeText(url)
-      notify('Tautan disalin.')
+      notify(m.post_link_copied())
     } catch {
-      notify('Tautan belum dapat disalin. Pilih teksnya lalu salin sendiri.')
+      notify(m.si_copy_failed())
     }
   }
   const create = () =>
@@ -87,14 +89,14 @@
       const ids = selected.filter((id) => pending.some((r) => r.id === id))
       const result = await request<{ approved: unknown[] }>('/auth/invite-requests/approve', { ids })
       selected = []
-      notify(result.approved.length === 1 ? '1 permintaan disetujui.' : result.approved.length + ' permintaan disetujui.')
+      notify(m.si_approved_n({ count: result.approved.length }))
     })
   async function copyMessage(r: InviteRequest) {
     try {
       await navigator.clipboard.writeText(readyMessage(r.name, r.url!))
-      notify('Pesan disalin.')
+      notify(m.si_msg_copied())
     } catch {
-      notify('Pesan belum dapat disalin. Pilih teksnya lalu salin sendiri.')
+      notify(m.si_msg_copy_failed())
     }
   }
   const toggle = (id: string, on: boolean) => (selected = on ? [...new Set([...selected, id])] : selected.filter((x) => x !== id))
@@ -109,74 +111,74 @@
 
 <div class="studio-page studio-invites">
   {#if !auth.steward}
-    <section class="etnos-nodata"><h1>Undangan</h1><p>Halaman ini hanya untuk pengelola ETNOS.</p></section>
+    <section class="etnos-nodata"><h1>{m.si_title()}</h1><p>{m.sr_operator_only()}</p></section>
   {:else if error}
-    <section class="etnos-nodata"><h1>Undangan</h1><p>{error}</p><Button variant="outline" onclick={load}>Coba lagi</Button></section>
+    <section class="etnos-nodata"><h1>{m.si_title()}</h1><p>{error}</p><Button variant="outline" onclick={load}>{m.common_retry()}</Button></section>
   {:else if !invitations}
     <ContentSkeleton />
   {:else}
     <div class="commons-page-head">
       <div>
-        <h1>Undangan</h1>
-        <p class="cx-hint">Satu tautan dapat dipakai untuk membuat akun ETNOS atau untuk masuk dengan akun Bluesky.</p>
+        <h1>{m.si_title()}</h1>
+        <p class="cx-hint">{m.si_lede()}</p>
       </div>
     </div>
 
     <section class="si-section" aria-labelledby="si-new">
-      <h2 id="si-new">Buat tautan undangan</h2>
+      <h2 id="si-new">{m.si_new()}</h2>
       <form class="si-form" onsubmit={(e) => { e.preventDefault(); void create() }}>
-        <label>Berlaku<select bind:value={days}><option value="1">1 hari</option><option value="7">7 hari</option><option value="14">14 hari</option><option value="30">30 hari</option></select></label>
-        <label>Untuk berapa orang<Input type="number" min="1" max="20" bind:value={uses} /></label>
-        <Button type="submit" disabled={busy}><Plus size={16} />Buat tautan</Button>
+        <label>{m.si_valid()}<select bind:value={days}><option value="1">{m.si_1_day()}</option><option value="7">{m.av_7()}</option><option value="14">{m.si_14()}</option><option value="30">{m.av_30()}</option></select></label>
+        <label>{m.si_people()}<Input type="number" min="1" max="20" bind:value={uses} /></label>
+        <Button type="submit" disabled={busy}><Plus size={16} />{m.si_make()}</Button>
       </form>
       {#if made}
         <div class="si-made" role="status">
-          <p>Tautan ini hanya ditampilkan sekali. Salin dan kirim sendiri kepada orang yang kamu undang.</p>
-          <div class="si-url"><code>{made.url}</code><Button variant="outline" onclick={() => copy(made!.url)}><Copy size={15} />Salin</Button></div>
-          <p class="cx-hint">Berlaku sampai {date(made.expires)} untuk {made.maxUses} orang.</p>
+          <p>{m.si_once()}</p>
+          <div class="si-url"><code>{made.url}</code><Button variant="outline" onclick={() => copy(made!.url)}><Copy size={15} />{m.si_copy()}</Button></div>
+          <p class="cx-hint">{m.si_valid_until({ date: date(made.expires), count: made.maxUses })}</p>
         </div>
       {/if}
     </section>
 
     <section class="si-section" aria-labelledby="si-requests">
-      <h2 id="si-requests">Permintaan undangan{pending.length ? ' (' + pending.length + ' menunggu)' : ''}</h2>
-      <p class="cx-hint">Hanya pengelola yang dapat membaca permintaan ini. Menyetujui membuat tautan untuk satu orang yang berlaku 14 hari. Setelah itu salin pesannya atau kirim lewat WhatsApp dari ponselmu sendiri. ETNOS tidak mengirim apa pun. Menolak menghapus permintaan.</p>
-      {#if !requests.length}<p class="si-empty">Belum ada permintaan.</p>{/if}
+      <h2 id="si-requests">{m.si_requests()}{pending.length ? ' (' + m.si_waiting({ n: pending.length }) + ')' : ''}</h2>
+      <p class="cx-hint">{m.si_requests_hint()}</p>
+      {#if !requests.length}<p class="si-empty">{m.si_none()}</p>{/if}
       {#if pending.length > 1}
         <div class="si-batch">
-          <label class="si-check"><Checkbox checked={allSelected} onCheckedChange={(on) => (selected = on ? pending.map((r) => r.id) : [])} aria-label="Pilih semua permintaan yang menunggu" />Pilih semua</label>
-          <Button disabled={busy || !selected.length} onclick={approveSelected}><Check size={15} />Setujui {selected.length ? selected.length + ' ' : ''}yang dipilih</Button>
+          <label class="si-check"><Checkbox checked={allSelected} onCheckedChange={(on) => (selected = on ? pending.map((r) => r.id) : [])} aria-label={m.si_select_all_label()} />{m.si_select_all()}</label>
+          <Button disabled={busy || !selected.length} onclick={approveSelected}><Check size={15} />{m.si_approve_selected({ count: selected.length ? selected.length + ' ' : '' })}</Button>
         </div>
       {/if}
       {#each requests as r (r.id)}
         <article class="si-row" class:si-approved={r.state === 'approved'} class:si-selectable={r.state === 'pending' && pending.length > 1}>
-          {#if r.state === 'pending' && pending.length > 1}<Checkbox class="si-row-check" checked={selected.includes(r.id)} onCheckedChange={(on) => toggle(r.id, on === true)} aria-label={'Pilih ' + r.name} />{/if}
+          {#if r.state === 'pending' && pending.length > 1}<Checkbox class="si-row-check" checked={selected.includes(r.id)} onCheckedChange={(on) => toggle(r.id, on === true)} aria-label={m.si_pick({ name: r.name })} />{/if}
           <div class="si-main">
             <h3>{r.name}</h3>
             <p class="si-contact">{r.contact}</p>
             {#if r.reason}<p>{r.reason}</p>{/if}
-            <small>{relativeDate(r.created)}{r.state === 'approved' && r.decided ? ' · disetujui ' + relativeDate(r.decided) : ''}</small>
+            <small>{relativeDate(r.created)}{r.state === 'approved' && r.decided ? ' · ' + m.si_approved_ago({ when: relativeDate(r.decided) }) : ''}</small>
             {#if r.state === 'approved'}
               {#if r.url}
                 {@const phone = phoneNumber(r.contact)}
                 <div class="si-ready">
                   <p class="si-message">{readyMessage(r.name, r.url)}</p>
                   <div class="si-ready-actions">
-                    <Button variant="outline" size="sm" onclick={() => copyMessage(r)}><Copy size={14} />Salin pesan</Button>
-                    {#if phone}<Button variant="outline" size="sm" href={whatsappLink(phone, readyMessage(r.name, r.url))} target="_blank" rel="noopener noreferrer"><MessageCircle size={14} />Kirim lewat WhatsApp</Button>{/if}
+                    <Button variant="outline" size="sm" onclick={() => copyMessage(r)}><Copy size={14} />{m.si_copy_msg()}</Button>
+                    {#if phone}<Button variant="outline" size="sm" href={whatsappLink(phone, readyMessage(r.name, r.url))} target="_blank" rel="noopener noreferrer"><MessageCircle size={14} />{m.si_whatsapp()}</Button>{/if}
                   </div>
                 </div>
               {:else}
-                <p class="si-state">{r.used ? 'Tautan sudah dipakai.' : 'Tautan tidak lagi berlaku.'}</p>
+                <p class="si-state">{r.used ? m.si_link_used() : m.si_link_invalid()}</p>
               {/if}
             {/if}
           </div>
           <div class="si-actions">
             {#if r.state === 'pending'}
-              <Button disabled={busy} onclick={() => approve(r)}><Check size={15} />Setujui</Button>
-              <Button variant="ghost" disabled={busy} onclick={() => decline(r)}><X size={15} />Tolak</Button>
+              <Button disabled={busy} onclick={() => approve(r)}><Check size={15} />{m.rp_approve()}</Button>
+              <Button variant="ghost" disabled={busy} onclick={() => decline(r)}><X size={15} />{m.rp_decline()}</Button>
             {:else}
-              <Button variant="ghost" disabled={busy} onclick={() => decline(r)}>Hapus</Button>
+              <Button variant="ghost" disabled={busy} onclick={() => decline(r)}>{m.si_delete()}</Button>
             {/if}
           </div>
         </article>
@@ -185,26 +187,26 @@
 
     {#if hostLinks}
       <section class="si-section" aria-labelledby="si-reset">
-        <h2 id="si-reset">Pemulihan akun</h2>
-        <p class="cx-hint">Untuk orang dengan akun ETNOS yang lupa kata sandi dan kehilangan kode pemulihannya. Tautan berlaku 24 jam dan hanya dapat dipakai sekali. Pastikan dulu bahwa yang meminta memang pemilik akun itu.</p>
+        <h2 id="si-reset">{m.si_reset()}</h2>
+        <p class="cx-hint">{m.si_reset_hint()}</p>
         <form class="si-form" onsubmit={(e) => { e.preventDefault(); void makeReset() }}>
-          <label>Nama akun<Input bind:value={resetHandle} placeholder="nama.etnos.space" autocapitalize="none" spellcheck={false} required /></label>
-          <Button type="submit" variant="outline" disabled={busy || !resetHandle.trim()}><Link2 size={16} />Buat tautan pemulihan</Button>
+          <label>{m.si_handle()}<Input bind:value={resetHandle} placeholder="nama.etnos.space" autocapitalize="none" spellcheck={false} required /></label>
+          <Button type="submit" variant="outline" disabled={busy || !resetHandle.trim()}><Link2 size={16} />{m.si_make_reset()}</Button>
         </form>
-        {#if resetUrl}<div class="si-url"><code>{resetUrl}</code><Button variant="outline" onclick={() => copy(resetUrl)}><Copy size={15} />Salin</Button></div>{/if}
+        {#if resetUrl}<div class="si-url"><code>{resetUrl}</code><Button variant="outline" onclick={() => copy(resetUrl)}><Copy size={15} />{m.si_copy()}</Button></div>{/if}
       </section>
     {/if}
 
     <section class="si-section" aria-labelledby="si-links">
-      <h2 id="si-links">Tautan yang sudah dibuat</h2>
-      {#if !invitations.length}<p class="si-empty">Belum ada tautan.</p>{/if}
+      <h2 id="si-links">{m.si_links()}</h2>
+      {#if !invitations.length}<p class="si-empty">{m.si_no_links()}</p>{/if}
       {#each invitations as i (i.id)}
         <article class="si-row">
           <div class="si-main">
             <h3><Link2 size={15} />{status(i)}</h3>
-            <small>Dibuat {date(i.created)} · berlaku sampai {date(i.expires)} · dipakai {i.uses} dari {i.maxUses}</small>
+            <small>{m.si_link_meta({ created: date(i.created), expires: date(i.expires), uses: i.uses, max: i.maxUses })}</small>
           </div>
-          {#if status(i) === 'Aktif'}<div class="si-actions"><Button variant="ghost" disabled={busy} onclick={() => revoke(i)}>Cabut</Button></div>{/if}
+          {#if status(i) === m.si_active()}<div class="si-actions"><Button variant="ghost" disabled={busy} onclick={() => revoke(i)}>{m.si_revoke()}</Button></div>{/if}
         </article>
       {/each}
     </section>

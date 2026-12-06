@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   // Dasbor, Moderasi: every report on the node for its operator (src/reports.ts). Post reports also stay with
   // the community's moderators; a decision here closes them there too. Reporters are not named.
   import { Flag } from '@lucide/svelte'
@@ -17,7 +18,7 @@
     try {
       items = (await request<{ reports: Item[] }>('/v1/operator/reports')).reports
     } catch (e) {
-      error = e instanceof Error ? e.message : 'Laporan belum dapat dimuat.'
+      error = e instanceof Error ? e.message : m.sr_load_failed()
     }
   }
   $effect(() => {
@@ -30,7 +31,7 @@
       await request('/v1/operator/reports/' + item.id + '/decide', { source: item.source, state, decision: '' })
       await load()
     } catch (e) {
-      notify(e instanceof Error ? e.message : 'Keputusan belum tersimpan.')
+      notify(e instanceof Error ? e.message : m.sr_not_saved())
     } finally {
       busy = false
     }
@@ -44,12 +45,12 @@
     <div class="sr-main">
       <a href={i.href}><Flag size={14} />{i.label}</a>
       <p>{i.reason}</p>
-      <small>{relativeDate(i.created)}{i.state === 'resolved' ? ' · ditangani' : i.state === 'dismissed' ? ' · diabaikan' : ''}</small>
+      <small>{relativeDate(i.created)}{i.state === 'resolved' ? ' · ' + m.sr_handled() : i.state === 'dismissed' ? ' · ' + m.sr_dismissed() : ''}</small>
     </div>
     {#if i.state === 'open'}
       <div class="sr-actions">
-        <Button variant="outline" size="sm" disabled={busy} onclick={() => decide(i, 'resolved')}>Sudah ditangani</Button>
-        <Button variant="ghost" size="sm" disabled={busy} onclick={() => decide(i, 'dismissed')}>Abaikan</Button>
+        <Button variant="outline" size="sm" disabled={busy} onclick={() => decide(i, 'resolved')}>{m.sr_resolve()}</Button>
+        <Button variant="ghost" size="sm" disabled={busy} onclick={() => decide(i, 'dismissed')}>{m.sr_dismiss()}</Button>
       </div>
     {/if}
   </article>
@@ -57,26 +58,26 @@
 
 <div class="studio-page studio-reports">
   {#if !auth.steward}
-    <section class="etnos-nodata"><h1>Laporan</h1><p>Halaman ini hanya untuk pengelola ETNOS.</p></section>
+    <section class="etnos-nodata"><h1>{m.sr_title()}</h1><p>{m.sr_operator_only()}</p></section>
   {:else if error}
-    <section class="etnos-nodata"><h1>Laporan</h1><p>{error}</p><Button variant="outline" onclick={load}>Coba lagi</Button></section>
+    <section class="etnos-nodata"><h1>{m.sr_title()}</h1><p>{error}</p><Button variant="outline" onclick={load}>{m.common_retry()}</Button></section>
   {:else if !items}
     <ContentSkeleton />
   {:else}
     <div class="commons-page-head">
       <div>
-        <h1>Moderasi</h1>
-        <p class="cx-hint">Laporan posting, profil dan komunitas dari seluruh node. Laporan posting juga terlihat oleh moderator komunitasnya. Nama pelapor tidak ditampilkan.</p>
+        <h1>{m.db_tab_moderation()}</h1>
+        <p class="cx-hint">{m.sr_lede()}</p>
       </div>
     </div>
     <section class="sr-section" aria-labelledby="sr-open">
-      <h2 id="sr-open">Terbuka{open.length ? ' (' + open.length + ')' : ''}</h2>
-      {#if !open.length}<p class="sr-empty">Tidak ada laporan yang terbuka.</p>{/if}
+      <h2 id="sr-open">{m.sr_open()}{open.length ? ' (' + open.length + ')' : ''}</h2>
+      {#if !open.length}<p class="sr-empty">{m.sr_none_open()}</p>{/if}
       {#each open as i (i.source + i.id)}{@render row(i)}{/each}
     </section>
     {#if closed.length}
       <section class="sr-section" aria-labelledby="sr-closed">
-        <h2 id="sr-closed">Sudah diputuskan</h2>
+        <h2 id="sr-closed">{m.sr_decided()}</h2>
         {#each closed as i (i.source + i.id)}{@render row(i)}{/each}
       </section>
     {/if}

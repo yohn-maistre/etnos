@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
+  import { intlLocale } from './i18n.ts'
   // Keys for outside services other than the model. Same rules as the model key: checked with the service
   // before it is kept, stored in the node, never shown again (last four characters only).
   import { onMount } from 'svelte'
@@ -13,7 +15,7 @@
     busy = $state(false),
     note = $state(''),
     error = $state('')
-  const date = (t: number) => new Date(t).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })
+  const date = (t: number) => new Date(t).toLocaleDateString(intlLocale(), { day: 'numeric', month: 'short' })
 
   async function load() {
     try { rows = (await request<{ services: Row[] }>('/v1/ops/service-keys', undefined, undefined, true)).services } catch { rows = null }
@@ -24,33 +26,33 @@
     busy = true; error = ''; note = ''
     try {
       await request('/v1/ops/service-keys', { service: row.id, key: input.trim() })
-      editing = ''; input = ''; note = 'Kunci ' + row.label + ' diterima.'
+      editing = ''; input = ''; note = m.sk_accepted({ name: row.label })
       await load()
-    } catch (e) { error = e instanceof Error ? e.message : 'Kunci belum tersimpan.' } finally { busy = false }
+    } catch (e) { error = e instanceof Error ? e.message : m.sk_not_saved() } finally { busy = false }
   }
   async function remove(row: Row) {
-    if (busy || !confirm('Hapus kunci ' + row.label + ' dari Dasbor?')) return
+    if (busy || !confirm(m.sk_confirm({ name: row.label }))) return
     busy = true; error = ''
-    try { await request('/v1/ops/service-keys', { service: row.id, remove: true }); note = 'Kunci ' + row.label + ' dihapus.'; await load() } catch (e) { error = e instanceof Error ? e.message : 'Kunci belum terhapus.' } finally { busy = false }
+    try { await request('/v1/ops/service-keys', { service: row.id, remove: true }); note = m.sk_removed({ name: row.label }); await load() } catch (e) { error = e instanceof Error ? e.message : m.sk_not_removed() } finally { busy = false }
   }
   onMount(load)
 </script>
 
 {#if rows?.length}<section class="sk" aria-labelledby="sk-title">
-    <h3 id="sk-title">Kunci layanan lain</h3>
+    <h3 id="sk-title">{m.sk_title()}</h3>
     <ul>
       {#each rows as row (row.id)}<li>
           {#if editing === row.id}<form class="sk-form" autocomplete="off" onsubmit={(e) => { e.preventDefault(); void save(row) }}>
               <label for={'sk-' + row.id}>{row.label}</label>
               <div class="sk-field">
                 <input id={'sk-' + row.id} type={show ? 'text' : 'password'} bind:value={input} autocomplete="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true" onpaste={(e) => { e.preventDefault(); input = (e.clipboardData?.getData('text') ?? '').trim() }} />
-                <button type="button" onclick={() => (show = !show)} aria-label={show ? 'Sembunyikan kunci' : 'Tampilkan kunci'} aria-pressed={show}>{#if show}<EyeOff size={16} />{:else}<Eye size={16} />{/if}</button>
+                <button type="button" onclick={() => (show = !show)} aria-label={show ? m.sk_hide() : m.sk_show()} aria-pressed={show}>{#if show}<EyeOff size={16} />{:else}<Eye size={16} />{/if}</button>
               </div>
-              <small>Diperiksa ke {row.label} sebelum disimpan. <a href={row.link} target="_blank" rel="noopener noreferrer">Buat kunci<ArrowUpRight size={12} /></a></small>
-              <div class="sk-actions"><button type="submit" class="sk-save" disabled={busy || input.trim().length < 8}>{busy ? 'Memeriksa…' : 'Periksa & simpan'}</button><button type="button" onclick={() => (editing = '')}>Batal</button></div>
+              <small>{m.sk_checked({ name: row.label })} <a href={row.link} target="_blank" rel="noopener noreferrer">{m.sk_make()}<ArrowUpRight size={12} /></a></small>
+              <div class="sk-actions"><button type="submit" class="sk-save" disabled={busy || input.trim().length < 8}>{busy ? m.sk_checking() : m.sk_save()}</button><button type="button" onclick={() => (editing = '')}>{m.common_cancel()}</button></div>
             </form>{:else}<div class="sk-row">
-              <div><strong>{row.label}</strong><small>{row.use} {row.key ? (row.key.source === 'studio' ? '••••' + row.key.last4 + (row.key.added ? ' · ditambahkan ' + date(row.key.added) : '') : 'Dari GitHub.') : 'Belum ada kunci.'}</small></div>
-              <div class="sk-actions"><button type="button" onclick={() => open(row.id)}>{row.key ? 'Ganti' : 'Tambah'}</button>{#if row.key?.source === 'studio'}<button type="button" onclick={() => remove(row)} disabled={busy}>Hapus</button>{/if}</div>
+              <div><strong>{row.label}</strong><small>{row.use} {row.key ? (row.key.source === 'studio' ? '••••' + row.key.last4 + (row.key.added ? ' · ' + m.sk_added({ date: date(row.key.added) }) : '') : m.sk_github()) : m.sk_no_key()}</small></div>
+              <div class="sk-actions"><button type="button" onclick={() => open(row.id)}>{row.key ? m.sk_replace() : m.sk_add()}</button>{#if row.key?.source === 'studio'}<button type="button" onclick={() => remove(row)} disabled={busy}>{m.sk_remove()}</button>{/if}</div>
             </div>{/if}
         </li>{/each}
     </ul>

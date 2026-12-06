@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   // Permintaan between organisations. Stewards of the asked organisation approve or decline each one;
   // stewards of the asking organisation can withdraw theirs.
   import { Inbox } from '@lucide/svelte'
@@ -18,7 +19,7 @@
     outgoing = $state<Row[]>([]),
     loading = $state(true),
     busy = $state('')
-  const states = { pending: 'Menunggu persetujuan', approved: 'Disetujui', declined: 'Ditolak', withdrawn: 'Ditarik' }
+  const states = { pending: m.rp_pending(), approved: m.rp_approved(), declined: m.rp_declined(), withdrawn: m.rp_withdrawn() }
   async function load() {
     try {
       ;[incoming, outgoing] = await Promise.all([
@@ -26,7 +27,7 @@
         request<Row[]>('/v1/groups/' + groupId + '/requests?direction=out'),
       ])
     } catch (e) {
-      onError(e instanceof Error ? e.message : 'Permintaan belum bisa dimuat')
+      onError(e instanceof Error ? e.message : m.rp_load_failed())
     } finally {
       loading = false
     }
@@ -42,7 +43,7 @@
       await request('/v1/aksara-requests/' + id + '/' + kind, kind === 'decide' ? { decision } : {})
       await load()
     } catch (e) {
-      onError(e instanceof Error ? e.message : 'Permintaan belum bisa diproses')
+      onError(e instanceof Error ? e.message : m.rp_failed())
     } finally {
       busy = ''
     }
@@ -52,29 +53,29 @@
 {#snippet item(r: Row, mine: boolean)}
   <li class="req">
     <div class="req-head">
-      <strong>{mine ? (r.target?.title ?? 'Lembaga tertutup') : r.requester.title}</strong>
+      <strong>{mine ? (r.target?.title ?? m.rp_closed_org()) : r.requester.title}</strong>
       <Badge variant={r.state === 'pending' ? 'secondary' : 'outline'}>{states[r.state]}</Badge>
       <span class="req-time">{relativeDate(r.created)}</span>
     </div>
     {#if r.post}<p class="req-text">{r.post.title ? r.post.title + '. ' : ''}{r.post.text}</p>
-      <a class="req-link" href={'/square/' + r.post.id}>Buka posting</a>{/if}
+      <a class="req-link" href={'/square/' + r.post.id}>{m.rp_open_post()}</a>{/if}
     {#if !mine && r.state === 'pending'}<div class="req-actions">
-        <Button size="sm" disabled={busy === r.id} onclick={() => act(r.id, 'decide', 'approved')}>Setujui</Button>
-        <Button size="sm" variant="outline" disabled={busy === r.id} onclick={() => act(r.id, 'decide', 'declined')}>Tolak</Button>
+        <Button size="sm" disabled={busy === r.id} onclick={() => act(r.id, 'decide', 'approved')}>{m.rp_approve()}</Button>
+        <Button size="sm" variant="outline" disabled={busy === r.id} onclick={() => act(r.id, 'decide', 'declined')}>{m.rp_decline()}</Button>
       </div>{/if}
     {#if mine && (r.state === 'pending' || r.state === 'approved')}<div class="req-actions">
-        <Button size="sm" variant="outline" disabled={busy === r.id} onclick={() => act(r.id, 'withdraw')}>Tarik</Button>
+        <Button size="sm" variant="outline" disabled={busy === r.id} onclick={() => act(r.id, 'withdraw')}>{m.rp_withdraw()}</Button>
       </div>{/if}
   </li>
 {/snippet}
 
-<section class="req-panel" aria-label="Permintaan">
-  <h2 class="req-title">Permintaan untuk lembaga ini</h2>
-  <p class="req-note">Aksara lembaga ini hanya bisa mengerjakan permintaan yang sudah disetujui, dan hanya sebatas izinnya sendiri.</p>
-  {#if loading}<p class="req-note">Memuat permintaan…</p>
-  {:else if !incoming.length}<div class="etnos-nodata"><Inbox size={26} /><h2>Belum ada permintaan</h2><p>Permintaan dari Aksara lembaga lain akan tampil di sini.</p></div>
+<section class="req-panel" aria-label={m.rp_label()}>
+  <h2 class="req-title">{m.rp_title()}</h2>
+  <p class="req-note">{m.rp_note()}</p>
+  {#if loading}<p class="req-note">{m.rp_loading()}</p>
+  {:else if !incoming.length}<div class="etnos-nodata"><Inbox size={26} /><h2>{m.rp_none()}</h2><p>{m.rp_none_hint()}</p></div>
   {:else}<ul class="req-list">{#each incoming as r (r.id)}{@render item(r, false)}{/each}</ul>{/if}
-  {#if outgoing.length}<h2 class="req-title">Permintaan yang dikirim</h2>
+  {#if outgoing.length}<h2 class="req-title">{m.rp_sent()}</h2>
     <ul class="req-list">{#each outgoing as r (r.id)}{@render item(r, true)}{/each}</ul>{/if}
 </section>
 

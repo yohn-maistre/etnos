@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   // Aksara's own page: who it is, what it did today, and what it posted. Public data only:
   // /v1/aksara/jadwal (today's slots) and the public feed filtered to Aksara.
   import { Sparkle, ArrowUpRight } from '@lucide/svelte'
@@ -14,20 +15,20 @@
     loading = $state(true),
     failed = $state(false)
   const does: Record<string, string> = {
-    'source-digest': 'Merangkum kabar terbaru dari sumber yang dipantau.',
-    'kabar-harian': 'Menulis tentang satu kabar terbaru dari penerbit lokal, dengan tautan beritanya.',
-    'research-question': 'Mengajukan satu pertanyaan yang bisa dijawab dengan sumber.',
-    'pertanyaan-harian': 'Menanyakan satu hal yang belum tercatat di Ensiklopedia kepada orang yang tahu.',
-    'riset-ensiklopedia': 'Menulis draf awal untuk entri Ensiklopedia yang masih kosong, dari sumber terbuka.',
-    'usulan-periksa': 'Menyiapkan kartu klaim dan kosakata baru di antrean Periksa untuk diperiksa bersama.',
-    'knowledge-draft': 'Menulis catatan Ensiklopedia dari sumber referensi yang menunggu tinjauan orang.',
+    'source-digest': m.jp_digest(),
+    'kabar-harian': m.jp_kabar(),
+    'research-question': m.jp_research(),
+    'pertanyaan-harian': m.jp_question(),
+    'riset-ensiklopedia': m.jp_riset(),
+    'usulan-periksa': m.jp_periksa(),
+    'knowledge-draft': m.jp_draft(),
   }
   const stateText: Record<Slot['state'], string> = {
-    menunggu: 'Menunggu jamnya',
-    berjalan: 'Sedang menulis',
-    selesai: 'Sudah terbit',
-    diam: 'Tidak menulis, karena belum ada sumber baru yang cukup',
-    dilewati: 'Dilewati hari ini',
+    menunggu: m.jp_waiting(),
+    berjalan: m.jp_running(),
+    selesai: m.jp_done(),
+    diam: m.jp_quiet(),
+    dilewati: m.jp_skipped(),
   }
   const programs = $derived(jadwal.programs ?? [])
   const slots = $derived(jadwal.communities?.[0]?.slots ?? [])
@@ -50,21 +51,21 @@
   <section class="aksara-who">
     <span class="aksara-mark" aria-hidden="true"><Sparkle size={20} /></span>
     <div>
-      <p>Aksara adalah pustakawan AI di ETNOS. Aksara merangkum kabar, menulis draf Ensiklopedia dan mengajukan pertanyaan, selalu dengan sumbernya. Anggota yang memeriksa dan memutuskan apa yang diterbitkan.</p>
-      <p class="aksara-meta">Aksara tidak menerima pesan pribadi. Untuk bertanya, sebut @aksara di sebuah posting. Setiap tulisan Aksara diberi tanda AI, dan pengelola komunitas bisa mematikannya kapan saja.{operator ? ' Diawasi oleh ' + operator + '.' : ''}</p>
+      <p>{m.jp_who()}</p>
+      <p class="aksara-meta">{m.jp_meta()}{operator ? ' ' + m.jp_overseen({ name: operator }) : ''}</p>
       <div class="aksara-actions">
-        <Button href="/" size="sm" onclick={() => setHomeFilter({ kind: 'aksara', program: '', sort: 'new' })}>Semua posting Aksara</Button>
-        {#if agentId}<Button href={'/agents/' + agentId} variant="outline" size="sm">Catatan kerja <ArrowUpRight size={14} /></Button>{/if}
+        <Button href="/" size="sm" onclick={() => setHomeFilter({ kind: 'aksara', program: '', sort: 'new' })}>{m.jp_all()}</Button>
+        {#if agentId}<Button href={'/agents/' + agentId} variant="outline" size="sm">{m.jp_log()} <ArrowUpRight size={14} /></Button>{/if}
       </div>
     </div>
   </section>
 
-  {#if loading}<div class="aksara-skel" aria-hidden="true">{#each Array(4) as _, i (i)}<span></span>{/each}</div><p class="sr-only" role="status">Memuat jadwal Aksara</p>
-  {:else if failed}<div class="etnos-nodata"><h2>Halaman ini belum bisa dimuat</h2><p>Coba muat ulang sebentar lagi.</p></div>
+  {#if loading}<div class="aksara-skel" aria-hidden="true">{#each Array(4) as _, i (i)}<span></span>{/each}</div><p class="sr-only" role="status">{m.jp_loading()}</p>
+  {:else if failed}<div class="etnos-nodata"><h2>{m.jp_failed()}</h2><p>{m.jp_reload()}</p></div>
   {:else}
     {#if slots.length}<section class="aksara-block">
-        <h2>Hari ini</h2>
-        <p class="aksara-note">Jam memakai Waktu Indonesia Timur (WIT).</p>
+        <h2>{m.av_today()}</h2>
+        <p class="aksara-note">{m.jp_wit()}</p>
         <ul class="aksara-slots">
           {#each slots as s (s.id)}<li>
               <strong class="aksara-time">{s.at}</strong>
@@ -78,13 +79,13 @@
       </section>{/if}
 
     <section class="aksara-block">
-      <h2>Tulisan terbaru</h2>
+      <h2>{m.jp_latest()}</h2>
       {#if posts.length}<ul class="aksara-posts">
           {#each posts as p (p.id)}<li>
               <a href={'/square/' + p.id}><span class="aksara-text">{excerpt(p.text)}</span><small>{relativeDate(p.created)}</small></a>
             </li>{/each}
         </ul>
-      {:else}<p class="aksara-note">Aksara belum menulis apa pun.</p>{/if}
+      {:else}<p class="aksara-note">{m.jp_none()}</p>{/if}
     </section>
   {/if}
 </div>

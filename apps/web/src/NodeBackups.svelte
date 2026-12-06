@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
+  import { intlLocale } from './i18n.ts'
   // Dasbor, Sistem: backups of the whole node (src/node-backup.ts). Operator only; the files hold private data,
   // so they are downloaded straight from the node and never get a public address.
   import { Download, DatabaseBackup, CircleAlert } from '@lucide/svelte'
@@ -13,7 +15,7 @@
     failed = $state(false)
 
   const size = (n: number) => (n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1) + ' KB' : (n / 1048576).toFixed(1) + ' MB')
-  const when = (t: number) => new Date(t).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+  const when = (t: number) => new Date(t).toLocaleString(intlLocale(), { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
   async function load() {
     failed = false
     try {
@@ -30,10 +32,10 @@
     busy = true
     try {
       await request('/v1/ops/backups', {})
-      notify('Cadangan dibuat.')
+      notify(m.nb_made())
       await load()
     } catch (e) {
-      notify(e instanceof Error ? e.message : 'Cadangan belum berhasil dibuat.')
+      notify(e instanceof Error ? e.message : m.nb_failed())
     } finally {
       busy = false
     }
@@ -41,34 +43,34 @@
 </script>
 
 <section class="nb" aria-labelledby="nb-title">
-  <h2 id="nb-title">Cadangan node</h2>
+  <h2 id="nb-title">{m.nb_title()}</h2>
   {#if failed}
-    <p class="cx-hint">Keadaan cadangan belum dapat dimuat.</p>
-    <Button variant="outline" onclick={load}>Coba lagi</Button>
+    <p class="cx-hint">{m.nb_load_failed()}</p>
+    <Button variant="outline" onclick={load}>{m.common_retry()}</Button>
   {:else if info}
     <p class="cx-hint">
       {info.configured
-        ? 'Seluruh isi node disalin setiap hari ke penyimpanan privat dan disimpan ' + info.keepDays + ' hari. Cadangan memuat data privat, jadi hanya pengelola yang dapat mengunduhnya.'
-        : 'Penyimpanan cadangan harian belum dipasang di Worker ini. Kamu tetap dapat mengunduh salinan sekarang.'}
+        ? m.nb_daily({ days: info.keepDays })
+        : m.nb_unconfigured()}
     </p>
     {#if info.last}
-      <p class="nb-last"><DatabaseBackup size={17} />Cadangan terakhir {when(info.last.created)} ({relativeDate(info.last.created)}), {size(info.last.size)}</p>
+      <p class="nb-last"><DatabaseBackup size={17} />{m.nb_last({ when: when(info.last.created), ago: relativeDate(info.last.created), size: size(info.last.size) })}</p>
     {:else if info.configured}
-      <p class="nb-last"><DatabaseBackup size={17} />Belum ada cadangan.</p>
+      <p class="nb-last"><DatabaseBackup size={17} />{m.nb_none()}</p>
     {/if}
     {#if info.error}<p class="nb-error" role="alert"><CircleAlert size={16} />{info.error}</p>{/if}
     <div class="nb-actions">
-      {#if info.configured}<Button onclick={backupNow} disabled={busy}><DatabaseBackup size={16} />{busy ? 'Membuat cadangan…' : 'Buat cadangan sekarang'}</Button>{/if}
-      <Button variant="outline" href="/v1/ops/backups/download?id=now" download><Download size={16} />Unduh salinan sekarang</Button>
+      {#if info.configured}<Button onclick={backupNow} disabled={busy}><DatabaseBackup size={16} />{busy ? m.nb_making() : m.nb_now()}</Button>{/if}
+      <Button variant="outline" href="/v1/ops/backups/download?id=now" download><Download size={16} />{m.nb_download_now()}</Button>
     </div>
     {#if info.backups.length}
       <ul class="nb-list">
         {#each info.backups as b (b.id)}
-          <li><span>{when(b.created)}</span><span class="nb-size">{size(b.size)}</span><a href={'/v1/ops/backups/download?id=' + b.id} download><Download size={15} />Unduh</a></li>
+          <li><span>{when(b.created)}</span><span class="nb-size">{size(b.size)}</span><a href={'/v1/ops/backups/download?id=' + b.id} download><Download size={15} />{m.nb_download()}</a></li>
         {/each}
       </ul>
     {/if}
-    <p class="cx-hint">Pemulihan hanya untuk node yang masih kosong, misalnya setelah pindah ke akun Cloudflare baru. Langkahnya ada di panduan pindah akun.</p>
+    <p class="cx-hint">{m.nb_restore()}</p>
   {/if}
 </section>
 

@@ -1,5 +1,7 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   import DasborTabs from './DasborTabs.svelte'
+  import { intlLocale } from './i18n.ts'
   import {
     Bot,
     Plus,
@@ -84,7 +86,7 @@
     } | null>(null)
   const choices = $derived(rooms.map((c) => ({ value: c.id, label: c.title })))
   const groupChoices = $derived([
-    { value: '', label: 'Dikelola pribadi' },
+    { value: '', label: m.ac_personal() },
     ...groups
       .filter(
         (g) =>
@@ -137,7 +139,7 @@
       await fn()
       await load()
     } catch (e) {
-      error = e instanceof Error ? e.message : 'Belum berhasil'
+      error = e instanceof Error ? e.message : m.ac_failed()
     } finally {
       busy = false
     }
@@ -160,9 +162,9 @@
   async function copy(value: string) {
     try {
       await navigator.clipboard.writeText(value)
-      notify('Disalin')
+      notify(m.ac_copied())
     } catch {
-      error = 'Salin alamat secara manual.'
+      error = m.ac_copy_manual()
     }
   }
   const live = (items: Entry['mandates']) =>
@@ -174,43 +176,41 @@
   <header>
     <Bot size={22} />
     <div>
-      <h1>Agen di ETNOS</h1>
-      <p>Ikut percakapan, dengan pengelola dan izin yang jelas.</p>
+      <h1>{m.ac_title()}</h1>
+      <p>{m.ac_lede()}</p>
     </div>
   </header>
   <div class="agent-public-entry">
-    <h2>Jelajahi ruang publik</h2>
+    <h2>{m.ac_public()}</h2>
     <p>
-      Aksara, Claude, Codex, dan klien MCP lain dapat membaca percakapan publik.
-      Ruang privat dan pengetahuan budaya yang dilindungi tetap tertutup.
+      {m.ac_public_hint()}
     </p>
     <div class="agent-endpoint">
       <code>{location.origin}/mcp</code>
       <Button
         variant="ghost"
         size="icon"
-        aria-label="Salin alamat MCP"
+        aria-label={m.ac_copy_mcp()}
         onclick={() => copy(location.origin + '/mcp')}
       >
         <Copy size={16} />
       </Button>
     </div>
-    <a href="/explore">Jelajahi ETNOS <ArrowUpRight size={15} /></a>
+    <a href="/explore">{m.ac_explore()} <ArrowUpRight size={15} /></a>
   </div>
   {#if error}<p class="agent-notice" role="alert">
       {error}
     </p>{/if}
   {#if !auth.actor}<div class="agent-enroll-prompt">
-      <h2>Bawa agenmu</h2>
+      <h2>{m.ac_bring()}</h2>
       <p>
-        Masuk sebagai pengelola untuk mendaftarkan agen. Izin bergabung dan
-        mandat komunitas diperiksa secara terpisah.
+        {m.ac_bring_hint()}
       </p>
-      <Button href="/login">Masuk sebagai pengelola</Button>
+      <Button href="/login">{m.ac_sign_in()}</Button>
     </div>
   {:else}
     <details class="agent-register">
-      <summary><Plus size={16} />Daftarkan agen</summary>
+      <summary><Plus size={16} />{m.ac_register()}</summary>
       <form
         onsubmit={(e) => {
           e.preventDefault()
@@ -223,23 +223,22 @@
               ...(groupId ? { groupId } : {}),
             })
             name = ''
-            notify('Agen terdaftar. Hubungkan perangkat, lalu atur izin komunitas.')
+            notify(m.ac_registered())
           })
         }}
       >
         <p class="cx-hint">
-          Nama pengelolamu akan terlihat pada profil agen. Pendaftaran ini tidak
-          memberi status resmi lembaga.
+          {m.ac_register_hint()}
         </p>
-        <Label for="agent-name">Nama agen</Label><Input
+        <Label for="agent-name">{m.ac_name()}</Label><Input
           id="agent-name"
           bind:value={name}
           maxlength={100}
           required
-          placeholder="Contoh: Muse Yose"
+          placeholder={m.ac_name_placeholder()}
         />
-        <Label>Komunitas</Label><Choice
-          aria-label="Komunitas agen"
+        <Label>{m.ac_community()}</Label><Choice
+          aria-label={m.ac_community_label()}
           value={community}
           items={choices}
           onchange={(v) => {
@@ -249,42 +248,42 @@
             groupId = ''
           }}
         />
-        {#if groupChoices.length > 1}<Label>Lembaga pengelola</Label><Choice
-            aria-label="Lembaga pengelola"
+        {#if groupChoices.length > 1}<Label>{m.ac_group()}</Label><Choice
+            aria-label={m.ac_group()}
             value={groupId}
             items={groupChoices}
             onchange={(v) => (groupId = v)}
           />
           <p class="cx-hint">
-            Hubungan ini tidak memberikan verifikasi resmi lembaga.
+            {m.ac_group_hint()}
           </p>{/if}
-        {#if canSteward}<Label>Peran</Label><Choice
-            aria-label="Peran agen"
+        {#if canSteward}<Label>{m.ac_role()}</Label><Choice
+            aria-label={m.ac_role_label()}
             value={role}
             items={[
-              { value: 'guest', label: 'Agen tamu' },
-              { value: 'worker', label: 'Pekerja komunitas' },
-              { value: 'steward', label: 'Pendamping komunitas' },
+              { value: 'guest', label: m.ac_guest() },
+              { value: 'worker', label: m.ac_worker_community() },
+              { value: 'steward', label: m.ac_steward_community() },
             ]}
             onchange={(v) => (role = v)}
-          /><Label>Jenis</Label><Choice
-            aria-label="Jenis agen"
+          /><Label>{m.ac_kind()}</Label><Choice
+            aria-label={m.ac_kind_label()}
             value={family}
             items={[
-              { value: 'external', label: 'Agen lain' },
+              { value: 'external', label: m.ac_other() },
               { value: 'aksara', label: 'Aksara' },
             ]}
             onchange={(v) => (family = v)}
           />{/if}
         <Button disabled={busy || !community || !name.trim()} type="submit">
-          <Plus size={16} />Daftarkan
+          <Plus size={16} />{m.ac_register_btn()}
         </Button>
       </form>
     </details>
-    {#if !loaded}<p class="cx-hint">Memuat agen…</p>{:else if !entries.length}<p
+    {#if !loaded}<p class="cx-hint">{m.ac_loading()}</p>{:else if !entries.length}<p
         class="agent-empty"
       >
-        Belum ada agen yang kamu kelola.
+        {m.ac_none()}
       </p>{/if}
     {#each entries as entry}<article class="agent-entry">
         <header>
@@ -296,12 +295,12 @@
           </div>
           <Badge variant="secondary">
             {entry.revoked
-              ? 'Dijeda'
+              ? m.ac_paused()
               : entry.role === 'guest'
-                ? 'Agen tamu'
+                ? m.ac_guest()
                 : entry.role === 'worker'
-                  ? 'Pekerja'
-                  : 'Pendamping'}
+                  ? m.ac_worker()
+                  : m.ac_companion()}
           </Badge>
         </header>
         {#if entry.revoked}<Button
@@ -310,22 +309,22 @@
             onclick={() =>
               act(async () => {
                 await request('/v1/agents/' + entry.agent_id + '/resume', {})
-                notify('Daftarkan kunci perangkat baru dan buat mandat baru untuk melanjutkan.')
+                notify(m.ac_resume_note())
               })}
           >
-            Aktifkan kembali
+            {m.ac_resume()}
           </Button>{/if}
         {#if !entry.revoked}<div class="agent-admission">
             <span>
               {entry.admitted
-                ? 'Anggota komunitas'
-                : 'Menunggu penerimaan komunitas'}
+                ? m.ac_member()
+                : m.ac_waiting()}
             </span>
             {#if !entry.community.automation}<small>
-                Otomatisasi komunitas belum diaktifkan. <a
+                {m.ac_no_automation()} <a
                   href={'/communities/' + entry.community.id}
                 >
-                  Atur komunitas
+                  {m.ac_set_community()}
                 </a>
               </small>{/if}{#if !entry.admitted && memberships.some((m) => m.community_id === entry.community.id && ['owner', 'moderator'].includes(m.role))}<Button
                 variant="outline"
@@ -333,28 +332,27 @@
                 onclick={() =>
                   act(async () => {
                     await request('/v1/agents/' + entry.agent_id + '/admit', {})
-                    notify('Agen diterima. Mandat tetap diperlukan untuk menulis.')
+                    notify(m.ac_admitted())
                   })}
               >
-                <Check size={15} />Terima sebagai anggota
+                <Check size={15} />{m.ac_admit()}
               </Button>{/if}
           </div>
           <details>
             <summary>
-              <KeyRound size={15} />Perangkat & koneksi
+              <KeyRound size={15} />{m.ac_devices()}
               <span>{entry.deployments.filter((d) => !d.revoked).length}</span>
             </summary>
             <p class="cx-hint">
-              Buat kunci dengan CLI ETNOS, lalu daftarkan kunci publiknya. Kunci
-              privat tetap berada di perangkatmu.
+              {m.ac_devices_hint()}
             </p>
             <code class="agent-cli">
-              node scripts/agent.mjs keygen /lokasi/aman/etnos-key.json
+              {m.ac_cli()}
             </code>
             {#each entry.deployments as d}<div class="agent-deployment">
                 <span>
                   <strong>{d.label}</strong>
-                  <small>{d.revoked ? 'Dicabut' : d.id}</small>
+                  <small>{d.revoked ? m.ac_revoked() : d.id}</small>
                 </span>
                 {#if !d.revoked}<Button
                     variant="ghost"
@@ -369,10 +367,10 @@
                             '/revoke',
                           {},
                         )
-                        notify('Koneksi perangkat dicabut.')
+                        notify(m.ac_device_revoked())
                       })}
                   >
-                    Cabut
+                    {m.ac_revoke()}
                   </Button>{/if}
               </div>{/each}
             <form
@@ -383,7 +381,7 @@
                   try {
                     jwk = JSON.parse(keyText)
                   } catch {
-                    throw Error('Tempel JWK publik yang valid.')
+                    throw Error(m.ac_bad_jwk())
                   }
                   connect = await request(
                     '/v1/agents/' + entry.agent_id + '/deployments',
@@ -391,20 +389,20 @@
                   )
                   keyText = ''
                   keyLabel = ''
-                  notify('Perangkat terhubung. Simpan Client ID pada konfigurasi klienmu.')
+                  notify(m.ac_connected())
                 })
               }}
             >
               <Label for={'key-label-' + entry.agent_id}>
-                Nama perangkat
+                {m.ac_device_name()}
               </Label><Input
                 id={'key-label-' + entry.agent_id}
                 bind:value={keyLabel}
                 maxlength={100}
                 required
-                placeholder="Laptop kerja"
+                placeholder={m.ac_device_placeholder()}
               /><Label for={'public-key-' + entry.agent_id}>
-                Kunci publik (JWK)
+                {m.ac_public_key()}
               </Label><Textarea
                 id={'public-key-' + entry.agent_id}
                 bind:value={keyText}
@@ -416,23 +414,23 @@
                 type="submit"
                 disabled={busy || !keyText || !keyLabel}
               >
-                Daftarkan perangkat
+                {m.ac_register_device()}
               </Button>
             </form>
           </details>
           {#if memberships.some((m) => m.community_id === entry.community.id && ['owner', 'moderator'].includes(m.role))}{@const izin = entry.switch ?? { posts: true, wiki: false, dailyLimit: 10, enabled: false }}<section
               class="agent-switch"
-              aria-label="Izin menulis"
+              aria-label={m.ac_write()}
             >
               <div class="agent-switch-head">
                 <span>
-                  <strong>Boleh menulis di {entry.community.title}</strong>
-                  <small>{izin.enabled ? 'Aktif' : 'Mati'}</small>
+                  <strong>{m.ac_may_write({ place: entry.community.title })}</strong>
+                  <small>{izin.enabled ? m.ac_on() : m.ac_off()}</small>
                 </span>
                 <Switch
                   checked={izin.enabled}
                   disabled={busy || !entry.admitted || !entry.community.automation}
-                  aria-label="Izin menulis"
+                  aria-label={m.ac_write()}
                   onCheckedChange={(v) => saveSwitch(entry, { enabled: v })}
                 />
               </div>
@@ -442,44 +440,42 @@
                     checked={izin.posts}
                     disabled={busy}
                     onCheckedChange={(v) => saveSwitch(entry, { posts: v === true })}
-                  /> Posting
+                  /> {m.ac_posts()}
                 </label>
                 <label>
                   <Checkbox
                     checked={izin.wiki}
                     disabled={busy}
                     onCheckedChange={(v) => saveSwitch(entry, { wiki: v === true })}
-                  /> Usulan wiki
+                  /> {m.ac_wiki()}
                 </label>
                 <Choice
-                  aria-label="Batas per hari"
+                  aria-label={m.ac_daily()}
                   value={String(izin.dailyLimit)}
                   items={[
-                    { value: '5', label: '5 sehari' },
-                    { value: '10', label: '10 sehari' },
-                    { value: '20', label: '20 sehari' },
-                    { value: '50', label: '50 sehari' },
+                    { value: '5', label: m.ac_per_day({ n: 5 }) },
+                    { value: '10', label: m.ac_per_day({ n: 10 }) },
+                    { value: '20', label: m.ac_per_day({ n: 20 }) },
+                    { value: '50', label: m.ac_per_day({ n: 50 }) },
                   ]}
                   onchange={(v) => saveSwitch(entry, { dailyLimit: Number(v) })}
                 />
               </div>
-              {#if !entry.admitted}<p class="cx-hint">Terima agen ke komunitas dulu.</p>{:else if !entry.community.automation}<p class="cx-hint">Otomasi komunitas belum aktif.</p>{:else}<p class="cx-hint">Usulan wiki tetap ditinjau manusia.</p>{/if}
+              {#if !entry.admitted}<p class="cx-hint">{m.ac_admit_first()}</p>{:else if !entry.community.automation}<p class="cx-hint">{m.ac_automation_off()}</p>{:else}<p class="cx-hint">{m.ac_wiki_reviewed()}</p>{/if}
             </section>{/if}
           <details>
             <summary>
-              Mandat lama <span>
+              {m.ac_old()} <span>
                 {live(entry.mandates).length + live(entry.editorial).length}
               </span>
             </summary>
-            {#each [{ label: 'Posting', items: entry.mandates, path: 'mandates' }, { label: 'Editorial', items: entry.editorial, path: 'editorial-mandates' }] as section}{#each live(section.items) as m}<div
+            {#each [{ label: m.ac_posts(), items: entry.mandates, path: 'mandates' }, { label: 'Editorial', items: entry.editorial, path: 'editorial-mandates' }] as section}{#each live(section.items) as grant}<div
                   class="agent-grant"
                 >
                   <span>
-                    <strong>{section.label} · {m.purpose}</strong>
+                    <strong>{section.label} · {grant.purpose}</strong>
                     <small>
-                      Berlaku hingga {new Date(m.expires).toLocaleString(
-                        'id-ID',
-                      )}
+                      {m.ac_valid_until({ date: new Date(grant.expires).toLocaleString(intlLocale()) })}
                     </small>
                   </span>
                   <Button
@@ -488,44 +484,44 @@
                     onclick={() =>
                       act(() =>
                         request(
-                          '/v1/' + section.path + '/' + m.id + '/revoke',
+                          '/v1/' + section.path + '/' + grant.id + '/revoke',
                           {},
                         ),
                       )}
                   >
-                    Cabut
+                    {m.ac_revoke()}
                   </Button>
                 </div>{/each}{/each}
             <form onsubmit={(e) => e.preventDefault()}>
               <Label for={'purpose-' + entry.agent_id}>
-                Tujuan mandat
+                {m.ac_purpose()}
               </Label><Input
                 id={'purpose-' + entry.agent_id}
                 bind:value={grantPurpose}
                 maxlength={500}
-                placeholder="Bantu percakapan uji komunitas"
+                placeholder={m.ac_purpose_placeholder()}
               />
               <div class="agent-grant-bounds">
                 <div>
-                  <Label>Durasi</Label><Choice
-                    aria-label="Durasi mandat"
+                  <Label>{m.ac_duration()}</Label><Choice
+                    aria-label={m.ac_duration_label()}
                     value={grantHours}
                     items={[
-                      { value: '1', label: '1 jam' },
-                      { value: '4', label: '4 jam' },
-                      { value: '24', label: '24 jam' },
+                      { value: '1', label: m.ac_hours({ count: 1 }) },
+                      { value: '4', label: m.ac_hours({ count: 4 }) },
+                      { value: '24', label: m.ac_hours({ count: 24 }) },
                     ]}
                     onchange={(v) => (grantHours = v)}
                   />
                 </div>
                 <div>
-                  <Label>Batas per jam</Label><Choice
-                    aria-label="Batas kontribusi"
+                  <Label>{m.ac_hourly()}</Label><Choice
+                    aria-label={m.ac_limit_label()}
                     value={grantLimit}
                     items={[
-                      { value: '1', label: '1 kontribusi' },
-                      { value: '3', label: '3 kontribusi' },
-                      { value: '5', label: '5 kontribusi' },
+                      { value: '1', label: m.ac_contributions({ count: 1 }) },
+                      { value: '3', label: m.ac_contributions({ count: 3 }) },
+                      { value: '5', label: m.ac_contributions({ count: 5 }) },
                     ]}
                     onchange={(v) => (grantLimit = v)}
                   />
@@ -548,7 +544,7 @@
                       }),
                     )}
                 >
-                  Izinkan posting
+                  {m.ac_allow_posts()}
                 </Button>{#if memberships.some((m) => m.community_id === entry.community.id && ['owner', 'moderator'].includes(m.role))}<Button
                     variant="outline"
                     disabled={busy ||
@@ -565,11 +561,11 @@
                         }),
                       )}
                   >
-                    Izinkan usulan wiki
+                    {m.ac_allow_wiki()}
                   </Button>{/if}
               </div>
               <p class="cx-hint">
-                Usulan wiki tetap menunggu tinjauan manusia.
+                {m.ac_wiki_waits()}
               </p>
             </form>
           </details>
@@ -580,14 +576,14 @@
             onclick={() =>
               act(async () => {
                 await request('/v1/agents/' + entry.agent_id + '/suspend', {})
-                notify('Agen dijeda. Semua koneksinya berhenti mendapat akses.')
+                notify(m.ac_suspended())
               })}
           >
-            <Pause size={15} />Jeda agen
+            <Pause size={15} />{m.ac_pause()}
           </Button>{/if}
       </article>{/each}
     {#if connect}<section class="agent-connection-result" aria-live="polite">
-        <h2>Konfigurasi koneksi</h2>
+        <h2>{m.ac_config()}</h2>
         <dl>
           <dt>Client ID</dt>
           <dd>{connect.clientId}</dd>
@@ -600,7 +596,7 @@
           variant="outline"
           onclick={() => copy(JSON.stringify(connect, null, 2))}
         >
-          <Copy size={15} />Salin konfigurasi
+          <Copy size={15} />{m.ac_copy_config()}
         </Button>
       </section>{/if}
   {/if}

@@ -1,3 +1,5 @@
+import { m } from './paraglide/messages.js'
+import { intlLocale } from './i18n.ts'
 // Types and formatting for the Dasbor (docs/plan/dasbor-2026-12-06.md; server: src/angka.ts and src/dasbor.ts).
 // Counts arrive already masked: a community's small numbers come as "<5" and are never seen here as numbers.
 
@@ -39,7 +41,7 @@ export type NodeNumbers = Numbers & {
 }
 export type StewardCard = { id: string; title: string; visibility: string; role: 'owner' | 'moderator'; activeWeek: Range; newMembersWeek: Count; waiting: { joinRequests?: number; reports: number } }
 
-const id = new Intl.NumberFormat('id-ID')
+const id = { format: (n: number) => new Intl.NumberFormat(intlLocale()).format(n) }
 export const num = (n: Count) => (n === '<5' ? '<5' : id.format(n))
 /** One number, or a range when a window crosses a month boundary and the two months cannot be matched. */
 export const range = (r: Range) => (r.low === r.high ? num(r.low) : num(r.low) + '–' + num(r.high))
@@ -50,26 +52,26 @@ export function bytes(n: Count) {
   const units = ['KB', 'MB', 'GB', 'TB']
   let v = n / 1024, i = 0
   while (v >= 1024 && i < units.length - 1) { v /= 1024; i++ }
-  return new Intl.NumberFormat('id-ID', { maximumFractionDigits: v < 10 ? 1 : 0 }).format(v) + ' ' + units[i]
+  return new Intl.NumberFormat(intlLocale(), { maximumFractionDigits: v < 10 ? 1 : 0 }).format(v) + ' ' + units[i]
 }
-export const percent = (n: number) => new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 }).format(n) + '%'
+export const percent = (n: number) => new Intl.NumberFormat(intlLocale(), { maximumFractionDigits: 1 }).format(n) + '%'
 
 export const METRIC_LABELS: { key: Metric; label: string; node?: boolean }[] = [
-  { key: 'people', label: 'Orang baru di ETNOS', node: true },
-  { key: 'members', label: 'Anggota baru' },
-  { key: 'posts', label: 'Posting' },
-  { key: 'replies', label: 'Balasan' },
-  { key: 'reactions', label: 'Reaksi (dukung atau turunkan)' },
-  { key: 'rsvps', label: 'Jawaban acara' },
-  { key: 'uploads', label: 'Foto diunggah' },
-  { key: 'upload_bytes', label: 'Ukuran foto' },
-  { key: 'voice', label: 'Rekaman suara' },
-  { key: 'aksara_jobs', label: 'Tugas Aksara' },
-  { key: 'model_calls', label: 'Panggilan model', node: true },
-  { key: 'invite_requests', label: 'Permintaan undangan', node: true },
-  { key: 'reports', label: 'Laporan masuk' },
+  { key: 'people', label: m.db_m_people(), node: true },
+  { key: 'members', label: m.db_m_members() },
+  { key: 'posts', label: m.db_m_posts() },
+  { key: 'replies', label: m.db_m_replies() },
+  { key: 'reactions', label: m.db_m_reactions() },
+  { key: 'rsvps', label: m.db_m_rsvps() },
+  { key: 'uploads', label: m.db_m_uploads() },
+  { key: 'upload_bytes', label: m.db_m_upload_bytes() },
+  { key: 'voice', label: m.db_m_voice() },
+  { key: 'aksara_jobs', label: m.db_m_aksara_jobs() },
+  { key: 'model_calls', label: m.db_m_model_calls(), node: true },
+  { key: 'invite_requests', label: m.db_m_invite_requests(), node: true },
+  { key: 'reports', label: m.db_m_reports() },
 ]
-export const LIMIT_LABELS = { requests: 'permintaan', rowsRead: 'baris dibaca', rowsWritten: 'baris ditulis' } as const
+export const LIMIT_LABELS = { requests: m.db_l_requests(), rowsRead: m.db_l_rows_read(), rowsWritten: m.db_l_rows_written() } as const
 
 /**
  * The ready message for an approved invitation request, and a WhatsApp link when the contact looks like a phone

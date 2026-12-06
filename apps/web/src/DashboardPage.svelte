@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
+  import { intlLocale } from './i18n.ts'
   // The Dasbor (docs/plan/dasbor-2026-12-06.md): home for anyone who looks after something. The operator sees the
   // whole node in sections; every steward sees one card per community they look after. The server checks access on
   // every request (src/angka.ts); this page only decides what to ask for.
@@ -23,7 +25,7 @@
     error = ''
     request<{ operator: boolean; communities: StewardCard[] }>('/v1/dashboard', undefined, controller.signal)
       .then((h) => { home = h })
-      .catch((e) => { if (!controller.signal.aborted) error = e instanceof Error ? e.message : 'Dasbor belum dapat dimuat.' })
+      .catch((e) => { if (!controller.signal.aborted) error = e instanceof Error ? e.message : m.dp_load_failed() })
     return () => controller.abort()
   })
   $effect(() => {
@@ -31,7 +33,7 @@
     const controller = new AbortController()
     request<NodeNumbers>('/v1/dashboard/node', undefined, controller.signal)
       .then((n) => { node = n })
-      .catch((e) => { if (!controller.signal.aborted) error = e instanceof Error ? e.message : 'Angka node belum dapat dimuat.' })
+      .catch((e) => { if (!controller.signal.aborted) error = e instanceof Error ? e.message : m.dp_node_failed() })
     return () => controller.abort()
   })
 
@@ -42,11 +44,11 @@
     const entries = Object.entries(day.percent) as [keyof typeof LIMIT_LABELS, number][]
     return entries.sort((a, b) => b[1] - a[1])[0]
   })
-  const role = (r: StewardCard['role']) => (r === 'owner' ? 'Pemilik' : 'Moderator')
-  const when = (t: number) => new Date(t).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+  const role = (r: StewardCard['role']) => (r === 'owner' ? m.community_role_owner() : m.community_role_moderator())
+  const when = (t: number) => new Date(t).toLocaleString(intlLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
   const version = (() => {
     const src = [...document.querySelectorAll<HTMLScriptElement>('script[type="module"][src]')].map((s) => s.src).find((s) => s.includes('/assets/'))
-    return src ? src.split('/').pop()!.replace(/\.js$/, '') : 'pengembangan lokal'
+    return src ? src.split('/').pop()!.replace(/\.js$/, '') : m.dp_local()
   })()
 </script>
 
@@ -56,7 +58,7 @@
       <CircleAlert size={18} />
       <div>
         {#each n.system.broken as b (b.kind)}<p>{b.message}</p>{/each}
-        {#if section !== 'sistem'}<a href="/dashboard/sistem">Buka Sistem<ChevronRight size={14} /></a>{/if}
+        {#if section !== 'sistem'}<a href="/dashboard/sistem">{m.dp_open_system()}<ChevronRight size={14} /></a>{/if}
       </div>
     </div>
   {/if}
@@ -64,11 +66,11 @@
 
 {#snippet cards()}
   <section class="dasbor-section" aria-labelledby="dasbor-mine">
-    <h2 id="dasbor-mine">Komunitas yang kamu kelola</h2>
+    <h2 id="dasbor-mine">{m.dp_mine()}</h2>
     {#if !home}
       <ContentSkeleton />
     {:else if !home.communities.length}
-      <p class="dasbor-muted">Kamu belum menjadi pemilik atau moderator komunitas. Komunitas yang kamu kelola akan muncul di sini.</p>
+      <p class="dasbor-muted">{m.dp_mine_none()}</p>
     {:else}
       <ul class="dasbor-cards">
         {#each home.communities as c (c.id)}
@@ -76,20 +78,20 @@
             <a href={'/communities/' + c.id + '?tab=kelola'}>
               <span class="dasbor-card-head">
                 <strong>{c.title}</strong>
-                <span class="dasbor-card-meta">{role(c.role)}{#if c.visibility !== 'public'}{' · '}<LockKeyhole size={12} />{' Khusus anggota'}{/if}</span>
+                <span class="dasbor-card-meta">{role(c.role)}{#if c.visibility !== 'public'}{' · '}<LockKeyhole size={12} />{' ' + m.av_members_only()}{/if}</span>
               </span>
               <dl>
-                <div><dt>Aktif 7 hari</dt><dd>{range(c.activeWeek)}</dd></div>
-                <div><dt>Anggota baru</dt><dd>{num(c.newMembersWeek)}</dd></div>
-                <div class:waiting={c.waiting.reports > 0}><dt>Laporan</dt><dd>{c.waiting.reports}</dd></div>
-                <div class:waiting={(c.waiting.joinRequests ?? 0) > 0}><dt>Ingin bergabung</dt><dd>{c.waiting.joinRequests ?? 0}</dd></div>
+                <div><dt>{m.av_active_7()}</dt><dd>{range(c.activeWeek)}</dd></div>
+                <div><dt>{m.db_m_members()}</dt><dd>{num(c.newMembersWeek)}</dd></div>
+                <div class:waiting={c.waiting.reports > 0}><dt>{m.sr_title()}</dt><dd>{c.waiting.reports}</dd></div>
+                <div class:waiting={(c.waiting.joinRequests ?? 0) > 0}><dt>{m.dp_want_join()}</dt><dd>{c.waiting.joinRequests ?? 0}</dd></div>
               </dl>
-              <span class="dasbor-card-go">Kelola<ChevronRight size={15} /></span>
+              <span class="dasbor-card-go">{m.community_manage()}<ChevronRight size={15} /></span>
             </a>
           </li>
         {/each}
       </ul>
-      <p class="dasbor-muted">Angka 7 hari terakhir. Angka di bawah 5 ditulis &lt;5.</p>
+      <p class="dasbor-muted">{m.dp_cards_note()}</p>
     {/if}
   </section>
 {/snippet}
@@ -98,15 +100,15 @@
   {#if node?.system}
     {@const sys = node.system}
     <section class="dasbor-section" aria-labelledby="dasbor-health">
-      <h2 id="dasbor-health">Keadaan node</h2>
+      <h2 id="dasbor-health">{m.dp_health()}</h2>
       {@render broken(node)}
       <dl class="dasbor-facts">
-        <div><dt>Cadangan harian</dt><dd>{!sys.backups.configured ? 'Penyimpanan cadangan belum dipasang' : sys.backups.error ? 'Terakhir gagal. ' + sys.backups.error : sys.backups.last ? 'Berhasil ' + relativeDate(sys.backups.last.created) : 'Belum ada cadangan'}</dd></div>
-        <div><dt>Model</dt><dd>{sys.model.keyFailing ? 'Kunci ditolak penyedia sejak ' + when(sys.model.keyFailing.at) : sys.model.keyed ? 'Memakai kunci penyedia' : 'Memakai Workers AI tanpa kunci'}</dd></div>
-        <div><dt>Galat hari ini</dt><dd>{node.cost?.days[0] ? num(node.cost.days[0].errors) + ' permintaan gagal di node' : 'Tidak diukur di sini'}</dd></div>
-        <div><dt>Versi aplikasi</dt><dd class="dasbor-code">{version}</dd></div>
+        <div><dt>{m.dp_backups()}</dt><dd>{!sys.backups.configured ? m.dp_no_storage() : sys.backups.error ? m.dp_backup_failed({ error: sys.backups.error }) : sys.backups.last ? m.dp_backup_ok({ when: relativeDate(sys.backups.last.created) }) : m.dp_no_backup()}</dd></div>
+        <div><dt>Model</dt><dd>{sys.model.keyFailing ? m.dp_key_refused({ when: when(sys.model.keyFailing.at) }) : sys.model.keyed ? m.dp_keyed() : m.dp_workers_ai()}</dd></div>
+        <div><dt>{m.dp_errors_today()}</dt><dd>{node.cost?.days[0] ? m.dp_errors_n({ n: num(node.cost.days[0].errors) }) : m.dp_not_measured()}</dd></div>
+        <div><dt>{m.dp_version()}</dt><dd class="dasbor-code">{version}</dd></div>
       </dl>
-      <p class="dasbor-muted">Kunci model dan kunci layanan diatur di <a href="/dashboard/aksara">Aksara</a>. Cadangan ada di bawah.</p>
+      <p class="dasbor-muted">{m.dp_keys_note_a()} <a href="/dashboard/aksara">Aksara</a>{m.dp_keys_note_b()}</p>
     </section>
   {:else if node === null}
     <ContentSkeleton />
@@ -115,46 +117,46 @@
 
 <div class="studio-page dasbor">
   {#if !auth.actor}
-    <section class="etnos-nodata"><LayoutDashboard size={28} /><h1>Dasbor</h1><p>Masuk untuk melihat komunitas yang kamu kelola.</p><Button href="/login">Masuk</Button></section>
+    <section class="etnos-nodata"><LayoutDashboard size={28} /><h1>{m.page_dashboard()}</h1><p>{m.dp_sign_in_hint()}</p><Button href="/login">{m.shell_login()}</Button></section>
   {:else}
     <DasborTabs current={section} {operator} />
     {#if error}<p class="commons-alert" role="alert">{error}</p>{/if}
     {#if !operator && !['ringkasan', 'konten'].includes(section)}
-      <section class="etnos-nodata"><h1>Dasbor</h1><p>Bagian ini hanya untuk pengelola node.</p><Button variant="outline" href="/dashboard">Kembali ke Dasbor</Button></section>
+      <section class="etnos-nodata"><h1>{m.page_dashboard()}</h1><p>{m.dp_node_only()}</p><Button variant="outline" href="/dashboard">{m.dp_back()}</Button></section>
     {:else if section === 'ringkasan'}
-      <div class="commons-page-head"><div><h1>Dasbor</h1><p class="cx-hint">{operator ? 'Keadaan seluruh node dan komunitas yang kamu kelola.' : 'Laporan, permintaan bergabung dan angka komunitas yang kamu kelola.'}</p></div></div>
+      <div class="commons-page-head"><div><h1>{m.page_dashboard()}</h1><p class="cx-hint">{operator ? m.dp_lede_operator() : m.dp_lede_steward()}</p></div></div>
       {#if operator}
         <section class="dasbor-section" aria-labelledby="dasbor-node">
-          <h2 id="dasbor-node">Seluruh node</h2>
+          <h2 id="dasbor-node">{m.dp_whole()}</h2>
           {#if !node}
             <ContentSkeleton />
           {:else}
             {@render broken(node)}
             <dl class="dasbor-stats">
-              <div><dt>Aktif hari ini</dt><dd>{range(node.active.day)}</dd></div>
-              <div><dt>Aktif 7 hari</dt><dd>{range(node.active.week)}</dd></div>
-              <div><dt>Aktif 30 hari</dt><dd>{range(node.active.month)}</dd></div>
-              <div><dt>Orang baru 7 hari</dt><dd>{num(node.week.people ?? 0)}</dd></div>
+              <div><dt>{m.dp_active_today()}</dt><dd>{range(node.active.day)}</dd></div>
+              <div><dt>{m.av_active_7()}</dt><dd>{range(node.active.week)}</dd></div>
+              <div><dt>{m.dp_active_30()}</dt><dd>{range(node.active.month)}</dd></div>
+              <div><dt>{m.dp_new_7()}</dt><dd>{num(node.week.people ?? 0)}</dd></div>
             </dl>
-            {#if node.active.week.low !== node.active.week.high || node.active.month.low !== node.active.month.high}<p class="dasbor-muted">Di awal bulan angka 7 dan 30 hari berupa rentang, karena orang yang sama tidak dapat dicocokkan antarbulan.</p>{/if}
+            {#if node.active.week.low !== node.active.week.high || node.active.month.low !== node.active.month.high}<p class="dasbor-muted">{m.dp_range_note()}</p>{/if}
             <ul class="dasbor-rows">
-              <li><a href="/dashboard/undangan"><span>Permintaan undangan menunggu</span><strong class:waiting={(node.waiting.inviteRequests ?? 0) > 0}>{node.waiting.inviteRequests ?? 0}</strong><ChevronRight size={16} /></a></li>
-              <li><a href="/dashboard/moderasi"><span>Laporan terbuka</span><strong class:waiting={node.waiting.reports > 0}>{node.waiting.reports}</strong><ChevronRight size={16} /></a></li>
-              <li><a href="/dashboard/angka"><span>Paket gratis hari ini{fullest ? ', ' + LIMIT_LABELS[fullest[0]] : ''}</span><strong class:waiting={(fullest?.[1] ?? 0) >= 80}>{fullest ? percent(fullest[1]) : 'tidak diukur'}</strong><ChevronRight size={16} /></a></li>
+              <li><a href="/dashboard/undangan"><span>{m.dp_invites_waiting()}</span><strong class:waiting={(node.waiting.inviteRequests ?? 0) > 0}>{node.waiting.inviteRequests ?? 0}</strong><ChevronRight size={16} /></a></li>
+              <li><a href="/dashboard/moderasi"><span>{m.dp_reports_open()}</span><strong class:waiting={node.waiting.reports > 0}>{node.waiting.reports}</strong><ChevronRight size={16} /></a></li>
+              <li><a href="/dashboard/angka"><span>{m.av_free_today()}{fullest ? ', ' + LIMIT_LABELS[fullest[0]] : ''}</span><strong class:waiting={(fullest?.[1] ?? 0) >= 80}>{fullest ? percent(fullest[1]) : m.dp_unmeasured()}</strong><ChevronRight size={16} /></a></li>
             </ul>
           {/if}
         </section>
       {/if}
       {@render cards()}
     {:else if section === 'angka'}
-      <div class="commons-page-head"><div><h1>Angka</h1><p class="cx-hint">Jumlah saja, tanpa nama dan tanpa isi. Orang aktif dihitung dengan kode acak yang kuncinya berganti tiap bulan dan dihapus setelah 31 hari.</p></div></div>
+      <div class="commons-page-head"><div><h1>{m.db_tab_numbers()}</h1><p class="cx-hint">{m.dp_numbers_lede()}</p></div></div>
       {#if node}<AngkaView data={node} node />{:else}<ContentSkeleton />{/if}
     {:else if section === 'undangan'}
       {#await import('./StudioInvites.svelte')}<ContentSkeleton />{:then module}<module.default {auth} />{/await}
     {:else if section === 'moderasi'}
       {#await import('./StudioReports.svelte')}<ContentSkeleton />{:then module}<module.default {auth} />{/await}
     {:else if section === 'aksara'}
-      <div class="commons-page-head"><div><h1>Aksara</h1><p class="cx-hint">Aksara di komunitas publik, model yang dipakainya, dan kunci layanan.</p></div><a class="commons-quiet-link" href="/agents">Agen & koneksi<ArrowUpRight size={14} /></a></div>
+      <div class="commons-page-head"><div><h1>Aksara</h1><p class="cx-hint">{m.dp_aksara_lede()}</p></div><a class="commons-quiet-link" href="/agents">{m.db_tab_agents()}<ArrowUpRight size={14} /></a></div>
       <div class="dasbor-aksara">
         {#await import('./AksaraSwitch.svelte') then module}<module.default />{/await}
         {#await import('./ServiceKeys.svelte') then module}<module.default />{/await}

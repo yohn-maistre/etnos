@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   // The Dasbor's sections (docs/plan/dasbor-2026-12-06.md). The operator sees the whole node's sections; a community
   // steward sees the summary with their communities, Konten for sources and Aksara, and Agen & koneksi.
   import type { DasborSection } from './dasbor'
@@ -6,25 +7,25 @@
   const tabs = $derived<{ id: DasborSection; href: string; label: string }[]>(
     operator
       ? [
-          { id: 'ringkasan', href: '/dashboard', label: 'Ringkasan' },
-          { id: 'angka', href: '/dashboard/angka', label: 'Angka' },
-          { id: 'undangan', href: '/dashboard/undangan', label: 'Undangan' },
-          { id: 'moderasi', href: '/dashboard/moderasi', label: 'Moderasi' },
+          { id: 'ringkasan', href: '/dashboard', label: m.db_tab_summary() },
+          { id: 'angka', href: '/dashboard/angka', label: m.db_tab_numbers() },
+          { id: 'undangan', href: '/dashboard/undangan', label: m.db_tab_invites() },
+          { id: 'moderasi', href: '/dashboard/moderasi', label: m.db_tab_moderation() },
           { id: 'aksara', href: '/dashboard/aksara', label: 'Aksara' },
-          { id: 'konten', href: '/dashboard/konten', label: 'Konten' },
-          { id: 'sistem', href: '/dashboard/sistem', label: 'Sistem' },
+          { id: 'konten', href: '/dashboard/konten', label: m.db_tab_content() },
+          { id: 'sistem', href: '/dashboard/sistem', label: m.db_tab_system() },
           // Agen & koneksi is linked from Aksara, and shows here only while it is open.
-          ...(current === 'agents' ? [{ id: 'agents' as const, href: '/agents', label: 'Agen & koneksi' }] : []),
+          ...(current === 'agents' ? [{ id: 'agents' as const, href: '/agents', label: m.db_tab_agents() }] : []),
         ]
       : [
-          { id: 'ringkasan', href: '/dashboard', label: 'Ringkasan' },
-          { id: 'konten', href: '/dashboard/konten', label: 'Konten' },
-          { id: 'agents', href: '/agents', label: 'Agen & koneksi' },
+          { id: 'ringkasan', href: '/dashboard', label: m.db_tab_summary() },
+          { id: 'konten', href: '/dashboard/konten', label: m.db_tab_content() },
+          { id: 'agents', href: '/agents', label: m.db_tab_agents() },
         ],
   )
 </script>
 
-<nav class="dasbor-tabs" aria-label="Dasbor">
+<nav class="dasbor-tabs" aria-label={m.page_dashboard()}>
   {#each tabs as tab (tab.id)}<a href={tab.href} aria-current={current === tab.id ? 'page' : undefined}>{tab.label}</a>{/each}
 </nav>
 

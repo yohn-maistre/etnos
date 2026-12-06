@@ -1,16 +1,17 @@
+import { m } from './paraglide/messages.js'
 const messages:Record<string,string>={
- 'authority-changed':'Izin atau konteks tugas berubah. Periksa keanggotaan, mandat dan sumber sebelum membuat tugas baru.',
- 'gateway-unconfigured':'Gerbang model belum siap. Pengelola perlu memeriksa konfigurasi layanan.',
- 'gateway-input':'Gerbang model menolak format atau ukuran percakapan. Ini perlu diperiksa oleh pengelola.',
- 'provider-quota':'Kuota penyedia model sedang tercapai. Tugas tidak dikirim ulang otomatis.',
- 'provider-unavailable':'Penyedia model menolak atau belum dapat melayani permintaan ini.',
- 'provider-transport':'Permintaan ke penyedia model terputus atau melewati batas waktu. Periksa hasil sebelum membuat tugas baru.',
- 'provider-output':'Jawaban penyedia model tidak memenuhi format keluaran yang dibutuhkan.',
- 'runtime-budget':'Tugas berhenti pada batas waktu, konteks atau langkah yang diizinkan.',
- 'runtime-abstained':'Aksara memilih tidak membuat keluaran dari bahan yang ada.',
- 'runtime-unavailable':'Runtime Aksara belum dapat menyelesaikan tugas ini. Status tersimpan; tidak ada pengiriman ulang otomatis.',
- 'runtime-input':'Runtime menolak format masukan tugas.',
- 'runtime-protocol':'Percakapan alat berubah atau tidak dapat dilanjutkan dengan aman.',
+ 'authority-changed':m.rj_authority(),
+ 'gateway-unconfigured':m.rj_gateway_unconfigured(),
+ 'gateway-input':m.rj_gateway_input(),
+ 'provider-quota':m.rj_quota(),
+ 'provider-unavailable':m.rj_unavailable(),
+ 'provider-transport':m.rj_transport(),
+ 'provider-output':m.rj_output(),
+ 'runtime-budget':m.rj_budget(),
+ 'runtime-abstained':m.rj_abstained(),
+ 'runtime-unavailable':m.rj_runtime_unavailable(),
+ 'runtime-input':m.rj_runtime_input(),
+ 'runtime-protocol':m.rj_protocol(),
 }
 export function residentJobMessage(error:string){
  if(error.startsWith('resident:'))return messages[error.slice(9)]??messages['runtime-unavailable']

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
+  import { intlLocale } from './i18n.ts'
   import {
     MessageCircle,
     ArrowUpRight,
@@ -100,7 +102,7 @@
       ]
       cursor = feed.nextCursor
     } catch (e) {
-      error = e instanceof Error ? e.message : 'Belum dapat memuat pertanyaan.'
+      error = e instanceof Error ? e.message : m.eng_more_failed()
     } finally {
       moreBusy = false
     }
@@ -112,18 +114,18 @@
   <header>
     <div>
       {#if compact}<span class="engagement-label">
-        <MessageCircle size={16} />Suara komunitas
-      </span>{:else}<h1>Pertanyaan & tindak lanjut</h1>
-        <p>Jajak pendapat, laporan & langkah bersama.</p>{/if}
+        <MessageCircle size={16} />{m.eng_voices()}
+      </span>{:else}<h1>{m.eng_title()}</h1>
+        <p>{m.eng_lede()}</p>{/if}
     </div>
     {#if compact}<a href="/voices">
-        Lihat semua <ArrowUpRight size={14} />
+        {m.eng_see_all()} <ArrowUpRight size={14} />
       </a>{:else if onAsk}<Button variant="outline" onclick={onAsk}>
-        <Plus size={16} />Ajukan pertanyaan
+        <Plus size={16} />{m.eng_ask()}
       </Button>{/if}
   </header>
-  {#if !compact}<nav class="directory-tabs" aria-label="Partisipasi komunitas">
-      {#each [['open', 'Terbuka'], ['closed', 'Ditutup'], ['reports', 'Laporan & tindak lanjut']] as [id, label]}<button
+  {#if !compact}<nav class="directory-tabs" aria-label={m.eng_nav()}>
+      {#each [['open', m.eng_open()], ['closed', m.eng_closed()], ['reports', m.eng_reports()]] as [id, label]}<button
           aria-current={mode === id ? 'page' : undefined}
           onclick={() => (mode = id)}
         >
@@ -135,7 +137,7 @@
       role="alert"
     >
       {error}<Button variant="ghost" onclick={() => revision++}>
-        <RefreshCw size={14} />Coba lagi
+        <RefreshCw size={14} />{m.common_retry()}
       </Button>
     </p>{:else if mode === 'reports'}
     {#each reports as work}<a
@@ -147,13 +149,13 @@
           <h2>{work.title}</h2>
           <p>
             {work.sponsor.title} · {work.state === 'completed'
-              ? 'Selesai'
-              : 'Hasil diterbitkan'}
+              ? m.eng_done()
+              : m.eng_published()}
           </p>
         </div>
         <ArrowUpRight size={16} />
       </a>{/each}{#if !reports.length}<p class="engagement-empty">
-        Laporan yang diterbitkan sponsor akan muncul di sini.
+        {m.eng_reports_empty()}
       </p>{/if}
   {:else}{#each displayed as post}<a
         class="engagement-question"
@@ -163,26 +165,25 @@
         <div>
           <h2>{post.content?.title || post.text}</h2>
           <p>
-            {post.poll?.total != null ? post.poll.total + ' penjawab' : 'Hasil belum tampil'} · {post.poll?.closed
-              ? 'Ditutup'
-              : `Sampai ${new Intl.DateTimeFormat('id', { day: 'numeric', month: 'short' }).format(post.poll!.closesAt)}`}
+            {post.poll?.total != null ? m.eng_answers({ count: post.poll.total }) : m.eng_hidden()} · {post.poll?.closed
+              ? m.eng_closed()
+              : m.eng_until({ date: new Intl.DateTimeFormat(intlLocale(), { day: 'numeric', month: 'short' }).format(post.poll!.closesAt) })}
           </p>
           {#if works.find((w) => w.origin_post_id === post.id)}<small>
-              Tindak lanjut · {works.find((w) => w.origin_post_id === post.id)
+              {m.eng_follow_up()} · {works.find((w) => w.origin_post_id === post.id)
                 ?.sponsor.title}
             </small>{/if}
         </div>
         <ArrowUpRight size={16} />
       </a>{/each}{#if !displayed.length && compact}<p class="engagement-empty">
-        Belum ada pertanyaan {mode === 'closed' ? 'yang ditutup' : 'terbuka'} yang
-        dimuat.
+        {mode === 'closed' ? m.eng_none_closed_loaded() : m.eng_none_open_loaded()}
       </p>{:else if !displayed.length}<div class="etnos-nodata">
         <MessageCircle size={28} />
         <h2>
-          Belum ada pertanyaan {mode === 'closed' ? 'yang ditutup' : 'terbuka'}
+          {mode === 'closed' ? m.eng_none_closed() : m.eng_none_open()}
         </h2>
         <p>
-          Pertanyaan dari komunitas akan muncul di sini.
+          {m.eng_empty_hint()}
         </p>
       </div>{/if}
     {#if !compact && cursor}<Button
@@ -190,14 +191,13 @@
         disabled={moreBusy}
         onclick={more}
       >
-        Muat pertanyaan lain
+        {m.eng_more()}
       </Button>{/if}
   {/if}
   {#if !compact}<footer>
       <p>
-        Jawaban bersifat sukarela. Hasil hanya menggambarkan peserta yang menjawab.
-        Hasil ini tidak mewakili semua warga, dan jawaban tidak bersifat rahasia.
+        {m.eng_footer()}
       </p>
-      <a href="/work">Jelajahi kerja publik <ArrowRight size={14} /></a>
+      <a href="/work">{m.eng_explore()} <ArrowRight size={14} /></a>
     </footer>{/if}
 </section>{/if}

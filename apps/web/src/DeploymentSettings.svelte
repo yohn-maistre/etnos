@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   // Dasbor, Sistem: the deployment as etnos.yaml (src/deployment.ts). The operator reads and downloads the
   // current file, pastes or chooses an edited copy, checks it and applies the settings this page can change.
   import { Download, FileUp, Check, CircleAlert, ArrowRight, ChevronRight } from '@lucide/svelte'
@@ -24,21 +25,21 @@
   let busy = $state(false)
 
   const groups: { how: How; title: string; note: string }[] = [
-    { how: 'apply', title: 'Berlaku dari sini', note: 'Disimpan saat kamu menekan Terapkan.' },
-    { how: 'deploy', title: 'Diatur saat deploy', note: 'Ubah di pengaturan Worker lalu deploy ulang. Panduan pengelola menjelaskan caranya.' },
-    { how: 'model', title: 'Diubah di Agen & koneksi', note: 'Penyedia, nama model dan kuncinya diatur di tab Agen & koneksi.' },
-    { how: 'fixed', title: 'Belum bisa diubah', note: 'Versi berkas dan bahasa antarmuka tetap untuk saat ini.' },
+    { how: 'apply', title: m.dps_apply(), note: m.dps_apply_note() },
+    { how: 'deploy', title: m.dps_deploy(), note: m.dps_deploy_note() },
+    { how: 'model', title: m.dps_model(), note: m.dps_model_note() },
+    { how: 'fixed', title: m.dps_fixed(), note: m.dps_fixed_note() },
   ]
   const labels: Record<string, string> = {
-    name: 'Nama', description: 'Keterangan', origin: 'Alamat', rootPlace: 'Wilayah utama', uiLanguage: 'Bahasa antarmuka',
-    regionLanguages: 'Bahasa daerah', catalogue: 'Katalog', enrollment: 'Pendaftaran', 'news.sources': 'Sumber berita',
-    'model.provider': 'Penyedia model', 'model.fast': 'Model cepat', 'model.synthesis': 'Model sintesis',
-    'operator.name': 'Nama pengelola', 'operator.email': 'Surel pengelola', 'operator.url': 'Situs web pengelola',
-    'operator.did': 'DID pengelola', 'kios.rules': 'Aturan Kios', version: 'Versi berkas',
+    name: m.dps_name(), description: m.dps_description(), origin: m.dps_origin(), rootPlace: m.dps_root(), uiLanguage: m.dps_ui_language(),
+    regionLanguages: m.dps_region_languages(), catalogue: m.dps_catalogue(), enrollment: m.dps_enrollment(), 'news.sources': m.dps_news(),
+    'model.provider': m.dps_provider(), 'model.fast': m.dps_fast(), 'model.synthesis': m.dps_synthesis(),
+    'operator.name': m.dps_op_name(), 'operator.email': m.dps_op_email(), 'operator.url': m.dps_op_url(),
+    'operator.did': m.dps_op_did(), 'kios.rules': m.dps_kios(), version: m.dps_version(),
   }
   const show = (v: unknown) =>
-    v === null || v === '' ? 'kosong'
-    : Array.isArray(v) ? (v.length ? (typeof v[0] === 'object' ? v.length + ' aturan' : v.join(', ')) : 'kosong')
+    v === null || v === '' ? m.dps_empty()
+    : Array.isArray(v) ? (v.length ? (typeof v[0] === 'object' ? m.dps_rules({ n: v.length }) : v.join(', ')) : m.dps_empty())
     : String(v)
 
   async function load() {
@@ -46,7 +47,7 @@
     try {
       current = await request<{ text: string }>('/v1/deployment/etnos-yaml')
     } catch (e) {
-      error = e instanceof Error ? e.message : 'Pengaturan belum dapat dimuat.'
+      error = e instanceof Error ? e.message : m.dps_load_failed()
     }
   }
   $effect(() => {
@@ -65,7 +66,7 @@
   async function choose(e: Event) {
     const file = (e.currentTarget as HTMLInputElement).files?.[0]
     if (!file) return
-    if (file.size > 200_000) return notify('Berkas terlalu besar. Paling banyak 200 KB.')
+    if (file.size > 200_000) return notify(m.dps_too_big())
     draft = await file.text()
     checked = null
     await runCheck()
@@ -76,7 +77,7 @@
     try {
       checked = await request<Checked>('/v1/deployment/etnos-yaml/check', { text: draft })
     } catch (e) {
-      notify(e instanceof Error ? e.message : 'Berkas belum dapat diperiksa.')
+      notify(e instanceof Error ? e.message : m.dps_check_failed())
     } finally {
       busy = false
     }
@@ -86,11 +87,11 @@
     busy = true
     try {
       const r = await request<{ applied: Change[] }>('/v1/deployment/etnos-yaml/apply', { text: draft })
-      notify(r.applied.length === 1 ? 'Satu pengaturan diterapkan.' : r.applied.length + ' pengaturan diterapkan.')
+      notify(m.dps_applied({ count: r.applied.length }))
       await load()
       checked = await request<Checked>('/v1/deployment/etnos-yaml/check', { text: draft })
     } catch (e) {
-      notify(e instanceof Error ? e.message : 'Pengaturan belum dapat diterapkan.')
+      notify(e instanceof Error ? e.message : m.dps_apply_failed())
     } finally {
       busy = false
     }
@@ -100,50 +101,50 @@
 
 <div class="studio-page deployment-settings">
   {#if !auth.steward}
-    <section class="etnos-nodata"><h1>Sistem</h1><p>Halaman ini hanya untuk pengelola ETNOS.</p></section>
+    <section class="etnos-nodata"><h1>{m.db_tab_system()}</h1><p>{m.sr_operator_only()}</p></section>
   {:else if error}
-    <section class="etnos-nodata"><h1>Sistem</h1><p>{error}</p><Button variant="outline" onclick={load}>Coba lagi</Button></section>
+    <section class="etnos-nodata"><h1>{m.db_tab_system()}</h1><p>{error}</p><Button variant="outline" onclick={load}>{m.common_retry()}</Button></section>
   {:else if !current}
     <ContentSkeleton />
   {:else}
     <div class="commons-page-head">
       <div>
-        <h1>Sistem</h1>
-        <p class="cx-hint">Keadaan node, cadangan, dan seluruh pengaturan dalam satu berkas etnos.yaml. Berkas itu tidak memuat kunci atau kata sandi.</p>
+        <h1>{m.db_tab_system()}</h1>
+        <p class="cx-hint">{m.dps_lede()}</p>
       </div>
-      <Button variant="outline" onclick={download}><Download size={16} />Unduh etnos.yaml</Button>
+      <Button variant="outline" onclick={download}><Download size={16} />{m.dps_download()}</Button>
     </div>
 
     {@render status?.()}
     <section class="ds-section" aria-labelledby="ds-current">
-      <h2 id="ds-current">etnos.yaml saat ini</h2>
+      <h2 id="ds-current">{m.dps_current()}</h2>
       <details class="ds-show">
-        <summary><ChevronRight size={15} aria-hidden="true" />Lihat isi berkas ({current.text.split('\n').length} baris)</summary>
-        <pre class="ds-file" aria-label="Isi etnos.yaml saat ini">{current.text}</pre>
+        <summary><ChevronRight size={15} aria-hidden="true" />{m.dps_show({ n: current.text.split('\n').length })}</summary>
+        <pre class="ds-file" aria-label={m.dps_current_label()}>{current.text}</pre>
       </details>
     </section>
 
     <section class="ds-section" aria-labelledby="ds-edit">
-      <h2 id="ds-edit">Periksa berkas yang sudah diubah</h2>
-      <p class="cx-hint">Tempel isi berkas atau pilih berkasnya. Perubahan baru disimpan setelah kamu memeriksa dan menekan Terapkan.</p>
-      <Textarea class="ds-input" rows={10} spellcheck={false} bind:value={draft} oninput={() => (checked = null)} placeholder="version: 1" aria-label="Isi etnos.yaml yang sudah diubah" />
+      <h2 id="ds-edit">{m.dps_edit()}</h2>
+      <p class="cx-hint">{m.dps_edit_hint()}</p>
+      <Textarea class="ds-input" rows={10} spellcheck={false} bind:value={draft} oninput={() => (checked = null)} placeholder="version: 1" aria-label={m.dps_edit_label()} />
       <div class="ds-actions">
-        <Button onclick={runCheck} disabled={busy || !draft.trim()}><Check size={16} />Periksa</Button>
-        <label class="ds-file-pick"><FileUp size={16} />Pilih berkas<input type="file" accept=".yaml,.yml,text/yaml,application/yaml" onchange={choose} /></label>
-        <button type="button" class="ds-link" onclick={() => { draft = current?.text ?? ''; checked = null }}>Mulai dari berkas saat ini</button>
+        <Button onclick={runCheck} disabled={busy || !draft.trim()}><Check size={16} />{m.dps_check()}</Button>
+        <label class="ds-file-pick"><FileUp size={16} />{m.dps_pick()}<input type="file" accept=".yaml,.yml,text/yaml,application/yaml" onchange={choose} /></label>
+        <button type="button" class="ds-link" onclick={() => { draft = current?.text ?? ''; checked = null }}>{m.dps_start()}</button>
       </div>
 
       {#if checked}
         <div class="ds-result" role="status">
           {#if !checked.ok}
             <div class="ds-errors">
-              <p class="ds-errors-head"><CircleAlert size={18} />{checked.secret ? 'Berkas ini tidak dipakai.' : 'Berkas ini belum bisa dipakai.'}</p>
+              <p class="ds-errors-head"><CircleAlert size={18} />{checked.secret ? m.dps_secret() : m.dps_invalid()}</p>
               <ul>
                 {#each checked.errors as e}<li>{#if e.path && !checked.secret}<code>{e.path}</code> {/if}{e.message}</li>{/each}
               </ul>
             </div>
           {:else if !checked.changes.length}
-            <p class="ds-same">Berkas ini sama dengan pengaturan sekarang. Tidak ada yang berubah.</p>
+            <p class="ds-same">{m.dps_same()}</p>
           {:else}
             {#each groups as g}
               {@const list = checked.changes.filter((c) => c.how === g.how)}
@@ -155,7 +156,7 @@
                     {#each list as c}
                       <li>
                         <span class="ds-label">{labels[c.path] ?? c.path}</span>
-                        <span class="ds-diff"><span class="ds-from">{show(c.from)}</span><ArrowRight size={14} aria-label="menjadi" /><span class="ds-to">{show(c.to)}</span></span>
+                        <span class="ds-diff"><span class="ds-from">{show(c.from)}</span><ArrowRight size={14} aria-label={m.dps_becomes()} /><span class="ds-to">{show(c.to)}</span></span>
                       </li>
                     {/each}
                   </ul>
@@ -163,7 +164,7 @@
               {/if}
             {/each}
             <div class="ds-actions">
-              <Button onclick={apply} disabled={busy || !applicable}>{applicable ? 'Terapkan ' + applicable + ' perubahan' : 'Tidak ada yang bisa diterapkan di sini'}</Button>
+              <Button onclick={apply} disabled={busy || !applicable}>{applicable ? m.dps_apply_n({ n: applicable }) : m.dps_nothing()}</Button>
             </div>
           {/if}
         </div>
