@@ -24,6 +24,7 @@ import { Host } from "./service.ts";
 import { exportAccounts, importAccounts, listAccountBlobs, readAccountBlob, writeAccountBlob } from "./transfer-routes.ts";
 import { ExpiredTokenError, claimedSubject, issueSession, serviceDid, verifySession } from "./session.ts";
 import { isAppPasswordShape } from "./account-do.ts";
+import { NSID, endpointFor, feedGeneratorDid, forward, isPrivilegedMethod, neverDelegated, oauthAllows, routeFor, services } from "./proxy.ts";
 
 export { HostedAccountDurableObject } from "./account-do.ts";
 export { AuthHubDurableObject } from "./auth-hub.ts";
@@ -480,7 +481,8 @@ async function service(host: Host, request: Request, ctx: ExecutionContext): Pro
 				"access-control-max-age": "86400",
 			},
 		});
-	if (request.headers.has("atproto-proxy")) return xerr(400, "InvalidRequest", "Service proxy is not enabled");
+	// An atproto-proxy header is honoured only for methods this host does not answer itself (as on the
+	// reference PDS): local routes below ignore it, and the rest goes through proxied().
 
 	if (path === "/xrpc/_health") return json(200, { version: "etnos-identity-host" });
 	if (path === "/xrpc/com.atproto.server.describeServer")
@@ -716,7 +718,92 @@ async function service(host: Host, request: Request, ctx: ExecutionContext): Pro
 			return json(200, await sessionResponse(host, row));
 		}
 	}
-	return xerr(501, "MethodNotImplemented", "Not available on this host");
+	if (path === "/xrpc/app.bsky.actor.getPreferences" || path === "/xrpc/app.bsky.actor.putPreferences") return preferences(host, request, path);
+	if (path === "/xrpc/com.atproto.server.getServiceAuth") return serviceAuth(host, request, url);
+	return proxied(host, request, url);
+}
+
+/**
+ * Everything not answered above: sent to the AppView, the chat service or the service named in atproto-proxy,
+ * under the policy in proxy.ts, with a service JWT signed inside the caller's account object.
+ */
+async function proxied(host: Host, request: Request, url: URL): Promise<Response> {
+	if (request.method !== "GET" && request.method !== "POST") return xerr(405, "InvalidRequest", "XRPC uses GET and POST");
+	const lxm = url.pathname.slice("/xrpc/".length);
+	const route = routeFor(host.env, lxm, request.headers.get("atproto-proxy"));
+	if ("error" in route) return xerr(route.status, route.error, route.message);
+	const auth = await authenticate(host, request, false, true);
+	if (auth instanceof Response) return auth;
+	if ((isPrivilegedMethod(lxm) || route.did === services(host.env).chat.did) && !auth.privileged)
+		return xerr(403, "InsufficientScope", "Direct messages need the account password or an app password that allows them");
+	let aud = route.did, tokenLxm = lxm;
+	if (lxm === "app.bsky.feed.getFeed") {
+		const generator = await feedGeneratorDid(host.env, url.searchParams.get("feed"));
+		if (generator) [aud, tokenLxm] = [generator, "app.bsky.feed.getFeedSkeleton"];
+	}
+	if (auth.kind === "oauth" && !oauthAllows(auth.scope, tokenLxm === lxm ? [lxm] : [lxm, tokenLxm], `${route.did}#${route.serviceId}`))
+		return xerr(403, "InsufficientScope", `This sign-in does not allow ${lxm}`);
+	const target = await endpointFor(host.env, route);
+	if (!(target instanceof URL)) return xerr(target.status, target.error, target.message);
+	const jwt = await host.account(auth.row).signServiceJwt(auth.did, { aud, lxm: tokenLxm, exp: Math.floor(Date.now() / 1000) + 60, appId: auth.appId });
+	if (!jwt) return xerr(401, "AuthenticationRequired", "This app password was revoked");
+	return forward(request, target, jwt);
+}
+
+/**
+ * com.atproto.server.getServiceAuth: a service JWT for the caller, for a client that talks to another service
+ * itself. Protected and administrative methods are never named; app passwords and OAuth must name a method;
+ * direct messages need the privilege; at most an hour, and a minute without a method.
+ */
+async function serviceAuth(host: Host, request: Request, url: URL): Promise<Response> {
+	if (request.method !== "GET") return xerr(405, "InvalidRequest", "GET required");
+	const auth = await authenticate(host, request, false, true);
+	if (auth instanceof Response) return auth;
+	const aud = url.searchParams.get("aud") ?? "", lxm = url.searchParams.get("lxm");
+	if (!/^did:(plc|web):[a-zA-Z0-9._:%-]+(#[a-zA-Z0-9_-]+)?$/.test(aud)) return xerr(400, "InvalidRequest", "aud must be a DID");
+	if (lxm !== null && !NSID.test(lxm)) return xerr(400, "InvalidRequest", "Invalid lxm");
+	if (lxm === null && auth.kind !== "full") return xerr(400, "InvalidRequest", "lxm is required for this sign-in");
+	if (lxm !== null && neverDelegated(lxm)) return xerr(400, "InvalidRequest", "This method cannot be delegated");
+	if (lxm !== null && isPrivilegedMethod(lxm) && !auth.privileged)
+		return xerr(403, "InsufficientScope", "Direct messages need the account password or an app password that allows them");
+	if (auth.kind === "oauth" && !oauthAllows(auth.scope, [lxm!], aud.includes("#") ? aud : `${aud}#bsky_appview`) && !oauthAllows(auth.scope, [lxm!], aud))
+		return xerr(403, "InsufficientScope", `This sign-in does not allow ${lxm}`);
+	const now = Math.floor(Date.now() / 1000);
+	const asked = url.searchParams.get("exp");
+	const exp = asked === null ? now + 60 : Number(asked);
+	if (!Number.isInteger(exp) || exp <= now || exp > now + (lxm === null ? 60 : 3600))
+		return xerr(400, "BadExpiration", "exp must be within the next hour, or the next minute without lxm");
+	const token = await host.account(auth.row).signServiceJwt(auth.did, { aud, lxm, exp, appId: auth.appId });
+	if (!token) return xerr(401, "AuthenticationRequired", "This app password was revoked");
+	return json(200, { token });
+}
+
+/** Preferences that only a full session may read or write (the reference PDS keeps birth dates from app passwords). */
+const FULL_ONLY_PREFS = new Set(["app.bsky.actor.defs#personalDetailsPref"]);
+
+/** app.bsky.actor.getPreferences and putPreferences, kept by this host as the reference PDS keeps them. */
+async function preferences(host: Host, request: Request, path: string): Promise<Response> {
+	const put = path.endsWith("putPreferences");
+	if (request.method !== (put ? "POST" : "GET")) return xerr(405, "InvalidRequest", put ? "POST required" : "GET required");
+	const auth = await authenticate(host, request);
+	if (auth instanceof Response) return auth;
+	const lxm = path.slice("/xrpc/".length);
+	if (auth.kind === "oauth" && !oauthAllows(auth.scope, [lxm], `${services(host.env).appview.did}#bsky_appview`))
+		return xerr(403, "InsufficientScope", `This sign-in does not allow ${lxm}`);
+	using store = await host.account(auth.row).accountFor(auth.did);
+	const current = (await store.getPreferences()) as { $type?: unknown }[];
+	const full = auth.kind === "full";
+	if (!put) return json(200, { preferences: full ? current : current.filter((p) => !FULL_ONLY_PREFS.has(String(p?.$type))) });
+	const body = await bodyJson(request);
+	const incoming = body.preferences;
+	if (!Array.isArray(incoming) || incoming.length > 100) return xerr(400, "InvalidRequest", "preferences must be a list");
+	const typeOf = (p: unknown) => (p && typeof p === "object" && !Array.isArray(p) ? (p as { $type?: unknown }).$type : undefined);
+	if (incoming.some((p) => typeof typeOf(p) !== "string" || !String(typeOf(p)).startsWith("app.bsky.")))
+		return xerr(400, "InvalidRequest", "Each preference needs an app.bsky $type");
+	if (!full && incoming.some((p) => FULL_ONLY_PREFS.has(String(typeOf(p))))) return xerr(400, "InvalidRequest", "This sign-in cannot set personal details");
+	const kept = full ? [] : current.filter((p) => FULL_ONLY_PREFS.has(String(p?.$type)));
+	await store.putPreferences([...incoming, ...kept]);
+	return json(200, {});
 }
 
 async function handleHost(host: Host, request: Request, label: string): Promise<Response> {

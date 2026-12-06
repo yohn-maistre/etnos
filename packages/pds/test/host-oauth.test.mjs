@@ -109,6 +109,14 @@ test("ETNOS signs in two hosted accounts through OAuth with an account step; nei
 			aliceSession.agent.com.atproto.repo.createRecord({ repo: bob.did, collection: "org.example.strata.post", rkey: "forged", validate: false, record: { $type: "org.example.strata.post", text: "Must be refused" } }),
 			(error) => error.status >= 400 && error.status < 500,
 		);
+		// ETNOS's own grant reaches no other service and no account management: no rpc scope, no transition scope.
+		for (const attempt of [
+			() => aliceSession.agent.app.bsky.feed.getTimeline({}),
+			() => aliceSession.agent.app.bsky.actor.getPreferences({}),
+			() => aliceSession.agent.com.atproto.server.getServiceAuth({ aud: "did:web:api.bsky.app", lxm: "app.bsky.feed.getTimeline" }),
+			() => aliceSession.agent.com.atproto.server.createAppPassword({ name: "dari ETNOS" }),
+		])
+			await assert.rejects(attempt(), (error) => error.status === 403);
 		const bobRecords = await (await call(mf, `/xrpc/com.atproto.repo.listRecords?repo=${bob.did}&collection=org.example.strata.post`)).json();
 		assert.equal(bobRecords.records.length, 0);
 

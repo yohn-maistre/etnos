@@ -64,6 +64,21 @@ export interface HostEnv {
 	ACCOUNT_TRANSFER_KEY?: string;
 	/** Max brand-new accounts per 24h rolling window (default 50; set "0" to disable). */
 	DAILY_SIGNUP_CAP?: string;
+	/** Where app.bsky.* calls go (proxy.ts). Defaults: did:web:api.bsky.app at https://api.bsky.app. */
+	APPVIEW_DID?: string;
+	APPVIEW_URL?: string;
+	/** Where chat.bsky.* calls go. Defaults: did:web:api.bsky.chat at https://api.bsky.chat. */
+	CHAT_DID?: string;
+	CHAT_URL?: string;
+	/** Where reports go when the app names no moderation service (default Bluesky's). */
+	MODERATION_DID?: string;
+	/** The host-wide firehose (firehose.ts). Without it subscribeRepos answers 501 and nothing is forwarded. */
+	FIREHOSE?: DurableObjectNamespace;
+	/**
+	 * The relay told about this host (requestCrawl), as a host name such as bsky.network. Unset, the operator
+	 * route and the scheduled re-announce do nothing: no relay hears of this host until the owner says yes.
+	 */
+	ETNOS_RELAY_CRAWL?: string;
 }
 
 export const PUBLIC_PLC = "https://plc.directory";
