@@ -11,5 +11,11 @@
   "src/ThreadEvents.svelte": [
     "Acara ini sudah terbit.",
     "Acara ini su terbit. Jangan lupa datang e."
+  ],
+  "src/KamusTab.svelte": [
+    "Lainnya"
+  ],
+  "src/LanguageKamus.svelte": [
+    "/v1/peta-kata/bahasa/ /sumber?"
   ]
 }

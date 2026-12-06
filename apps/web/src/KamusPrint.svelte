@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
+  import { intlLocale } from './i18n.ts'
   // Cetak kamus & Lembar Ajar: the community's checked Kamus as a printable page or QR school worksheet,
   // for schools and kampung with poor signal. Every sense keeps its source and licence.
   import { isNonCommercial } from './licence.ts'
@@ -29,33 +31,33 @@
     for (const e of entries ?? []) { const k = e.lemma.slice(0, 1).toUpperCase(); out.set(k, [...(out.get(k) ?? []), e]) }
     return [...out]
   })
-  const sourceOf = (e: Entry) => e.source === 'room' || e.source === 'concept' ? 'Ditulis anggota' : e.source.replace(/^seed:/, '').replace('steltenpool1969', 'Steltenpool 1969').replace('tng', 'TransNewGuinea.org') + (e.page ? ', hlm. ' + e.page : '')
+  const sourceOf = (e: Entry) => e.source === 'room' || e.source === 'concept' ? m.kp_by_members() : e.source.replace(/^seed:/, '').replace('steltenpool1969', 'Steltenpool 1969').replace('tng', 'TransNewGuinea.org') + (e.page ? m.kp_page({ page: String(e.page) }) : '')
   const licences = $derived([...new Set((entries ?? []).map((e) => e.licence).filter(Boolean))])
-  const today = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
+  const today = new Date().toLocaleDateString(intlLocale(), { day: 'numeric', month: 'long', year: 'numeric' })
   const wordUrl = (lemma: string) => `${origin}/communities/${encodeURIComponent(communityId)}?tab=kamus&q=${encodeURIComponent(lemma)}`
 </script>
 
 <Portal>
 <div class="kamus-print" role="dialog" aria-modal="true" aria-labelledby="kp-title">
   <div class="kp-bar">
-    <button type="button" bind:this={close} class="kp-close" onclick={onClose}><X size={18} aria-hidden="true" />Tutup</button>
-    <div class="kp-modes" role="tablist" aria-label="Format cetak">
-      <button type="button" role="tab" aria-selected={mode === 'daftar'} class:active={mode === 'daftar'} onclick={() => (mode = 'daftar')}><BookOpen size={16} aria-hidden="true" />Daftar kamus</button>
-      <button type="button" role="tab" aria-selected={mode === 'ajar'} class:active={mode === 'ajar'} onclick={() => (mode = 'ajar')}><QrCode size={16} aria-hidden="true" />Lembar Ajar (QR)</button>
+    <button type="button" bind:this={close} class="kp-close" onclick={onClose}><X size={18} aria-hidden="true" />{m.common_close()}</button>
+    <div class="kp-modes" role="tablist" aria-label={m.kp_format()}>
+      <button type="button" role="tab" aria-selected={mode === 'daftar'} class:active={mode === 'daftar'} onclick={() => (mode = 'daftar')}><BookOpen size={16} aria-hidden="true" />{m.kp_list()}</button>
+      <button type="button" role="tab" aria-selected={mode === 'ajar'} class:active={mode === 'ajar'} onclick={() => (mode = 'ajar')}><QrCode size={16} aria-hidden="true" />{m.kp_sheet()}</button>
     </div>
-    <button type="button" class="kp-print" disabled={!entries?.length} onclick={() => print()}><Printer size={17} aria-hidden="true" />Cetak atau simpan PDF</button>
+    <button type="button" class="kp-print" disabled={!entries?.length} onclick={() => print()}><Printer size={17} aria-hidden="true" />{m.kp_print()}</button>
   </div>
   <article class="kp-page">
     <header>
-      <h1 id="kp-title">{mode === 'ajar' ? `Lembar Ajar Bahasa ${language || 'Komunitas'}` : `Kamus ${language || 'komunitas'}`}</h1>
-      <p>{title}. Dicetak {today}. {mode === 'ajar' ? 'Pindai kode QR di tiap kata untuk mendengar pelafalan dan melihat contoh kalimat di ETNOS.' : 'Kamus ini memuat kata yang sudah diperiksa anggota komunitas.'}</p>
+      <h1 id="kp-title">{mode === 'ajar' ? m.kp_sheet_title({ language: language || m.kp_sheet_community() }) : (language ? m.kamus_title_lang({ language }) : m.kamus_title())}</h1>
+      <p>{title}. {m.kp_printed({ date: today })} {mode === 'ajar' ? m.kp_sheet_hint() : m.kp_list_hint()}</p>
       {#if mode === 'ajar'}
-        <div class="kp-student-meta"><span>Nama siswa: __________________________</span><span>Kelas / Sekolah: ____________________</span></div>
+        <div class="kp-student-meta"><span>{m.kp_student()}</span><span>{m.kp_class()}</span></div>
       {/if}
     </header>
-    {#if failed}<p>Kamus belum bisa dimuat.</p>
-    {:else if !entries}<p>Memuat…</p>
-    {:else if !entries.length}<p>Belum ada kata yang sudah diperiksa.</p>
+    {#if failed}<p>{m.kamus_load_failed()}</p>
+    {:else if !entries}<p>{m.common_loading()}</p>
+    {:else if !entries.length}<p>{m.kp_none()}</p>
     {:else if mode === 'ajar'}
       <div class="kp-ajar-grid">
         {#each entries.slice(0, 60) as e (e.id)}
@@ -64,7 +66,7 @@
               <div class="kp-ajar-head"><strong>{e.lemma}</strong>{#if e.pos} <i>{e.pos}</i>{/if}</div>
               <p class="kp-ajar-gloss">{e.gloss}</p>
               {#if e.examples[0]}<p class="kp-ex">“{e.examples[0].text}”</p>{/if}
-              <div class="kp-write-line" aria-hidden="true"><span>Tulis ulang:</span></div>
+              <div class="kp-write-line" aria-hidden="true"><span>{m.kp_rewrite()}</span></div>
               <small class="kp-src">{sourceOf(e)}</small>
             </div>
             <div class="kp-ajar-qr" title={wordUrl(e.lemma)}>{@html qrSvg(wordUrl(e.lemma), 74)}</div>
@@ -72,7 +74,7 @@
         {/each}
       </div>
       <footer>
-        <p>Menampilkan {Math.min(entries.length, 60)} dari {entries.length} kata terperiksa. {#if licences.length}Lisensi sumber tertulis: {licences.join(', ')}.{/if} Kata yang ditulis anggota adalah milik komunitas {title}.</p>
+        <p>{m.kp_showing({ shown: Math.min(entries.length, 60), total: entries.length })} {#if licences.length}{m.kp_licences({ list: licences.join(', ') })}{/if} {m.kp_owned({ title })}</p>
       </footer>
     {:else}
       <div class="kp-cols">
@@ -86,7 +88,7 @@
         {/each}
       </div>
       <footer>
-        <p>{entries.length} kata. {#if licences.length}Lisensi sumber tertulis: {licences.join(', ')}. {#if licences.some(isNonCommercial)}Sebagian kata berlisensi {licences.filter(isNonCommercial).join(', ')}, jadi cetakan ini tidak boleh dijual.{/if}{/if} Kata yang ditulis anggota adalah milik komunitas {title}.</p>
+        <p>{m.kp_count({ count: entries.length })} {#if licences.length}{m.kp_licences({ list: licences.join(', ') })} {#if licences.some(isNonCommercial)}{m.kp_noncommercial({ list: licences.filter(isNonCommercial).join(', ') })}{/if}{/if} {m.kp_owned({ title })}</p>
       </footer>
     {/if}
   </article>

@@ -1,4 +1,5 @@
 <script lang="ts" module>
+  import { m } from './paraglide/messages.js'
   export type WordPoint = {
     code: string
     name: string
@@ -151,7 +152,7 @@
     viewBox={view.join(' ')}
     preserveAspectRatio="xMidYMid meet"
     role="img"
-    aria-label="Peta titik bahasa Tanah Papua. Daftar kata di bawah peta memuat isi yang sama."
+    aria-label={m.pkmap_label()}
     onpointerup={pick}
   >
     <g class="land">

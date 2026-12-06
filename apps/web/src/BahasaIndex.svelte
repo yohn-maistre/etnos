@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
+  import { intlLocale } from './i18n.ts'
   // The one index of languages (/wiki/jenis/bahasa), map-first (docs/plan/bahasa-consolidation-2026-11-28.md).
   // The map is Peta Kata's own map with every language of the catalogue at its Glottolog point: a filled point in
   // its family colour where the language has words, a faint ring where it has none. A tap opens a card that leads
@@ -32,7 +34,7 @@
   const di = $derived(q.get('di') ?? '')
   const ada = $derived(kamusFirst || q.get('ada') === 'kamus')
   $effect(() => { void search; shown = 80 })
-  $effect(() => { document.title = (ada ? 'Kamus' : 'Bahasa') + ' · ' + OBSERVATORY_NAME + ' · ETNOS' })
+  $effect(() => { document.title = (ada ? m.bi_kamus() : m.bi_languages()) + ' · ' + OBSERVATORY_NAME + ' · ETNOS' })
 
   const bySlug = $derived(new Map(langs.map((l) => [l.slug, l])))
   // Words per language: published wordlists and Peta Kata's community words (langs), plus the community Kamus.
@@ -86,7 +88,7 @@
     let none = 0
     for (const p of points) { if (p.form) counts[p.slot]!++; else none++ }
     const names = [...familySlots.entries()].sort((a, b) => a[1] - b[1]).map(([f]) => f)
-    return { rows: [...names.map((f, i) => ({ slot: i + 1, label: 'Rumpun ' + f, count: counts[i + 1]! })), { slot: 0, label: 'Rumpun lain', count: counts[0]! }], none }
+    return { rows: [...names.map((f, i) => ({ slot: i + 1, label: m.bi_family({ family: f }), count: counts[i + 1]! })), { slot: 0, label: m.bi_family_other(), count: counts[0]! }], none }
   })
   const focus = $derived(REGIONS[di] ? di : '')
   const pick = $derived(selected ? bySlug.get(selected) ?? null : null)
@@ -99,34 +101,34 @@
     const s = p.toString()
     return '/wiki/jenis/bahasa' + (s ? '?' + s : '')
   }
-  const STATUS: [string, string][] = [['', 'Semua'], ['ditulis', 'Sudah ada tulisan'], ['belum', 'Belum ada tulisan'], ['diperiksa', 'Sudah diperiksa']]
-  const fmt = (n: number) => n.toLocaleString('id-ID')
+  const STATUS: [string, string][] = [['', m.kamus_filter_all()], ['ditulis', m.bi_written()], ['belum', m.bi_unwritten()], ['diperiksa', m.kamus_state_checked()]]
+  const fmt = (n: number) => n.toLocaleString(intlLocale())
   const meta = (e: IndexEntry) => {
     const l = bySlug.get(e.slug), b = books.get(e.slug) ?? []
-    return [e.sub ? 'Rumpun ' + e.sub : 'Rumpun belum diklasifikasikan', l?.concepts ? l.concepts + ' kata dasar' : '', b.length ? 'kamus komunitas ' + b.map((k) => k.title).join(', ') : '', e.article ? '' : 'belum ada tulisan'].filter(Boolean).join(' · ')
+    return [e.sub ? m.bi_family({ family: e.sub }) : m.bi_family_none(), l?.concepts ? m.bi_concepts({ count: l.concepts }) : '', b.length ? m.bi_community_kamus({ list: b.map((k) => k.title).join(', ') }) : '', e.article ? '' : m.bi_no_article()].filter(Boolean).join(' · ')
   }
   const rowHref = (e: IndexEntry) => e.href + (ada ? '?tab=kamus' : '')
 </script>
 
 <div class="obs kp bi">
   <header class="obs-section obs-top bi-top">
-    <JelajahCrumbs trail={ada ? [{ title: 'Bahasa', href: '/wiki/jenis/bahasa' }] : []} />
-    <h1>{ada ? 'Kamus' : 'Bahasa'}</h1>
-    {#if index}<p class="obs-lede">{ada ? fmt(withWords) + ' bahasa punya kata di ETNOS. Kamus setiap bahasa ada di halaman bahasanya.' : fmt(ofKind.length) + ' bahasa di Tanah Papua, ' + fmt(withWords) + ' di antaranya punya kata di ETNOS.'}</p>{/if}
+    <JelajahCrumbs trail={ada ? [{ title: m.bi_languages(), href: '/wiki/jenis/bahasa' }] : []} />
+    <h1>{ada ? m.bi_kamus() : m.bi_languages()}</h1>
+    {#if index}<p class="obs-lede">{ada ? m.bi_lede_kamus({ count: fmt(withWords) }) : m.bi_lede({ count: fmt(ofKind.length), words: fmt(withWords) })}</p>{/if}
   </header>
 
-  {#if failed}<p class="obs-note bi-pad">Daftar ini belum dapat dimuat. Coba muat ulang halaman.</p>
+  {#if failed}<p class="obs-note bi-pad">{m.bi_failed()}</p>
   {:else if !index}<div class="obs-skeleton bi-pad" aria-hidden="true"></div>
   {:else}
     <section class="obs-section bi-map" aria-labelledby="bi-map-title">
-      <h2 id="bi-map-title" class="sr-only">Peta bahasa</h2>
+      <h2 id="bi-map-title" class="sr-only">{m.bi_map()}</h2>
       <div class="bi-stage" aria-busy={!langs.length}>
         <PetaKataMap {atlas} {points} {focus} {selected} onpick={(slug) => (selected = selected === slug ? '' : slug)} />
-        {#if langsFailed}<p class="bi-map-note" role="alert">Titik bahasa belum dapat dimuat.</p>{/if}
+        {#if langsFailed}<p class="bi-map-note" role="alert">{m.bi_points_failed()}</p>{/if}
       </div>
-      <ul class="bi-legend" aria-label="Arti warna titik">
+      <ul class="bi-legend" aria-label={m.bi_legend()}>
         {#each legend.rows.filter((r) => r.count) as r (r.slot)}<li><i class="bi-dot f{r.slot}" aria-hidden="true"></i>{r.label} <small>{fmt(r.count)}</small></li>{/each}
-        <li><i class="bi-ring" aria-hidden="true"></i>{ada || sub || di || status ? 'Belum ada kata atau di luar saringan' : 'Belum ada kata'} <small>{fmt(legend.none)}</small></li>
+        <li><i class="bi-ring" aria-hidden="true"></i>{ada || sub || di || status ? m.bi_no_words_filtered() : m.bi_no_words()} <small>{fmt(legend.none)}</small></li>
       </ul>
 
       {#if pick}
@@ -135,55 +137,55 @@
           <div class="bi-card-head">
             <div>
               <h3 id="bi-card-title">{pick.name}</h3>
-              <p>{[pick.family ? 'Rumpun ' + pick.family : 'Rumpun belum diklasifikasikan', pick.concepts ? pick.concepts + ' dari 100 kata dasar' : 'belum ada kata dasar', ...b.map((k) => 'kamus ' + k.title + ' (' + fmt(k.entries) + ' kata)')].join(' · ')}</p>
+              <p>{[pick.family ? m.bi_family({ family: pick.family }) : m.bi_family_none(), pick.concepts ? m.bi_of_100({ count: pick.concepts }) : m.bi_no_concepts(), ...b.map((k) => m.bi_card_kamus({ title: k.title, count: fmt(k.entries) }))].join(' · ')}</p>
             </div>
-            <button type="button" class="bi-icon" aria-label="Tutup kartu bahasa" onclick={() => (selected = '')}><X size={18} /></button>
+            <button type="button" class="bi-icon" aria-label={m.bi_close_card()} onclick={() => (selected = '')}><X size={18} /></button>
           </div>
           <div class="bi-actions">
-            <a class="bi-btn primary" href={'/wiki/' + pick.slug}>Halaman bahasa</a>
-            {#if hasWords(pick.slug)}<a class="bi-btn" href={'/wiki/' + pick.slug + '?tab=kamus'}>Kamus</a>{/if}
-            {#if pick.concepts}<a class="bi-btn" href={'/wiki/peta-kata?bahasa=' + pick.code}>Di Peta Kata</a>{/if}
+            <a class="bi-btn primary" href={'/wiki/' + pick.slug}>{m.bi_language_page()}</a>
+            {#if hasWords(pick.slug)}<a class="bi-btn" href={'/wiki/' + pick.slug + '?tab=kamus'}>{m.bi_kamus()}</a>{/if}
+            {#if pick.concepts}<a class="bi-btn" href={'/wiki/peta-kata?bahasa=' + pick.code}>{m.bi_on_map()}</a>{/if}
           </div>
-          {#if pickEntry && !pickEntry.article}<p class="bi-card-foot">Belum ada tulisan tentang {pick.name}.</p>{/if}
+          {#if pickEntry && !pickEntry.article}<p class="bi-card-foot">{m.bi_no_article_about({ name: pick.name })}</p>{/if}
         </article>
       {:else}
-        <p class="bi-hint">Ketuk titik di peta untuk membuka bahasanya, atau pilih dari daftar di bawah.</p>
+        <p class="bi-hint">{m.bi_tap_hint()}</p>
       {/if}
 
-      <div class="bi-lenses" aria-label="Alat bahasa">
-        <a href="/wiki/peta-kata">Peta Kata<small>kata dasar di peta</small></a>
-        <a href="/wiki/peta-kata?tampilan=makna">Ruang makna<small>kata yang berdekatan artinya</small></a>
-        {#if !ada}<a href={href({ ada: 'kamus' })}>Kamus<small>{fmt(withWords)} bahasa punya kata</small></a>{/if}
+      <div class="bi-lenses" aria-label={m.bi_tools()}>
+        <a href="/wiki/peta-kata">{m.bi_peta_kata()}<small>{m.bi_peta_kata_hint()}</small></a>
+        <a href="/wiki/peta-kata?tampilan=makna">{m.bi_meaning_space()}<small>{m.bi_meaning_hint()}</small></a>
+        {#if !ada}<a href={href({ ada: 'kamus' })}>{m.bi_kamus()}<small>{m.bi_with_words({ count: fmt(withWords) })}</small></a>{/if}
       </div>
     </section>
 
-    {#if subs.length > 1}<nav class="kp-subs" aria-label="Rumpun bahasa">
+    {#if subs.length > 1}<nav class="kp-subs" aria-label={m.bi_families()}>
         <ul>
-          <li><a href={href({ sub: '' })} aria-current={!sub ? 'page' : undefined}><span class="kp-circle">{shortCount(ada ? withWords : ofKind.length)}</span><span>Semua</span></a></li>
+          <li><a href={href({ sub: '' })} aria-current={!sub ? 'page' : undefined}><span class="kp-circle">{shortCount(ada ? withWords : ofKind.length)}</span><span>{m.kamus_filter_all()}</span></a></li>
           {#each subs as s (s.key)}{@const n = ada ? (subWords.get(s.key) ?? 0) : s.count}{#if n || sub === s.key}<li><a href={href({ sub: s.key })} aria-current={sub === s.key ? 'page' : undefined}><span class="kp-circle">{shortCount(n)}</span><span>{s.label}</span></a></li>{/if}{/each}
         </ul>
       </nav>{/if}
 
     <section class="obs-section kp-list" aria-labelledby="bi-list-title">
-      <h2 id="bi-list-title" class="sr-only">Daftar bahasa</h2>
+      <h2 id="bi-list-title" class="sr-only">{m.bi_list()}</h2>
       <div class="kp-filters">
-        <div class="obs-chips" role="group" aria-label="Saring menurut kata">
-          <a href={href({ ada: '' })} aria-current={!ada ? 'true' : undefined}>Semua bahasa</a>
-          <a href={href({ ada: 'kamus' })} aria-current={ada ? 'true' : undefined}>Punya kata</a>
+        <div class="obs-chips" role="group" aria-label={m.bi_filter_words()}>
+          <a href={href({ ada: '' })} aria-current={!ada ? 'true' : undefined}>{m.bi_all_languages()}</a>
+          <a href={href({ ada: 'kamus' })} aria-current={ada ? 'true' : undefined}>{m.bi_has_words()}</a>
         </div>
-        <div class="obs-chips" role="group" aria-label="Saring menurut tulisan">
+        <div class="obs-chips" role="group" aria-label={m.bi_filter_article()}>
           {#each STATUS as [key, label] (key)}<a href={href({ status: key })} aria-current={status === key ? 'true' : undefined}>{label}</a>{/each}
         </div>
-        {#if di}<a class="kp-place" href={href({ di: '' })} aria-label={'Hapus saringan tempat ' + (where?.title ?? di)}>Di {where?.title ?? di}<X size={14} aria-hidden="true" /></a>
-        {:else if placeScope.slug}<a class="kp-place off" href={href({ di: placeScope.slug })}>Hanya di {placeScope.title}</a>{/if}
+        {#if di}<a class="kp-place" href={href({ di: '' })} aria-label={m.bi_clear_place({ place: where?.title ?? di })}>{m.bi_in({ place: where?.title ?? di })}<X size={14} aria-hidden="true" /></a>
+        {:else if placeScope.slug}<a class="kp-place off" href={href({ di: placeScope.slug })}>{m.bi_only_in({ place: placeScope.title })}</a>{/if}
       </div>
       {#if list.length}<ul class="obs-rows">
           {#each list.slice(0, shown) as e (e.slug)}<li><a class="obs-row" href={rowHref(e)}><span class="obs-row-main"><span class="obs-row-title">{e.title}</span><span class="obs-row-meta">{meta(e)}</span></span><ArrowUpRight size={16} aria-hidden="true" /></a></li>{/each}
         </ul>
-        {#if list.length > shown}<button type="button" class="kp-more" onclick={() => (shown += 120)}>Tampilkan {Math.min(120, list.length - shown)} lagi dari {shortCount(list.length - shown)}</button>{/if}
-      {:else}<p class="obs-note">Tidak ada bahasa yang cocok dengan saringan ini.</p>{/if}
-      {#if groups.length && !ada}<p class="obs-foot">Ada juga halaman tentang kelompok bahasa, yaitu {#each groups as g, i (g.slug)}{i ? (i === groups.length - 1 ? ' dan ' : ', ') : ''}<a href={g.href}>{g.title}</a>{/each}. Kelompok ini tidak dihitung sebagai satu bahasa.</p>{/if}
-      <p class="obs-foot">Titik bahasa dari Glottolog 5.4 (CC BY 4.0). Titik itu menandai letak acuan, bukan batas wilayah bahasa. Kata dasar dari daftar kata terbitan dan dari kamus komunitas publik.</p>
+        {#if list.length > shown}<button type="button" class="kp-more" onclick={() => (shown += 120)}>{m.bi_more({ count: Math.min(120, list.length - shown), total: shortCount(list.length - shown) })}</button>{/if}
+      {:else}<p class="obs-note">{m.bi_no_match()}</p>{/if}
+      {#if groups.length && !ada}<p class="obs-foot">{m.bi_groups()} {#each groups as g, i (g.slug)}{i ? (i === groups.length - 1 ? ' ' + m.bi_and() + ' ' : ', ') : ''}<a href={g.href}>{g.title}</a>{/each}{m.bi_groups_note()}</p>{/if}
+      <p class="obs-foot">{m.bi_glottolog()}</p>
     </section>
   {/if}
 </div>

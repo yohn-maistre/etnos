@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
+  import { intlLocale } from './i18n.ts'
   // Peta Kata (/wiki/peta-kata, alias /peta-kata): one basic concept at a time, shown as the word for it in each
   // language of Tanah Papua at that language's point on the map. Words come from published wordlists (CC BY 4.0,
   // not yet checked by speakers) and from public community Kamus entries. Languages without data stay on the map
@@ -21,7 +23,7 @@
   type Lang = { code: string; slug: string; name: string; glottologName: string; family: string; concepts: number; community: { id: string; title: string } | null }
   type Dataset = { key: string; name: string; citation: string; url: string; licence: string; nonCommercial?: boolean }
   type Word = { lang: string; concept: string; form: string; value?: string; dataset: string; licence?: string; nc?: true; ref: number; variety?: string; param: string; row: string }
-  const NC_LABEL = 'CC BY-NC 4.0 · tidak untuk penggunaan komersial'
+  const NC_LABEL = 'CC BY-NC 4.0 · ' + m.licence_nc_suffix()
   type CommunityWord = { id: string; lang: string; communityId: string; communityTitle: string; lemma: string; gloss: string; pos: string; state: 'checked' | 'seed' | 'proposed'; voice: { id: string; url: string; durationMs: number; speaker: string } | null }
   type Lookup = { concept: { key: string; id: string; english: string } | null; refs: string[]; words: Word[]; community: CommunityWord[] }
   type LangData = { language: Lang; refs: string[]; words: Word[]; community: CommunityWord[] }
@@ -99,7 +101,7 @@
     let none = 0
     for (const p of inRegion) { if (p.form) counts[p.slot]!++; else none++ }
     const names = [...familySlots.entries()].sort((a, b) => a[1] - b[1]).map(([f]) => f)
-    return { rows: [...names.map((f, i) => ({ slot: i + 1, label: 'Rumpun ' + f, count: counts[i + 1]! })), { slot: 0, label: 'Rumpun lain', count: counts[0]! }], none }
+    return { rows: [...names.map((f, i) => ({ slot: i + 1, label: m.bi_family({ family: f }), count: counts[i + 1]! })), { slot: 0, label: m.bi_family_other(), count: counts[0]! }], none }
   })
 
   // The list under the map: every language that has a word for this concept, community words first.
@@ -149,7 +151,7 @@
       .map((c) => ({ concept: c, cells: byLang.map((m) => m.get(c.key) ?? []) }))
   })
 
-  const fmt = (n: number) => n.toLocaleString('id-ID')
+  const fmt = (n: number) => n.toLocaleString(intlLocale())
   const refText = (refs: string[], i: number) => refs[i] ?? ''
   const sourceLine = (w: Word, refs: string[]) => {
     const d = datasetByKey.get(w.dataset)
@@ -158,10 +160,10 @@
   }
   const show = (form: string) => form.replace(/_/g, ' ')
   const detailLine = (w: Word, refs: string[]) =>
-    [w.variety ? `Nama ragam di sumber ${w.variety}` : '', w.value && w.value !== w.form ? `Ditulis “${w.value}” di sumber` : '', sourceLine(w, refs)].filter(Boolean).join(' · ')
+    [w.variety ? m.pkp_variety({ variety: w.variety }) : '', w.value && w.value !== w.form ? m.pkp_written({ value: w.value }) : '', sourceLine(w, refs)].filter(Boolean).join(' · ')
   const familyLine = (l: Lang | null | undefined, code: string) => {
     const reg = REGION_NAME[POINT_BY_SLUG.get(l?.slug ?? '')?.region ?? ''] ?? ''
-    return [l?.family ? 'Rumpun ' + l.family : 'Rumpun belum diklasifikasikan', reg].filter(Boolean).join(' · ') || code
+    return [l?.family ? m.bi_family({ family: l.family }) : m.bi_family_none(), reg].filter(Boolean).join(' · ') || code
   }
 
   function syncUrl() {
@@ -186,7 +188,7 @@
       lookups = { ...lookups, [r.concept?.key ?? key]: r }
       if (r.concept && r.concept.key !== conceptKey) conceptKey = r.concept.key
     } catch (e) {
-      lookupError = e instanceof Error ? e.message : 'Kata untuk konsep ini belum dapat dimuat.'
+      lookupError = e instanceof Error ? e.message : m.pkp_concept_failed()
     }
   }
 
@@ -197,7 +199,7 @@
       const r = await request<LangData>(`/v1/peta-kata/bahasa/${encodeURIComponent(code)}`, undefined, undefined, true)
       langData = { ...langData, [code]: r }
     } catch (e) {
-      langError = e instanceof Error ? e.message : 'Kata untuk bahasa ini belum dapat dimuat.'
+      langError = e instanceof Error ? e.message : m.pkp_lang_failed()
     }
   }
 
@@ -269,7 +271,7 @@
   }
 
   onMount(() => {
-    document.title = 'Peta Kata · Ensiklopedia · ETNOS'
+    document.title = m.pkp_doc_title()
     const sp = new URLSearchParams(location.search)
     const tampilan = sp.get('tampilan') ?? sp.get('view') ?? ''
     if (['makna', 'semantik', 'kelompok', 'koleksifikasi'].includes(tampilan)) view = 'makna'
@@ -285,7 +287,7 @@
 
     request<{ concepts: Concept[]; languages: Lang[]; datasets: Dataset[] }>('/v1/peta-kata/concepts', undefined, undefined, true)
       .then((r) => { concepts = r.concepts; languages = r.languages; datasets = r.datasets })
-      .catch((e) => { indexError = e instanceof Error ? e.message : 'Daftar bahasa belum dapat dimuat.' })
+      .catch((e) => { indexError = e instanceof Error ? e.message : m.pkp_index_failed() })
     void loadConcept(initial)
     return () => audio?.pause()
   })
@@ -293,16 +295,16 @@
 
 <div class="obs pk">
   <header class="obs-section obs-top pk-top">
-    <JelajahCrumbs trail={[{ title: 'Bahasa', href: '/wiki/jenis/bahasa' }]} />
-    <h1>Peta Kata</h1>
-    <p class="obs-lede">Kata dasar dalam bahasa-bahasa Tanah Papua, di titik setiap bahasa. Kata diambil dari daftar kata terbitan dan dari kamus komunitas, dan sumber setiap kata dicantumkan.</p>
+    <JelajahCrumbs trail={[{ title: m.bi_languages(), href: '/wiki/jenis/bahasa' }]} />
+    <h1>{m.page_word_map()}</h1>
+    <p class="obs-lede">{m.pkp_lede()}</p>
     <div class="pk-toprow">
-      <div class="obs-pills" role="radiogroup" aria-label="Tampilan">
-        <button type="button" role="radio" aria-checked={view === 'peta'} onclick={() => setView('peta')}>Peta kata</button>
-        <button type="button" role="radio" aria-checked={view === 'makna'} onclick={() => setView('makna')}>Ruang makna</button>
+      <div class="obs-pills" role="radiogroup" aria-label={m.pkp_view()}>
+        <button type="button" role="radio" aria-checked={view === 'peta'} onclick={() => setView('peta')}>{m.pkp_map_view()}</button>
+        <button type="button" role="radio" aria-checked={view === 'makna'} onclick={() => setView('makna')}>{m.bi_meaning_space()}</button>
       </div>
-      <button type="button" class="pk-share" onclick={share} aria-label={shared ? 'Tautan disalin' : 'Salin tautan'}>{#if shared}<Check size={15} aria-hidden="true" />{:else}<Link2 size={15} aria-hidden="true" />{/if}<span class="pk-share-text">{shared ? 'Tautan disalin' : 'Salin tautan'}</span></button>
-      <span class="sr-only" role="status">{shared ? 'Tautan halaman ini sudah disalin.' : ''}</span>
+      <button type="button" class="pk-share" onclick={share} aria-label={shared ? m.pkp_copied() : m.pkp_copy()}>{#if shared}<Check size={15} aria-hidden="true" />{:else}<Link2 size={15} aria-hidden="true" />{/if}<span class="pk-share-text">{shared ? m.pkp_copied() : m.pkp_copy()}</span></button>
+      <span class="sr-only" role="status">{shared ? m.pkp_copied_sr() : ''}</span>
     </div>
   </header>
 
@@ -315,7 +317,7 @@
   {:else}
     <section class="obs-section pk-concept" aria-labelledby="pk-concept-title">
       <div class="pk-picker">
-        <div class="pk-scroller" role="group" aria-label="Pilih kata dasar">
+        <div class="pk-scroller" role="group" aria-label={m.pkp_pick()}>
           {#if concepts.length}
             {#each featured as c (c.key)}
               <button type="button" class="pk-pill" aria-pressed={c.key === conceptKey} onclick={() => pickConcept(c.key)}>{c.id}</button>
@@ -325,7 +327,7 @@
           {/if}
         </div>
         <button type="button" class="pk-all" aria-expanded={pickerOpen} aria-controls="pk-all-concepts" onclick={() => (pickerOpen = !pickerOpen)} disabled={!concepts.length}>
-          <span>Semua {concepts.length || 100} kata</span>
+          <span>{m.pkp_all({ count: concepts.length || 100 })}</span>
           <ChevronDown size={16} aria-hidden="true" class={pickerOpen ? 'pk-rot' : ''} />
         </button>
       </div>
@@ -333,7 +335,7 @@
         <div class="pk-panel" id="pk-all-concepts">
           <label class="obs-search">
             <Search size={16} aria-hidden="true" />
-            <input type="search" bind:value={conceptQuery} placeholder="Cari kata dasar, misalnya hujan" aria-label="Cari kata dasar" autocomplete="off" />
+            <input type="search" bind:value={conceptQuery} placeholder={m.pkp_search()} aria-label={m.pkp_search_label()} autocomplete="off" />
           </label>
           {#if conceptMatches.length}
             <ul class="pk-grid">
@@ -341,9 +343,9 @@
                 <li><button type="button" class="pk-pill" aria-pressed={c.key === conceptKey} onclick={() => pickConcept(c.key)}>{c.id}<small>{c.count}</small></button></li>
               {/each}
             </ul>
-            <p class="obs-foot">Angka di samping kata adalah jumlah bahasa yang punya kata itu dalam data.</p>
+            <p class="obs-foot">{m.pkp_count_hint()}</p>
           {:else}
-            <p class="obs-note">Tidak ada kata dasar yang cocok. Daftar ini memuat 100 kata dasar, misalnya air, api dan rumah.</p>
+            <p class="obs-note">{m.pkp_no_concept()}</p>
           {/if}
         </div>
       {/if}
@@ -352,15 +354,15 @@
         <h2 id="pk-concept-title">{concept?.id ?? lookup?.concept?.id ?? conceptKey} <small>{concept?.english ?? lookup?.concept?.english ?? ''}</small></h2>
         <p class="pk-count">
           {#if lookup && languages.length}
-            Ada di {fmt(withWord)} dari {fmt(points.length)} bahasa. Titik pucat belum punya data untuk kata ini.
+            {m.pkp_found_in({ count: fmt(withWord), total: fmt(points.length) })}
           {:else}
             <span class="pk-line-skel" aria-hidden="true"></span>
           {/if}
         </p>
       </div>
 
-      <div class="pk-regions" role="group" aria-label="Perbesar ke wilayah adat">
-        <button type="button" class="pk-pill pk-pill-sm" aria-pressed={!region} onclick={() => setRegion('')}>Semua wilayah</button>
+      <div class="pk-regions" role="group" aria-label={m.pkp_zoom()}>
+        <button type="button" class="pk-pill pk-pill-sm" aria-pressed={!region} onclick={() => setRegion('')}>{m.pkp_all_regions()}</button>
         {#each REGIONS as [slug, label] (slug)}
           <button type="button" class="pk-pill pk-pill-sm" aria-pressed={region === slug} onclick={() => setRegion(slug)}>{label}</button>
         {/each}
@@ -371,10 +373,10 @@
         {#if indexError || lookupError}<p class="pk-map-note" role="alert">{indexError || lookupError}</p>{/if}
       </div>
 
-      <ul class="pk-legend" aria-label="Arti warna titik">
+      <ul class="pk-legend" aria-label={m.bi_legend()}>
         {#each legend.rows.filter((r) => r.count) as r (r.slot)}<li><i class="pk-dot f{r.slot}" aria-hidden="true"></i>{r.label} <small>{fmt(r.count)}</small></li>{/each}
-        <li><i class="pk-ring" aria-hidden="true"></i>Belum ada data <small>{fmt(legend.none)}</small></li>
-        {#if inRegion.some((p) => p.nc && p.form)}<li><span class="pk-nc-form">kata miring</span>Papuan Voices, {NC_LABEL}</li>{/if}
+        <li><i class="pk-ring" aria-hidden="true"></i>{m.pkp_no_data()} <small>{fmt(legend.none)}</small></li>
+        {#if inRegion.some((p) => p.nc && p.form)}<li><span class="pk-nc-form">{m.pkp_italic()}</span>Papuan Voices, {NC_LABEL}</li>{/if}
       </ul>
 
       <div class="pk-card-slot" bind:this={card}>
@@ -387,10 +389,10 @@
                 <h3 id="pk-card-title">{selectedLang.name}</h3>
                 <p class="pk-meta">
                   {familyLine(selectedLang, selectedLang.code)}
-                  {#if selectedLang.name !== selectedLang.glottologName} · Nama Glottolog {selectedLang.glottologName}{/if}
+                  {#if selectedLang.name !== selectedLang.glottologName} {m.pkp_glottolog_name({ name: selectedLang.glottologName })}{/if}
                 </p>
               </div>
-              <button type="button" class="pk-icon" aria-label="Tutup bahasa ini" onclick={() => pickLanguage(selectedLang.code)}><X size={18} /></button>
+              <button type="button" class="pk-icon" aria-label={m.pkp_close_lang()} onclick={() => pickLanguage(selectedLang.code)}><X size={18} /></button>
             </div>
 
             {#if com.length || pub.length}
@@ -398,38 +400,38 @@
                 {#each com as w (w.id)}
                   <li>
                     <span class="pk-form">{w.lemma}</span>
-                    <span class="pk-tag" data-state={w.state}>{w.state === 'checked' ? 'Diperiksa komunitas' : 'Usulan anggota'}</span>
-                    {#if w.voice}<button type="button" class="pk-play" aria-label={`Putar pelafalan ${w.lemma}`} onclick={() => play(w)}>{#if playingId === w.voice.id}<Square size={14} />Berhenti{:else}<Volume2 size={14} />Dengar{/if}</button>{/if}
-                    <p class="pk-src">{w.gloss} · dari Kamus <a href={'/communities/' + w.communityId}>{w.communityTitle}</a></p>
+                    <span class="pk-tag" data-state={w.state}>{w.state === 'checked' ? m.lk_checked() : m.lk_proposed()}</span>
+                    {#if w.voice}<button type="button" class="pk-play" aria-label={m.lk_play({ word: w.lemma })} onclick={() => play(w)}>{#if playingId === w.voice.id}<Square size={14} />{m.lk_stop()}{:else}<Volume2 size={14} />{m.lk_listen()}{/if}</button>{/if}
+                    <p class="pk-src">{w.gloss} {m.pkp_from_kamus()} <a href={'/communities/' + w.communityId}>{w.communityTitle}</a></p>
                   </li>
                 {/each}
                 {#each pub as w (w.row)}
                   <li>
                     <span class="pk-form">{show(w.form)}</span>
-                    <span class="pk-tag">Belum diperiksa penutur</span>
+                    <span class="pk-tag">{m.pkp_unchecked()}</span>
                     {#if w.nc}<span class="pk-tag pk-nc">{NC_LABEL}</span>{/if}
                     <p class="pk-src">{detailLine(w, lookup?.refs ?? [])}</p>
                   </li>
                 {/each}
               </ul>
             {:else}
-              <p class="obs-note">{selectedLang.concepts ? `Belum ada kata untuk “${concept?.id ?? conceptKey}” dalam bahasa ini. Bahasa ini punya ${selectedLang.concepts} dari 100 kata dasar dalam data.` : 'Belum ada kata dasar untuk bahasa ini dalam daftar terbitan yang dipakai. Penutur bisa menambahkannya lewat Kamus di komunitas bahasanya.'}</p>
+              <p class="obs-note">{selectedLang.concepts ? m.pkp_no_word_for({ concept: concept?.id ?? conceptKey, count: selectedLang.concepts }) : m.pkp_no_concepts()}</p>
             {/if}
 
             <div class="pk-actions">
               {#if selectedLang.concepts}
-                <button type="button" class="pk-btn" aria-expanded={showLangAll} onclick={() => (showLangAll = !showLangAll)}>{showLangAll ? 'Tutup daftar kata' : `Semua ${selectedLang.concepts} kata`}</button>
+                <button type="button" class="pk-btn" aria-expanded={showLangAll} onclick={() => (showLangAll = !showLangAll)}>{showLangAll ? m.pkp_close_list() : m.pkp_all({ count: selectedLang.concepts })}</button>
               {/if}
               <button type="button" class="pk-btn" aria-pressed={compare.includes(selectedLang.code)} disabled={!compare.includes(selectedLang.code) && compare.length >= 3} onclick={() => toggleCompare(selectedLang.code)}>
-                {compare.includes(selectedLang.code) ? 'Dibandingkan' : compare.length >= 3 ? 'Sudah tiga bahasa' : 'Bandingkan'}
+                {compare.includes(selectedLang.code) ? m.pkp_compared() : compare.length >= 3 ? m.pkp_three() : m.pkp_compare()}
               </button>
-              {#if selectedLang.slug}<a class="pk-link" href={'/wiki/' + selectedLang.slug + '?tab=kamus'}>Kamus {selectedLang.name} <ArrowUpRight size={15} aria-hidden="true" /></a>{/if}
+              {#if selectedLang.slug}<a class="pk-link" href={'/wiki/' + selectedLang.slug + '?tab=kamus'}>{m.lk_title({ name: selectedLang.name })} <ArrowUpRight size={15} aria-hidden="true" /></a>{/if}
               {#if selectedLang.community}<a class="pk-link" href={'/communities/' + selectedLang.community.id}>{selectedLang.community.title} <ArrowUpRight size={15} aria-hidden="true" /></a>{/if}
             </div>
             {#if pub.length && selectedLang.community}
-              <p class="obs-foot">Penutur bisa memeriksa dan membetulkan kata ini di Kamus komunitas {selectedLang.community.title}.</p>
+              <p class="obs-foot">{m.pkp_speakers_fix({ title: selectedLang.community.title })}</p>
             {:else if pub.length}
-              <p class="obs-foot">Belum ada komunitas publik untuk bahasa ini. Kata ini bisa diperiksa penutur setelah komunitas bahasanya dibuat dan kamusnya dimulai.</p>
+              <p class="obs-foot">{m.pkp_no_community()}</p>
             {/if}
 
             {#if showLangAll}
@@ -442,8 +444,8 @@
                     {/if}
                   {/each}
                 </ul>
-                <p class="obs-foot">Semua kata ini dari daftar kata terbitan dan belum diperiksa penutur. Sumbernya {[...new Set(selectedData.words.map((w) => datasetByKey.get(w.dataset)?.name ?? w.dataset))].join(', ')}.</p>
-                {#if selectedData.words.some((w) => w.nc)}<p class="obs-foot"><span class="pk-nc-form">Kata miring</span> berasal dari Papuan Voices, {NC_LABEL}.</p>{/if}
+                <p class="obs-foot">{m.pkp_all_published({ list: [...new Set(selectedData.words.map((w) => datasetByKey.get(w.dataset)?.name ?? w.dataset))].join(', ') })}</p>
+                {#if selectedData.words.some((w) => w.nc)}<p class="obs-foot"><span class="pk-nc-form">{m.lk_italic()}</span> {m.lk_from_voices({ licence: NC_LABEL })}</p>{/if}
               {:else if langError}
                 <p class="obs-note" role="alert">{langError}</p>
               {:else}
@@ -452,36 +454,36 @@
             {/if}
           </article>
         {:else}
-          <p class="pk-hint">Ketuk titik di peta, atau nama bahasa di daftar, untuk melihat kata dan sumbernya.</p>
+          <p class="pk-hint">{m.pkp_tap_hint()}</p>
         {/if}
       </div>
     </section>
 
     <section class="obs-section pk-compare" aria-labelledby="pk-compare-title">
-      <div class="obs-head"><h2 id="pk-compare-title">Bandingkan bahasa</h2></div>
+      <div class="obs-head"><h2 id="pk-compare-title">{m.pkp_compare_title()}</h2></div>
       {#if compare.length}
         <ul class="pk-chosen">
           {#each compare as code (code)}
-            <li><span>{langByCode.get(code)?.name ?? code}</span><button type="button" class="pk-icon sm" aria-label={`Hapus ${langByCode.get(code)?.name ?? code} dari perbandingan`} onclick={() => toggleCompare(code)}><X size={15} /></button></li>
+            <li><span>{langByCode.get(code)?.name ?? code}</span><button type="button" class="pk-icon sm" aria-label={m.pkp_remove_compare({ name: langByCode.get(code)?.name ?? code })} onclick={() => toggleCompare(code)}><X size={15} /></button></li>
           {/each}
         </ul>
       {:else}
-        <p class="obs-note">Pilih sampai tiga bahasa untuk melihat kata dasarnya berdampingan.</p>
+        <p class="obs-note">{m.pkp_compare_hint()}</p>
       {/if}
       {#if compare.length < 3}
         <div class="pk-add">
           <label class="obs-search">
             <Plus size={16} aria-hidden="true" />
-            <input type="search" bind:value={addQuery} placeholder="Tambah bahasa, misalnya Biak" aria-label="Tambah bahasa untuk dibandingkan" autocomplete="off" disabled={!languages.length} />
+            <input type="search" bind:value={addQuery} placeholder={m.pkp_add()} aria-label={m.pkp_add_label()} autocomplete="off" disabled={!languages.length} />
           </label>
           {#if addMatches.length}
             <ul class="pk-matches">
               {#each addMatches as l (l.code)}
-                <li><button type="button" onclick={() => toggleCompare(l.code)}><span>{l.name}</span><small>{l.concepts ? `${l.concepts} kata` : 'belum ada data'}</small></button></li>
+                <li><button type="button" onclick={() => toggleCompare(l.code)}><span>{l.name}</span><small>{l.concepts ? m.lk_book_words({ count: l.concepts }) : m.pkp_no_data_lower()}</small></button></li>
               {/each}
             </ul>
           {:else if addQuery.trim().length >= 2}
-            <p class="obs-foot">Tidak ada bahasa dengan nama itu di katalog Tanah Papua.</p>
+            <p class="obs-foot">{m.pkp_no_lang()}</p>
           {/if}
         </div>
       {/if}
@@ -492,39 +494,39 @@
           {@const visibleRows = showAllRows ? compareRows : compareRows.slice(0, 20)}
           <div class="pk-table-wrap">
             <table class="pk-table">
-              <thead><tr><th scope="col">Kata dasar</th>{#each compare as code (code)}<th scope="col"><button type="button" class="pk-rowbtn pk-colbtn" onclick={() => pickLanguage(code, true)}>{langByCode.get(code)?.name ?? code}</button></th>{/each}</tr></thead>
+              <thead><tr><th scope="col">{m.pkp_basic_word()}</th>{#each compare as code (code)}<th scope="col"><button type="button" class="pk-rowbtn pk-colbtn" onclick={() => pickLanguage(code, true)}>{langByCode.get(code)?.name ?? code}</button></th>{/each}</tr></thead>
               <tbody>
                 {#each visibleRows as r (r.concept.key)}
                   <tr class:on={r.concept.key === conceptKey}>
                     <th scope="row"><button type="button" class="pk-rowbtn" onclick={() => pickConcept(r.concept.key)}>{r.concept.id}</button></th>
-                    {#each r.cells as cell, i (compare[i])}<td>{#if cell.length}{#each cell as f, j (j)}{j ? ', ' : ''}<span class:pk-nc-form={f.nc}>{f.text}</span>{/each}{:else}<span class="pk-none">belum ada</span>{/if}</td>{/each}
+                    {#each r.cells as cell, i (compare[i])}<td>{#if cell.length}{#each cell as f, j (j)}{j ? ', ' : ''}<span class:pk-nc-form={f.nc}>{f.text}</span>{/each}{:else}<span class="pk-none">{m.pkp_none()}</span>{/if}</td>{/each}
                   </tr>
                 {/each}
               </tbody>
             </table>
           </div>
           {#if compareRows.length > 20}
-            <button type="button" class="pk-btn pk-more" onclick={() => (showAllRows = !showAllRows)}>{showAllRows ? 'Tampilkan 20 kata saja' : `Tampilkan semua ${compareRows.length} kata`}</button>
+            <button type="button" class="pk-btn pk-more" onclick={() => (showAllRows = !showAllRows)}>{showAllRows ? m.pkp_show_20() : m.pkp_show_all_words({ count: compareRows.length })}</button>
           {/if}
-          <p class="obs-foot">Kata dari daftar kata terbitan, belum diperiksa penutur. Ketuk nama bahasa di kepala tabel untuk melihat sumber setiap kata.</p>
-          {#if compareRows.some((r) => r.cells.some((c) => c.some((f) => f.nc)))}<p class="obs-foot"><span class="pk-nc-form">Kata miring</span> berasal dari Papuan Voices, {NC_LABEL}.</p>{/if}
+          <p class="obs-foot">{m.pkp_compare_note()}</p>
+          {#if compareRows.some((r) => r.cells.some((c) => c.some((f) => f.nc)))}<p class="obs-foot"><span class="pk-nc-form">{m.lk_italic()}</span> {m.lk_from_voices({ licence: NC_LABEL })}</p>{/if}
         {:else}
-          <p class="obs-note">Bahasa yang dipilih belum punya kata dasar dalam data.</p>
+          <p class="obs-note">{m.pkp_compare_empty()}</p>
         {/if}
       {/if}
     </section>
 
     <section class="obs-section pk-words" aria-labelledby="pk-words-title">
       <div class="obs-head">
-        <h2 id="pk-words-title">Semua kata untuk “{concept?.id ?? conceptKey}”</h2>
-        {#if lookup}<span class="pk-count">{fmt(rows.length)} bahasa{region ? ' di ' + REGION_NAME[region] : ''}</span>{/if}
+        <h2 id="pk-words-title">{m.pkp_all_for({ concept: concept?.id ?? conceptKey })}</h2>
+        {#if lookup}<span class="pk-count">{m.pkp_lang_count({ count: fmt(rows.length) })}{region ? ' ' + m.pkp_in_region({ region: REGION_NAME[region] }) : ''}</span>{/if}
       </div>
       {#if lookupError}
         <p class="obs-note" role="alert">{lookupError}</p>
       {:else if !lookup}
         <ul class="obs-rows" aria-hidden="true">{#each Array(6) as _, i (i)}<li class="obs-row"><span class="pk-row-skel"></span></li>{/each}</ul>
       {:else if !rows.length}
-        <p class="obs-note">Belum ada bahasa{region ? ' di ' + REGION_NAME[region] : ''} yang punya kata untuk “{concept?.id ?? conceptKey}” dalam data. Penutur bisa menambahkannya lewat Kamus di komunitas bahasanya.</p>
+        <p class="obs-note">{m.pkp_none_for({ where: region ? ' ' + m.pkp_in_region({ region: REGION_NAME[region] }) : '', concept: concept?.id ?? conceptKey })}</p>
       {:else}
         <ul class="obs-rows pk-rows">
           {#each showAllWords ? rows : rows.slice(0, 24) as r (r.code)}
@@ -532,7 +534,7 @@
               <button type="button" class="obs-row pk-row" class:sel={r.code === selected} onclick={() => pickLanguage(r.code, true)}>
                 <span class="obs-row-main">
                   <span class="pk-row-top"><span class="obs-row-title">{r.lang?.name ?? r.code}</span><span class="pk-row-forms">{#each [...r.community.map((w) => ({ key: w.id, text: w.lemma, nc: false })), ...r.words.map((w) => ({ key: w.row, text: show(w.form), nc: !!w.nc }))] as f, i (f.key)}{i ? ', ' : ''}<span class:pk-nc-form={f.nc}>{f.text}</span>{/each}</span></span>
-                  <span class="obs-row-meta">{familyLine(r.lang, r.code)} · {r.community.length ? 'Kamus komunitas' : [...new Set(r.words.map((w) => datasetByKey.get(w.dataset)?.name ?? w.dataset))].join(', ')}{#if r.words.some((w) => w.nc)} · {NC_LABEL}{/if}</span>
+                  <span class="obs-row-meta">{familyLine(r.lang, r.code)} · {r.community.length ? m.kamus_community() : [...new Set(r.words.map((w) => datasetByKey.get(w.dataset)?.name ?? w.dataset))].join(', ')}{#if r.words.some((w) => w.nc)} · {NC_LABEL}{/if}</span>
                 </span>
                 <i class="pk-dot f{familySlots.get(r.lang?.family ?? '') ?? 0}" aria-hidden="true"></i>
               </button>
@@ -540,17 +542,17 @@
           {/each}
         </ul>
         {#if rows.length > 24}
-          <button type="button" class="pk-btn pk-more" onclick={() => (showAllWords = !showAllWords)}>{showAllWords ? 'Tampilkan 24 bahasa saja' : `Tampilkan semua ${fmt(rows.length)} bahasa`}</button>
+          <button type="button" class="pk-btn pk-more" onclick={() => (showAllWords = !showAllWords)}>{showAllWords ? m.pkp_show_24() : m.pkp_show_all_langs({ count: fmt(rows.length) })}</button>
         {/if}
       {/if}
     </section>
 
     <footer class="obs-section pk-sources" aria-labelledby="pk-sources-title">
-      <h2 id="pk-sources-title" class="pk-h3">Sumber</h2>
-      <p class="obs-foot">Kata dari daftar kata terbitan disalin seperti tertulis di sumbernya dan belum diperiksa penutur. Kata dari kamus komunitas hanya diambil dari komunitas publik, tanpa kata yang ditandai jangan disebarkan. Nama konsep dalam bahasa Indonesia ditulis untuk ETNOS.</p>
+      <h2 id="pk-sources-title" class="pk-h3">{m.pkp_sources()}</h2>
+      <p class="obs-foot">{m.pkp_sources_note()}</p>
       <ul class="pk-cites">
-        {#each datasets as d (d.key)}<li><a href={d.url} target="_blank" rel="noopener">{d.citation}</a> Lisensi {licenceLabel(d.licence)}.</li>{/each}
-        <li>Titik bahasa dari Glottolog 5.4 (CC BY 4.0). Titik itu menandai letak acuan, bukan batas wilayah bahasa.</li>
+        {#each datasets as d (d.key)}<li><a href={d.url} target="_blank" rel="noopener">{d.citation}</a> {m.kamus_licence({ licence: licenceLabel(d.licence) })}</li>{/each}
+        <li>{m.pkp_glottolog()}</li>
       </ul>
       <div class="pk-lc"><LocalContextsNotices keys={['etnos', ...datasets.map((d) => d.key)]} /></div>
     </footer>

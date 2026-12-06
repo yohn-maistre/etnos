@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
+  import { intlLocale } from './i18n.ts'
   // Kamus komunitas: the words a community uses, from written sources and from its own conversations. Words found
   // in conversation become Periksa cards once Aksara suggests a meaning; members decide, and the entry follows the
   // card. Stewards turn machine reading on, pick the language and start each step by hand.
@@ -27,10 +29,10 @@
   $effect(() => { if (steward && (settingsOpen || !total) && view?.settings.language && !suffixes) void loadSuffixes() })
   async function saveSuffixes(list: string[]) {
     suffixNote = ''
-    try { suffixes = await request(kamusBase + '/suffixes', { suffixes: list }); suffixDraft = suffixes!.list.map((x) => '-' + x).join(' '); suffixNote = 'Daftar akhiran tersimpan.' } catch (e) { suffixNote = e instanceof Error ? e.message : 'Daftar akhiran belum tersimpan.' }
+    try { suffixes = await request(kamusBase + '/suffixes', { suffixes: list }); suffixDraft = suffixes!.list.map((x) => '-' + x).join(' '); suffixNote = m.kamus_suffix_saved() } catch (e) { suffixNote = e instanceof Error ? e.message : m.kamus_suffix_failed() }
   }
   async function setSensitive(e: Entry, sensitive: boolean) {
-    try { await request(kamusBase + '/' + encodeURIComponent(e.id) + '/sensitive', { sensitive }); e.sensitive = sensitive } catch (err) { error = err instanceof Error ? err.message : 'Belum tersimpan.' }
+    try { await request(kamusBase + '/' + encodeURIComponent(e.id) + '/sensitive', { sensitive }); e.sensitive = sensitive } catch (err) { error = err instanceof Error ? err.message : m.common_not_saved() }
   }
 
   let view = $state<View | null>(null),
@@ -49,13 +51,13 @@
     writeError = $state('')
   let timer: ReturnType<typeof setTimeout> | undefined
 
-  const FILTERS: [string, string][] = [['', 'Semua'], ['candidate', 'Kata baru'], ['proposed', 'Menunggu pemeriksaan'], ['checked', 'Sudah diperiksa'], ['seed', 'Dari sumber tertulis']]
-  const BADGE: Record<string, string> = { candidate: 'Kata baru', proposed: 'Menunggu pemeriksaan', checked: 'Sudah diperiksa', rejected: 'Ditolak anggota', split: 'Pendapat terbagi' }
+  const FILTERS: [string, string][] = [['', m.kamus_filter_all()], ['candidate', m.kamus_state_candidate()], ['proposed', m.kamus_state_proposed()], ['checked', m.kamus_state_checked()], ['seed', m.kamus_state_seed()]]
+  const BADGE: Record<string, string> = { candidate: m.kamus_state_candidate(), proposed: m.kamus_state_proposed(), checked: m.kamus_state_checked(), rejected: m.kamus_state_rejected(), split: m.kamus_state_split() }
   const language = $derived(view?.languages.find((l) => l.id === view?.settings.language) ?? null)
-  const fmt = (n: number) => n.toLocaleString('id-ID')
+  const fmt = (n: number) => n.toLocaleString(intlLocale())
 
   function sourceLabel(e: Entry) {
-    if (e.source === 'room') return 'Ditemukan di percakapan'
+    if (e.source === 'room') return m.kamus_source_room()
     const key = e.source.replace(/^seed:/, '')
     const short = key === 'steltenpool1969' ? 'Steltenpool 1969' : key === 'tng' ? 'TransNewGuinea.org' : key === 'abvd' ? 'ABVD' : key === 'berry1987' ? 'Berry & Berry 1987' : key
     return e.page ? `${short}, hlm. ${e.page}` : short
@@ -75,19 +77,19 @@
   $effect(() => { void communityId; void stateFilter; void context; limit = 80; load() })
   function typed() { clearTimeout(timer); timer = setTimeout(() => { limit = 80; load() }, 250) }
   function more() { limit = Math.min(400, limit + 80); load() }
-  const meta = (e: Entry) => [e.pos, e.context, sourceLabel(e), e.uses ? `Dipakai ${fmt(e.uses)} kali oleh ${fmt(e.speakers)} orang` : ''].filter(Boolean).join(' · ')
+  const meta = (e: Entry) => [e.pos, e.context, sourceLabel(e), e.uses ? m.kamus_uses({ uses: fmt(e.uses), speakers: fmt(e.speakers) }) : ''].filter(Boolean).join(' · ')
 
   async function act(step: 'settings' | 'seed' | 'scan' | 'describe', body: Record<string, unknown> = {}) {
     if (busy) return
     busy = step; note = ''; error = ''
     try {
       const r = await request<Record<string, number | boolean | string>>(`/v1/communities/${encodeURIComponent(communityId)}/kamus/${step}`, body)
-      if (step === 'seed') note = r.added ? `${fmt(Number(r.added))} kata dimuat dari sumber tertulis.` : 'Semua kata dari sumber sudah ada di kamus.'
-      if (step === 'scan') note = `${fmt(Number(r.posts))} tulisan dibaca. ${fmt(Number(r.candidates))} kata baru ditemukan, ${fmt(Number(r.matched))} kata cocok dengan sumber.`
-      if (step === 'describe') note = Number(r.proposed) ? `Aksara mengusulkan ${r.proposed} arti. Kartunya ada di Periksa, di bagian atas halaman ini.` : 'Belum ada kata baru yang bisa diusulkan artinya.'
+      if (step === 'seed') note = r.added ? m.kamus_seeded({ count: fmt(Number(r.added)) }) : m.kamus_seed_none()
+      if (step === 'scan') note = m.kamus_scanned({ posts: fmt(Number(r.posts)), candidates: fmt(Number(r.candidates)), matched: fmt(Number(r.matched)) })
+      if (step === 'describe') note = Number(r.proposed) ? m.kamus_proposed({ count: String(r.proposed) }) : m.kamus_proposed_none()
       await load()
       if (step === 'describe' && Number(r.proposed)) onChanged?.()
-    } catch (e) { error = e instanceof Error ? e.message : 'Langkah ini belum berhasil. Coba lagi.' } finally { busy = '' }
+    } catch (e) { error = e instanceof Error ? e.message : m.kamus_step_failed() } finally { busy = '' }
   }
 
   async function sendMeaning(e: Entry) {
@@ -97,79 +99,79 @@
       await request(`/v1/communities/${encodeURIComponent(communityId)}/kamus/${encodeURIComponent(e.id)}/meaning`, { gloss: draft.gloss, context: draft.context })
       writingId = null; draft = { gloss: '', context: 'Lainnya' }
       await load(); onChanged?.()
-    } catch (err) { writeError = err instanceof Error ? err.message : 'Arti belum terkirim. Coba lagi.' } finally { busy = '' }
+    } catch (err) { writeError = err instanceof Error ? err.message : m.kamus_meaning_failed() } finally { busy = '' }
   }
   const total = $derived(Object.values(view?.counts ?? {}).reduce((a, b) => a + b, 0))
 </script>
 
-<section class="kamus" aria-label="Kamus komunitas">
+<section class="kamus" aria-label={m.kamus_community()}>
   {#if failed && !view}
-    <p class="kamus-empty">Kamus belum bisa dimuat. <button class="kamus-link" type="button" onclick={load}>Coba lagi</button></p>
+    <p class="kamus-empty">{m.kamus_load_failed()} <button class="kamus-link" type="button" onclick={load}>{m.common_retry()}</button></p>
   {:else if view}
     <header class="kamus-head">
       <div>
-        <h2>Kamus {view.settings.languageName || 'komunitas'}</h2>
+        <h2>{view.settings.languageName ? m.kamus_title_lang({ language: view.settings.languageName }) : m.kamus_title()}</h2>
         <p class="kamus-sum">
           {#if total}
-            {fmt(view.counts.seed ?? 0)} kata dari sumber tertulis, {fmt(view.counts.candidate ?? 0)} kata baru dari percakapan, {fmt(view.counts.proposed ?? 0)} sudah diusulkan artinya.
+            {m.kamus_summary({ seed: fmt(view.counts.seed ?? 0), candidate: fmt(view.counts.candidate ?? 0), proposed: fmt(view.counts.proposed ?? 0) })}
           {:else}
-            Kamus ini mengumpulkan kata yang dipakai anggota, lalu anggota memeriksa artinya bersama.
+            {m.kamus_intro()}
           {/if}
         </p>
-        {#if view.settings.languageName}<p class="kamus-home">Kamus ini untuk bahasa {view.settings.languageName}. {#if view.settings.languageSlug}Semua kata bahasa ini, dari daftar terbitan dan dari kamus komunitas publik, ada di <a href={'/wiki/' + view.settings.languageSlug + '?tab=kamus'}>halaman bahasa {view.settings.languageName}</a>.{/if}</p>{/if}
+        {#if view.settings.languageName}<p class="kamus-home">{m.kamus_for_language({ language: view.settings.languageName })} {#if view.settings.languageSlug}{m.kamus_all_words_at()} <a href={'/wiki/' + view.settings.languageSlug + '?tab=kamus'}>{m.kamus_language_page({ language: view.settings.languageName })}</a>.{/if}</p>{/if}
       </div>
       {#if steward || operator}
         <Button variant="outline" size="sm" type="button" aria-expanded={settingsOpen} onclick={() => (settingsOpen = !settingsOpen)}>
-          Atur kamus <ChevronDown size={14} class={settingsOpen ? 'kamus-flip' : ''} />
+          {m.kamus_settings()} <ChevronDown size={14} class={settingsOpen ? 'kamus-flip' : ''} />
         </Button>
       {/if}
     </header>
 
     {#if member}
-      <div class="kamus-modes" role="tablist" aria-label="Isi kamus">
-        <button type="button" role="tab" aria-selected={mode === 'kamus'} onclick={() => (mode = 'kamus')}>Kamus komunitas</button>
-        <button type="button" role="tab" aria-selected={mode === 'mine'} onclick={() => (mode = 'mine')}>Kata saya</button>
+      <div class="kamus-modes" role="tablist" aria-label={m.kamus_contents()}>
+        <button type="button" role="tab" aria-selected={mode === 'kamus'} onclick={() => (mode = 'kamus')}>{m.kamus_community()}</button>
+        <button type="button" role="tab" aria-selected={mode === 'mine'} onclick={() => (mode = 'mine')}>{m.kamus_mine()}</button>
       </div>
     {/if}
     {#if mode === 'mine' && member}<KamusMine {communityId} />{:else}
     {#if total}
       <div class="kamus-actions">
-        <Button variant="outline" size="sm" type="button" onclick={() => (printing = true)}>Cetak kamus</Button>
-        {#if steward}<Button variant="outline" size="sm" href={kamusBase + '/export'} download>Unduh CSV</Button><Button variant="outline" size="sm" href={kamusBase + '/export?format=cldf'} download>Unduh CLDF</Button>{/if}
+        <Button variant="outline" size="sm" type="button" onclick={() => (printing = true)}>{m.kamus_print()}</Button>
+        {#if steward}<Button variant="outline" size="sm" href={kamusBase + '/export'} download>{m.kamus_csv()}</Button><Button variant="outline" size="sm" href={kamusBase + '/export?format=cldf'} download>{m.kamus_cldf()}</Button>{/if}
       </div>
     {/if}
     {#if (steward || operator) && (settingsOpen || !total)}
       <div class="kamus-panel">
         <label class="kamus-row">
           <span>
-            <strong>Baca percakapan untuk mencari kata</strong>
-            <small>Hanya tulisan anggota yang masih tampil yang dibaca. Tulisan Aksara tidak dihitung. Tulisan yang dihapus berhenti dihitung saat itu juga.</small>
+            <strong>{m.kamus_read_toggle()}</strong>
+            <small>{m.kamus_read_hint()}</small>
           </span>
           <Switch checked={view.settings.machineReading} disabled={!!busy} onCheckedChange={(v) => act('settings', { machineReading: v })} />
         </label>
         {#if operator}
           <label class="kamus-row">
-            <span><strong>Bahasa kamus</strong><small>{view.settings.languageSource === 'label' ? 'Diambil dari label bahasa komunitas ini. Pengelola node dapat menggantinya.' : 'Hanya pengelola node yang dapat mengubah bahasa. Kosongkan untuk memakai label bahasa komunitas.'}</small></span>
+            <span><strong>{m.kamus_language()}</strong><small>{view.settings.languageSource === 'label' ? m.kamus_lang_from_label() : m.kamus_lang_operator_only()}</small></span>
             <select class="kamus-select" value={view.settings.languageSource === 'operator' ? view.settings.language : ''} disabled={!!busy} onchange={(e) => act('settings', { language: e.currentTarget.value })}>
-              <option value="">{view.settings.languageSource === 'label' ? 'Ikuti label (' + view.settings.languageName + ')' : 'Belum ada bahasa'}</option>
+              <option value="">{view.settings.languageSource === 'label' ? m.kamus_follow_label({ language: view.settings.languageName }) : m.kamus_no_language()}</option>
               {#each view.languages as l (l.id)}<option value={l.id}>{l.name}</option>{/each}
             </select>
           </label>
         {:else}
-          <p class="kamus-row"><span><strong>Bahasa {view.settings.languageName}</strong><small>{view.settings.languageSource === 'label' ? 'Diambil dari label bahasa komunitas ini.' : 'Ditetapkan oleh pengelola node.'} {view.settings.seeded ? '' : 'Belum ada sumber tertulis untuk bahasa ini, jadi kamus dimulai dari percakapan.'}</small></span></p>
+          <p class="kamus-row"><span><strong>{m.kamus_language_name({ language: view.settings.languageName })}</strong><small>{view.settings.languageSource === 'label' ? m.kamus_lang_label() : m.kamus_lang_set()} {view.settings.seeded ? '' : m.kamus_no_seed()}</small></span></p>
         {/if}
         <div class="kamus-steps">
-          <Button size="sm" variant="outline" type="button" disabled={!!busy || !view.settings.seeded} onclick={() => act('seed')}>{busy === 'seed' ? 'Memuat…' : 'Muat kata dari sumber'}</Button>
-          <Button size="sm" variant="outline" type="button" disabled={!!busy || !view.settings.machineReading} onclick={() => act('scan')}>{busy === 'scan' ? 'Membaca…' : 'Cari kata baru'}</Button>
-          <Button size="sm" type="button" disabled={!!busy || !view.settings.machineReading || visibility !== 'public' || !view.counts.candidate} onclick={() => act('describe')}>{busy === 'describe' ? 'Aksara sedang menulis…' : 'Minta Aksara mengusulkan arti'}</Button>
+          <Button size="sm" variant="outline" type="button" disabled={!!busy || !view.settings.seeded} onclick={() => act('seed')}>{busy === 'seed' ? m.common_loading() : m.kamus_seed()}</Button>
+          <Button size="sm" variant="outline" type="button" disabled={!!busy || !view.settings.machineReading} onclick={() => act('scan')}>{busy === 'scan' ? m.kamus_reading() : m.kamus_scan()}</Button>
+          <Button size="sm" type="button" disabled={!!busy || !view.settings.machineReading || visibility !== 'public' || !view.counts.candidate} onclick={() => act('describe')}>{busy === 'describe' ? m.kamus_describing() : m.kamus_describe()}</Button>
         </div>
-        {#if visibility !== 'public'}<p class="kamus-hint">Komunitas ini tertutup. Model di server tidak membaca percakapannya, jadi Aksara tidak mengusulkan arti di sini.</p>
-        {:else}<p class="kamus-hint">Aksara mengusulkan arti untuk lima kata sekali jalan. Setiap usulan menjadi kartu Periksa dan baru masuk kamus setelah anggota menjawab.</p>{/if}
+        {#if visibility !== 'public'}<p class="kamus-hint">{m.kamus_closed_no_model()}</p>
+        {:else}<p class="kamus-hint">{m.kamus_describe_hint()}</p>{/if}
         {#if steward && suffixes}
           <form class="kamus-suffixes" onsubmit={(e) => { e.preventDefault(); void saveSuffixes(suffixDraft.split(/[\s,]+/).filter(Boolean)) }}>
-            <label for="kamus-suffixes"><strong>Akhiran yang dilepas saat mencocokkan kata</strong><small>Kata seperti owaya dicocokkan dengan owa setelah akhiran -ya dilepas, lalu ditanyakan kepada anggota sebagai "Bentuk dari owa?". Pisahkan dengan spasi.</small></label>
-            <div><Input id="kamus-suffixes" bind:value={suffixDraft} autocomplete="off" /><Button size="sm" type="submit">Simpan</Button></div>
-            {#if suffixes.learned.length}<p class="kamus-hint">Dari jawaban anggota: {#each suffixes.learned as l (l.suffix)}<button type="button" class="kamus-link" onclick={() => saveSuffixes([...suffixes!.list, l.suffix])}>Tambahkan -{l.suffix}</button> {/each}</p>{/if}
+            <label for="kamus-suffixes"><strong>{m.kamus_suffixes()}</strong><small>{m.kamus_suffixes_hint()}</small></label>
+            <div><Input id="kamus-suffixes" bind:value={suffixDraft} autocomplete="off" /><Button size="sm" type="submit">{m.common_save()}</Button></div>
+            {#if suffixes.learned.length}<p class="kamus-hint">{m.kamus_from_answers()} {#each suffixes.learned as l (l.suffix)}<button type="button" class="kamus-link" onclick={() => saveSuffixes([...suffixes!.list, l.suffix])}>{m.kamus_add_suffix({ suffix: l.suffix })}</button> {/each}</p>{/if}
             {#if suffixNote}<p class="kamus-note" role="status">{suffixNote}</p>{/if}
           </form>
         {/if}
@@ -182,13 +184,13 @@
       <div class="kamus-tools">
         <label class="kamus-search">
           <Search size={15} aria-hidden="true" />
-          <Input bind:value={q} oninput={typed} placeholder="Cari kata atau arti" aria-label="Cari kata atau arti" />
+          <Input bind:value={q} oninput={typed} placeholder={m.kamus_search()} aria-label={m.kamus_search()} />
         </label>
-        <div class="kamus-chips" role="group" aria-label="Saring menurut keadaan">
+        <div class="kamus-chips" role="group" aria-label={m.kamus_filter_state()}>
           {#each FILTERS as [v, label] (v)}<button type="button" class:on={stateFilter === v} aria-pressed={stateFilter === v} onclick={() => (stateFilter = v)}>{label}</button>{/each}
         </div>
-        <div class="kamus-chips" role="group" aria-label="Saring menurut konteks">
-          <button type="button" class:on={context === ''} aria-pressed={context === ''} onclick={() => (context = '')}>Semua konteks</button>
+        <div class="kamus-chips" role="group" aria-label={m.kamus_filter_context()}>
+          <button type="button" class:on={context === ''} aria-pressed={context === ''} onclick={() => (context = '')}>{m.kamus_all_contexts()}</button>
           {#each view.contexts as c (c)}<button type="button" class:on={context === c} aria-pressed={context === c} onclick={() => (context = c)}>{c}</button>{/each}
         </div>
       </div>
@@ -201,52 +203,52 @@
                 <div class="kamus-word">
                   <span class="kamus-lemma">{e.lemma}</span>
                   {#if BADGE[e.state]}<span class="kamus-state" data-state={e.state}>{BADGE[e.state]}</span>{/if}
-                  {#if e.sensitive}<span class="kamus-state" data-state="sensitive">Jangan disebarkan</span>{/if}
+                  {#if e.sensitive}<span class="kamus-state" data-state="sensitive">{m.kamus_sensitive()}</span>{/if}
                 </div>
-                <p class="kamus-gloss" class:clamp={openId !== e.id}>{#if e.gloss}{e.gloss}{:else}<span class="muted">Arti belum diusulkan</span>{/if}</p>
-                <p class="kamus-meta">{meta(e)}{#if e.variants?.length} · Tulisan lain: {e.variants.map((v) => v.form + (v.dialect ? ' (' + v.dialect + ')' : '')).join(', ')}{/if}</p>
-                {#if steward}<button class="kamus-link" type="button" onclick={() => setSensitive(e, !e.sensitive)}>{e.sensitive ? 'Boleh dibaca publik' : 'Tandai jangan disebarkan'}</button>{/if}
-                {#if member && e.state === 'candidate' && writingId !== e.id}<button class="kamus-link" type="button" onclick={() => { writingId = e.id; draft = { gloss: '', context: 'Lainnya' }; writeError = '' }}>Tulis arti</button>{/if}
+                <p class="kamus-gloss" class:clamp={openId !== e.id}>{#if e.gloss}{e.gloss}{:else}<span class="muted">{m.kamus_no_meaning()}</span>{/if}</p>
+                <p class="kamus-meta">{meta(e)}{#if e.variants?.length} {m.kamus_variants()} {e.variants.map((v) => v.form + (v.dialect ? ' (' + v.dialect + ')' : '')).join(', ')}{/if}</p>
+                {#if steward}<button class="kamus-link" type="button" onclick={() => setSensitive(e, !e.sensitive)}>{e.sensitive ? m.kamus_make_public() : m.kamus_mark_sensitive()}</button>{/if}
+                {#if member && e.state === 'candidate' && writingId !== e.id}<button class="kamus-link" type="button" onclick={() => { writingId = e.id; draft = { gloss: '', context: 'Lainnya' }; writeError = '' }}>{m.kamus_write_meaning()}</button>{/if}
                 {#if writingId === e.id}
                   <form class="kamus-write" onsubmit={(ev) => { ev.preventDefault(); sendMeaning(e) }}>
-                    <Input bind:value={draft.gloss} maxlength={160} placeholder="Arti dalam bahasa Indonesia" aria-label={'Arti kata ' + e.lemma} />
-                    <select class="kamus-select" bind:value={draft.context} aria-label="Konteks pemakaian">{#each view.contexts as c (c)}<option value={c}>{c}</option>{/each}</select>
-                    <Button size="sm" type="submit" disabled={!!busy || !draft.gloss.trim()}>{busy === 'meaning' ? 'Mengirim…' : 'Kirim untuk diperiksa'}</Button>
-                    <Button size="sm" variant="ghost" type="button" onclick={() => (writingId = null)}>Batal</Button>
-                    <p class="kamus-hint">Arti ini menjadi kartu Periksa. Masuk kamus setelah anggota lain menjawab.</p>
+                    <Input bind:value={draft.gloss} maxlength={160} placeholder={m.kamus_meaning_placeholder()} aria-label={m.kamus_meaning_of({ word: e.lemma })} />
+                    <select class="kamus-select" bind:value={draft.context} aria-label={m.kamus_usage_context()}>{#each view.contexts as c (c)}<option value={c}>{c}</option>{/each}</select>
+                    <Button size="sm" type="submit" disabled={!!busy || !draft.gloss.trim()}>{busy === 'meaning' ? m.kamus_sending() : m.kamus_send_check()}</Button>
+                    <Button size="sm" variant="ghost" type="button" onclick={() => (writingId = null)}>{m.common_cancel()}</Button>
+                    <p class="kamus-hint">{m.kamus_meaning_hint()}</p>
                     {#if writeError}<p class="kamus-error" role="alert">{writeError}</p>{/if}
                   </form>
                 {/if}
                 {#if e.examples.length || e.gloss.length > 160}
-                  <button class="kamus-link" type="button" aria-expanded={openId === e.id} onclick={() => (openId = openId === e.id ? null : e.id)}>{openId === e.id ? 'Tutup' : e.examples.length ? `Lihat ${e.examples.length} contoh kalimat` : 'Baca selengkapnya'}</button>
+                  <button class="kamus-link" type="button" aria-expanded={openId === e.id} onclick={() => (openId = openId === e.id ? null : e.id)}>{openId === e.id ? m.common_close() : e.examples.length ? m.kamus_examples({ count: e.examples.length }) : m.kamus_read_more()}</button>
                   {#if openId === e.id && e.examples.length}<ul class="kamus-examples">{#each e.examples as x (x.postId)}<li>{x.text}</li>{/each}</ul>{/if}
                 {/if}
               </div>
             </li>
           {/each}
         </ol>
-        {#if view.entries.length >= limit && limit < 400}<Button variant="outline" size="sm" type="button" class="kamus-more" onclick={more}>Tampilkan lebih banyak</Button>
-        {:else if view.entries.length >= 400}<p class="kamus-hint">Menampilkan 400 kata pertama. Pakai pencarian untuk kata lainnya.</p>{/if}
+        {#if view.entries.length >= limit && limit < 400}<Button variant="outline" size="sm" type="button" class="kamus-more" onclick={more}>{m.kamus_show_more()}</Button>
+        {:else if view.entries.length >= 400}<p class="kamus-hint">{m.kamus_first_400()}</p>{/if}
       {:else}
-        <p class="kamus-empty">Tidak ada kata yang cocok dengan saringan ini.</p>
+        <p class="kamus-empty">{m.kamus_no_match()}</p>
       {/if}
 
       {#if language}
         <footer class="kamus-sources">
           <BookOpen size={14} aria-hidden="true" />
           <div>
-            {#each Object.entries(language.sources) as [k, s] (k)}<p>{#if s.url}<a href={s.url} target="_blank" rel="noopener">{s.citation}</a>{:else}{s.citation}{/if} Lisensi {licenceLabel(s.licence)}.</p>{/each}
-            {#if language.sources.steltenpool1969}<p>Arti dari Steltenpool 1969 ditulis dengan ejaan lama dan disalin dari hasil pindai, jadi sebagian bisa keliru.</p>
-            {:else}<p>Kata dari sumber tertulis berasal dari daftar kata terbitan dan belum diperiksa penutur. Artinya diambil dari nama konsep dalam daftar itu.</p>{/if}
-            <p>Kata yang ditemukan di percakapan tidak dikirim ke sumber mana pun.</p>
+            {#each Object.entries(language.sources) as [k, s] (k)}<p>{#if s.url}<a href={s.url} target="_blank" rel="noopener">{s.citation}</a>{:else}{s.citation}{/if} {m.kamus_licence({ licence: licenceLabel(s.licence) })}</p>{/each}
+            {#if language.sources.steltenpool1969}<p>{m.kamus_steltenpool_note()}</p>
+            {:else}<p>{m.kamus_seed_note()}</p>{/if}
+            <p>{m.kamus_room_note()}</p>
           </div>
         </footer>
       {/if}
     {:else if !steward}
-      <p class="kamus-empty">Kamus komunitas ini belum dimulai.</p>
+      <p class="kamus-empty">{m.kamus_not_started()}</p>
     {/if}
     {/if}
-    {#if visibility !== 'public'}<p class="kamus-hint">Komunitas ini tertutup. Kamusnya hanya terlihat oleh anggota, dan secara teknis oleh pengelola server ETNOS. Tidak ada kata yang tampil di halaman publik.</p>{/if}
+    {#if visibility !== 'public'}<p class="kamus-hint">{m.kamus_closed_note()}</p>{/if}
   {/if}
 </section>
 {#if printing}<KamusPrint {communityId} {title} onClose={() => (printing = false)} />{/if}

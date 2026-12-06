@@ -1473,5 +1473,501 @@
   "dmc_length": "A message needs 1 to 6,000 characters.",
   "dmc_required": "An encrypted message is needed.",
   "dmc_members": "Changing the participants is not supported.",
-  "dmc_msg_identity": "The message identity does not match."
+  "dmc_msg_identity": "The message identity does not match.",
+  "kamus_suffix_saved": "Suffix list saved.",
+  "kamus_suffix_failed": "The suffix list was not saved.",
+  "kamus_filter_all": "All",
+  "kamus_state_candidate": "New word",
+  "kamus_state_proposed": "Waiting to be checked",
+  "kamus_state_checked": "Checked",
+  "kamus_state_seed": "From written sources",
+  "kamus_state_rejected": "Rejected by members",
+  "kamus_state_split": "Opinions split",
+  "kamus_source_room": "Found in conversation",
+  "kamus_uses": "Used {uses} times by {speakers} people",
+  "kamus_seeded": "{count} words loaded from written sources.",
+  "kamus_seed_none": "Every word from the sources is already in the Kamus.",
+  "kamus_scanned": "{posts} posts read. {candidates} new words found, {matched} words match the sources.",
+  "kamus_proposed": "Aksara proposed {count} meanings. The cards are in Periksa, at the top of this page.",
+  "kamus_proposed_none": "There are no new words to propose meanings for yet.",
+  "kamus_step_failed": "This step did not work. Try again.",
+  "kamus_meaning_failed": "The meaning was not sent. Try again.",
+  "kamus_community": "Community Kamus",
+  "kamus_load_failed": "The Kamus could not be loaded.",
+  "kamus_title_lang": "{language} Kamus",
+  "kamus_title": "Community Kamus",
+  "kamus_summary": "{seed} words from written sources, {candidate} new words from conversation, {proposed} with a proposed meaning.",
+  "kamus_intro": "This Kamus collects the words members use, and members check their meanings together.",
+  "kamus_for_language": "This Kamus is for {language}.",
+  "kamus_all_words_at": "Every word of this language, from published lists and from public community Kamus, is on the",
+  "kamus_language_page": "{language} language page",
+  "kamus_settings": "Kamus settings",
+  "kamus_contents": "Kamus contents",
+  "kamus_mine": "My words",
+  "kamus_print": "Print the Kamus",
+  "kamus_csv": "Download CSV",
+  "kamus_cldf": "Download CLDF",
+  "kamus_read_toggle": "Read conversations to find words",
+  "kamus_read_hint": "Only members' posts that are still shown are read. Aksara's posts are not counted. A deleted post stops counting at once.",
+  "kamus_lang_from_label": "Taken from this community's language label. The node operator can change it.",
+  "kamus_lang_operator_only": "Only the node operator can change the language. Leave it empty to use the community's language label.",
+  "kamus_language": "Kamus language",
+  "kamus_follow_label": "Follow the label ({language})",
+  "kamus_no_language": "No language yet",
+  "kamus_lang_label": "Taken from this community's language label.",
+  "kamus_lang_set": "Set by the node operator.",
+  "kamus_no_seed": "There is no written source for this language yet, so the Kamus starts from conversation.",
+  "kamus_language_name": "{language}",
+  "kamus_seed": "Load words from sources",
+  "kamus_reading": "Reading…",
+  "kamus_scan": "Find new words",
+  "kamus_describing": "Aksara is writing…",
+  "kamus_describe": "Ask Aksara to propose meanings",
+  "kamus_closed_no_model": "This community is closed. The model on the server does not read its conversations, so Aksara does not propose meanings here.",
+  "kamus_describe_hint": "Aksara proposes meanings for five words at a time. Each proposal becomes a Periksa card and enters the Kamus only after members answer.",
+  "kamus_suffixes": "Suffixes removed when matching words",
+  "kamus_suffixes_hint": "A word like owaya is matched with owa after the suffix -ya is removed, and members are then asked \"A form of owa?\". Separate them with spaces.",
+  "kamus_from_answers": "From members' answers:",
+  "kamus_add_suffix": "Add -{suffix}",
+  "kamus_search": "Search words or meanings",
+  "kamus_filter_state": "Filter by state",
+  "kamus_filter_context": "Filter by context",
+  "kamus_all_contexts": "All contexts",
+  "kamus_sensitive": "Do not share",
+  "kamus_no_meaning": "No meaning proposed yet",
+  "kamus_variants": "· Other spellings:",
+  "kamus_make_public": "Allow public reading",
+  "kamus_mark_sensitive": "Mark as do not share",
+  "kamus_write_meaning": "Write a meaning",
+  "kamus_meaning_placeholder": "Meaning in Indonesian",
+  "kamus_meaning_of": "Meaning of {word}",
+  "kamus_usage_context": "Context of use",
+  "kamus_sending": "Sending…",
+  "kamus_send_check": "Send to be checked",
+  "kamus_meaning_hint": "This meaning becomes a Periksa card. It enters the Kamus after other members answer.",
+  "kamus_examples": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "See {count} example sentence",
+        "countPlural=*": "See {count} example sentences"
+      }
+    }
+  ],
+  "kamus_read_more": "Read more",
+  "kamus_show_more": "Show more",
+  "kamus_first_400": "Showing the first 400 words. Use search to find others.",
+  "kamus_no_match": "No words match this filter.",
+  "kamus_licence": "Licence {licence}.",
+  "kamus_steltenpool_note": "Meanings from Steltenpool 1969 use the old spelling and were copied from scans, so some may be wrong.",
+  "kamus_seed_note": "Words from written sources come from published word lists and have not been checked by speakers. Their meanings come from the concept names in those lists.",
+  "kamus_room_note": "Words found in conversation are not sent to any source.",
+  "kamus_not_started": "This community Kamus has not started yet.",
+  "kamus_closed_note": "This community is closed. Its Kamus is visible only to members, and technically to the ETNOS server operators. No word is shown on public pages.",
+  "kt_recorded": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Your answer is recorded. The word enters the Kamus after {count} member agrees.",
+        "countPlural=*": "Your answer is recorded. The word enters the Kamus after {count} members agree."
+      }
+    }
+  ],
+  "kt_answer_failed": "The answer was not sent. Try again.",
+  "kt_answers": "Members' answers",
+  "kt_agree_count": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} agrees",
+        "countPlural=*": "{count} agree"
+      }
+    }
+  ],
+  "kt_just_proposed": "Just proposed",
+  "kt_your_answer": "Your answer",
+  "kt_agree": "Agree",
+  "kt_week_words": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} new word",
+        "countPlural=*": "{count} new words"
+      }
+    }
+  ],
+  "kt_open_words": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} word",
+        "countPlural=*": "{count} words"
+      }
+    }
+  ],
+  "kt_other_items": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} other item",
+        "countPlural=*": "{count} other items"
+      }
+    }
+  ],
+  "kt_items": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} item",
+        "countPlural=*": "{count} items"
+      }
+    }
+  ],
+  "kt_this_week": "this week",
+  "kt_awaiting_answers": "waiting for answers",
+  "kt_and": ", and",
+  "kt_awaiting_check": "waiting to be checked",
+  "kt_help_check": ". Help check them.",
+  "kt_awaiting_members": "waiting for members to check.",
+  "kt_check": "Periksa",
+  "kt_word_today": "Word of the day",
+  "kt_ask_word": "What is the {language} word for",
+  "kt_local": "local",
+  "kt_word_label": "The {language} word for {prompt}",
+  "kt_write_word": "Write the word",
+  "kt_concepts_source": "Leipzig-Jakarta concept list from Concepticon, CC BY 4.0.",
+  "kt_ask_name": "What is this {kind} called in {language}?",
+  "kt_local_language": "the local language",
+  "kt_name_label": "The {language} name for {title}",
+  "kt_write_name": "Write the name",
+  "kt_public_names": "Checked names show on this species page, with this community's name.",
+  "kt_closed_names": "This community is closed, so the answers stay here.",
+  "kt_learn": "Learning mode",
+  "kt_learn_hint": "Checked words are coloured by word class.",
+  "kt_legend": "Colour key",
+  "kt_noun": "Noun",
+  "kt_verb": "Verb",
+  "kt_adjective": "Adjective",
+  "kt_other": "Other",
+  "kt_continue_check": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Check {count} more item",
+        "countPlural=*": "Check {count} more items"
+      }
+    }
+  ],
+  "mine_noun": "noun",
+  "mine_verb": "verb",
+  "mine_adjective": "adjective",
+  "mine_other": "other",
+  "mine_intro": "My words holds the words you tapped, saved or gave a meaning in this community. Only you can see it.",
+  "mine_load_failed": "My words could not be loaded.",
+  "mine_filter": "Filter",
+  "mine_saved": "Saved",
+  "mine_remove": "Remove {word} from My words",
+  "mine_kamus": "Community Kamus:",
+  "mine_note_for": "Your note on the meaning of {word}",
+  "mine_note_placeholder": "A note on the meaning, for yourself",
+  "mine_edit": "Edit",
+  "mine_write_note": "Write a note",
+  "mine_your_note": "Your note:",
+  "mine_no_note": "No note yet.",
+  "mine_none_saved": "No saved words yet.",
+  "mine_empty": "No words yet. Tap a word in this community's posts to see its meaning, then save it.",
+  "kp_by_members": "Written by members",
+  "kp_page": ", p. {page}",
+  "kp_format": "Print format",
+  "kp_list": "Word list",
+  "kp_sheet": "Teaching sheet (QR)",
+  "kp_print": "Print or save as PDF",
+  "kp_sheet_title": "{language} teaching sheet",
+  "kp_sheet_community": "Community",
+  "kp_printed": "Printed on {date}.",
+  "kp_sheet_hint": "Scan the QR code by each word to hear how it is said and see example sentences on ETNOS.",
+  "kp_list_hint": "This Kamus holds words that community members have checked.",
+  "kp_student": "Student name: __________________________",
+  "kp_class": "Class / School: ____________________",
+  "kp_none": "No checked words yet.",
+  "kp_rewrite": "Write it again:",
+  "kp_showing": "Showing {shown} of {total} checked words.",
+  "kp_licences": "Licences of the written sources: {list}.",
+  "kp_owned": "Words written by members belong to the {title} community.",
+  "kp_count": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} word.",
+        "countPlural=*": "{count} words."
+      }
+    }
+  ],
+  "kp_noncommercial": "Some words are licensed {list}, so this printout may not be sold.",
+  "lk_steltenpool": "Steltenpool 1969 dictionary",
+  "lk_title": "{name} Kamus",
+  "lk_concepts": "{count} basic words from published lists",
+  "lk_community_words": "{count} words from community Kamus",
+  "lk_seed_entries": "{count} entries from {source}",
+  "lk_none": "No words for this language yet.",
+  "lk_failed": "This Kamus could not be loaded. Try reloading the page.",
+  "lk_search": "Search words or meanings",
+  "lk_search_label": "Search the {name} Kamus",
+  "lk_from_community": "From community Kamus",
+  "lk_checked": "Checked by the community",
+  "lk_proposed": "Proposed by a member",
+  "lk_from_kamus": "from the Kamus of",
+  "lk_play": "Play the pronunciation of {word}",
+  "lk_stop": "Stop",
+  "lk_listen": "Listen",
+  "lk_no_community_match": "No community word matches “{query}”.",
+  "lk_no_community": "No words from public communities for this language yet. Words that members write and check in their community Kamus will show here, with the community's name.",
+  "lk_published": "Basic words from published lists",
+  "lk_open_map": "Open in the word map",
+  "lk_copied": "These words are copied as written in their sources and have not been checked by speakers.",
+  "lk_show_less": "Show less",
+  "lk_show_all": "Show all {count} basic words",
+  "lk_no_concept_match": "No basic word matches “{query}”.",
+  "lk_italic": "Words in italics",
+  "lk_from_voices": "come from Papuan Voices, {licence}.",
+  "lk_licence_unchecked": "Licence {licence}. These words have not been checked by speakers.",
+  "lk_old_spelling": "written {old} in the source",
+  "lk_page": "p. {page}",
+  "lk_more": "Show {count} more of {total}",
+  "lk_no_entry_match": "No entry matches “{query}”.",
+  "lk_books": "Community Kamus in this language",
+  "lk_book_words": "{count} words",
+  "lk_no_books": "No public community has started a Kamus for this language yet. A Kamus starts in a community that writes in {name}, and the words its members check show on this page.",
+  "bi_kamus": "Kamus",
+  "bi_languages": "Languages",
+  "bi_family": "{family} family",
+  "bi_family_other": "Other families",
+  "bi_written": "Has an article",
+  "bi_unwritten": "No article yet",
+  "bi_family_none": "Family not classified",
+  "bi_concepts": "{count} basic words",
+  "bi_community_kamus": "community Kamus {list}",
+  "bi_no_article": "no article yet",
+  "bi_lede_kamus": "{count} languages have words on ETNOS. Each language's Kamus is on its language page.",
+  "bi_lede": "{count} languages in Tanah Papua, {words} of them with words on ETNOS.",
+  "bi_failed": "This list could not be loaded. Try reloading the page.",
+  "bi_map": "Language map",
+  "bi_points_failed": "The language points could not be loaded.",
+  "bi_legend": "What the dot colours mean",
+  "bi_no_words_filtered": "No words yet, or outside the filter",
+  "bi_no_words": "No words yet",
+  "bi_of_100": "{count} of 100 basic words",
+  "bi_no_concepts": "no basic words yet",
+  "bi_card_kamus": "{title} Kamus ({count} words)",
+  "bi_close_card": "Close the language card",
+  "bi_language_page": "Language page",
+  "bi_on_map": "On the word map",
+  "bi_no_article_about": "There is no article about {name} yet.",
+  "bi_tap_hint": "Tap a dot on the map to open its language, or choose from the list below.",
+  "bi_tools": "Language tools",
+  "bi_peta_kata": "Word map",
+  "bi_peta_kata_hint": "basic words on a map",
+  "bi_meaning_space": "Meaning space",
+  "bi_meaning_hint": "words with close meanings",
+  "bi_with_words": "{count} languages with words",
+  "bi_families": "Language families",
+  "bi_list": "Language list",
+  "bi_filter_words": "Filter by words",
+  "bi_all_languages": "All languages",
+  "bi_has_words": "With words",
+  "bi_filter_article": "Filter by article",
+  "bi_clear_place": "Remove the place filter {place}",
+  "bi_in": "In {place}",
+  "bi_only_in": "Only in {place}",
+  "bi_more": "Show {count} more of {total}",
+  "bi_no_match": "No language matches this filter.",
+  "bi_groups": "There are also pages about language groups:",
+  "bi_and": "and",
+  "bi_groups_note": ". These groups are not counted as single languages.",
+  "bi_glottolog": "Language points from Glottolog 5.4 (CC BY 4.0). Each point marks a reference location and does not show where a language is spoken. Basic words come from published word lists and from public community Kamus.",
+  "pk_kind_word": "Word",
+  "pk_kind_sense": "Meaning",
+  "pk_kind_grammar": "Grammar",
+  "pk_kind_name": "Name",
+  "pk_kind_place": "Place",
+  "pk_kind_date": "Date",
+  "pk_kind_wiki": "Ensiklopedia",
+  "pk_help_word": "Choose True if this word is really used in your community.",
+  "pk_help_sense": "Choose True if this meaning fits how the word is used.",
+  "pk_help_grammar": "Choose True if this rule fits how people speak.",
+  "pk_help_name": "Choose True if this name is written and used like this.",
+  "pk_help_place": "Choose True if this about the place matches what you know.",
+  "pk_help_date": "Choose True if this date or time matches what you know.",
+  "pk_help_wiki": "Choose True if this sentence matches its source.",
+  "pk_help_other": "Choose True if this statement matches what you know.",
+  "pk_frequent": "This word is not in the Kamus yet. Write its meaning if you know it.",
+  "pk_count": "{n} of {total}",
+  "pk_word_class": "Word class",
+  "pk_proposed_by": "Proposed by {name}{ai}.",
+  "pk_write_meaning_label": "Write the meaning you think is right, in Indonesian.",
+  "pk_write_own": "Write the version you think is right.",
+  "pk_help_frequent": "This word is used often here. Write its meaning, or choose Skip.",
+  "pk_help_kamus": "Choose Yes if this meaning fits how the word is used here. One answer does not decide anything.",
+  "pk_swipe": "Swipe right for {yes} and left for {no}.",
+  "pk_yes": "Yes",
+  "pk_true": "True",
+  "pk_no": "No",
+  "pk_false": "False",
+  "pk_dont_know": "Don't know",
+  "pk_skip": "Skip",
+  "pk_other_answer": "Other answer",
+  "pk_thanks": "Thank you, you have checked every card.",
+  "pk_no_cards": "There are no cards for you right now.",
+  "pk_quorum": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "A statement counts as true after {count} member agrees. New cards will show here.",
+        "countPlural=*": "A statement counts as true after {count} members agree. New cards will show here."
+      }
+    }
+  ],
+  "pk_done": "Done",
+  "licence_nc_suffix": "not for commercial use",
+  "pkp_variety": "Variety name in the source {variety}",
+  "pkp_written": "Written “{value}” in the source",
+  "pkp_concept_failed": "Words for this concept could not be loaded.",
+  "pkp_lang_failed": "Words for this language could not be loaded.",
+  "pkp_doc_title": "Word map · Ensiklopedia · ETNOS",
+  "pkp_index_failed": "The language list could not be loaded.",
+  "pkp_lede": "Basic words in the languages of Tanah Papua, at each language's point. Words come from published word lists and from community Kamus, and each word lists its source.",
+  "pkp_view": "View",
+  "pkp_map_view": "Word map",
+  "pkp_copied": "Link copied",
+  "pkp_copy": "Copy link",
+  "pkp_copied_sr": "The link to this page was copied.",
+  "pkp_pick": "Choose a basic word",
+  "pkp_all": "All {count} words",
+  "pkp_search": "Search basic words, for example hujan (rain)",
+  "pkp_search_label": "Search basic words",
+  "pkp_count_hint": "The number by each word is how many languages have that word in the data.",
+  "pkp_no_concept": "No basic word matches. The list holds 100 basic words, for example air (water), api (fire) and rumah (house).",
+  "pkp_found_in": "Found in {count} of {total} languages. Pale points have no data for this word yet.",
+  "pkp_zoom": "Zoom to a customary region",
+  "pkp_all_regions": "All regions",
+  "pkp_no_data": "No data yet",
+  "pkp_italic": "italic words",
+  "pkp_glottolog_name": "· Glottolog name {name}",
+  "pkp_close_lang": "Close this language",
+  "pkp_from_kamus": "· from the Kamus of",
+  "pkp_unchecked": "Not checked by speakers",
+  "pkp_no_word_for": "No word for “{concept}” in this language yet. This language has {count} of the 100 basic words in the data.",
+  "pkp_no_concepts": "There are no basic words for this language in the published lists used here. Speakers can add them through the Kamus in their language's community.",
+  "pkp_close_list": "Close the word list",
+  "pkp_compared": "Compared",
+  "pkp_three": "Three languages already",
+  "pkp_compare": "Compare",
+  "pkp_speakers_fix": "Speakers can check and correct these words in the {title} community Kamus.",
+  "pkp_no_community": "There is no public community for this language yet. Speakers can check these words once its community is made and its Kamus has started.",
+  "pkp_all_published": "All these words come from published word lists and have not been checked by speakers. Sources {list}.",
+  "pkp_tap_hint": "Tap a point on the map, or a language name in the list, to see its words and their sources.",
+  "pkp_compare_title": "Compare languages",
+  "pkp_remove_compare": "Remove {name} from the comparison",
+  "pkp_compare_hint": "Choose up to three languages to see their basic words side by side.",
+  "pkp_add": "Add a language, for example Biak",
+  "pkp_add_label": "Add a language to compare",
+  "pkp_no_data_lower": "no data yet",
+  "pkp_no_lang": "No language by that name in the Tanah Papua catalogue.",
+  "pkp_basic_word": "Basic word",
+  "pkp_none": "none yet",
+  "pkp_show_20": "Show only 20 words",
+  "pkp_show_all_words": "Show all {count} words",
+  "pkp_compare_note": "Words from published word lists, not checked by speakers. Tap a language name in the table head to see each word's source.",
+  "pkp_compare_empty": "The chosen languages have no basic words in the data yet.",
+  "pkp_all_for": "All words for “{concept}”",
+  "pkp_lang_count": "{count} languages",
+  "pkp_in_region": "in {region}",
+  "pkp_none_for": "No language{where} has a word for “{concept}” in the data yet. Speakers can add one through the Kamus in their language's community.",
+  "pkp_show_24": "Show only 24 languages",
+  "pkp_show_all_langs": "Show all {count} languages",
+  "pkp_sources": "Sources",
+  "pkp_sources_note": "Words from published word lists are copied as written in their sources and have not been checked by speakers. Words from community Kamus come only from public communities, leaving out words marked do not share. The Indonesian concept names were written for ETNOS.",
+  "pkp_glottolog": "Language points from Glottolog 5.4 (CC BY 4.0). Each point marks a reference location and does not show where a language is spoken.",
+  "pkm_failed": "The meaning space could not be loaded.",
+  "pkm_lede": "A hundred basic concepts arranged by how close their meanings are. A solid line joins two concepts that share one word in a language. A dashed line joins concepts with close meanings.",
+  "pkm_layout": "Meaning space layout",
+  "pkm_3d": "3D space",
+  "pkm_groups": "Meaning groups",
+  "pkm_colex_only": "Shared words only ({count})",
+  "pkm_filter_lang": "Filter languages",
+  "pkm_all_langs": "All languages ({count})",
+  "pkm_loading": "Loading the meaning space",
+  "pkm_stage": "Meaning space of basic concepts",
+  "pkm_colex": "One word in one language",
+  "pkm_near": "Close meanings",
+  "pkm_mode_embed": "Arranged with multilingual embeddings (bge-m3)",
+  "pkm_mode_groups": "Arranged from meaning groups and shared words",
+  "pkm_see_map": "See on the map",
+  "pkm_same_word": "One word for other concepts ({count})",
+  "pkm_and": "and",
+  "pkm_no_colex": "No language in the data uses one word for “{concept}” and another basic concept yet.",
+  "pkm_close": "Concepts with close meanings ({count})",
+  "pkm_tap": "Tap another concept in the meaning space to see the ones close to it.",
+  "pkm_foot": "Built from {words} words in {languages} languages, from published word lists and public community Kamus, with the {source} concept list ({licence}). Closed communities and words marked do not share are left out.",
+  "pkmap_label": "Map of language points in Tanah Papua. The word list below the map holds the same information."
 }

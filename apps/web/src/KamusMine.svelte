@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   // Kata saya: a member's own glossary for this community. It holds the words they tapped, saved or wrote a meaning
   // for. Only they see it, and it never needs a check. The community's checked meaning shows beside it once there is one.
   import { Bookmark, Trash2 } from '@lucide/svelte'
@@ -21,40 +22,40 @@
     busy = true
     try { await request(base, { form: r.form, ...body }); await load() } finally { busy = false }
   }
-  const CLASS: Record<string, string> = { benda: 'kata benda', kerja: 'kata kerja', sifat: 'kata sifat', lainnya: 'lainnya' }
+  const CLASS: Record<string, string> = { benda: m.mine_noun(), kerja: m.mine_verb(), sifat: m.mine_adjective(), lainnya: m.mine_other() }
 </script>
 
 <div class="mine">
-  <p class="mine-intro">Kata saya berisi kata yang kamu ketuk, simpan atau beri arti di komunitas ini. Hanya kamu yang melihatnya.</p>
-  {#if failed}<p class="mine-empty">Kata saya belum bisa dimuat. <button type="button" class="mine-link" onclick={load}>Coba lagi</button></p>
+  <p class="mine-intro">{m.mine_intro()}</p>
+  {#if failed}<p class="mine-empty">{m.mine_load_failed()} <button type="button" class="mine-link" onclick={load}>{m.common_retry()}</button></p>
   {:else if rows}
     {#if rows.length}
-      <div class="mine-filter" role="group" aria-label="Saring">
-        <button type="button" aria-pressed={!only} onclick={() => (only = false)}>Semua</button>
-        <button type="button" aria-pressed={only} onclick={() => (only = true)}>Disimpan</button>
+      <div class="mine-filter" role="group" aria-label={m.mine_filter()}>
+        <button type="button" aria-pressed={!only} onclick={() => (only = false)}>{m.kamus_filter_all()}</button>
+        <button type="button" aria-pressed={only} onclick={() => (only = true)}>{m.mine_saved()}</button>
       </div>
       <ul class="mine-list">
         {#each shown as r (r.norm)}
           <li>
             <div class="mine-head">
               <button type="button" class="mine-word" onclick={(e) => openWord(communityId, r.form, r.example?.postId ?? null, e.currentTarget)}>{r.form}</button>
-              {#if r.saved}<span class="mine-saved"><Bookmark size={13} aria-hidden="true" />Disimpan</span>{/if}
-              <button type="button" class="mine-icon" aria-label={'Hapus ' + r.form + ' dari Kata saya'} disabled={busy} onclick={() => save(r, { remove: true })}><Trash2 size={15} /></button>
+              {#if r.saved}<span class="mine-saved"><Bookmark size={13} aria-hidden="true" />{m.mine_saved()}</span>{/if}
+              <button type="button" class="mine-icon" aria-label={m.mine_remove({ word: r.form })} disabled={busy} onclick={() => save(r, { remove: true })}><Trash2 size={15} /></button>
             </div>
-            {#if r.kamus}<p class="mine-kamus">Kamus komunitas: <strong>{r.kamus.gloss}</strong>{r.kamus.wordClass ? ', ' + CLASS[r.kamus.wordClass] : ''}</p>{/if}
+            {#if r.kamus}<p class="mine-kamus">{m.mine_kamus()} <strong>{r.kamus.gloss}</strong>{r.kamus.wordClass ? ', ' + CLASS[r.kamus.wordClass] : ''}</p>{/if}
             {#if editing === r.norm}
               <form class="mine-edit" onsubmit={(e) => { e.preventDefault(); void save(r, { gloss: draft }).then(() => (editing = null)) }}>
-                <input bind:value={draft} maxlength="160" aria-label={'Catatan arti untuk ' + r.form} placeholder="Catatan arti untuk kamu sendiri" />
-                <button type="submit" disabled={busy}>Simpan</button>
+                <input bind:value={draft} maxlength="160" aria-label={m.mine_note_for({ word: r.form })} placeholder={m.mine_note_placeholder()} />
+                <button type="submit" disabled={busy}>{m.common_save()}</button>
               </form>
             {:else}
-              <p class="mine-note">{#if r.gloss}Catatan kamu: {r.gloss}{:else}<span>Belum ada catatan.</span>{/if} <button type="button" class="mine-link" onclick={() => { editing = r.norm; draft = r.gloss }}>{r.gloss ? 'Ubah' : 'Tulis catatan'}</button></p>
+              <p class="mine-note">{#if r.gloss}{m.mine_your_note()} {r.gloss}{:else}<span>{m.mine_no_note()}</span>{/if} <button type="button" class="mine-link" onclick={() => { editing = r.norm; draft = r.gloss }}>{r.gloss ? m.mine_edit() : m.mine_write_note()}</button></p>
             {/if}
             {#if r.example}<p class="mine-example">{r.example.text}</p>{/if}
           </li>
-        {:else}<li class="mine-empty">Belum ada kata yang disimpan.</li>{/each}
+        {:else}<li class="mine-empty">{m.mine_none_saved()}</li>{/each}
       </ul>
-    {:else}<p class="mine-empty">Belum ada kata. Ketuk kata di posting komunitas ini untuk melihat artinya, lalu simpan.</p>{/if}
+    {:else}<p class="mine-empty">{m.mine_empty()}</p>{/if}
   {/if}
 </div>
 

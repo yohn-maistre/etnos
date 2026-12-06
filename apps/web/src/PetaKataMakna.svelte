@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
+  import { intlLocale } from './i18n.ts'
   // Ruang makna, the second view of Peta Kata: the 100 Leipzig-Jakarta concepts placed by meaning in a space that
   // can be turned, or grouped into Leiden clusters. Solid lines are colexifications found in the wordlists and
   // public Kamus entries (one form in one language for two concepts); dashed lines are closeness in meaning.
@@ -91,23 +93,23 @@
         const richest = [...d.nodes].sort((a, b) => b.colexDegree - a.colexDegree || b.wordsCount - a.wordsCount)[0]
         if (richest) selected = String(richest.n)
       })
-      .catch((e) => { error = e instanceof Error ? e.message : 'Ruang makna belum dapat dimuat.' })
+      .catch((e) => { error = e instanceof Error ? e.message : m.pkm_failed() })
   })
 </script>
 
-<section class="obs-section pkr" aria-label="Ruang makna">
-  <p class="obs-lede">Seratus konsep dasar disusun menurut kedekatan maknanya. Garis tegas menghubungkan dua konsep yang memakai kata yang sama dalam satu bahasa. Garis putus-putus menghubungkan konsep yang maknanya berdekatan.</p>
+<section class="obs-section pkr" aria-label={m.bi_meaning_space()}>
+  <p class="obs-lede">{m.pkm_lede()}</p>
   <div class="pkr-tools">
-    <div class="obs-pills" role="radiogroup" aria-label="Susunan ruang makna">
-      <button type="button" role="radio" aria-checked={lens === 'semantik'} onclick={() => (lens = 'semantik')}>Ruang 3D</button>
-      <button type="button" role="radio" aria-checked={lens === 'kelompok'} onclick={() => (lens = 'kelompok')}>Kelompok makna</button>
+    <div class="obs-pills" role="radiogroup" aria-label={m.pkm_layout()}>
+      <button type="button" role="radio" aria-checked={lens === 'semantik'} onclick={() => (lens = 'semantik')}>{m.pkm_3d()}</button>
+      <button type="button" role="radio" aria-checked={lens === 'kelompok'} onclick={() => (lens = 'kelompok')}>{m.pkm_groups()}</button>
     </div>
-    <button type="button" class="obs-toggle" aria-pressed={colexOnly} onclick={() => (colexOnly = !colexOnly)}>Hanya kata yang sama ({data?.stats.colexificationEdges ?? 0})</button>
+    <button type="button" class="obs-toggle" aria-pressed={colexOnly} onclick={() => (colexOnly = !colexOnly)}>{m.pkm_colex_only({ count: data?.stats.colexificationEdges ?? 0 })}</button>
     {#if (data?.languages.length ?? 0) > 1}
       <label class="pkr-select">
-        <span class="sr-only">Saring bahasa</span>
+        <span class="sr-only">{m.pkm_filter_lang()}</span>
         <select bind:value={langCode}>
-          <option value="">Semua bahasa ({data?.languages.length})</option>
+          <option value="">{m.pkm_all_langs({ count: data?.languages.length ?? 0 })}</option>
           {#each [...(data?.languages ?? [])].sort((a, b) => a.name.localeCompare(b.name, 'id')) as l (l.code)}<option value={l.code}>{l.name} ({l.entries})</option>{/each}
         </select>
       </label>
@@ -118,7 +120,7 @@
     <p role="alert" class="pkr-status">{error}</p>
   {:else if !data}
     <div class="obs-skeleton pkr-hold" aria-hidden="true"></div>
-    <p class="sr-only" role="status">Memuat ruang makna</p>
+    <p class="sr-only" role="status">{m.pkm_loading()}</p>
   {:else}
     <LanguageStage
       {lens}
@@ -133,18 +135,18 @@
       {matches}
       {colexOnly}
       bind:threeD
-      label="Ruang makna konsep dasar"
+      label={m.pkm_stage()}
       onSelect={(id) => (selected = id)}
     />
-    <ul class="obs-legend" aria-label="Kelompok makna">
+    <ul class="obs-legend" aria-label={m.pkm_groups()}>
       {#each data.clusters as c (c.id)}
         <li><button type="button" aria-pressed={!hidden.has(String(c.id))} onclick={() => toggle(String(c.id))}><span class="dot" style:background={c.color}></span>{c.label} <small>{c.count}</small></button></li>
       {/each}
     </ul>
     <div class="pkr-key">
-      <span><i class="line colex"></i>Kata yang sama dalam satu bahasa</span>
-      <span><i class="line near"></i>Makna berdekatan</span>
-      <span class="pkr-mode"><Sparkles size={13} aria-hidden="true" />{data.mode === 'bge-m3' ? 'Disusun dengan embedding multibahasa (bge-m3)' : 'Disusun dari kelompok makna dan kata yang sama'}</span>
+      <span><i class="line colex"></i>{m.pkm_colex()}</span>
+      <span><i class="line near"></i>{m.pkm_near()}</span>
+      <span class="pkr-mode"><Sparkles size={13} aria-hidden="true" />{data.mode === 'bge-m3' ? m.pkm_mode_embed() : m.pkm_mode_groups()}</span>
     </div>
 
     {#if node}
@@ -154,36 +156,36 @@
             <h2 class="pkr-title">{node.id} <small>{node.english}</small></h2>
             <p class="pkr-cluster" style={`--c:${clusterColor.get(node.cluster) ?? 'var(--muted-foreground)'}`}>{clusterLabel.get(node.cluster) ?? ''}</p>
           </div>
-          <button type="button" class="pkr-open" onclick={() => onOpenConcept(node.n)}>Lihat di peta <ArrowUpRight size={15} aria-hidden="true" /></button>
+          <button type="button" class="pkr-open" onclick={() => onOpenConcept(node.n)}>{m.pkm_see_map()} <ArrowUpRight size={15} aria-hidden="true" /></button>
         </div>
         {#if node.samples.length}
           <p class="pkr-samples">{#each node.samples.slice(0, 5) as s, i (s.languageCode + s.lemma)}{i > 0 ? ', ' : ''}<strong>{s.lemma}</strong> ({s.languageName}){/each}</p>
         {/if}
         <div class="pkr-cols">
           <div>
-            <h3>Kata yang sama untuk konsep lain ({connections.colex.length})</h3>
+            <h3>{m.pkm_same_word({ count: connections.colex.length })}</h3>
             {#if connections.colex.length}
               <ul class="pkr-list">
                 {#each connections.colex.slice(0, 8) as item (item.node.n)}
-                  <li><button type="button" onclick={() => (selected = String(item.node.n))}><span><strong>{node.id}</strong> dan <strong>{item.node.id}</strong></span><small>{item.edge.examples.slice(0, 3).map((x) => `${x.lemma} (${x.languageName})`).join(' · ')}</small></button></li>
+                  <li><button type="button" onclick={() => (selected = String(item.node.n))}><span><strong>{node.id}</strong> {m.pkm_and()} <strong>{item.node.id}</strong></span><small>{item.edge.examples.slice(0, 3).map((x) => `${x.lemma} (${x.languageName})`).join(' · ')}</small></button></li>
                 {/each}
               </ul>
             {:else}
-              <p class="obs-foot">Belum ada bahasa dalam data yang memakai satu kata untuk “{node.id}” dan konsep dasar lain.</p>
+              <p class="obs-foot">{m.pkm_no_colex({ concept: node.id })}</p>
             {/if}
           </div>
           <div>
-            <h3>Konsep yang maknanya dekat ({connections.near.length})</h3>
+            <h3>{m.pkm_close({ count: connections.near.length })}</h3>
             {#if connections.near.length}
               <div class="obs-chips">{#each connections.near.slice(0, 10) as item (item.node.n)}<button type="button" onclick={() => (selected = String(item.node.n))}>{item.node.id}</button>{/each}</div>
             {:else}
-              <p class="obs-foot">Ketuk konsep lain di ruang makna untuk melihat konsep yang dekat.</p>
+              <p class="obs-foot">{m.pkm_tap()}</p>
             {/if}
           </div>
         </div>
       </div>
     {/if}
-    <p class="obs-foot">Disusun dari {data.stats.publicEntriesUsed.toLocaleString('id-ID')} kata dalam {data.stats.languagesUsed} bahasa, dari daftar kata terbitan dan kamus komunitas publik, dengan daftar konsep {data.source} ({data.licence}). Komunitas tertutup dan kata yang ditandai jangan disebarkan tidak dipakai.</p>
+    <p class="obs-foot">{m.pkm_foot({ words: data.stats.publicEntriesUsed.toLocaleString(intlLocale()), languages: data.stats.languagesUsed, source: data.source, licence: data.licence })}</p>
   {/if}
 </section>
 

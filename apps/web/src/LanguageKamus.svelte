@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
+  import { intlLocale } from './i18n.ts'
   // The Kamus tab of a language's entry page (/wiki/<slug>?tab=kamus), the one home of that language's words
   // (docs/plan/bahasa-consolidation-2026-11-28.md). Four parts, each with its source and state:
   // - words from the Kamus of public communities (never private ones, never words marked sensitive), with the
@@ -67,9 +69,9 @@
   const community = $derived((data?.community ?? []).filter((w) => !q || fold(w.lemma).startsWith(q) || fold(w.gloss).includes(q)))
   const books = $derived(kamus.filter((k) => k.entries > 0))
   const hasNc = $derived((data?.words ?? []).some((w) => w.nc))
-  const seedTitle = (key: string) => (key === 'steltenpool1969' ? 'Kamus Steltenpool 1969' : seed?.sources.find((s) => s.key === key)?.citation ?? key)
+  const seedTitle = (key: string) => (key === 'steltenpool1969' ? m.lk_steltenpool() : seed?.sources.find((s) => s.key === key)?.citation ?? key)
   const lcKeys = $derived(['etnos', ...(data?.datasets ?? []).map((d) => d.key), ...(seed?.sources ?? []).map((s) => s.key)])
-  const fmt = (n: number) => n.toLocaleString('id-ID')
+  const fmt = (n: number) => n.toLocaleString(intlLocale())
 
   function play(w: CommunityWord) {
     if (!w.voice) return
@@ -85,45 +87,45 @@
 
 <div class="lk">
   <header class="lk-top">
-    <h2>Kamus {name}</h2>
+    <h2>{m.lk_title({ name })}</h2>
     <p class="lk-count">
       {#if data}
-        {[data.concepts.length ? fmt(data.concepts.length) + ' kata dasar dari daftar terbitan' : '', data.community.length ? fmt(data.community.length) + ' kata dari kamus komunitas' : '', seed?.total ? fmt(seed.total) + ' entri dari ' + seedTitle(seed.sources[0]?.key ?? '') : ''].filter(Boolean).join(' · ') || 'Belum ada kata untuk bahasa ini.'}
-      {:else if failed}Kamus ini belum dapat dimuat. Coba muat ulang halaman.{:else}<span class="lk-skel" aria-hidden="true"></span>{/if}
+        {[data.concepts.length ? m.lk_concepts({ count: fmt(data.concepts.length) }) : '', data.community.length ? m.lk_community_words({ count: fmt(data.community.length) }) : '', seed?.total ? m.lk_seed_entries({ count: fmt(seed.total), source: seedTitle(seed.sources[0]?.key ?? '') }) : ''].filter(Boolean).join(' · ') || m.lk_none()}
+      {:else if failed}{m.lk_failed()}{:else}<span class="lk-skel" aria-hidden="true"></span>{/if}
     </p>
     {#if data && (data.concepts.length || data.community.length || seed?.total)}
       <label class="lk-search">
         <Search size={16} aria-hidden="true" />
-        <input type="search" bind:value={query} placeholder="Cari kata atau artinya" aria-label={'Cari di Kamus ' + name} autocomplete="off" />
+        <input type="search" bind:value={query} placeholder={m.lk_search()} aria-label={m.lk_search_label({ name })} autocomplete="off" />
       </label>
     {/if}
   </header>
 
   {#if data}
     <section class="lk-part" aria-labelledby="lk-community">
-      <div class="lk-head"><h3 id="lk-community">Dari kamus komunitas</h3></div>
+      <div class="lk-head"><h3 id="lk-community">{m.lk_from_community()}</h3></div>
       {#if community.length}
         <ul class="lk-rows">
           {#each community as w (w.id)}
             <li>
               <span class="lk-word">{w.lemma}</span>
               <span class="lk-gloss">{w.gloss}</span>
-              <span class="lk-meta"><span class="lk-tag" data-state={w.state}>{w.state === 'checked' ? 'Diperiksa komunitas' : 'Usulan anggota'}</span>dari Kamus <a href={'/communities/' + w.communityId + '?tab=kamus'}>{w.communityTitle}</a></span>
-              {#if w.voice}<button type="button" class="lk-play" aria-label={'Putar pelafalan ' + w.lemma} onclick={() => play(w)}>{#if playing === w.voice.id}<Square size={14} aria-hidden="true" />Berhenti{:else}<Volume2 size={14} aria-hidden="true" />Dengar{/if}</button>{/if}
+              <span class="lk-meta"><span class="lk-tag" data-state={w.state}>{w.state === 'checked' ? m.lk_checked() : m.lk_proposed()}</span>{m.lk_from_kamus()} <a href={'/communities/' + w.communityId + '?tab=kamus'}>{w.communityTitle}</a></span>
+              {#if w.voice}<button type="button" class="lk-play" aria-label={m.lk_play({ word: w.lemma })} onclick={() => play(w)}>{#if playing === w.voice.id}<Square size={14} aria-hidden="true" />{m.lk_stop()}{:else}<Volume2 size={14} aria-hidden="true" />{m.lk_listen()}{/if}</button>{/if}
             </li>
           {/each}
         </ul>
       {:else if q && data.community.length}
-        <p class="lk-note">Tidak ada kata komunitas yang cocok dengan “{query.trim()}”.</p>
+        <p class="lk-note">{m.lk_no_community_match({ query: query.trim() })}</p>
       {:else}
-        <p class="lk-note">Belum ada kata dari komunitas publik untuk bahasa ini. Kata yang ditulis dan diperiksa anggota di Kamus komunitasnya akan tampil di sini, dengan nama komunitasnya.</p>
+        <p class="lk-note">{m.lk_no_community()}</p>
       {/if}
     </section>
 
     {#if data.concepts.length}
       <section class="lk-part" aria-labelledby="lk-published">
-        <div class="lk-head"><h3 id="lk-published">Kata dasar dari daftar terbitan</h3><a class="lk-more" href={'/wiki/peta-kata?bahasa=' + code}>Buka di Peta Kata</a></div>
-        <p class="lk-note">Kata ini disalin seperti tertulis di sumbernya dan belum diperiksa penutur.</p>
+        <div class="lk-head"><h3 id="lk-published">{m.lk_published()}</h3><a class="lk-more" href={'/wiki/peta-kata?bahasa=' + code}>{m.lk_open_map()}</a></div>
+        <p class="lk-note">{m.lk_copied()}</p>
         {#if rows.length}
           <dl class="lk-list">
             {#each q || allWords ? rows : rows.slice(0, WORDS_FIRST) as r (r.concept.key)}
@@ -133,12 +135,12 @@
               </div>
             {/each}
           </dl>
-          {#if !q && rows.length > WORDS_FIRST}<button type="button" class="lk-btn" aria-expanded={allWords} onclick={() => (allWords = !allWords)}>{allWords ? 'Tampilkan lebih sedikit' : 'Tampilkan semua ' + fmt(rows.length) + ' kata dasar'}</button>{/if}
-        {:else}<p class="lk-note">Tidak ada kata dasar yang cocok dengan “{query.trim()}”.</p>{/if}
+          {#if !q && rows.length > WORDS_FIRST}<button type="button" class="lk-btn" aria-expanded={allWords} onclick={() => (allWords = !allWords)}>{allWords ? m.lk_show_less() : m.lk_show_all({ count: fmt(rows.length) })}</button>{/if}
+        {:else}<p class="lk-note">{m.lk_no_concept_match({ query: query.trim() })}</p>{/if}
         <ul class="lk-cites">
           {#each data.datasets as d (d.key)}<li><a href={d.url} target="_blank" rel="noopener">{d.name}</a>, {licenceLabel(d.licence)}</li>{/each}
         </ul>
-        {#if hasNc}<p class="lk-note"><span class="lk-nc">Kata miring</span> berasal dari Papuan Voices, {NC_LABEL}.</p>{/if}
+        {#if hasNc}<p class="lk-note"><span class="lk-nc">{m.lk_italic()}</span> {m.lk_from_voices({ licence: NC_LABEL })}</p>{/if}
       </section>
     {/if}
 
@@ -146,32 +148,32 @@
       {@const src = seed.sources[0]}
       <section class="lk-part" aria-labelledby="lk-seed">
         <div class="lk-head"><h3 id="lk-seed">{seedTitle(src?.key ?? '')}</h3></div>
-        {#if src}<p class="lk-note">{#if src.url}<a href={src.url} target="_blank" rel="noopener">{src.citation}</a>{:else}{src.citation}{/if} Lisensi {licenceLabel(src.licence)}. Kata ini belum diperiksa penutur.</p>{/if}
+        {#if src}<p class="lk-note">{#if src.url}<a href={src.url} target="_blank" rel="noopener">{src.citation}</a>{:else}{src.citation}{/if} {m.lk_licence_unchecked({ licence: licenceLabel(src.licence) })}</p>{/if}
         {#if seed.entries.length}
           <ul class="lk-rows">
             {#each seed.entries as e, i (e.source + e.lemma + i)}
               <li>
                 <span class="lk-word">{e.lemma}</span>
                 <span class="lk-gloss">{e.gloss}</span>
-                <span class="lk-meta">{[e.old ? 'ditulis ' + e.old + ' di sumber' : '', e.page ? 'hlm. ' + e.page : ''].filter(Boolean).join(' · ')}</span>
+                <span class="lk-meta">{[e.old ? m.lk_old_spelling({ old: e.old }) : '', e.page ? m.lk_page({ page: String(e.page) }) : ''].filter(Boolean).join(' · ')}</span>
               </li>
             {/each}
           </ul>
           {#if seed.entries.length < seed.matches}
-            <button type="button" class="lk-btn" disabled={seedMore} onclick={() => { seedMore = true; loadSeed(code, seedQuery, seed!.entries.length) }}>{seedMore ? 'Memuat…' : 'Tampilkan ' + Math.min(50, seed.matches - seed.entries.length) + ' lagi dari ' + fmt(seed.matches - seed.entries.length)}</button>
+            <button type="button" class="lk-btn" disabled={seedMore} onclick={() => { seedMore = true; loadSeed(code, seedQuery, seed!.entries.length) }}>{seedMore ? m.common_loading() : m.lk_more({ count: Math.min(50, seed.matches - seed.entries.length), total: fmt(seed.matches - seed.entries.length) })}</button>
           {/if}
-        {:else}<p class="lk-note">Tidak ada entri yang cocok dengan “{query.trim()}”.</p>{/if}
+        {:else}<p class="lk-note">{m.lk_no_entry_match({ query: query.trim() })}</p>{/if}
       </section>
     {/if}
 
     <section class="lk-part" aria-labelledby="lk-books">
-      <div class="lk-head"><h3 id="lk-books">Kamus komunitas dalam bahasa ini</h3></div>
+      <div class="lk-head"><h3 id="lk-books">{m.lk_books()}</h3></div>
       {#if books.length}
         <ul class="lk-books">
-          {#each books as k (k.communityId)}<li><a href={'/communities/' + k.communityId + '?tab=kamus'}><span>{k.title}</span><small>{fmt(k.entries)} kata</small><ArrowUpRight size={16} aria-hidden="true" /></a></li>{/each}
+          {#each books as k (k.communityId)}<li><a href={'/communities/' + k.communityId + '?tab=kamus'}><span>{k.title}</span><small>{m.lk_book_words({ count: fmt(k.entries) })}</small><ArrowUpRight size={16} aria-hidden="true" /></a></li>{/each}
         </ul>
       {:else}
-        <p class="lk-note">Belum ada komunitas publik yang menyusun kamus bahasa ini. Kamus dimulai di komunitas yang menulis dalam bahasa {name}, lalu kata yang diperiksa anggotanya tampil di halaman ini.</p>
+        <p class="lk-note">{m.lk_no_books({ name })}</p>
       {/if}
     </section>
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   // The top of a community page with a Kamus, for its members: the notice card once ten or more questions are open,
   // Kata hari ini (a concept of the Leipzig-Jakarta list asked in Indonesian), a picture question from the Penampil,
   // and the Mode belajar switch. It also carries the community's other Periksa claims, so the page has one notice. Every answer becomes a Periksa claim; nothing is published from one answer.
@@ -37,36 +38,36 @@
     busy = label; status = ''
     try {
       today = await request<Today>(base + '/today', body)
-      status = 'Jawaban kamu tercatat. Kata ini masuk kamus setelah ' + (notice?.quorum ?? 2) + ' anggota setuju.'
+      status = m.kt_recorded({ count: notice?.quorum ?? 2 })
       if (label === 'concept') word = ''
       if (label === 'picture') name = ''
-    } catch (e) { status = e instanceof Error ? e.message : 'Jawaban belum terkirim. Coba lagi.' } finally { busy = '' }
+    } catch (e) { status = e instanceof Error ? e.message : m.kt_answer_failed() } finally { busy = '' }
   }
   const agreed = (a: Answer) => a.mine === 'yes' || a.proposedByMe
   const words = $derived(!!notice && notice.open >= 10)
 </script>
 
 {#snippet answers(list: Answer[], send: (form: string) => void)}
-  {#if list.length}<ul class="kt-answers" aria-label="Jawaban anggota">
+  {#if list.length}<ul class="kt-answers" aria-label={m.kt_answers()}>
       {#each list as a (a.claimId)}<li>
           <span class="kt-answer-word">{a.form}</span>
-          <span class="kt-answer-n">{a.state === 'checked' ? 'Sudah diperiksa' : a.yes ? a.yes + ' setuju' : 'Baru diusulkan'}</span>
-          {#if a.state !== 'checked'}{#if agreed(a)}<span class="kt-mine">Jawaban kamu</span>{:else}<button type="button" disabled={!!busy} onclick={() => send(a.form)}>Setuju</button>{/if}{/if}
+          <span class="kt-answer-n">{a.state === 'checked' ? m.kamus_state_checked() : a.yes ? m.kt_agree_count({ count: a.yes }) : m.kt_just_proposed()}</span>
+          {#if a.state !== 'checked'}{#if agreed(a)}<span class="kt-mine">{m.kt_your_answer()}</span>{:else}<button type="button" disabled={!!busy} onclick={() => send(a.form)}>{m.kt_agree()}</button>{/if}{/if}
         </li>{/each}
     </ul>{/if}
 {/snippet}
 
-<section class="kamus-top" aria-label="Kamus komunitas">
+<section class="kamus-top" aria-label={m.kamus_community()}>
   <!-- One notice for both queues: the Kamus questions (from ten) and the other Periksa claims. One button opens the
        Kamus deck first, and its last card offers the other claims. -->
   {#if words || waiting}
     <div class="kt-notice">
       <ListChecks size={20} aria-hidden="true" />
       <p>
-        {#if words}{#if notice?.week}<strong>{notice.week} kata baru</strong> minggu ini{:else}<strong>{notice?.open} kata</strong> menunggu jawaban{/if}{#if waiting}, dan <strong>{waiting} hal lain</strong> menunggu diperiksa{/if}. Bantu periksa.
-        {:else}<strong>{waiting} hal</strong> menunggu diperiksa oleh anggota.{/if}
+        {#if words}{#if notice?.week}<strong>{m.kt_week_words({ count: notice.week })}</strong> {m.kt_this_week()}{:else}<strong>{m.kt_open_words({ count: notice?.open ?? 0 })}</strong> {m.kt_awaiting_answers()}{/if}{#if waiting}{m.kt_and()} <strong>{m.kt_other_items({ count: waiting })}</strong> {m.kt_awaiting_check()}{/if}{m.kt_help_check()}
+        {:else}<strong>{m.kt_items({ count: waiting })}</strong> {m.kt_awaiting_members()}{/if}
       </p>
-      <button type="button" onclick={() => (words ? deck?.begin() : checks?.begin())}>Periksa</button>
+      <button type="button" onclick={() => (words ? deck?.begin() : checks?.begin())}>{m.kt_check()}</button>
     </div>
   {/if}
 
@@ -74,31 +75,31 @@
     <div class="kt-row">
       {#if today.concept}{@const c = today.concept}
         <article class="kt-card" aria-labelledby="kt-today">
-          <h3 id="kt-today">Kata hari ini</h3>
-          <p class="kt-ask">Apa kata {today.language || 'daerah'} untuk <strong>{c.prompt}</strong>?</p>
+          <h3 id="kt-today">{m.kt_word_today()}</h3>
+          <p class="kt-ask">{m.kt_ask_word({ language: today.language || m.kt_local() })} <strong>{c.prompt}</strong>?</p>
           {@render answers(c.answers, (form) => answerToday({ concept: c.n, text: form }, 'concept'))}
           <form class="kt-form" onsubmit={(e) => { e.preventDefault(); if (word.trim()) void answerToday({ concept: c.n, text: word }, 'concept') }}>
-            <label class="sr-only" for="kt-word">Kata {today.language} untuk {c.prompt}</label>
-            <input id="kt-word" bind:value={word} maxlength="40" autocomplete="off" placeholder="Tulis katanya" />
-            <button type="submit" aria-label="Kirim" disabled={!!busy || !word.trim()}><Send size={17} aria-hidden="true" /></button>
+            <label class="sr-only" for="kt-word">{m.kt_word_label({ language: today.language, prompt: c.prompt })}</label>
+            <input id="kt-word" bind:value={word} maxlength="40" autocomplete="off" placeholder={m.kt_write_word()} />
+            <button type="submit" aria-label={m.common_send()} disabled={!!busy || !word.trim()}><Send size={17} aria-hidden="true" /></button>
           </form>
-          <p class="kt-source">Daftar konsep Leipzig-Jakarta dari Concepticon, CC BY 4.0.</p>
+          <p class="kt-source">{m.kt_concepts_source()}</p>
         </article>
       {/if}
       {#if today.picture}{@const p = today.picture}
         <article class="kt-card kt-pic" aria-labelledby="kt-pic">
           <a class="kt-photo" href={'/wiki/' + encodeURIComponent(p.entry)}><img src={p.thumb} alt={p.title} loading="lazy" width="96" height="96" /></a>
           <div class="kt-pic-body">
-            <h3 id="kt-pic">Apa nama {p.kind} ini dalam bahasa {today.language || 'daerah'}?</h3>
+            <h3 id="kt-pic">{m.kt_ask_name({ kind: p.kind, language: today.language || m.kt_local_language() })}</h3>
             <p class="kt-sub">{p.title}{#if p.scientific}, <i>{p.scientific}</i>{/if}</p>
           </div>
           {@render answers(p.answers, (form) => answerToday({ species: p.slug, text: form }, 'picture'))}
           <form class="kt-form" onsubmit={(e) => { e.preventDefault(); if (name.trim()) void answerToday({ species: p.slug, text: name }, 'picture') }}>
-            <label class="sr-only" for="kt-name">Nama {p.title} dalam bahasa {today.language}</label>
-            <input id="kt-name" bind:value={name} maxlength="40" autocomplete="off" placeholder="Tulis namanya" />
-            <button type="submit" aria-label="Kirim" disabled={!!busy || !name.trim()}><Send size={17} aria-hidden="true" /></button>
+            <label class="sr-only" for="kt-name">{m.kt_name_label({ title: p.title, language: today.language })}</label>
+            <input id="kt-name" bind:value={name} maxlength="40" autocomplete="off" placeholder={m.kt_write_name()} />
+            <button type="submit" aria-label={m.common_send()} disabled={!!busy || !name.trim()}><Send size={17} aria-hidden="true" /></button>
           </form>
-          <p class="kt-source">{today.publicNames ? 'Nama yang sudah diperiksa tampil di halaman spesies ini, dengan nama komunitas ini.' : 'Komunitas ini tertutup, jadi jawabannya tetap di sini.'}</p>
+          <p class="kt-source">{today.publicNames ? m.kt_public_names() : m.kt_closed_names()}</p>
         </article>
       {/if}
     </div>
@@ -106,14 +107,14 @@
   {#if status}<p class="kt-status" role="status">{status}</p>{/if}
 
   <div class="kt-learn">
-    <label class="kt-switch"><Switch checked={kamus.learn} onCheckedChange={(v) => setLearn(v)} /><span><strong>Mode belajar</strong><small>Kata yang sudah diperiksa diberi warna menurut jenisnya.</small></span></label>
-    {#if kamus.learn}<ul class="kt-legend" aria-label="Arti warna">
-        <li data-c="benda"><span>b</span>Benda</li><li data-c="kerja"><span>k</span>Kerja</li><li data-c="sifat"><span>s</span>Sifat</li><li data-c="lainnya"><span>l</span>Lainnya</li>
+    <label class="kt-switch"><Switch checked={kamus.learn} onCheckedChange={(v) => setLearn(v)} /><span><strong>{m.kt_learn()}</strong><small>{m.kt_learn_hint()}</small></span></label>
+    {#if kamus.learn}<ul class="kt-legend" aria-label={m.kt_legend()}>
+        <li data-c="benda"><span>b</span>{m.kt_noun()}</li><li data-c="kerja"><span>k</span>{m.kt_verb()}</li><li data-c="sifat"><span>s</span>{m.kt_adjective()}</li><li data-c="lainnya"><span>l</span>{m.kt_other()}</li>
       </ul>{/if}
   </div>
 </section>
 
-<PeriksaDeck bind:this={deck} {communityId} source="kamus" strip={false} then={waiting ? { label: 'Lanjut periksa ' + waiting + ' hal lain', run: () => checks?.begin() } : null} onChanged={() => { refreshAnnotations(); void load() }} />
+<PeriksaDeck bind:this={deck} {communityId} source="kamus" strip={false} then={waiting ? { label: m.kt_continue_check({ count: waiting }), run: () => checks?.begin() } : null} onChanged={() => { refreshAnnotations(); void load() }} />
 <PeriksaDeck bind:this={checks} {communityId} strip={false} onQueue={(n) => (waiting = n)} />
 
 <style>

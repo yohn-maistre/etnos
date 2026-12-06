@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   // Periksa: a strip at the top of a community page that opens a deck of claims to check. On phones the deck
   // fills the screen; on wider screens it is a dialog over a blurred page. Every swipe has a button and a key.
   import { onMount, tick } from 'svelte'
@@ -15,19 +16,19 @@
   // `then` offers a next deck on the finished screen, so one notice can lead through both queues (KamusTop).
   // `onQueue` reports how many cards wait after each load.
   let { communityId, onChanged, source = 'periksa', strip = true, then = null, onQueue }: { communityId: string; onChanged?: () => void; source?: 'periksa' | 'kamus'; strip?: boolean; then?: { label: string; run: () => void } | null; onQueue?: (waiting: number) => void } = $props()
-  const KAMUS_CLASSES: [string, string][] = [['benda', 'Benda'], ['kerja', 'Kerja'], ['sifat', 'Sifat'], ['lainnya', 'Lainnya']]
+  const KAMUS_CLASSES: [string, string][] = [['benda', m.kt_noun()], ['kerja', m.kt_verb()], ['sifat', m.kt_adjective()], ['lainnya', m.kt_other()]]
   let chosenClass = $state('')
 
-  const KIND: Record<string, string> = { word: 'Kata', sense: 'Arti kata', grammar: 'Tata bahasa', name: 'Nama', place: 'Tempat', date: 'Tanggal', wiki: 'Ensiklopedia', other: 'Lainnya' }
+  const KIND: Record<string, string> = { word: m.pk_kind_word(), sense: m.pk_kind_sense(), grammar: m.pk_kind_grammar(), name: m.pk_kind_name(), place: m.pk_kind_place(), date: m.pk_kind_date(), wiki: m.pk_kind_wiki(), other: m.kt_other() }
   const MEANING: Record<string, string> = {
-    word: 'Pilih Benar jika kata ini memang dipakai di komunitas kamu.',
-    sense: 'Pilih Benar jika arti ini sesuai dengan cara kata itu dipakai.',
-    grammar: 'Pilih Benar jika aturan ini cocok dengan cara orang berbicara.',
-    name: 'Pilih Benar jika nama ini ditulis dan dipakai seperti ini.',
-    place: 'Pilih Benar jika keterangan tempat ini sesuai dengan yang kamu tahu.',
-    date: 'Pilih Benar jika tanggal atau waktu ini sesuai dengan yang kamu tahu.',
-    wiki: 'Pilih Benar jika kalimat ini sesuai dengan sumbernya.',
-    other: 'Pilih Benar jika pernyataan ini sesuai dengan yang kamu tahu.',
+    word: m.pk_help_word(),
+    sense: m.pk_help_sense(),
+    grammar: m.pk_help_grammar(),
+    name: m.pk_help_name(),
+    place: m.pk_help_place(),
+    date: m.pk_help_date(),
+    wiki: m.pk_help_wiki(),
+    other: m.pk_help_other(),
   }
 
   let queue = $state<Queue | null>(null),
@@ -52,7 +53,7 @@
     try {
       if (source === 'kamus') {
         const r = await request<{ quorum: number; open: number; cards: Ask[] }>('/v1/communities/' + encodeURIComponent(communityId) + '/kamus/questions', undefined, undefined, true)
-        queue = { quorum: r.quorum, waiting: r.cards.length, claims: r.cards.map((a) => ({ id: a.key, kind: 'word', subject: a.form, statement: a.kind === 'frequent' ? 'Kata ini belum ada di kamus. Tulis artinya jika kamu tahu.' : a.text, evidence: a.examples.map((e) => ({ text: e.text })), proposer: { name: a.source, kind: 'source' }, state: 'open', ask: a })) }
+        queue = { quorum: r.quorum, waiting: r.cards.length, claims: r.cards.map((a) => ({ id: a.key, kind: 'word', subject: a.form, statement: a.kind === 'frequent' ? m.pk_frequent() : a.text, evidence: a.examples.map((e) => ({ text: e.text })), proposer: { name: a.source, kind: 'source' }, state: 'open', ask: a })) }
       } else queue = await request<Queue>('/v1/communities/' + encodeURIComponent(communityId) + '/periksa', undefined, undefined, true)
       onQueue?.(queue?.waiting ?? 0)
     } catch { queue = null; onQueue?.(0) }
@@ -75,7 +76,7 @@
       await post(current, answer); if (answer !== 'skip') answered++
       await new Promise((r) => setTimeout(r, reduce ? 0 : 180))
       next()
-    } catch (e) { error = e instanceof Error ? e.message : 'Jawaban belum terkirim. Coba lagi.'; leaving = '' } finally { busy = false }
+    } catch (e) { error = e instanceof Error ? e.message : m.kt_answer_failed(); leaving = '' } finally { busy = false }
   }
   async function sendOwn() {
     if (!current || busy || !own.trim()) return
@@ -85,7 +86,7 @@
       answered++
       await new Promise((r) => setTimeout(r, reduce ? 0 : 180))
       next()
-    } catch (e) { error = e instanceof Error ? e.message : 'Jawaban belum terkirim. Coba lagi.'; leaving = '' } finally { busy = false }
+    } catch (e) { error = e instanceof Error ? e.message : m.kt_answer_failed(); leaving = '' } finally { busy = false }
   }
   function next() { index++; dx = 0; dy = 0; leaving = ''; writing = false; own = ''; chosenClass = '' }
 
@@ -117,8 +118,8 @@
 
 {#if strip && queue && queue.waiting > 0}<div class="periksa-strip">
     <ListChecks size={18} aria-hidden="true" />
-    <p><strong>{queue.waiting}</strong> hal menunggu diperiksa oleh anggota.</p>
-    <button type="button" onclick={begin}>Periksa</button>
+    <p><strong>{m.kt_items({ count: queue.waiting })}</strong> {m.kt_awaiting_members()}</p>
+    <button type="button" onclick={begin}>{m.kt_check()}</button>
   </div>{/if}
 
 <Dialog.Root bind:open onOpenChange={(v) => { if (!v) void finish() }}>
@@ -126,9 +127,9 @@
     <Dialog.Overlay class="periksa-overlay" />
     <Dialog.Content class="periksa-deck" onkeydown={keys} aria-describedby="periksa-help">
       <header class="pk-head">
-        <Dialog.Title class="pk-title">Periksa</Dialog.Title>
-        {#if current}<span class="pk-count" aria-live="polite">{index + 1} dari {Math.min(total, queue?.claims.length ?? 0)}</span>{/if}
-        <Dialog.Close class="pk-close" aria-label="Tutup"><X size={18} /></Dialog.Close>
+        <Dialog.Title class="pk-title">{m.kt_check()}</Dialog.Title>
+        {#if current}<span class="pk-count" aria-live="polite">{m.pk_count({ n: index + 1, total: Math.min(total, queue?.claims.length ?? 0) })}</span>{/if}
+        <Dialog.Close class="pk-close" aria-label={m.common_close()}><X size={18} /></Dialog.Close>
       </header>
 
       {#if current}
@@ -146,36 +147,36 @@
           onpointerup={up}
           onpointercancel={up}
         >
-          <span class="pk-kind">{kamusCard ? 'Kamus' : KIND[current.kind] ?? 'Lainnya'}</span>
+          <span class="pk-kind">{kamusCard ? m.bi_kamus() : KIND[current.kind] ?? m.kt_other()}</span>
           <h3 class="pk-subject">{current.subject}</h3>
           <p class="pk-statement">{current.statement}</p>
           {#if current.evidence.length}<ul class="pk-evidence">
               {#each current.evidence as e}<li><span>{e.text}</span>{#if e.source}<small>{e.source}</small>{/if}</li>{/each}
             </ul>{/if}
           {#if kamusCard}{#if current.proposer.name}<p class="pk-by">{current.proposer.name}{current.ask?.licence ? ', ' + current.ask.licence : ''}</p>{/if}
-            <div class="pk-classes" role="group" aria-label="Jenis kata">
+            <div class="pk-classes" role="group" aria-label={m.pk_word_class()}>
               {#each KAMUS_CLASSES as [v, label] (v)}<button type="button" aria-pressed={chosenClass === v} onclick={() => (chosenClass = chosenClass === v ? '' : v)}>{label}</button>{/each}
             </div>
-          {:else}<p class="pk-by">Diusulkan oleh {current.proposer.name}{current.proposer.kind === 'agent' ? ' (AI)' : ''}.</p>{/if}
+          {:else}<p class="pk-by">{m.pk_proposed_by({ name: current.proposer.name, ai: current.proposer.kind === 'agent' ? ' (AI)' : '' })}</p>{/if}
           {#if writing}<form class="pk-own" onsubmit={(e) => { e.preventDefault(); void sendOwn() }}>
-              <label for="pk-own">{kamusCard ? 'Tulis arti yang menurut kamu benar, dalam bahasa Indonesia.' : 'Tulis versi yang menurut kamu benar.'}</label>
+              <label for="pk-own">{kamusCard ? m.pk_write_meaning_label() : m.pk_write_own()}</label>
               <textarea id="pk-own" bind:this={ownField} bind:value={own} rows="3" maxlength="500"></textarea>
-              <div class="pk-own-actions"><button type="button" onclick={() => { writing = false; own = '' }}>Batal</button><button type="submit" class="pk-primary" disabled={busy || !own.trim()}>Kirim</button></div>
+              <div class="pk-own-actions"><button type="button" onclick={() => { writing = false; own = '' }}>{m.common_cancel()}</button><button type="submit" class="pk-primary" disabled={busy || !own.trim()}>{m.common_send()}</button></div>
             </form>{/if}
         </article>
-        <p id="periksa-help" class="pk-help">{kamusCard ? (writeOnly ? 'Kata ini sering dipakai di sini. Tulis artinya, atau pilih Lewati.' : 'Pilih Ya jika arti ini sesuai dengan cara kata itu dipakai di sini. Satu jawaban belum memutuskan apa pun.') : MEANING[current.kind] ?? MEANING.other}{writeOnly ? '' : ' Geser ke kanan untuk ' + (kamusCard ? 'Ya' : 'Benar') + ' dan ke kiri untuk ' + (kamusCard ? 'Bukan' : 'Salah') + '.'}</p>
+        <p id="periksa-help" class="pk-help">{kamusCard ? (writeOnly ? m.pk_help_frequent() : m.pk_help_kamus()) : MEANING[current.kind] ?? MEANING.other}{writeOnly ? '' : ' ' + m.pk_swipe({ yes: kamusCard ? m.pk_yes() : m.pk_true(), no: kamusCard ? m.pk_no() : m.pk_false() })}</p>
         {#if error}<p class="pk-error" role="alert">{error}</p>{/if}
         {#if !writing}<div class="pk-actions">
-            <button type="button" class="pk-no" onclick={() => send('no')} disabled={busy || writeOnly} aria-keyshortcuts="ArrowLeft"><X size={20} /><span>{kamusCard ? 'Bukan' : 'Salah'}</span></button>
-            <button type="button" onclick={() => send('skip')} disabled={busy} aria-keyshortcuts="ArrowDown"><ChevronDown size={20} /><span>{kamusCard ? 'Tidak tahu' : 'Lewati'}</span></button>
-            <button type="button" onclick={() => send('other')} disabled={busy} aria-keyshortcuts="ArrowUp"><PencilLine size={20} /><span>{kamusCard ? 'Tulis arti' : 'Jawaban lain'}</span></button>
-            <button type="button" class="pk-yes" onclick={() => send('yes')} disabled={busy || writeOnly} aria-keyshortcuts="ArrowRight"><Check size={20} /><span>{kamusCard ? 'Ya' : 'Benar'}</span></button>
+            <button type="button" class="pk-no" onclick={() => send('no')} disabled={busy || writeOnly} aria-keyshortcuts="ArrowLeft"><X size={20} /><span>{kamusCard ? m.pk_no() : m.pk_false()}</span></button>
+            <button type="button" onclick={() => send('skip')} disabled={busy} aria-keyshortcuts="ArrowDown"><ChevronDown size={20} /><span>{kamusCard ? m.pk_dont_know() : m.pk_skip()}</span></button>
+            <button type="button" onclick={() => send('other')} disabled={busy} aria-keyshortcuts="ArrowUp"><PencilLine size={20} /><span>{kamusCard ? m.kamus_write_meaning() : m.pk_other_answer()}</span></button>
+            <button type="button" class="pk-yes" onclick={() => send('yes')} disabled={busy || writeOnly} aria-keyshortcuts="ArrowRight"><Check size={20} /><span>{kamusCard ? m.pk_yes() : m.pk_true()}</span></button>
           </div>{/if}
       {:else}
         <div class="pk-done">
-          <h3>{answered ? 'Terima kasih, semua kartu sudah kamu periksa.' : 'Tidak ada kartu untuk kamu saat ini.'}</h3>
-          <p id="periksa-help">Sebuah pernyataan dianggap benar setelah {queue?.quorum ?? 2} anggota setuju. Kartu baru akan muncul di sini.</p>
-          {#if then}<button type="button" class="pk-primary" onclick={async () => { open = false; await finish(); then?.run() }}>{then.label}</button>{:else}<Dialog.Close class="pk-primary">Selesai</Dialog.Close>{/if}
+          <h3>{answered ? m.pk_thanks() : m.pk_no_cards()}</h3>
+          <p id="periksa-help">{m.pk_quorum({ count: queue?.quorum ?? 2 })}</p>
+          {#if then}<button type="button" class="pk-primary" onclick={async () => { open = false; await finish(); then?.run() }}>{then.label}</button>{:else}<Dialog.Close class="pk-primary">{m.pk_done()}</Dialog.Close>{/if}
         </div>
       {/if}
     </Dialog.Content>
