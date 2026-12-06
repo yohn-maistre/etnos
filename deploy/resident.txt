@@ -1,3 +1,4 @@
 2026-11-18 prompt: no greeting or self-introduction
 2026-11-17 model gateway moved into Strata (Gemma 4 keyless, optional keyed provider)
 2026-11-15 two-tool registry, research off, honest abstention
+2026-12-06 resident on the new Cloudflare account
