@@ -19,7 +19,7 @@ const WORDS=new Set(('accept actors admit agents aliases ambient approve auth bo
   'publish quakes read refresh reject related releases replies report reports request-sponsorship requests resident resume review revoke '+
   'revoke-invitations rsvp run runs search settings setup shelf sitewide snapshot sources spaces sponsorship start state studio suggestions suspend '+
   'switch threads time timeline topics trail usage v1 video-preview vimeo vote wiki wiki-live wiki-policy wiki-proposals wiki-revisions '+
-  'wiki-unreviewed withdraw work work-consent work-grants work-results youtube callback login logout client-metadata.json jwks.json health').split(' '))
+  'wiki-unreviewed withdraw work work-consent work-grants work-results youtube callback login logout client-metadata.json jwks.json health dashboard node').split(' '))
 
 /** "/v1/communities/abc/posts?x=1" → "/v1/communities/:id/posts". Never keeps ids, slugs or queries. */
 export function routeShape(pathname:string){
@@ -59,6 +59,12 @@ export class Meter{
     const key=method+' '+route,r=t.routes[key]??={n:0,read:0,written:0}
     r.n++;r.read+=read;r.written+=written
     if(now-this.saved>=300000)this.save()
+  }
+  /** Today's highest share of a free-plan daily limit, in percent, from the totals in memory. */
+  peak(){
+    if(!this.day)return 0
+    const t=this.totals
+    return Math.max((t.requests+t.alarms)/FREE_TIER.requests,t.rowsRead/FREE_TIER.rowsRead,t.rowsWritten/FREE_TIER.rowsWritten)*100
   }
   private load(day:string){try{return this.kv?.get<Totals>('usage:'+day)??empty()}catch{return empty()}}
   private save(force=false){

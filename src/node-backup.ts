@@ -18,7 +18,10 @@ import type {Binding} from './database.ts'
 export const BACKUP_FORMAT='etnos-node-backup'
 /** Tables never copied: sessions and tokens are tied to this deployment's keys, buckets are throwaway counters, and
  * push subscriptions are bound to this deployment's VAPID key (a device subscribes again after a move). */
-export const SKIPPED_TABLES=new Set(['oauth_records','browser_sessions','auth_buckets','invite_request_buckets','push_subscriptions','push_outbox'])
+export const SKIPPED_TABLES=new Set(['oauth_records','browser_sessions','auth_buckets','invite_request_buckets','push_subscriptions','push_outbox',
+  // Dasbor (src/angka.ts, src/push.ts): the monthly activity key and its hashes stay on this node and expire there; only
+  // the daily counts move. Steward pushes waiting to be sent belong to this deployment's push keys.
+  'activity_keys','activity_seen','steward_alerts','steward_alert_sent','broke_days'])
 /** Studio-held secrets in the node's key-value storage. Never exported; the operator adds them again. */
 export const secretKv=(key:string)=>key==='model-key'||key.startsWith('service-key:')
 
@@ -93,7 +96,11 @@ export function importNode(store:Store,backup:NodeBackup){
     // Sign-in state goes too: the restored people sign in again on this deployment.
     for(const name of local)store.run('DELETE FROM '+quote(name))
     let rows=0
-    for(const [name,table] of Object.entries(backup.tables)){
+    // Daily counts (metric_days) are kept by triggers on the tables above them, which fire again while rows go back.
+    // They are cleared and restored last, so the counts are the backup's own.
+    const order=Object.entries(backup.tables).sort(([a],[b])=>Number(a==='metric_days')-Number(b==='metric_days'))
+    for(const [name,table] of order){
+      if(name==='metric_days')store.run('DELETE FROM metric_days')
       if(!table.rows.length)continue
       const sql='INSERT INTO '+quote(name)+'('+table.columns.map(quote).join(',')+') VALUES('+table.columns.map(()=>'?').join(',')+')'
       for(const row of table.rows){

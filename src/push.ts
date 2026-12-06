@@ -17,6 +17,14 @@ export const PUSH_SUBSCRIPTION_DAYS = 60
 export const PUSH_REQUEST_DAYS = 30
 const DAY = 86400000
 const PER_ACTOR = 10
+/** A steward hears about new items at most once in this long (docs/plan/dasbor-2026-12-06.md). */
+export const STEWARD_BATCH_MS = 600000
+export type BrokeKind = 'backup' | 'model-key' | 'free-plan'
+const BROKE: Record<BrokeKind, string> = {
+  backup: 'Cadangan harian belum berhasil.',
+  'model-key': 'Kunci model ditolak penyedia.',
+  'free-plan': 'Pemakaian paket gratis hari ini sudah lewat 80%.',
+}
 
 export type PushInput = { endpoint: string; p256dh: string; auth: string; expires: number | null }
 
@@ -38,7 +46,70 @@ export class PushCenter {
   private s: EtnosCore
   private keys: () => VapidKeys | null
   private fetcher: typeof fetch
+  /** Who the node's operator is, checked again when a steward push is sent. */
+  isOperator: (actorId: string) => boolean = () => false
   constructor(s: EtnosCore, keys: () => VapidKeys | null, fetcher: typeof fetch = fetch) { this.s = s; this.keys = keys; this.fetcher = fetcher }
+
+  /** One item for one steward: kept only for someone with a device that can hear it. */
+  queueSteward(actorId: string, kind: 'invite' | 'report' | 'broke', target: string) {
+    this.s.run('INSERT OR IGNORE INTO steward_alerts(actor_id,kind,target,created) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM push_subscriptions WHERE actor_id=?)', actorId, kind, target, this.s.clock(), actorId)
+  }
+  /** "Something broke", to the operator, at most once a day for each kind. */
+  queueBroke(operatorId: string | undefined, kind: BrokeKind) {
+    const day = new Date(this.s.clock()).toISOString().slice(0, 10)
+    if (this.s.get('SELECT 1 FROM broke_days WHERE kind=? AND day=?', kind, day)) return false
+    this.s.run('INSERT OR IGNORE INTO broke_days(kind,day) VALUES(?,?)', kind, day)
+    this.s.run('DELETE FROM broke_days WHERE day<?', new Date(this.s.clock() - 7 * DAY).toISOString().slice(0, 10))
+    if (operatorId) this.queueSteward(operatorId, 'broke', kind + ':' + day)
+    return true
+  }
+  /** When the next steward push may go: ten minutes after the person's last one. */
+  stewardWake(): number | undefined {
+    const row = this.s.get<{ at: number | null }>('SELECT min(max(a.created,COALESCE(t.sent,0)+?)) at FROM steward_alerts a LEFT JOIN steward_alert_sent t ON t.actor_id=a.actor_id', STEWARD_BATCH_MS)
+    return typeof row?.at === 'number' ? row.at : undefined
+  }
+  /** Whether an item still belongs to this person now: the operator for invites and breakages, a current owner or
+   * moderator of the reported post's community for a report, and the item still open. */
+  private stewardItem(actorId: string, kind: string, target: string): { community?: string } | null {
+    const s = this.s
+    if (kind === 'invite') return this.isOperator(actorId) && s.get("SELECT 1 FROM invite_requests WHERE id=? AND state='pending'", target) ? {} : null
+    if (kind === 'broke') return this.isOperator(actorId) ? {} : null
+    if (kind === 'report') {
+      const r = s.get<{ community_id: string }>("SELECT p.community_id FROM reports r JOIN posts p ON p.id=r.post_id WHERE r.id=? AND r.state='open'", target)
+      if (!r) return null
+      const steward = s.get("SELECT 1 FROM memberships m JOIN actors a ON a.id=m.actor_id AND a.kind='human' WHERE m.actor_id=? AND m.community_id=? AND m.active=1 AND m.role IN ('owner','moderator')", actorId, r.community_id)
+      return steward ? { community: r.community_id } : null
+    }
+    return null
+  }
+  /** One message per person for everything that arrived since their last one. No names, no community, no text. */
+  stewardMessages(): { actorId: string; message: PushMessage }[] {
+    const s = this.s, now = s.clock()
+    const due = s.all<{ actor_id: string }>('SELECT DISTINCT a.actor_id FROM steward_alerts a LEFT JOIN steward_alert_sent t ON t.actor_id=a.actor_id WHERE COALESCE(t.sent,0)+?<=?', STEWARD_BATCH_MS, now)
+    const out: { actorId: string; message: PushMessage }[] = []
+    for (const { actor_id } of due) {
+      const rows = s.all<{ id: number; kind: string; target: string }>('SELECT id,kind,target FROM steward_alerts WHERE actor_id=? ORDER BY id', actor_id)
+      s.run('DELETE FROM steward_alerts WHERE actor_id=? AND id<=?', actor_id, rows[rows.length - 1].id)
+      let invites = 0, reports = 0
+      const communities = new Set<string>(), broke: string[] = []
+      for (const row of rows) {
+        const item = this.stewardItem(actor_id, row.kind, row.target)
+        if (!item) continue
+        if (row.kind === 'invite') invites++
+        if (row.kind === 'report') { reports++; communities.add(item.community!) }
+        if (row.kind === 'broke') { const text = BROKE[row.target.split(':')[0] as BrokeKind]; if (text && !broke.includes(text)) broke.push(text) }
+      }
+      if (!invites && !reports && !broke.length) continue
+      const lines: string[] = []
+      if (invites) lines.push(invites === 1 ? 'Ada 1 permintaan undangan baru.' : 'Ada ' + invites + ' permintaan undangan baru.')
+      if (reports) lines.push(reports === 1 ? 'Ada 1 laporan baru di komunitas yang kamu kelola.' : 'Ada ' + reports + ' laporan baru di komunitas yang kamu kelola.')
+      lines.push(...broke)
+      const url = broke.length ? '/dashboard/sistem' : invites && !reports ? '/dashboard/undangan' : reports && !invites && communities.size === 1 ? '/communities/' + [...communities][0] + '?tab=kelola' : '/dashboard'
+      s.run('INSERT INTO steward_alert_sent(actor_id,sent) VALUES(?,?) ON CONFLICT(actor_id) DO UPDATE SET sent=excluded.sent', actor_id, now)
+      out.push({ actorId: actor_id, message: { title: 'ETNOS', body: lines.join(' '), url, tag: 'dasbor' } })
+    }
+    return out
+  }
 
   /** Upsert by endpoint: a device signed in to another account moves to that account. */
   subscribe(owner: { actorId: string } | { requestId: string }, input: PushInput) {
@@ -71,6 +142,11 @@ export class PushCenter {
   pending() {
     return !!this.s.get('SELECT 1 FROM push_outbox LIMIT 1')
   }
+  /** The next time the alarm has push work: now for the queue, later for a steward still inside their ten minutes. */
+  nextWake(): number | undefined {
+    if (this.pending()) return this.s.clock() + 1000
+    return this.stewardWake()
+  }
 
   /** What to say for one queued row, after checking the reader may still see what it points at. */
   message(row: Row): PushMessage | null {
@@ -102,12 +178,20 @@ export class PushCenter {
     const s = this.s, now = s.clock()
     s.run('DELETE FROM push_subscriptions WHERE expires<=?', now)
     s.run('DELETE FROM push_outbox WHERE created<?', now - DAY)
+    s.run('DELETE FROM steward_alerts WHERE created<?', now - DAY)
     const rows = s.all<Row>('SELECT id,actor_id,request_id,kind,target FROM push_outbox ORDER BY id LIMIT ?', limit)
-    if (!rows.length) return { sent: 0, dropped: 0 }
-    s.run('DELETE FROM push_outbox WHERE id<=?', rows[rows.length - 1].id)
+    if (rows.length) s.run('DELETE FROM push_outbox WHERE id<=?', rows[rows.length - 1].id)
     const keys = this.keys()
+    const stewards = keys ? this.stewardMessages() : []
     if (!keys) return { sent: 0, dropped: rows.length }
     let sent = 0, dropped = 0
+    for (const { actorId, message } of stewards) {
+      for (const sub of s.all<Sub>('SELECT id,endpoint,p256dh,auth FROM push_subscriptions WHERE actor_id=?', actorId)) {
+        const outcome = await sendPush(sub, message, keys, this.fetcher)
+        if (outcome === 'gone') s.run('DELETE FROM push_subscriptions WHERE id=?', sub.id)
+        if (outcome === 'sent') sent++
+      }
+    }
     for (const row of rows) {
       const message = this.message(row)
       if (!message) { dropped++; continue }

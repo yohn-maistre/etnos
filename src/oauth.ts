@@ -122,6 +122,18 @@ export class OAuthRecords {
     const clear=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.subarray(0,12),additionalData:new TextEncoder().encode(kind+':'+key)},await this.key,bytes.subarray(12))
     return JSON.parse(new TextDecoder().decode(clear)) as T
   }
+  /** A small value sealed with the same key, bound to its purpose and row (an approved request's invitation code). */
+  async seal(purpose:string,value:string){
+    const iv=crypto.getRandomValues(new Uint8Array(12))
+    const ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:new TextEncoder().encode(purpose)},await this.key,new TextEncoder().encode(value))
+    return Buffer.concat([iv,new Uint8Array(ciphertext)]).toString('base64url')
+  }
+  async unseal(purpose:string,sealed:string){
+    try{
+      const bytes=Buffer.from(sealed,'base64url')
+      return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.subarray(0,12),additionalData:new TextEncoder().encode(purpose)},await this.key,bytes.subarray(12)))
+    }catch{return undefined}
+  }
   del(kind:'state'|'session',key:string){this.store.run('DELETE FROM oauth_records WHERE kind=? AND key=?',kind,key)}
   cleanup(){this.store.run('DELETE FROM oauth_records WHERE expires<=?',this.store.clock());this.store.run('DELETE FROM browser_sessions WHERE expires<=? OR revoked=1',this.store.clock())}
 }
@@ -220,6 +232,23 @@ export class BrowserAuth {
     if(pending>=300)throw new Fault(429,'Antrean permintaan sedang penuh. Coba lagi besok.')
     this.store.run('INSERT INTO invite_request_buckets VALUES(?,?,1) ON CONFLICT(key) DO UPDATE SET count=count+1',key,window)
   }
+  /** Approve one pending request: a one-person link for 14 days, its code sealed so the ready message can show again. */
+  private async approveRequest(stewardId:string,id:string){
+    const row=this.store.get<InviteRequest>("SELECT * FROM invite_requests WHERE id=? AND state='pending'",id)
+    if(!row)return undefined
+    const made=this.createInvitation(stewardId,14,1)
+    const sealed=await this.records.seal('invite:'+id,made.invitation)
+    const done=this.store.tx(()=>{
+      if(!this.store.get("SELECT 1 FROM invite_requests WHERE id=? AND state='pending'",id)){this.store.run('UPDATE enrollment_invitations SET revoked=1 WHERE id=?',made.id);return false}
+      this.store.run("UPDATE invite_requests SET state='approved',decided=?,invitation_id=?,sealed_invitation=? WHERE id=? AND state='pending'",this.store.clock(),made.id,sealed,id)
+      this.store.audit(stewardId,'enrollment.request.approve',id)
+      this.push.queueInviteApproved(id)
+      return true
+    })
+    return done?{...made,requestId:id,name:row.name,contact:row.contact}:undefined
+  }
+  /** The node's operator: the steward DID, a person. Signing in (operatorAllowed) is not enough. */
+  isOperator(actorId:string){const a=this.store.get<Actor>('SELECT * FROM actors WHERE id=?',actorId);return !!a&&a.kind==='human'&&!!this.config.stewardDid&&a.did===this.config.stewardDid}
   private steward(request:Request){
     this.writeGuard(request);const current=this.session(request)!
     if(current.actor.did!==this.config.stewardDid)throw new Fault(403,'Node steward required')
@@ -295,6 +324,9 @@ export class BrowserAuth {
           this.store.run('INSERT INTO invite_requests(id,name,contact,reason,created) VALUES(?,?,?,?,?)',id,name,contact,reason,this.store.clock())
         })
         if(push)this.push.subscribe({requestId:id},push)
+        // The operator hears about it by push, batched (src/push.ts).
+        const operator=this.store.get<{id:string}>("SELECT id FROM actors WHERE did=? AND kind='human'",this.config.stewardDid)
+        if(operator)this.push.queueSteward(operator.id,'invite',id)
         return json(200,{ok:true,notify:!!push})
       }
       if(path==='/auth/invite-requests' && request.method==='GET'){
@@ -302,7 +334,29 @@ export class BrowserAuth {
         // Decided requests leave the queue after 30 days.
         this.store.run("DELETE FROM invite_requests WHERE state='approved' AND decided<?",this.store.clock()-30*86400000)
         this.store.run('DELETE FROM push_subscriptions WHERE request_id IS NOT NULL AND request_id NOT IN (SELECT id FROM invite_requests)')
-        return json(200,{requests:this.store.all<InviteRequest>("SELECT id,name,contact,reason,created,state,decided,invitation_id FROM invite_requests ORDER BY state='approved',created DESC LIMIT 200")})
+        const rows=this.store.all<InviteRequest&{sealed_invitation:string|null;usable:number|null}>(`SELECT r.id,r.name,r.contact,r.reason,r.created,r.state,r.decided,r.invitation_id,r.sealed_invitation,
+          (SELECT 1 FROM enrollment_invitations i WHERE i.id=r.invitation_id AND i.revoked=0 AND i.uses<i.max_uses AND i.expires>?) usable
+          FROM invite_requests r ORDER BY r.state='approved',r.created DESC LIMIT 200`,this.store.clock())
+        // An approved request keeps its link for the ready message while the link still works.
+        const requests=[]
+        for(const {sealed_invitation,usable,...row} of rows){
+          const code=sealed_invitation&&usable?await this.records.unseal('invite:'+row.id,sealed_invitation):undefined
+          requests.push({...row,url:code?this.inviteUrl(code):null,used:row.state==='approved'&&!usable})
+        }
+        return json(200,{requests})
+      }
+      // Batch approval: up to 50 pending requests at once, each with its own one-person link.
+      if(path==='/auth/invite-requests/approve' && request.method==='POST'){
+        const current=this.steward(request)
+        const body=await readBody(request,8000)
+        const ids=Array.isArray(body.ids)?[...new Set(body.ids.filter((x):x is string=>typeof x==='string'&&/^[0-9a-f-]{36}$/.test(x)))]:[]
+        if(!ids.length||ids.length>50)throw new Fault(400,'Pilih 1 sampai 50 permintaan.')
+        const approved=[]
+        for(const id of ids){
+          const made=await this.approveRequest(current.actor.id,id)
+          if(made)approved.push(made)
+        }
+        return json(200,{approved})
       }
       const decide=/^\/auth\/invite-requests\/([0-9a-f-]{36})\/(approve|decline)$/.exec(path)
       if(decide && request.method==='POST'){
@@ -314,12 +368,8 @@ export class BrowserAuth {
           return json(200,{removed:true})
         }
         if(row.state!=='pending')throw new Fault(409,'Permintaan ini sudah disetujui.')
-        const made=this.createInvitation(current.actor.id,14,1)
-        this.store.tx(()=>{
-          this.store.run("UPDATE invite_requests SET state='approved',decided=?,invitation_id=? WHERE id=? AND state='pending'",this.store.clock(),made.id,id)
-          this.store.audit(current.actor.id,'enrollment.request.approve',id)
-          this.push.queueInviteApproved(id)
-        })
+        const made=await this.approveRequest(current.actor.id,id)
+        if(!made)throw new Fault(409,'Permintaan ini sudah disetujui.')
         return json(200,made)
       }
       if(path==='/auth/me' && request.method==='GET'){

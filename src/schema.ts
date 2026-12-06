@@ -752,6 +752,90 @@ CREATE TRIGGER IF NOT EXISTS event_note AFTER INSERT ON posts WHEN NEW.parent_id
  UPDATE event_followups SET note_post_id=NEW.id,noted=NEW.created WHERE post_id=NEW.parent_id AND state='asked' AND note_post_id IS NULL
   AND NEW.author_id=(SELECT author_id FROM posts WHERE id=NEW.parent_id);
 END;
+`, `
+-- Dasbor (docs/plan/dasbor-2026-12-06.md, src/angka.ts). Counts only, never names or content.
+-- Active people: per scope ('node' or 'c:<community id>') and UTC day, a keyed hash of the scope and the actor id. The
+-- key changes each month and is deleted 31 days after it was made; hashes older than 31 days go too, and only the
+-- daily count (activity_days) stays.
+CREATE TABLE IF NOT EXISTS activity_keys(month TEXT PRIMARY KEY, secret TEXT NOT NULL, created INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS activity_seen(scope TEXT NOT NULL, day TEXT NOT NULL, hash TEXT NOT NULL, PRIMARY KEY(scope,day,hash));
+CREATE TABLE IF NOT EXISTS activity_days(scope TEXT NOT NULL, day TEXT NOT NULL, people INTEGER NOT NULL, PRIMARY KEY(scope,day));
+-- Daily counts per scope, kept by triggers. A private community's rows exist only under its own scope and in 'node'.
+CREATE TABLE IF NOT EXISTS metric_days(scope TEXT NOT NULL, metric TEXT NOT NULL, day TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY(scope,metric,day));
+CREATE TRIGGER IF NOT EXISTS metric_people AFTER INSERT ON actors WHEN NEW.kind='human' BEGIN
+ INSERT INTO metric_days VALUES('node','people',date('now'),1) ON CONFLICT(scope,metric,day) DO UPDATE SET n=n+1;
+END;
+CREATE TRIGGER IF NOT EXISTS metric_member_in AFTER INSERT ON memberships WHEN NEW.active=1 AND (SELECT kind FROM actors WHERE id=NEW.actor_id)='human' BEGIN
+ INSERT INTO metric_days VALUES('c:'||NEW.community_id,'members',date('now'),1) ON CONFLICT(scope,metric,day) DO UPDATE SET n=n+1;
+END;
+CREATE TRIGGER IF NOT EXISTS metric_member_back AFTER UPDATE OF active ON memberships WHEN OLD.active=0 AND NEW.active=1 AND (SELECT kind FROM actors WHERE id=NEW.actor_id)='human' BEGIN
+ INSERT INTO metric_days VALUES('c:'||NEW.community_id,'members',date('now'),1) ON CONFLICT(scope,metric,day) DO UPDATE SET n=n+1;
+END;
+CREATE TRIGGER IF NOT EXISTS metric_posts AFTER INSERT ON posts WHEN (SELECT kind FROM actors WHERE id=NEW.author_id)='human' BEGIN
+ INSERT INTO metric_days VALUES('node',CASE WHEN NEW.parent_id IS NULL THEN 'posts' ELSE 'replies' END,date(NEW.created/1000,'unixepoch'),1) ON CONFLICT(scope,metric,day) DO UPDATE SET n=n+1;
+ INSERT INTO metric_days VALUES('c:'||NEW.community_id,CASE WHEN NEW.parent_id IS NULL THEN 'posts' ELSE 'replies' END,date(NEW.created/1000,'unixepoch'),1) ON CONFLICT(scope,metric,day) DO UPDATE SET n=n+1;
+END;
+CREATE TRIGGER IF NOT EXISTS metric_reactions AFTER INSERT ON votes BEGIN
+ INSERT INTO metric_days VALUES('node','reactions',date('now'),1) ON CONFLICT(scope,metric,day) DO UPDATE SET n=n+1;
+ INSERT INTO metric_days SELECT 'c:'||community_id,'reactions',date('now'),1 FROM posts WHERE id=NEW.post_id ON CONFLICT(scope,metric,day) DO UPDATE SET n=n+1;
+END;
+CREATE TRIGGER IF NOT EXISTS metric_rsvps AFTER INSERT ON event_responses BEGIN
+ INSERT INTO metric_days VALUES('node','rsvps',date(NEW.created/1000,'unixepoch'),1) ON CONFLICT(scope,metric,day) DO UPDATE SET n=n+1;
+ INSERT INTO metric_days SELECT 'c:'||community_id,'rsvps',date(NEW.created/1000,'unixepoch'),1 FROM posts WHERE id=NEW.post_id ON CONFLICT(scope,metric,day) DO UPDATE SET n=n+1;
+END;
+CREATE TRIGGER IF NOT EXISTS metric_uploads AFTER INSERT ON media BEGIN
+ INSERT INTO metric_days VALUES('node','uploads',date(NEW.created/1000,'unixepoch'),1) ON CONFLICT(scope,metric,day) DO UPDATE SET n=n+1;
+ INSERT INTO metric_days VALUES('node','upload_bytes',date(NEW.created/1000,'unixepoch'),NEW.size) ON CONFLICT(scope,metric,day) DO UPDATE SET n=n+excluded.n;
+ INSERT INTO metric_days VALUES('c:'||NEW.community_id,'uploads',date(NEW.created/1000,'unixepoch'),1) ON CONFLICT(scope,metric,day) DO UPDATE SET n=n+1;
+ INSERT INTO metric_days VALUES('c:'||NEW.community_id,'upload_bytes',date(NEW.created/1000,'unixepoch'),NEW.size) ON CONFLICT(scope,metric,day) DO UPDATE SET n=n+excluded.n;
+END;
+CREATE TRIGGER IF NOT EXISTS metric_voice AFTER INSERT ON voice_clips BEGIN
+ INSERT INTO metric_days VALUES('node','voice',date(NEW.created/1000,'unixepoch'),1) ON CONFLICT(scope,metric,day) DO UPDATE SET n=n+1;
+ INSERT INTO metric_days VALUES('c:'||NEW.community_id,'voice',date(NEW.created/1000,'unixepoch'),1) ON CONFLICT(scope,metric,day) DO UPDATE SET n=n+1;
+END;
+CREATE TRIGGER IF NOT EXISTS metric_aksara_jobs AFTER INSERT ON resident_jobs BEGIN
+ INSERT INTO metric_days VALUES('node','aksara_jobs',date(NEW.created/1000,'unixepoch'),1) ON CONFLICT(scope,metric,day) DO UPDATE SET n=n+1;
+ INSERT INTO metric_days VALUES('c:'||NEW.community_id,'aksara_jobs',date(NEW.created/1000,'unixepoch'),1) ON CONFLICT(scope,metric,day) DO UPDATE SET n=n+1;
+END;
+CREATE TRIGGER IF NOT EXISTS metric_invite_requests AFTER INSERT ON invite_requests BEGIN
+ INSERT INTO metric_days VALUES('node','invite_requests',date(NEW.created/1000,'unixepoch'),1) ON CONFLICT(scope,metric,day) DO UPDATE SET n=n+1;
+END;
+CREATE TRIGGER IF NOT EXISTS metric_reports AFTER INSERT ON reports BEGIN
+ INSERT INTO metric_days VALUES('node','reports',date(NEW.created/1000,'unixepoch'),1) ON CONFLICT(scope,metric,day) DO UPDATE SET n=n+1;
+ INSERT INTO metric_days SELECT 'c:'||community_id,'reports',date(NEW.created/1000,'unixepoch'),1 FROM posts WHERE id=NEW.post_id ON CONFLICT(scope,metric,day) DO UPDATE SET n=n+1;
+END;
+CREATE TRIGGER IF NOT EXISTS metric_operator_reports AFTER INSERT ON operator_reports BEGIN
+ INSERT INTO metric_days VALUES('node','reports',date(NEW.created/1000,'unixepoch'),1) ON CONFLICT(scope,metric,day) DO UPDATE SET n=n+1;
+END;
+-- What already happened, for the rows that carry a time. Reactions and new members start counting from here.
+INSERT OR IGNORE INTO metric_days SELECT 'node',CASE WHEN p.parent_id IS NULL THEN 'posts' ELSE 'replies' END,date(p.created/1000,'unixepoch'),count(*) FROM posts p JOIN actors a ON a.id=p.author_id AND a.kind='human' GROUP BY 2,3;
+INSERT OR IGNORE INTO metric_days SELECT 'c:'||p.community_id,CASE WHEN p.parent_id IS NULL THEN 'posts' ELSE 'replies' END,date(p.created/1000,'unixepoch'),count(*) FROM posts p JOIN actors a ON a.id=p.author_id AND a.kind='human' GROUP BY 1,2,3;
+INSERT OR IGNORE INTO metric_days SELECT 'node','rsvps',date(created/1000,'unixepoch'),count(*) FROM event_responses GROUP BY 3;
+INSERT OR IGNORE INTO metric_days SELECT 'c:'||p.community_id,'rsvps',date(r.created/1000,'unixepoch'),count(*) FROM event_responses r JOIN posts p ON p.id=r.post_id GROUP BY 1,3;
+INSERT OR IGNORE INTO metric_days SELECT 'node','uploads',date(created/1000,'unixepoch'),count(*) FROM media GROUP BY 3;
+INSERT OR IGNORE INTO metric_days SELECT 'node','upload_bytes',date(created/1000,'unixepoch'),sum(size) FROM media GROUP BY 3;
+INSERT OR IGNORE INTO metric_days SELECT 'c:'||community_id,'uploads',date(created/1000,'unixepoch'),count(*) FROM media GROUP BY 1,3;
+INSERT OR IGNORE INTO metric_days SELECT 'c:'||community_id,'upload_bytes',date(created/1000,'unixepoch'),sum(size) FROM media GROUP BY 1,3;
+INSERT OR IGNORE INTO metric_days SELECT 'node','voice',date(created/1000,'unixepoch'),count(*) FROM voice_clips GROUP BY 3;
+INSERT OR IGNORE INTO metric_days SELECT 'c:'||community_id,'voice',date(created/1000,'unixepoch'),count(*) FROM voice_clips GROUP BY 1,3;
+INSERT OR IGNORE INTO metric_days SELECT 'node','aksara_jobs',date(created/1000,'unixepoch'),count(*) FROM resident_jobs GROUP BY 3;
+INSERT OR IGNORE INTO metric_days SELECT 'c:'||community_id,'aksara_jobs',date(created/1000,'unixepoch'),count(*) FROM resident_jobs GROUP BY 1,3;
+INSERT OR IGNORE INTO metric_days SELECT 'node','invite_requests',date(created/1000,'unixepoch'),count(*) FROM invite_requests GROUP BY 3;
+-- Pushes to stewards (src/push.ts). One row per item for one person; the alarm sends at most one message per person
+-- every ten minutes, after checking that the person still looks after what the item belongs to.
+CREATE TABLE IF NOT EXISTS steward_alerts(
+ id INTEGER PRIMARY KEY AUTOINCREMENT, actor_id TEXT NOT NULL REFERENCES actors(id), kind TEXT NOT NULL CHECK(kind IN ('invite','report','broke')),
+ target TEXT NOT NULL, created INTEGER NOT NULL, UNIQUE(actor_id,kind,target)
+);
+CREATE TABLE IF NOT EXISTS steward_alert_sent(actor_id TEXT PRIMARY KEY REFERENCES actors(id), sent INTEGER NOT NULL);
+-- "Something broke" goes to the operator at most once a day per kind.
+CREATE TABLE IF NOT EXISTS broke_days(kind TEXT NOT NULL, day TEXT NOT NULL, PRIMARY KEY(kind,day));
+CREATE TRIGGER IF NOT EXISTS steward_report_alert AFTER INSERT ON reports BEGIN
+ INSERT OR IGNORE INTO steward_alerts(actor_id,kind,target,created)
+ SELECT m.actor_id,'report',NEW.id,NEW.created FROM posts p JOIN memberships m ON m.community_id=p.community_id AND m.active=1 AND m.role IN ('owner','moderator')
+ JOIN actors a ON a.id=m.actor_id AND a.kind='human'
+ WHERE p.id=NEW.post_id AND m.actor_id<>NEW.reporter_id AND EXISTS(SELECT 1 FROM push_subscriptions s WHERE s.actor_id=m.actor_id);
+END;
 `]
 
 export const schemaVersion=migrations.length

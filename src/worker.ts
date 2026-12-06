@@ -13,7 +13,10 @@ import {piResidentProvider} from './resident-provider.ts'
 import {defaultModel,effectiveEnv,keyedProvider,listingEnv,modelGateway,modelRoute,nodeModels,providerModels,validKeyInput,validModelChoice,type ModelChoice,type ModelEnv,type StoredKey} from './models.ts'
 import {etnosEnv,type EtnosEnv} from './env.ts'
 import {SERVICES,service,serviceStatus,storageName,validServiceKey,effectiveServiceKey,type ServiceKey} from './service-keys.ts'
-import {PushCenter} from './push.ts'
+import {PushCenter,type BrokeKind} from './push.ts'
+import {Angka,requestCommunity} from './angka.ts'
+import {dasborRoute,type NodeSystem,type Broken} from './dasbor.ts'
+import {ModelError,type Models} from './models.ts'
 import {Events} from './events.ts'
 import {vapidKeys} from './web-push.ts'
 import {BACKUP_EVERY_MS,BACKUP_KEEP_DAYS,backupFileName,backupId,backupKey,backupRows,decodeBackup,encodeBackup,exportNode,importNode,nodeIsEmpty,moveTokenMatches} from './node-backup.ts'
@@ -38,6 +41,12 @@ export class StrataNode extends DurableObject<Cloudflare.Env> {
   private push?:PushCenter
   private events?:Events
   private principalOf:(request:Request)=>{id:string}|undefined=()=>undefined
+  /** The node's operator: the steward DID (auth.isOperator). In local mode, anyone. */
+  private isOperator:(actorId:string)=>boolean=()=>false
+  private angka?:Angka
+  /** Session cookie → actor id, only to count active people without a session read on every request. */
+  private activeCache=new Map<string,{id:string|null;at:number}>()
+  private usageAlerted=''
   constructor(ctx: DurableObjectState, rawEnv: Cloudflare.Env) {
     super(ctx,rawEnv)
     const env=this.config=etnosEnv(rawEnv) as Settings
@@ -46,6 +55,8 @@ export class StrataNode extends DurableObject<Cloudflare.Env> {
     ctx.blockConcurrencyWhile(async()=>{
       const core=this.nodeCore=new EtnosCore(database,env.ETNOS_ORIGIN,()=>Date.now(),{collection:env.ETNOS_COLLECTION})
       this.push=new PushCenter(core,()=>vapidKeys(env))
+      this.push.isOperator=id=>this.isOperator(id)
+      this.angka=new Angka(core,{isOperator:id=>this.isOperator(id),cost:()=>this.meter.report()})
       this.events=new Events(core)
       const sourceOrigins=(env.ETNOS_SOURCE_ORIGINS??'').split(',').map(x=>x.trim()).filter(Boolean)
       const acquire=sourceOrigins.length?sourceFetcher(sourceOrigins):undefined
@@ -65,7 +76,7 @@ export class StrataNode extends DurableObject<Cloudflare.Env> {
         }
         return fetch(input,init)
       }
-      const models=async()=>nodeModels((await this.modelState()).env)
+      const models=async()=>this.watchModels(nodeModels((await this.modelState()).env))
       const autoDeps={models,newsFetcher,fetcher:fetch}
       const voiceBucket=(rawEnv as unknown as {VOICE_BUCKET?:import('./voice.ts').VoiceBucket}).VOICE_BUCKET
       const splatWorkerUrl=(rawEnv as unknown as {ETNOS_SPLAT_WORKER_URL?:string}).ETNOS_SPLAT_WORKER_URL
@@ -100,14 +111,16 @@ export class StrataNode extends DurableObject<Cloudflare.Env> {
           this.resident=new Resident(core,access,residentProvider,undefined,autoDeps);this.resident.budget=budget
           this.discovery=acquire?new Discovery(core,acquire):undefined
           this.sourceOperatorAllowed=id=>auth.operatorAllowed(id)
-          this.operatorOf=r=>{const p=auth.principal(r);return !!p&&auth.operatorAllowed(p.id)}
+          // The operator routes need the node's steward. auth.operatorAllowed is true for anyone who may sign in.
+          this.isOperator=id=>auth.isOperator(id)
+          this.operatorOf=r=>{const p=auth.principal(r);return !!p&&auth.isOperator(p.id)}
           this.writeGuard=r=>auth.writeGuard(r)
           this.principalOf=r=>auth.principal(r)
           const plantNetKey=()=>this.serviceKey('plantnet')
           const handler=api(core,{models,newsFetcher,researchFetcher:fetch,voiceBucket,transcribeVoice,embedTexts,splatWorkerUrl,splatSecret,plantNetKey,sourceFetcher:acquire,residentProvider,residentBudget:budget,modelRoute:modelRoute(env as unknown as ModelEnv),sources:sourceOrigins,agentAccess:access,decisions:workerDecisions(env),runtime:'cloudflare-durable-object',catalogue:env.ETNOS_CATALOGUE,authMode:'atproto',enrollmentMode,stewardDid:env.ETNOS_STEWARD_DID,principal:r=>auth.principal(r),writeGuard:r=>auth.writeGuard(r)})
           this.handle=async request=>(await routes(request))??(await auth.route(request))??handler(request)
         }
-      }else {const plantNetKey=()=>this.serviceKey('plantnet'),access=new AgentAccess(core),routes=agentRoutes(core,access),handler=api(core,{models,newsFetcher,researchFetcher:fetch,voiceBucket,transcribeVoice,embedTexts,splatWorkerUrl,splatSecret,plantNetKey,sourceFetcher:acquire,residentProvider,residentBudget:budget,modelRoute:modelRoute(env as unknown as ModelEnv),sources:sourceOrigins,agentAccess:access,runtime:'cloudflare-durable-object',catalogue:env.ETNOS_CATALOGUE});this.resident=new Resident(core,access,residentProvider,undefined,autoDeps);this.resident.budget=budget;this.discovery=acquire?new Discovery(core,acquire):undefined;this.sourceOperatorAllowed=()=>true;this.operatorOf=()=>true;this.writeGuard=()=>{};this.handle=async r=>(await routes(r))??handler(r)}
+      }else {const plantNetKey=()=>this.serviceKey('plantnet'),access=new AgentAccess(core),routes=agentRoutes(core,access),handler=api(core,{models,newsFetcher,researchFetcher:fetch,voiceBucket,transcribeVoice,embedTexts,splatWorkerUrl,splatSecret,plantNetKey,sourceFetcher:acquire,residentProvider,residentBudget:budget,modelRoute:modelRoute(env as unknown as ModelEnv),sources:sourceOrigins,agentAccess:access,runtime:'cloudflare-durable-object',catalogue:env.ETNOS_CATALOGUE});this.resident=new Resident(core,access,residentProvider,undefined,autoDeps);this.resident.budget=budget;this.discovery=acquire?new Discovery(core,acquire):undefined;this.sourceOperatorAllowed=()=>true;this.operatorOf=()=>true;this.isOperator=()=>true;this.writeGuard=()=>{};this.handle=async r=>(await routes(r))??handler(r)}
     })
   }
   private alarmUpdates:Promise<void>=Promise.resolve()
@@ -116,7 +129,7 @@ export class StrataNode extends DurableObject<Cloudflare.Env> {
   private armed:number|null|undefined
   private arm(){
     const update=this.alarmUpdates.then(async()=>{
-      const candidates=[this.resident?.nextWake(),this.discovery?.nextWake(),this.events?.nextWake(),this.nextBackup(),this.push?.pending()?Date.now()+1000:undefined].filter((n):n is number=>typeof n==='number')
+      const candidates=[this.resident?.nextWake(),this.discovery?.nextWake(),this.events?.nextWake(),this.nextBackup(),this.push?.nextWake()].filter((n):n is number=>typeof n==='number')
       const next=candidates.length?Math.min(...candidates):null
       if(next===null){if(this.armed!==null){await this.ctx.storage.deleteAlarm();this.armed=null}return}
       const at=Math.max(Date.now()+1000,next)
@@ -213,6 +226,61 @@ export class StrataNode extends DurableObject<Cloudflare.Env> {
   /** For the model gateway (a binding, never a public route): the Studio key and the model choice. */
   async modelSettings():Promise<{stored:StoredKey|null;choice:ModelChoice|null}>{return {stored:(await this.ctx.storage.get<StoredKey>('model-key'))??null,choice:await this.modelChoice()}}
   private async modelState(){const {stored,choice}=await this.modelSettings();return {stored,choice,env:effectiveEnv(this.config as unknown as ModelEnv,stored,choice)}}
+  /** The operator's actor, for pushes about the node. */
+  private operatorId(){const did=this.config.ETNOS_STEWARD_DID;return did?this.nodeCore?.get<{id:string}>("SELECT id FROM actors WHERE did=? AND kind='human'",did)?.id:undefined}
+  /** "Something broke": a push to the operator, at most once a day per kind (src/push.ts). Never breaks the caller. */
+  private broke(kind:BrokeKind){try{this.push?.queueBroke(this.operatorId(),kind)}catch{/* A failed alert must not fail what it reports on. */}}
+  /** Counts model calls and notices a model key that the provider refuses (401 or 403). */
+  private watchModels(models:Models|undefined):Models|undefined{
+    if(!models)return undefined
+    return {chat:async request=>{
+      try{this.angka?.countModelCall()}catch{/* counting never blocks a call */}
+      try{
+        const reply=await models.chat(request)
+        if(reply.route==='key'&&this.ctx.storage.kv.get('model-key-failing'))this.ctx.storage.kv.delete('model-key-failing')
+        return reply
+      }catch(error){
+        const refused=error instanceof ModelError&&error.code==='model-config'&&/\((401|403)\)/.exec(error.message)
+        if(refused){this.ctx.storage.kv.put('model-key-failing',{at:Date.now(),status:Number(refused[1])});this.broke('model-key')}
+        throw error
+      }
+    }}
+  }
+  /** What the Sistem section and the red line in Ringkasan show. */
+  private async nodeSystem():Promise<NodeSystem>{
+    const kv=this.ctx.storage.kv,{env}=await this.modelState()
+    const last=kv.get<BackupInfo>('backup-last')??null,error=kv.get<string>('backup-error')??null
+    const keyFailing=kv.get<{at:number;status:number}>('model-key-failing')??null
+    const broken:Broken[]=[]
+    if(this.config.NODE_BACKUPS&&error)broken.push({kind:'backup',message:'Cadangan harian terakhir belum berhasil.',since:null})
+    if(keyFailing)broken.push({kind:'model-key',message:'Penyedia model menolak kunci model ('+keyFailing.status+').',since:keyFailing.at})
+    const peak=this.meter.peak()
+    if(peak>=80)broken.push({kind:'free-plan',message:'Pemakaian paket gratis hari ini sudah '+Math.round(peak)+'% dari batas harian.',since:null})
+    return {backups:{configured:!!this.config.NODE_BACKUPS,last:last?{created:last.created,size:last.size,rows:last.rows}:null,error},model:{keyed:!!modelRoute(env).keyed,keyFailing},broken}
+  }
+  /** The signed-in person behind a request, if any, for counting only. Anonymous requests cost no read. */
+  private activeActor(request:Request){
+    const cookie=(request.headers.get('cookie')??'').split(';').map(x=>x.trim()).find(x=>x.startsWith('__Host-strata='))
+    if(!cookie&&!request.headers.has('authorization'))return null
+    const key=cookie??'bearer:'+request.headers.get('authorization'),now=Date.now(),hit=this.activeCache.get(key)
+    if(hit&&now-hit.at<600000)return hit.id
+    let id:string|null=null
+    try{const p=this.principalOf(request);id=p&&this.nodeCore?.actor(p.id).kind==='human'?p.id:null}catch{id=null}
+    if(this.activeCache.size>2000)this.activeCache.clear()
+    this.activeCache.set(key,{id,at:now})
+    return id
+  }
+  /** After a request that worked: count the person as active, in the node and in the community it was about. */
+  private async countActive(request:Request,url:URL,response:Response){
+    if(!this.angka||!this.nodeCore||response.status>=400)return
+    const actor=this.activeActor(request)
+    if(!actor)return
+    let community=requestCommunity(this.nodeCore,request.method,url.pathname)
+    if(!community&&request.method==='POST'&&url.pathname==='/v1/posts'){
+      try{const made=await response.clone().json() as {community_id?:unknown};if(typeof made?.community_id==='string')community=made.community_id}catch{/* no community */}
+    }
+    this.angka.touch(actor,community)
+  }
   async request(request: Request): Promise<Response> {
     const url=new URL(request.url)
     const backupResponse=await this.backupRoute(request,url)
@@ -281,8 +349,19 @@ export class StrataNode extends DurableObject<Cloudflare.Env> {
     }
     const mark=this.meter.start()
     let status=500
-    try{const response=await this.handle(request);status=response.status;await this.arm();return response}
-    finally{this.meter.finish(mark,request.method,routeShape(url.pathname),status)}
+    try{
+      const dasbor=this.angka?await dasborRoute(request,url,{angka:this.angka,principal:r=>this.principalOf(r),system:()=>this.nodeSystem()}):undefined
+      const response=dasbor??await this.handle(request);status=response.status
+      try{await this.countActive(request,url,response)}catch{/* counting never fails a request */}
+      await this.arm();return response
+    }
+    finally{this.meter.finish(mark,request.method,routeShape(url.pathname),status);this.watchUsage()}
+  }
+  /** The free plan past 80% of any daily limit: one push a day to the operator. */
+  private watchUsage(){
+    const day=new Date().toISOString().slice(0,10)
+    if(this.usageAlerted===day||this.meter.peak()<80)return
+    this.usageAlerted=day;this.broke('free-plan')
   }
   async residentAuthority(work:ResidentWork,operation:string,input:Record<string,unknown>={}){
     if(!this.resident)throw new Fault(503,'Resident authority is unavailable')
@@ -297,14 +376,14 @@ export class StrataNode extends DurableObject<Cloudflare.Env> {
       const due=this.nextBackup()
       if(due!==undefined&&due<=Date.now()){
         // A failed backup is reported in Studio and tried again an hour later; it never blocks the rest of the alarm.
-        try{await this.backup()}catch(error){this.ctx.storage.kv.put('backup-error',error instanceof Fault?error.message:'Cadangan harian belum berhasil.');this.ctx.storage.kv.put('backup-next',Date.now()+3600000)}
+        try{await this.backup()}catch(error){this.ctx.storage.kv.put('backup-error',error instanceof Fault?error.message:'Cadangan harian belum berhasil.');this.ctx.storage.kv.put('backup-next',Date.now()+3600000);this.broke('backup')}
       }
       // Event reminders and follow-ups queue their notifications before the queue is sent (src/events.ts).
       try{this.events?.tick()}catch{/* Each row is marked before it is queued; a failure here never blocks the rest. */}
       // Notifications go first: they are small and waiting for them is what people notice.
       try{await this.push?.flush()}catch{/* The queue is at-most-once; a failure here never blocks the rest. */}
       await this.discovery?.tick(this.sourceOperatorAllowed);await this.resident?.tick()
-    }finally{this.meter.finish(mark,'ALARM','alarm',200);await this.arm()}
+    }finally{this.meter.finish(mark,'ALARM','alarm',200);this.watchUsage();await this.arm()}
   }
 }
 
