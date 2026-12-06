@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   import { SvelteURLSearchParams } from 'svelte/reactivity'
   import { ArrowUpRight, Share2, MessageCircle, MapPin, BookOpen } from '@lucide/svelte'
   import { Button } from '$lib/components/ui/button/index.js'
@@ -98,7 +99,7 @@
         }
       } catch (e) {
         if (!controller.signal.aborted)
-          error = e instanceof Error ? e.message : 'Kabar belum dapat dimuat.'
+          error = e instanceof Error ? e.message : m.ni_load_failed()
       } finally {
         if (!controller.signal.aborted) pending = false
       }
@@ -118,7 +119,7 @@
       ]
       cursor = page.nextCursor
     } catch (e) {
-      onError(e instanceof Error ? e.message : 'Belum dapat memuat percakapan.')
+      onError(e instanceof Error ? e.message : m.np_posts_failed())
     } finally {
       moreBusy = false
     }
@@ -128,14 +129,14 @@
 {#if pending && !story}<ContentSkeleton />{:else if error}<div
     class="etnos-nodata"
   >
-    <h2>Kabar belum tersedia</h2>
+    <h2>{m.np_unavailable()}</h2>
     <p>{error}</p>
-    <Button href="/explore" variant="outline">Jelajah</Button>
+    <Button href="/explore" variant="outline">{m.shell_nav_explore()}</Button>
   </div>{/if}
 {#if story}<article class="news-reader">
     <div class="news-reader-meta">
-      <a href="/news">Kabar</a>
-      <span>{newsDate(story.publishedAt)} · {story.sourceCount} sumber</span>
+      <a href="/news">{m.news_title()}</a>
+      <span>{newsDate(story.publishedAt)} · {m.news_sources({ count: story.sourceCount })}</span>
     </div>
     <h1>{story.title}</h1>
     {#if story.image && failedImage !== story.image}<figure>
@@ -147,9 +148,9 @@
           }}
         />
         <figcaption>{story.imageCredit}</figcaption>
-      </figure>{:else}<div class="news-reader-photo-fallback"><BookOpen size={24}/><span>Foto belum tersedia</span></div>{/if}
+      </figure>{:else}<div class="news-reader-photo-fallback"><BookOpen size={24}/><span>{m.np_no_photo()}</span></div>{/if}
     <div class="news-reader-summary">
-      <span class="news-summary-label">Ringkasan otomatis</span>
+      <span class="news-summary-label">{m.np_auto_summary()}</span>
       <p>{story.summary}</p>
       {#if story.keyPoints.length}<ul>
           {#each story.keyPoints as point}<li>{point}</li>{/each}
@@ -157,7 +158,7 @@
     </div>
     {#if story.places?.length}<section
         class="news-places"
-        aria-label="Tempat dalam liputan"
+        aria-label={m.np_places()}
       >
         <div class="news-place-labels">
           {#each story.places as place}<span>
@@ -166,25 +167,24 @@
         </div>
         <LocatorMap
           places={story.places}
-          label="Peta wilayah yang disebut dalam liputan"
+          label={m.np_map()}
         />
         <small class="news-map-note"
-          >Titik menunjukkan wilayah yang disebut dalam liputan, bukan lokasi
-          tepat peristiwa.</small
+          >{m.np_map_note()}</small
         >
       </section>{/if}
     <div class="news-reader-actions">
       <Button
         variant="ghost"
-        aria-label="Salin tautan kabar"
+        aria-label={m.np_copy()}
         onclick={async () => {
           try {
             await navigator.clipboard.writeText(
               location.origin + '/news/' + story!.id,
             )
-            onError('Tautan disalin.')
+            onError(m.post_link_copied())
           } catch {
-            onError('Tautan belum dapat disalin.')
+            onError(m.common_copy_failed())
           }
         }}
       >
@@ -192,7 +192,7 @@
       </Button>
     </div>
     <section class="news-sources">
-      <h2>Sumber liputan</h2>
+      <h2>{m.np_sources()}</h2>
       {#each story.sources as source}<a
           href={source.url}
           target="_blank"
@@ -209,8 +209,8 @@
   </article>
   <section class="news-discussion">
     <div class="thread-toolbar">
-      <h2>Percakapan terkait</h2>
-      <Button onclick={() => onShare(location.origin + '/news/' + story!.id)}><MessageCircle size={16}/>Bahas di komunitas</Button>
+      <h2>{m.np_related()}</h2>
+      <Button onclick={() => onShare(location.origin + '/news/' + story!.id)}><MessageCircle size={16}/>{m.np_discuss()}</Button>
     </div>
     {#each posts as post}<PostCard
         {post}
@@ -221,13 +221,13 @@
       />{/each}{#if pending}<ContentSkeleton
         rows={1}
       />{:else if !posts.length}<div class="news-discussion-empty">
-        <p>Belum ada yang membahas kabar ini.</p>
+        <p>{m.np_none()}</p>
 
       </div>{/if}{#if cursor}<Button
         variant="ghost"
         disabled={moreBusy}
         onclick={more}
       >
-        Muat percakapan lain
+        {m.np_more()}
       </Button>{/if}
   </section>{/if}

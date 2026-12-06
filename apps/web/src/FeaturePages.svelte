@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   import RequestsPanel from './RequestsPanel.svelte'
   import LembagaPage, { type LembagaGroup } from './LembagaPage.svelte'
   import {avatarTone} from './avatar-tone'
@@ -129,12 +130,12 @@
     ),
   )
   const states: Record<string, string> = {
-    proposed: 'Direncanakan',
-    adopted: 'Diadopsi',
-    active: 'Berjalan',
-    blocked: 'Terhambat',
-    completed: 'Selesai',
-    withdrawn: 'Ditarik',
+    proposed: m.fp_proposed(),
+    adopted: m.fp_adopted(),
+    active: m.fp_active(),
+    blocked: m.fp_blocked(),
+    completed: m.fp_completed(),
+    withdrawn: m.fp_withdrawn(),
   }
   async function load(route = path, actorId = auth.actor?.id) {
     const mine = ++generation
@@ -201,7 +202,7 @@
       }
     } catch (e) {
       if (mine === generation)
-        error = e instanceof Error ? e.message : 'Halaman belum dapat dimuat.'
+        error = e instanceof Error ? e.message : m.fp_load_failed()
     } finally {
       if (mine === generation) loading = false
     }
@@ -247,7 +248,7 @@
     try {
       await fn()
     } catch (e) {
-      const msg = e instanceof Error ? e.message : 'Permintaan gagal.'
+      const msg = e instanceof Error ? e.message : m.fp_failed()
       if (modal) modalError = msg
       else onError(msg)
     } finally {
@@ -348,22 +349,22 @@
 {/snippet}
 {#if loading}<ContentSkeleton />
 {:else if error}<div class="etnos-card">
-    <h1>Halaman belum tersedia</h1>
+    <h1>{m.fp_unavailable()}</h1>
     <p role="alert" class="cx-hint">{error}</p>
-    <Button variant="outline" onclick={() => load()}>Coba lagi</Button>
+    <Button variant="outline" onclick={() => load()}>{m.common_retry()}</Button>
   </div>
 {:else if segments[0] === 'groups' && group}
   {#snippet groupActions()}
   {#if group}
     {#if canManage(group.id)}
         <Button variant="outline" onclick={() => open('space')}>
-          <Plus size={16} />Komunitas
+          <Plus size={16} />{m.fp_add_community()}
         </Button><Button variant="outline" onclick={() => open('members')}>
-          Kelola anggota
+          {m.fp_manage_members()}
         </Button>{#if group.sponsorship === 'enabled'}<Button
             onclick={() => open('work')}
           >
-            <Plus size={16} />Kerja publik
+            <Plus size={16} />{m.fp_public_work()}
           </Button>{:else if group.visibility === 'public'}<Button
             variant="outline"
             disabled={busy || group.sponsorship === 'pending'}
@@ -377,14 +378,14 @@
               })}
           >
             {group.sponsorship === 'pending'
-              ? 'Sponsor menunggu tinjauan'
-              : 'Ajukan sebagai sponsor'}
+              ? m.fp_sponsor_pending()
+              : m.fp_sponsor_request()}
           </Button>{/if}
       {/if}
     {#if auth.steward && group.sponsorship === 'pending'}<div
         class="review-banner"
       >
-        <p>Permintaan sponsor kerja publik</p>
+        <p>{m.fp_sponsor_review()}</p>
         <Button
           disabled={busy}
           onclick={() =>
@@ -395,7 +396,7 @@
               await load()
             })}
         >
-          <Check size={15} />Setujui sponsor
+          <Check size={15} />{m.fp_sponsor_approve()}
         </Button>
       </div>{/if}
     {#if auth.steward && group.sponsorship === 'enabled'}<Button
@@ -409,15 +410,15 @@
             await load()
           })}
       >
-        Tangguhkan sponsor
+        {m.fp_sponsor_suspend()}
       </Button>{/if}
   {/if}
   {/snippet}
   <LembagaPage {group} {auth} onChanged={() => load()} actions={groupActions} />
   <Tabs.Root bind:value={tab}>
     <div class="section-tab-scroll" use:tabScroll>
-      <Tabs.List variant="line" class="page-tabs" aria-label="Kegiatan lembaga">
-        <Tabs.Trigger value="work">Kerja publik</Tabs.Trigger>{#if canManage(group.id)}<Tabs.Trigger value="requests">Permintaan</Tabs.Trigger>{/if}
+      <Tabs.List variant="line" class="page-tabs" aria-label={m.fp_activity()}>
+        <Tabs.Trigger value="work">{m.fp_public_work()}</Tabs.Trigger>{#if canManage(group.id)}<Tabs.Trigger value="requests">{m.fp_requests()}</Tabs.Trigger>{/if}
       </Tabs.List>
     </div>
     <Tabs.Content value="work">
@@ -427,7 +428,7 @@
           class="etnos-nodata"
         >
           <ListTodo size={26} />
-          <h2>Belum ada kerja publik</h2>
+          <h2>{m.fp_no_work()}</h2>
         </div>{/if}
     </Tabs.Content>
     {#if canManage(group.id)}<Tabs.Content value="requests"><RequestsPanel groupId={group.id} onError={onError} /></Tabs.Content>{/if}
@@ -436,7 +437,7 @@
   <div class="cx-detail-head">
     <div class="cx-between">
       <Badge variant="secondary">{states[work.state]}</Badge>
-      <span class="cx-hint">Revisi {work.revision}</span>
+      <span class="cx-hint">{m.fp_revision({ n: work.revision })}</span>
     </div>
     <h1>{work.title}</h1>
     <a class="object-sponsor" href={'/groups/' + work.sponsor.id}>
@@ -455,12 +456,12 @@
         href={'/square/' + work.origin_post_id}
         variant="outline"
       >
-        <Link size={15} />Percakapan asal
+        <Link size={15} />{m.fp_origin()}
       </Button>{/if}
     {#if canManage(work.group_id) && work.sponsor.sponsorship === 'enabled' && isMember(work.community_id) && !['completed', 'withdrawn'].includes(work.state)}<div
         class="cx-actions"
       >
-        <Button onclick={() => open('result')}>Usulkan hasil</Button><Button
+        <Button onclick={() => open('result')}>{m.fp_propose()}</Button><Button
           variant="outline"
           disabled={busy}
           onclick={() =>
@@ -472,7 +473,7 @@
               await load()
             })}
         >
-          {work.state === 'active' ? 'Tandai terhambat' : 'Mulai kerja'}
+          {work.state === 'active' ? m.fp_mark_blocked() : m.fp_start()}
         </Button><Button
           variant="ghost"
           disabled={busy}
@@ -485,12 +486,12 @@
               await load()
             })}
         >
-          Tarik kerja
+          {m.fp_withdraw()}
         </Button>
       </div>{/if}
   </div>
   {#if work.result}<Card.Root class="etnos-card">
-      <h2 class="etnos-inline"><Check size={18} />Hasil diterima</h2>
+      <h2 class="etnos-inline"><Check size={18} />{m.fp_accepted_result()}</h2>
       <p class="etnos-body">{work.result.text}</p>
       {#each work.result.citations as url}<a
           href={url}
@@ -502,15 +503,15 @@
         </a>{/each}
     </Card.Root>{/if}
   {#if results.length}<Card.Root class="etnos-card">
-      <h2>Tinjauan hasil</h2>
-      <p class="cx-hint">Antrean ini hanya terlihat oleh pengelola lembaga.</p>
+      <h2>{m.fp_review()}</h2>
+      <p class="cx-hint">{m.fp_review_hint()}</p>
       {#each results as result}<article class="etnos-review">
           <Badge variant="secondary">
             {result.state === 'pending'
-              ? 'Menunggu tinjauan'
+              ? m.fp_pending()
               : result.state === 'accepted'
-                ? 'Diterima'
-                : 'Ditolak'}
+                ? m.fp_accepted()
+                : m.fp_rejected()}
           </Badge>
           <div class="etnos-body post-markdown">
             {@html markdown(result.text)}
@@ -533,7 +534,7 @@
                   await load()
                 })}
             >
-              Terima hasil
+              {m.fp_accept()}
             </Button><Button
               variant="outline"
               disabled={busy}
@@ -545,15 +546,15 @@
                   await load()
                 })}
             >
-              Tolak hasil
+              {m.fp_reject()}
             </Button>{/if}
         </article>{/each}
     </Card.Root>{/if}
 {:else if segments[0] === 'groups'}
   <div class="cx-page-head">
-    <h1>Lembaga</h1>
+    <h1>{m.fp_orgs()}</h1>
     {#if auth.actor}<Button variant="outline" onclick={() => open('group')}>
-        <Plus size={15} />Buat
+        <Plus size={15} />{m.fp_create()}
       </Button>{/if}
   </div>
   <div class="object-grid">
@@ -569,20 +570,20 @@
           <a href={'/groups/' + g.id} class="object-title">{g.title}</a>
           <p class="cx-hint line-clamp-2">{g.description}</p>
           <Badge variant="outline">
-            {g.kind === 'institution' ? 'Lembaga' : 'Kelompok'}
+            {g.kind === 'institution' ? m.fp_org() : m.fp_group()}
           </Badge>
         </Card.Content>
       </Card.Root>{/each}
   </div>
   {#if !groups.length}<div class="etnos-nodata">
       <Building2 size={26} />
-      <h2>Ruang bersama untuk lembagamu</h2>
-      <p>Profil, ruang diskusi, wiki dan kerja publik dalam satu tempat.</p>
-      <Button onclick={() => open('group')}>Buat lembaga</Button>
+      <h2>{m.fp_empty()}</h2>
+      <p>{m.fp_empty_hint()}</p>
+      <Button onclick={() => open('group')}>{m.fp_create_org()}</Button>
     </div>{/if}
 {:else}
   <div class="cx-page-head">
-    <h1>Tempat & konteks</h1>
+    <h1>{m.fp_places_title()}</h1>
     {#if auth.steward}<Button
         variant="outline"
         onclick={() => {
@@ -591,20 +592,20 @@
           slug = ''
         }}
       >
-        <Plus size={15} />Konteks
+        <Plus size={15} />{m.fp_context()}
       </Button>{/if}
   </div>
   <div class="explore-links">
     <Button href="/communities" variant="outline">
-      <Users size={17} />Komunitas
+      <Users size={17} />{m.fp_communities()}
     </Button><Button href="/groups" variant="outline">
-      <Building2 size={17} />Lembaga
+      <Building2 size={17} />{m.fp_orgs()}
     </Button><Button href="/work" variant="outline">
-      <ListTodo size={17} />Kerja publik
+      <ListTodo size={17} />{m.fp_public_work()}
     </Button>
   </div>
   {#if contexts.length}<div class="context-directory">
-      {#each [['region', 'Wilayah'], ['place', 'Tempat'], ['language', 'Bahasa'], ['topic', 'Topik']] as [value, label]}
+      {#each [['region', m.fp_regions()], ['place', m.fp_places()], ['language', m.fp_languages()], ['topic', m.fp_topics()]] as [value, label]}
         {@const rows = contexts.filter((c) => c.kind === value)}
         {#if rows.length}<section class="context-directory-section">
             <h2>{label}</h2>
@@ -619,8 +620,8 @@
       {/each}
     </div>{:else}<div class="etnos-nodata">
       <MapPin size={26} />
-      <h2>Tempat, wilayah & topik</h2>
-      <Button href="/communities" variant="outline">Jelajahi komunitas</Button>
+      <h2>{m.fp_directory_empty()}</h2>
+      <Button href="/communities" variant="outline">{m.fp_explore()}</Button>
     </div>{/if}
 {/if}
 <Dialog.Root
@@ -641,20 +642,20 @@
     <Dialog.Header>
       <Dialog.Title>
         {modal === 'group'
-          ? 'Lembaga baru'
+          ? m.fp_new_org()
           : modal === 'space'
-            ? 'Komunitas lembaga'
+            ? m.fp_org_community()
             : modal === 'context'
               ? kind === 'topic'
-                ? 'Topik publik'
-                : 'Tempat atau bahasa publik'
+                ? m.fp_public_topic()
+                : m.fp_public_place()
               : modal === 'work'
-                ? 'Kerja publik baru'
+                ? m.fp_new_work()
                 : modal === 'members'
-                  ? 'Kelola anggota'
-                  : 'Usulkan hasil'}
+                  ? m.fp_manage_members()
+                  : m.fp_propose()}
       </Dialog.Title><Dialog.Description class="sr-only">
-        Isi informasi dan tinjau sebelum mengirim.
+        {m.fp_dialog_hint()}
       </Dialog.Description>
     </Dialog.Header>
     <form
@@ -664,21 +665,21 @@
         submit()
       }}
     >
-      {#if modal === 'group'}<Label for="group-kind">Bentuk</Label><Choice
+      {#if modal === 'group'}<Label for="group-kind">{m.fp_form()}</Label><Choice
           id="group-kind"
           bind:value={kind}
           items={[
-            { value: 'institution', label: 'Lembaga' },
-            { value: 'collective', label: 'Kelompok atau perkumpulan' },
+            { value: 'institution', label: m.fp_org() },
+            { value: 'collective', label: m.fp_collective() },
           ]}
         />{/if}
       {#if modal === 'space'}<Label for="existing-space">
-          Komunitas yang kamu miliki
+          {m.fp_owned()}
         </Label><Choice
           id="existing-space"
           bind:value={bindId}
           items={[
-            { value: '', label: 'Buat komunitas baru' },
+            { value: '', label: m.fp_new_community() },
             ...communities
               .filter((c) =>
                 memberships.some(
@@ -688,12 +689,12 @@
               .map((c) => ({ value: c.id, label: c.title })),
           ]}
         />{/if}
-      {#if modal === 'work'}<Label for="work-sponsor">Sponsor</Label><Choice
+      {#if modal === 'work'}<Label for="work-sponsor">{m.fp_sponsor()}</Label><Choice
           id="work-sponsor"
           bind:value={groupId}
           required
           items={eligible.map((g) => ({ value: g.id, label: g.title }))}
-        /><Label for="work-forum">Ruang diskusi publik</Label><Choice
+        /><Label for="work-forum">{m.fp_forum()}</Label><Choice
           id="work-forum"
           bind:value={communityId}
           required
@@ -703,13 +704,12 @@
         />{/if}
       {#if modal === 'members'}
         <p class="cx-hint">
-          Daftar ini hanya tersedia bagi pengelola. Akses ruang diberikan
-          terpisah.
+          {m.fp_roster_hint()}
         </p>
         {#each roster as member}<div class="cx-list-row">
             <span>
               <strong>{member.name}</strong>
-              <small>{member.role}{!member.active ? ' · dicabut' : ''}</small>
+              <small>{member.role}{!member.active ? ' · ' + m.fp_revoked() : ''}</small>
             </span>
             {#if member.role !== 'owner' && member.active}<Button
                 variant="ghost"
@@ -726,13 +726,13 @@
                     )
                   })}
               >
-                Cabut
+                {m.fp_revoke()}
               </Button>{/if}
           </div>{/each}
-        <Label for="new-member">Cari pengguna</Label><Input
+        <Label for="new-member">{m.fp_find()}</Label><Input
           id="new-member"
           bind:value={memberQuery}
-          placeholder="Nama pengguna"
+          placeholder={m.fp_username()}
           minlength={2}
           maxlength={100}
         />
@@ -746,16 +746,16 @@
               )
               memberId = ''
               if (!memberOptions.length)
-                modalError = 'Tidak ada pengguna yang tersedia.'
+                modalError = m.fp_no_users()
             })}
         >
-          Cari pengguna
+          {m.fp_find()}
         </Button>
         {#each memberOptions as person}<Button
             variant="ghost"
             class="justify-start"
             aria-pressed={memberId === person.id}
-            aria-label={'Pilih ' + person.name}
+            aria-label={m.fp_pick({ name: person.name })}
             onclick={() => (memberId = person.id)}
           >
             <Avatar.Root>
@@ -766,21 +766,21 @@
                 AI
               </Badge>{/if}{#if memberId === person.id}<Check size={15} />{/if}
           </Button>{/each}
-        <Label for="member-role">Peran</Label><Choice
+        <Label for="member-role">{m.fp_role()}</Label><Choice
           id="member-role"
           bind:value={memberRole}
           items={[
-            { value: 'member', label: 'Anggota' },
+            { value: 'member', label: m.fp_member() },
             ...(roles.some(
               (r) => r.group_id === group?.id && r.role === 'owner',
             )
-              ? [{ value: 'steward', label: 'Pengelola' }]
+              ? [{ value: 'steward', label: m.fp_steward() }]
               : []),
           ]}
         />
       {:else}
         {#if modal !== 'result' && !bindId}<Label for="object-title">
-            Nama
+            {m.fp_name()}
           </Label><Input
             id="object-title"
             bind:value={title}
@@ -788,7 +788,7 @@
             required
           />{/if}
         {#if !bindId}<Label for="object-description">
-            {modal === 'result' ? 'Isi hasil' : 'Deskripsi'}
+            {modal === 'result' ? m.fp_result_text() : m.fp_description()}
           </Label><Textarea
             id="object-description"
             bind:value={description}
@@ -803,68 +803,68 @@
         {#if modal === 'group' || (modal === 'space' && !bindId)}<Label
             for="object-visibility"
           >
-            Siapa yang dapat melihat?
+            {m.fp_who()}
           </Label><Choice
             id="object-visibility"
             bind:value={visibility}
             items={[
-              { value: 'public', label: 'Publik' },
+              { value: 'public', label: m.fp_public() },
               ...(modal === 'space'
                 ? [
                     {
                       value: 'listed-private',
-                      label: 'Anggota · nama ruang terlihat',
+                      label: m.fp_listed(),
                     },
                   ]
                 : []),
-              { value: 'hidden-private', label: 'Anggota · disembunyikan' },
+              { value: 'hidden-private', label: m.fp_hidden() },
             ]}
           />{/if}
         {#if modal === 'context'}{#if new URLSearchParams(location.search).get('kind') !== 'topic'}<Label
               for="context-kind"
             >
-              Jenis
+              {m.fp_kind()}
             </Label><Choice
               id="context-kind"
               bind:value={kind}
               items={[
-                { value: 'region', label: 'Wilayah' },
-                { value: 'place', label: 'Tempat' },
-                { value: 'language', label: 'Bahasa' },
+                { value: 'region', label: m.fp_region() },
+                { value: 'place', label: m.fp_place() },
+                { value: 'language', label: m.fp_language() },
               ]}
             />{/if}
           <details class="form-details">
-            <summary>Alamat dan bahasa</summary>
-            <Label for="context-slug">Alamat singkat</Label><Input
+            <summary>{m.fp_address_lang()}</summary>
+            <Label for="context-slug">{m.fp_slug()}</Label><Input
               id="context-slug"
               bind:value={slug}
               pattern={'[a-z0-9][a-z0-9-]{1,63}'}
-              placeholder="Dibuat dari nama"
-            /><Label for="context-language">Bahasa</Label><Input
+              placeholder={m.fp_slug_placeholder()}
+            /><Label for="context-language">{m.fp_language()}</Label><Input
               id="context-language"
               bind:value={language}
               maxlength={40}
             />
           </details>{/if}
         {#if modal === 'work' && contexts.length}<Label for="work-context">
-            Konteks publik (opsional)
+            {m.fp_context_optional()}
           </Label><Choice
             id="work-context"
             bind:value={contextId}
             items={[
-              { value: '', label: 'Tanpa konteks' },
+              { value: '', label: m.fp_no_context() },
               ...contexts.map((c) => ({ value: c.id, label: c.title })),
             ]}
           />{/if}
         {#if modal === 'result'}<Label for="result-citations">
-            Sumber publik
+            {m.fp_sources()}
           </Label><Textarea
             id="result-citations"
             bind:value={citations}
-            placeholder="Satu URL https per baris"
+            placeholder={m.fp_sources_placeholder()}
           />
           <p class="cx-hint">
-            Draf ini perlu tinjauan manusia sebelum diterbitkan.
+            {m.fp_draft_hint()}
           </p>{/if}
       {/if}
       {#if modalError}<p role="alert" class="cx-form-error">
@@ -876,12 +876,12 @@
       >
         {#if busy}<LoaderCircle size={16} class="animate-spin" />{/if}{modal ===
         'members'
-          ? 'Tambahkan anggota'
+          ? m.fp_add_member()
           : modal === 'result'
-            ? 'Ajukan untuk tinjauan'
+            ? m.fp_submit_review()
             : bindId
-              ? 'Hubungkan ruang'
-              : 'Buat'}
+              ? m.fp_link_space()
+              : m.fp_create()}
       </Button>
     </form>
   </Dialog.Content>

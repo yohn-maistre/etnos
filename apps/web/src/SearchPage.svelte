@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   import { Search, ArrowUpRight, Hash } from '@lucide/svelte'
   import ContentSkeleton from './ContentSkeleton.svelte'
   import { Button } from '$lib/components/ui/button/index.js'
@@ -77,15 +78,15 @@
   })
 </script>
 
-<div class="cx-page-head"><h1>Cari</h1></div>
+<div class="cx-page-head"><h1>{m.sp_title()}</h1></div>
 <div class="search-query-summary">
-  <span>{query ? `Hasil untuk “${query}”` : 'Di ETNOS'}</span>
+  <span>{query ? m.sp_results_for({ query }) : m.sp_on_etnos()}</span>
   <Button variant="ghost" onclick={() => onSearch(query)}>
-    <Search size={16} />Ubah pencarian
+    <Search size={16} />{m.sp_change()}
   </Button>
 </div>
 {#if semantic?.suggestedTopics.length}
-  <div class="sp-topics" aria-label="Topik terkait pencarian">
+  <div class="sp-topics" aria-label={m.sp_topics()}>
     {#each semantic.suggestedTopics as t (t.slug)}
       <a class="sp-topic-pill" href={`/wiki/${t.slug}`}>
         <Hash size={13} aria-hidden="true" />
@@ -94,7 +95,7 @@
     {/each}
   </div>
 {/if}
-<div class="search-filters" role="group" aria-label="Jenis hasil">
+<div class="search-filters" role="group" aria-label={m.sp_kinds()}>
   {#each categories as [key, label]}<button
       aria-pressed={category === key}
       onclick={() => (category = key)}
@@ -119,7 +120,7 @@
         </a>{/each}
     </section>{/each}
   {#if extraSemantic.length}<section class="search-page-group">
-      <h2>Serupa lintas komunitas ({semantic?.mode === 'bge-m3' ? 'pencarian semantik' : 'topik terkait'})</h2>
+      <h2>{m.sp_similar({ mode: semantic?.mode === 'bge-m3' ? m.sp_semantic() : m.sp_related() })}</h2>
       {#each extraSemantic as item (item.post.id)}<a class="search-page-result" href={`/square/${item.post.id}`}>
           <span>
             <strong>{item.post.content?.title || compact(item.post.text)}</strong>
@@ -129,9 +130,9 @@
         </a>{/each}
     </section>{/if}
   {#if !groups.length && !extraSemantic.length}<div class="search-state">
-      <strong>Belum ada hasil</strong>
-      <p>Coba nama, topik, atau kata lain.</p>
-      <Button href="/explore" variant="outline">Jelajah</Button>
+      <strong>{m.sp_none()}</strong>
+      <p>{m.sp_none_hint()}</p>
+      <Button href="/explore" variant="outline">{m.shell_nav_explore()}</Button>
     </div>{/if}
 {/if}
 

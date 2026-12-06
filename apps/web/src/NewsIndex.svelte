@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
+  import { intlLocale } from './i18n.ts'
   import {
     ArrowLeft,
     ArrowRight,
@@ -26,12 +28,12 @@
     place = $derived(params.get('place') ?? ''),
     page = $derived(Number(params.get('page') ?? 1))
   const desks = [
-    { value: 'focus', label: 'Utama' },
-    { value: 'all', label: 'Terbaru' },
-    { value: 'rights', label: 'HAM & konflik' },
-    { value: 'land', label: 'Tanah & lingkungan' },
-    { value: 'politics', label: 'Politik' },
-    { value: 'regional', label: 'Kabar Papua' },
+    { value: 'focus', label: m.ni_focus() },
+    { value: 'all', label: m.ni_latest() },
+    { value: 'rights', label: m.ni_rights() },
+    { value: 'land', label: m.ni_land() },
+    { value: 'politics', label: m.ni_politics() },
+    { value: 'regional', label: m.ni_regional() },
   ]
   function change(key: string, value: string) {
     const q = new SvelteURLSearchParams(search)
@@ -53,8 +55,8 @@
         if (!r.ok)
           throw Error(
             r.status === 400
-              ? 'Filter kabar tidak valid.'
-              : 'Kabar belum dapat dimuat.',
+              ? m.ni_bad_filter()
+              : m.ni_load_failed(),
           )
         return (await r.json()) as NewsFeed
       })
@@ -74,12 +76,12 @@
 
 <section class="news-index" aria-busy={pending}>
   <header class="news-desk-heading">
-    <h1>Kabar Papua</h1>
+    <h1>{m.ni_regional()}</h1>
   </header>
   <nav
     class="news-desk-tabs section-tab-scroll"
     use:tabScroll
-    aria-label="Topik kabar"
+    aria-label={m.ni_topics()}
   >
     {#each desks as category}<button
         aria-current={desk === category.value ? 'page' : undefined}
@@ -91,17 +93,17 @@
   <div class="news-desk-tools">
     <span class="news-desk-count" aria-live="polite">
       {pending
-        ? 'Memuat liputan…'
+        ? m.ni_loading()
         : feed?.selection?.total != null
-          ? `${feed.selection.total.toLocaleString('id-ID')} liputan`
-          : 'Liputan terkini'}
+          ? m.ni_count({ count: feed.selection.total.toLocaleString(intlLocale()) })
+          : m.ni_recent()}
     </span>
     <Choice
-      aria-label="Pilih tempat"
+      aria-label={m.ni_pick_place()}
       compact
       value={place}
       items={[
-        { value: '', label: 'Semua tempat' },
+        { value: '', label: m.ni_all_places() },
         ...(feed?.placeOptions ?? []).map((p) => ({
           value: p.slug,
           label: p.name,
@@ -113,7 +115,7 @@
   {#if error}<div class="search-state" role="alert">
       <p>{error}</p>
       <Button variant="outline" onclick={() => retry++}>
-        <RefreshCw size={16} />Coba lagi
+        <RefreshCw size={16} />{m.common_retry()}
       </Button>
     </div>
   {:else if pending}<ContentSkeleton rows={3} />
@@ -143,7 +145,7 @@
           <div class="news-desk-copy">
             <span class="news-desk-meta">
               {newsDate(item.publishedAt)}{item.sourceCount
-                ? ` · ${item.sourceCount} sumber`
+                ? ' · ' + m.news_sources({ count: item.sourceCount })
                 : ''}
             </span>
             <h2>{item.title}</h2>
@@ -160,28 +162,28 @@
         </a>{/each}
     </div>
     {#if !feed.items.length}<div class="search-state">
-        Belum ada liputan untuk pilihan ini.{#if place}<Button
+        {m.ni_empty()}{#if place}<Button
             variant="ghost"
             onclick={() => change('place', '')}
           >
-            Semua tempat
+            {m.ni_all_places()}
           </Button>{/if}
       </div>{/if}
-    <nav class="news-pagination" aria-label="Halaman kabar">
+    <nav class="news-pagination" aria-label={m.ni_pages()}>
       <Button
         variant="ghost"
         disabled={page <= 1}
         onclick={() => change('page', String(page - 1))}
       >
-        <ArrowLeft size={16} />Sebelumnya
+        <ArrowLeft size={16} />{m.ni_previous()}
       </Button>
-      <span>Halaman {page}</span>
+      <span>{m.ni_page({ n: page })}</span>
       <Button
         variant="ghost"
         disabled={!feed.pagination?.nextPage}
         onclick={() => change('page', String(feed?.pagination?.nextPage))}
       >
-        Berikutnya<ArrowRight size={16} />
+        {m.ab_next()}<ArrowRight size={16} />
       </Button>
     </nav>
   {/if}
