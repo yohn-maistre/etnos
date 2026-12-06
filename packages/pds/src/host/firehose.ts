@@ -146,14 +146,16 @@ export class HostFirehoseDurableObject extends DurableObject<HostEnv> {
 		const sql = this.schema();
 		const pair = new WebSocketPair();
 		const [client, server] = [pair[0], pair[1]];
+		if (cursor !== null && cursor > this.head(sql)) {
+			// Refused at connection: one error frame, then close. This socket is never kept, so it is not hibernated.
+			server.accept();
+			server.send(errorFrame("FutureCursor", "Cursor is in the future"));
+			server.close(1008, "FutureCursor");
+			return new Response(null, { status: 101, webSocket: client });
+		}
 		this.ctx.acceptWebSocket(server);
 		if (cursor !== null) {
 			const head = this.head(sql);
-			if (cursor > head) {
-				server.send(errorFrame("FutureCursor", "Cursor is in the future"));
-				server.close(1008, "FutureCursor");
-				return new Response(null, { status: 101, webSocket: client });
-			}
 			const earliest = sql.exec<{ seq: number | null }>("SELECT MIN(seq) AS seq FROM fh_events").one().seq;
 			let from = cursor;
 			if (cursor < head && (earliest === null || cursor < earliest - 1)) {

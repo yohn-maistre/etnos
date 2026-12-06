@@ -102,9 +102,7 @@ test("firehose: new accounts and commits reach subscribers in order, and a curso
 		await future.count(1);
 		assert.deepEqual(future.frames[0].header, { op: -1 });
 		assert.equal(future.frames[0].body.error, "FutureCursor");
-		// The hub closes the socket right after this frame; Miniflare's test socket does not report a close that
-		// happens before the client accepts, so the close itself is checked against wrangler dev (see the doc).
-		future.ws.close(1000);
+		await future.isClosed();
 
 		// No cursor: live only.
 		const live = await subscribe(mf);
