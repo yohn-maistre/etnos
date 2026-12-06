@@ -56,7 +56,7 @@
       <CircleAlert size={18} />
       <div>
         {#each n.system.broken as b (b.kind)}<p>{b.message}</p>{/each}
-        <a href="/dashboard/sistem">Buka Sistem<ChevronRight size={14} /></a>
+        {#if section !== 'sistem'}<a href="/dashboard/sistem">Buka Sistem<ChevronRight size={14} /></a>{/if}
       </div>
     </div>
   {/if}

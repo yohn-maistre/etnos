@@ -136,7 +136,8 @@
 </div>
 
 <style>
-  .kelola { --studio-gutter: 0px; display: grid; padding-top: 8px; }
+  .kelola { --studio-gutter: 0px; display: grid; padding: 8px 24px 16px; }
+  @media (max-width: 767px) { .kelola { padding-inline: 16px; } }
   .kelola-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 20px; padding: 12px 0 18px; border-bottom: 1px solid var(--border); }
   .kelola-head h2 { margin: 0 0 4px; font-size: 22px; font-weight: 800; letter-spacing: -0.015em; }
   .kelola-head p { margin: 0; font-size: 14.5px; color: var(--muted-foreground); max-width: 60ch; line-height: 1.45; }
