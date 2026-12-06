@@ -3,6 +3,7 @@ import {activeRules,brokenRule} from './kios-rules.ts'
 import {EtnosCore,Fault,type Post} from './core.ts'
 import {contentInput,contentOf,checkInlineMedia} from './post-content.ts'
 import {checkSeason} from './seasons.ts'
+import {dropTranslations} from './post-translation.ts'
 import {Groups,strings} from './groups.ts'
 
 /** Local forum lifecycle. Public PDS mutation requires its own qualified workflow. */
@@ -63,6 +64,7 @@ export class Forum {
    // An offer or request keeps to the Kios house rules after an edit too (src/kios-rules.ts).
    if(s.get('SELECT 1 FROM offerings WHERE post_id=?',id)&&brokenRule(activeRules(s),b.text,c.title))throw new Fault(422,'This listing breaks a Kios house rule')
    s.run('UPDATE posts SET text=?,content=?,revision=revision+1,updated=? WHERE id=?',b.text.trim(),JSON.stringify(c),s.clock(),id)
+   dropTranslations(s,id)
    s.invalidatePublicContext(p.community_id)
    s.audit(actor,'post.edit',id);return s.getPost(actor,id)
   })
@@ -75,6 +77,7 @@ export class Forum {
    for(const table of ['media','voice_clips','poll_votes','event_responses','votes','bookmarks','post_confirmations'])s.run(`DELETE FROM ${table} WHERE post_id=?`,id)
    s.run("DELETE FROM record_contexts WHERE record_kind='post' AND record_id=?",id)
    s.run('DELETE FROM post_entries WHERE post_id=?',id)
+   dropTranslations(s,id)
    s.invalidatePublicContext(p.community_id)
    s.audit(actor,'post.delete',id);return s.getPost(actor,id)
   })

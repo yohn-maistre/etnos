@@ -942,5 +942,11 @@
   "related_semantic": "Semantic search",
   "related_text": "Text similarity",
   "je_word_for_prefix": "The word for",
-  "je_word_for_count": "in {count} languages"
+  "je_word_for_count": "in {count} languages",
+  "translate_action": "Translate",
+  "translate_working": "Translating…",
+  "translate_show_original": "Show original",
+  "translate_note": "Translated by AI and may be wrong.",
+  "translate_sign_in": "Sign in to translate this post.",
+  "translate_limit": "You have used today’s translations. Try again tomorrow."
 }

@@ -732,5 +732,11 @@
   "related_semantic": "Pencarian semantik",
   "related_text": "Kemiripan teks",
   "je_word_for_prefix": "Kata untuk",
-  "je_word_for_count": "di {count} bahasa"
+  "je_word_for_count": "di {count} bahasa",
+  "translate_action": "Terjemahkan",
+  "translate_working": "Menerjemahkan…",
+  "translate_show_original": "Lihat teks asli",
+  "translate_note": "Diterjemahkan dengan AI dan bisa keliru.",
+  "translate_sign_in": "Masuk untuk menerjemahkan kiriman ini.",
+  "translate_limit": "Batas terjemahan hari ini sudah tercapai. Coba lagi besok."
 }

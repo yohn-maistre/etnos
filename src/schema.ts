@@ -836,6 +836,18 @@ CREATE TRIGGER IF NOT EXISTS steward_report_alert AFTER INSERT ON reports BEGIN
  JOIN actors a ON a.id=m.actor_id AND a.kind='human'
  WHERE p.id=NEW.post_id AND m.actor_id<>NEW.reporter_id AND EXISTS(SELECT 1 FROM push_subscriptions s WHERE s.actor_id=m.actor_id);
 END;
+`,`
+-- Translations of public posts (docs/plan/english-interface-2026-12-06.md, part 2): one per post and target language,
+-- tied to the hash of the text it was made from. The log counts each new translation for the daily limits.
+CREATE TABLE IF NOT EXISTS post_translations(
+ post_id TEXT NOT NULL REFERENCES posts(id), target TEXT NOT NULL CHECK(target IN ('id','en')), source TEXT NOT NULL CHECK(source IN ('id','en')),
+ text_hash TEXT NOT NULL, title TEXT, text TEXT NOT NULL, model TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY(post_id,target)
+);
+CREATE TABLE IF NOT EXISTS post_translation_log(
+ id INTEGER PRIMARY KEY AUTOINCREMENT, actor_id TEXT NOT NULL REFERENCES actors(id), post_id TEXT NOT NULL, target TEXT NOT NULL,
+ day TEXT NOT NULL, created INTEGER NOT NULL, input_tokens INTEGER NOT NULL DEFAULT 0, output_tokens INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS post_translation_log_day ON post_translation_log(day,actor_id);
 `]
 
 export const schemaVersion=migrations.length

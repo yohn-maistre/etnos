@@ -1,3 +1,4 @@
+import {PostTranslations} from './post-translation.ts'
 import { Buffer } from 'node:buffer'
 import { EtnosCore, Fault, type Community, type Actor } from './core.ts'
 import { Social } from './social.ts'
@@ -109,6 +110,7 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
   const clustering=new Clustering(store),discovery=new Discovery(store,options.sourceFetcher),knowledge=new Knowledge(store),resident=new Resident(store,agents,options.residentProvider,undefined,{models:options.models,newsFetcher:options.newsFetcher,fetcher:options.researchFetcher})
   if(options.residentBudget)resident.budget=options.residentBudget
   const requests=new AksaraRequests(store,groups)
+  const translations=new PostTranslations(store)
   const events=new Events(store,groups,forum)
   const lembaga=new Lembaga(store,groups),kios=new Kios(store,groups),situs=new Situs(store,groups,lembaga,kios)
   const tentang=new Tentang(store),entryCat=()=>entryCatalogue(entrySource())
@@ -147,6 +149,8 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
         // Acara (src/events.ts): lists, a thread's event cards and the calendar file. Each checks access now.
         else if(path==='/v1/events'){const q=url.searchParams,num=(k:string)=>q.has(k)?Number(q.get(k)):undefined;result={items:events.list(actor?.id,{communityId:q.get('community')??undefined,placeId:q.get('place')??undefined,publicOnly:q.get('public')==='1',past:q.get('when')==='past',limit:num('limit')})}}
         else if(parts.length===4&&parts[1]==='posts'&&parts[3]==='events')result=events.thread(actor?.id,parts[2])
+        else if(path==='/v1/translate')result=translations.status(actor?.id,!!(await options.models?.()))
+        else if(parts.length===4&&parts[1]==='posts'&&parts[3]==='translation')result=translations.read(parts[2],url.searchParams.get('to'))
         // The Kamus card in a thread (src/kamus-card.ts): members of a community linked to a language only.
         else if(parts.length===4&&parts[1]==='posts'&&parts[3]==='kamus-cards')result=kamusCards.thread(actor?.id,parts[2])
         else if(parts.length===4&&parts[1]==='posts'&&parts[3]==='event.ics')return new Response(events.ics(actor?.id,parts[2]),{status:200,headers:{'content-type':'text/calendar; charset=utf-8','content-disposition':`attachment; filename="acara-${parts[2].slice(0,8)}.ics"`,'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}})
@@ -343,7 +347,8 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
       // A post that asks Aksara about events is answered by node code (src/events.ts), never by the resident runtime.
       const eventAsk=path==='/v1/posts'&&typeof b.text==='string'&&eventIntent(b.text,store.clock())!==null
       if(eventAsk)delete b.agentMention
-      if(parts[1]==='event-drafts'&&parts.length===3)result=events.edit(caller,parts[2],b)
+      if(parts.length===4&&parts[1]==='posts'&&parts[3]==='translation')result=await translations.translate(caller,parts[2],b.to,options.models)
+      else if(parts[1]==='event-drafts'&&parts.length===3)result=events.edit(caller,parts[2],b)
       else if(parts[1]==='event-drafts'&&parts.length===4&&parts[3]==='publish')result=events.publish(caller,parts[2],b)
       else if(parts[1]==='event-drafts'&&parts.length===4&&parts[3]==='dismiss')result=events.dismiss(caller,parts[2],b.revision)
       else if(path==='/v1/discovery/sources')result=discovery.add(caller,b)

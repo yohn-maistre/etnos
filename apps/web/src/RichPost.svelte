@@ -8,6 +8,7 @@
     MapPin,
     Check,
     LockKeyhole,
+    Languages,
   } from '@lucide/svelte'
   import { Button } from '$lib/components/ui/button/index.js'
   import PostText from './PostText.svelte'
@@ -19,7 +20,8 @@
   import VideoPreview from './VideoPreview.svelte'
   import LinkPreview from './LinkPreview.svelte'
   import { markdown, videoEmbed, directVideo } from './markdown'
-  import { request, type Post } from './api'
+  import { request, ApiError, type Post } from './api'
+  import { translateNode, checkTranslate, postTarget, fetchTranslation, type Translation } from './translate.svelte.ts'
   import KamusBody from './KamusBody.svelte'
   import KamusArtinya from './KamusArtinya.svelte'
   import { kamus, want } from './kamus-posts.svelte.ts'
@@ -62,6 +64,33 @@
   // In a community with a Kamus, people's posts get question underlines, the word card and Artinya.
   $effect(() => { void kamus.tick; if (post.author.kind === 'human' && !post.deleted) want(post.id) })
   const words = $derived(post.author.kind === 'human' && !post.deleted ? kamus.annotations[post.id] ?? null : null)
+  // Translate (part 2 of docs/plan/english-interface-2026-12-06.md): public posts in the other interface language.
+  const target = $derived(postTarget(post))
+  $effect(() => { if (target) checkTranslate() })
+  let translation = $state<Translation | null>(null),
+    translatedFor = $state(''),
+    showTranslation = $state(false),
+    translating = $state(false),
+    translateHint = $state('')
+  const shownTranslation = $derived(showTranslation && translation && translatedFor === post.id + ':' + post.revision ? translation : null)
+  async function translate() {
+    if (translation && translatedFor === post.id + ':' + post.revision) { showTranslation = true; return }
+    if (!target || translating) return
+    translating = true
+    translateHint = ''
+    try {
+      const found = await fetchTranslation(post.id, target, loggedIn)
+      if (found) {
+        translation = found
+        translatedFor = post.id + ':' + post.revision
+        showTranslation = true
+      } else translateHint = m.translate_sign_in()
+    } catch (e) {
+      onError(e instanceof ApiError && e.status === 429 ? m.translate_limit() : e instanceof Error ? e.message : m.common_not_saved())
+    } finally {
+      translating = false
+    }
+  }
   async function act(route: string, b: unknown) {
     if (busy) return
     busy = true
@@ -97,12 +126,14 @@
           {m.rich_show()}
         </Button>
       </div>{:else}
-      {#if post.content?.title}<h2 class="post-title">
-          <a href={'/square/' + post.id}>{post.content.title}</a>
+      {#if post.content?.title}<h2 class="post-title" lang={shownTranslation?.title ? shownTranslation.target : undefined}>
+          <a href={'/square/' + post.id}>{shownTranslation?.title || post.content.title}</a>
         </h2>{/if}
       {#if post.content?.answer}<small class="post-answer-label">{answerLabel[post.content.answer]}</small>{/if}
-      <div class="cx-post-body etnos-body" class:post-clamped={truncated}>
-        {#if words}<KamusBody postId={post.id} communityId={post.community_id} markdown={post.content?.format === 'markdown'} html={post.content?.format === 'markdown' ? markdown(body, inlineImages) : undefined} text={body} />{:else if post.content?.format === 'markdown'}<div class="post-markdown">
+      <div class="cx-post-body etnos-body" class:post-clamped={truncated} lang={shownTranslation ? shownTranslation.target : undefined}>
+        {#if shownTranslation}{#if post.content?.format === 'markdown'}<div class="post-markdown">
+            {@html markdown(shownTranslation.text, inlineImages)}
+          </div>{:else}<PostText text={shownTranslation.text} permalink={!detail ? '/square/' + post.id : undefined} />{/if}{:else if words}<KamusBody postId={post.id} communityId={post.community_id} markdown={post.content?.format === 'markdown'} html={post.content?.format === 'markdown' ? markdown(body, inlineImages) : undefined} text={body} />{:else if post.content?.format === 'markdown'}<div class="post-markdown">
             {@html markdown(body, inlineImages)}
           </div>{:else}<PostText
             text={body}
@@ -115,6 +146,13 @@
         >
           {m.rich_read_more()}
         </button>{/if}
+      {#if target && translateNode.available}<div class="post-translate">
+          {#if shownTranslation}<span class="post-translate-note">{m.translate_note()}</span>
+            <button type="button" onclick={() => (showTranslation = false)}>{m.translate_show_original()}</button>
+          {:else}<button type="button" onclick={translate} disabled={translating} aria-busy={translating}>
+              <Languages size={14} aria-hidden="true" />{translating ? m.translate_working() : m.translate_action()}
+            </button>{#if translateHint}<span class="post-translate-note">{translateHint}</span>{/if}{/if}
+        </div>{/if}
       {#if words}<KamusArtinya postId={post.id} count={words.a} member={canVote} viewer={kamus.viewer} />{/if}
       {#if card}{#await import('./cards/OpenCard.svelte') then m}<m.default source={card} />{/await}{/if}
       {#if post.media?.length}<PostMedia
@@ -246,6 +284,26 @@
 </div>
 
 <style>
+  .post-translate {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    margin-top: 6px;
+    font-size: 13px;
+  }
+  .post-translate button {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 32px;
+    padding: 0;
+    color: var(--brand);
+    cursor: pointer;
+  }
+  .post-translate button:hover { text-decoration: underline; }
+  .post-translate button:disabled { color: var(--muted-foreground); cursor: default; text-decoration: none; }
+  .post-translate-note { color: var(--muted-foreground); }
   .post-structured-card {
     margin-top: 10px;
     padding: 12px 14px;
