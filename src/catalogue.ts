@@ -20,7 +20,7 @@ export type CatalogueFamily = { key: string; title: string; basis: string; sourc
 export type Catalogue = {
   name: string
   version?: string
-  sources: { title: string; url: string; [field: string]: string | undefined }[]
+  sources: { title: string; url?: string; [field: string]: string | undefined }[]
   notes: string[]
   entries: CatalogueEntry[]
   /** Label families and what each was adapted from. A context belongs to the family named by its facet, or by its kind when it has none. */

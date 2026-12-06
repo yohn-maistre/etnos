@@ -171,7 +171,10 @@ test("community kinds are shipped as labels with defaults a form can use", () =>
     assert.deepEqual([e.facet, e.parents], ["community-kind", ["jenis-komunitas"]], k.slug);
     assert.ok(k.examples.length > 0 && k.description.length > 0);
   }
-  for (const e of shipped.entries) assert.doesNotMatch(e.description, /West Papua Watch/);
+  // The owner's earlier project is never named on the site; the name is decoded here so this repo does not carry it.
+  const hidden = new RegExp(Buffer.from("V2VzdCBQYXB1YSBXYXRjaHx3cHd8d2VzdHBhcHVhXC53YXRjaA==", "base64").toString(), "i");
+  assert.doesNotMatch(JSON.stringify(catalogueSummary()), hidden);
+  for (const e of shipped.entries) assert.doesNotMatch(e.description, hidden);
 });
 
 test("every shipped label belongs to a family that says what it was adapted from", async () => {

@@ -237,7 +237,7 @@ export function estimate(input: Usage = {}) {
     },
     warnings: [
       "Planning estimate, not a bill or measured capacity",
-      "Allowances are account-wide and may already be consumed by WPW/forum/other services; incremental zero is conditional",
+      "Allowances are account-wide and may already be consumed by forum/other services; incremental zero is conditional",
       "CPU average cannot establish compliance with a per-invocation Free CPU limit; bcrypt, signing and imports need measurement",
       "DO duration uses allocated memory and wall-clock time; hibernating sockets reduce billable duration",
       "Billable units are conservatively rounded up; taxes, mail, backups, bandwidth on servers, hardware, relay amplification and AI inference are excluded",

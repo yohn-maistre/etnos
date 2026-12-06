@@ -3,36 +3,34 @@
   "version": "2026-11-21",
   "sources": [
     {
-      "title": "Narasi RPJMN 2020–2024 (Bappenas), keanggotaan tujuh wilayah acuan seperti dipakai West Papua Watch geo/build.mjs REGION_MEMBERS",
+      "title": "Narasi RPJMN 2020–2024 (Bappenas), keanggotaan tujuh wilayah acuan",
       "url": "https://ditkumlasi.bappenas.go.id/download/file/Narasi_RPJMN_2020-2024.pdf",
       "rights": "Lisensi Bappenas tidak dinyatakan; daftar keanggotaan dipakai sebagai fakta.",
       "used": "customary-region membership"
     },
     {
-      "title": "Badan Informasi Geospasial, Satu Peta BATAS_WILAYAH lapisan 2 (kolom wadmkk, wadmpr), lapisan yang ditanyakan West Papua Watch geo/build.mjs",
+      "title": "Badan Informasi Geospasial, Satu Peta BATAS_WILAYAH lapisan 2 (kolom wadmkk, wadmpr)",
       "url": "https://kspservices.big.go.id/satupeta/rest/services/PUBLIK/BATAS_WILAYAH/MapServer/2",
       "retrieved": "2026-11-15",
       "rights": "Lisensi tidak dinyatakan; nama dan provinsi kabupaten/kota dipakai sebagai fakta.",
       "used": "regency names and province membership"
     },
     {
-      "title": "West Papua Watch geo/build.mjs PROVINCE_META (ibu kota, jumlah kabupaten/kota, suku dan bahasa pilihan)",
-      "url": "https://westpapua.watch",
+      "title": "Proyek peta pengelola ETNOS sebelumnya, data provinsi (ibu kota, jumlah kabupaten/kota, suku dan bahasa pilihan)",
       "rights": "Tidak dinyatakan.",
       "used": "province descriptions"
     },
     {
-      "title": "West Papua Watch, registri tempat publik (/api/places)",
-      "url": "https://westpapua.watch/api/places",
+      "title": "Proyek peta pengelola ETNOS sebelumnya, registri tempat publik",
       "retrieved": "2026-11-15",
       "rights": "Tidak dinyatakan.",
       "used": "kabar: aliases (news-desk place slugs)"
     },
     {
-      "title": "Glottolog 5.3 (CLDF), lewat West Papua Watch public/data/languages.geojson",
+      "title": "Glottolog 5.3 (CLDF)",
       "url": "https://glottolog.org",
       "license": "CC BY 4.0",
-      "credit": "Glottolog 5.3 (CLDF v5.3), CC BY 4.0. Atribusi seperti di West Papua Watch.",
+      "credit": "Glottolog 5.3 (CLDF v5.3), CC BY 4.0.",
       "languoid": "https://glottolog.org/resource/languoid/id/{glottocode}",
       "used": "language names, glottocodes and families"
     },
@@ -45,10 +43,10 @@
     }
   ],
   "notes": [
-    "Tujuh wilayah adalah wilayah acuan yang digeneralisasi untuk perencanaan, bukan batas tanah adat atau kadaster. Nama mengikuti dokumen model commons; ejaan West Papua Watch disimpan sebagai alias.",
-    "Repositori West Papua Watch tidak memuat tabel provinsi ke kabupaten. PROVINCE_META hanya memuat jumlahnya (9/7/6/8/8/4); keanggotaan diambil dari lapisan BIG yang sama yang ditanyakan build WPW, pada 2026-11-15. Jumlahnya cocok dengan PROVINCE_META.",
+    "Tujuh wilayah adalah wilayah acuan yang digeneralisasi untuk perencanaan, bukan batas tanah adat atau kadaster. Nama mengikuti dokumen model commons; ejaan dari proyek peta sebelumnya disimpan sebagai alias.",
+    "Data provinsi dari proyek peta sebelumnya tidak memuat tabel provinsi ke kabupaten, hanya jumlahnya (9/7/6/8/8/4); keanggotaan diambil dari lapisan BIG pada 2026-11-15. Jumlahnya cocok.",
     "Distrik, kampung dan kota kecil (misalnya Sentani, Timika, Wamena) belum dimasukkan karena belum ada sumber keanggotaan yang lengkap.",
-    "Alias kabar: hanya ditambahkan bila slug itu ada di registri tempat West Papua Watch. Untuk wilayah acuan dengan lebih dari delapan anggota (La Pago, Domberai) hanya delapan yang dipakai, mendahulukan tempat kanonis WPW.",
+    "Alias kabar: hanya ditambahkan bila slug itu ada di registri tempat proyek peta sebelumnya. Untuk wilayah acuan dengan lebih dari delapan anggota (La Pago, Domberai) hanya delapan yang dipakai, mendahulukan tempat kanonis registri itu.",
     "Bahasa tidak diberi induk wilayah karena datanya hanya memuat titik acuan, bukan wilayah. Kode ISO 639-3, jumlah penutur dan status keterancaman tidak ada di sumber.",
     "Kelompok suku belum menjadi konteks tersendiri. PROVINCE_META menyebut beberapa suku sebagai daftar pilihan yang tidak lengkap.",
     "Ranah budaya mengikuti sepuluh objek pemajuan kebudayaan. Uraian tiap ranah diringkas dari penjelasan Pasal 5, kecuali contoh pada teknologi tradisional yang kami tambahkan. Seni dan bahasa tidak dibuat ganda: lensa 'Musik & seni' dan 'Bahasa' menjadi anggota ranah ini.",
@@ -82,13 +80,13 @@
     {"slug":"komunitas-tertutup","title":"Kelompok tertutup","description":"Ruang tertutup untuk kelompok yang anggotanya saling mengenal: marga, masyarakat adat, penutur satu bahasa, alumni. Hanya anggotanya sendiri yang membuatnya.","examples":["Dinamai oleh anggotanya"],"visibility":"listed-private","admission":"invite"}
   ],
   "entries": [
-    {"slug":"mamta-tabi","title":"Mamta (Tabi)","kind":"region","facet":"customary-region","description":"Wilayah acuan yang digeneralisasi dari RPJMN 2020–2024 (Bappenas). Ini bukan batas tanah adat. Mencakup 5 kabupaten/kota.","language":"id","aliases":["Mamta / Tabi","Mamta","Tabi","kabar:jayapura","kabar:kabupaten-jayapura","kabar:keerom","kabar:mamberamo-raya","kabar:sarmi"],"parents":[],"previous":["Wilayah acuan yang digeneralisasi dari RPJMN 2020–2024 (Bappenas), seperti dipakai West Papua Watch. Ini bukan batas tanah adat. Mencakup 5 kabupaten/kota."]},
-    {"slug":"saireri","title":"Saireri","kind":"region","facet":"customary-region","description":"Wilayah acuan yang digeneralisasi dari RPJMN 2020–2024 (Bappenas). Ini bukan batas tanah adat. Mencakup 4 kabupaten/kota.","language":"id","aliases":["kabar:biak-numfor","kabar:kepulauan-yapen","kabar:supiori","kabar:waropen"],"parents":[],"previous":["Wilayah acuan yang digeneralisasi dari RPJMN 2020–2024 (Bappenas), seperti dipakai West Papua Watch. Ini bukan batas tanah adat. Mencakup 4 kabupaten/kota."]},
-    {"slug":"domberai","title":"Domberai","kind":"region","facet":"customary-region","description":"Wilayah acuan yang digeneralisasi dari RPJMN 2020–2024 (Bappenas). Ini bukan batas tanah adat. Mencakup 11 kabupaten/kota.","language":"id","aliases":["Domberay","kabar:sorong","kabar:manokwari","kabar:maybrat","kabar:raja-ampat","kabar:tambrauw","kabar:kabupaten-sorong","kabar:manokwari-selatan","kabar:pegunungan-arfak"],"parents":[],"previous":["Wilayah acuan yang digeneralisasi dari RPJMN 2020–2024 (Bappenas), seperti dipakai West Papua Watch. Ini bukan batas tanah adat. Mencakup 11 kabupaten/kota."]},
-    {"slug":"bomberai","title":"Bomberai","kind":"region","facet":"customary-region","description":"Wilayah acuan yang digeneralisasi dari RPJMN 2020–2024 (Bappenas). Ini bukan batas tanah adat. Mencakup 2 kabupaten/kota.","language":"id","aliases":["Bomberay","kabar:fakfak","kabar:kaimana"],"parents":[],"previous":["Wilayah acuan yang digeneralisasi dari RPJMN 2020–2024 (Bappenas), seperti dipakai West Papua Watch. Ini bukan batas tanah adat. Mencakup 2 kabupaten/kota."]},
-    {"slug":"ha-anim","title":"Ha Anim","kind":"region","facet":"customary-region","description":"Wilayah acuan yang digeneralisasi dari RPJMN 2020–2024 (Bappenas). Ini bukan batas tanah adat. Mencakup 4 kabupaten/kota.","language":"id","aliases":["Anim Ha","kabar:asmat","kabar:boven-digoel","kabar:merauke","kabar:mappi"],"parents":[],"previous":["Wilayah acuan yang digeneralisasi dari RPJMN 2020–2024 (Bappenas), seperti dipakai West Papua Watch. Ini bukan batas tanah adat. Mencakup 4 kabupaten/kota."]},
-    {"slug":"la-pago","title":"La Pago","kind":"region","facet":"customary-region","description":"Wilayah acuan yang digeneralisasi dari RPJMN 2020–2024 (Bappenas). Ini bukan batas tanah adat. Mencakup 10 kabupaten/kota.","language":"id","aliases":["Laa Pago","kabar:jayawijaya","kabar:nduga","kabar:puncak","kabar:yahukimo","kabar:lanny-jaya","kabar:mamberamo-tengah","kabar:pegunungan-bintang","kabar:puncak-jaya"],"parents":[],"previous":["Wilayah acuan yang digeneralisasi dari RPJMN 2020–2024 (Bappenas), seperti dipakai West Papua Watch. Ini bukan batas tanah adat. Mencakup 10 kabupaten/kota."]},
-    {"slug":"meepago","title":"Mee Pago","previousTitles":["Meepago"],"kind":"region","facet":"customary-region","description":"Wilayah acuan yang digeneralisasi dari RPJMN 2020–2024 (Bappenas). Ini bukan batas tanah adat. Mencakup 6 kabupaten/kota.","language":"id","aliases":["Meepago","kabar:deiyai","kabar:dogiyai","kabar:intan-jaya","kabar:mimika","kabar:nabire","kabar:paniai"],"parents":[],"previous":["Wilayah acuan yang digeneralisasi dari RPJMN 2020–2024 (Bappenas), seperti dipakai West Papua Watch. Ini bukan batas tanah adat. Mencakup 6 kabupaten/kota."]},
+    {"slug":"mamta-tabi","title":"Mamta (Tabi)","kind":"region","facet":"customary-region","description":"Wilayah acuan yang digeneralisasi dari RPJMN 2020–2024 (Bappenas). Ini bukan batas tanah adat. Mencakup 5 kabupaten/kota.","language":"id","aliases":["Mamta / Tabi","Mamta","Tabi","kabar:jayapura","kabar:kabupaten-jayapura","kabar:keerom","kabar:mamberamo-raya","kabar:sarmi"],"parents":[]},
+    {"slug":"saireri","title":"Saireri","kind":"region","facet":"customary-region","description":"Wilayah acuan yang digeneralisasi dari RPJMN 2020–2024 (Bappenas). Ini bukan batas tanah adat. Mencakup 4 kabupaten/kota.","language":"id","aliases":["kabar:biak-numfor","kabar:kepulauan-yapen","kabar:supiori","kabar:waropen"],"parents":[]},
+    {"slug":"domberai","title":"Domberai","kind":"region","facet":"customary-region","description":"Wilayah acuan yang digeneralisasi dari RPJMN 2020–2024 (Bappenas). Ini bukan batas tanah adat. Mencakup 11 kabupaten/kota.","language":"id","aliases":["Domberay","kabar:sorong","kabar:manokwari","kabar:maybrat","kabar:raja-ampat","kabar:tambrauw","kabar:kabupaten-sorong","kabar:manokwari-selatan","kabar:pegunungan-arfak"],"parents":[]},
+    {"slug":"bomberai","title":"Bomberai","kind":"region","facet":"customary-region","description":"Wilayah acuan yang digeneralisasi dari RPJMN 2020–2024 (Bappenas). Ini bukan batas tanah adat. Mencakup 2 kabupaten/kota.","language":"id","aliases":["Bomberay","kabar:fakfak","kabar:kaimana"],"parents":[]},
+    {"slug":"ha-anim","title":"Ha Anim","kind":"region","facet":"customary-region","description":"Wilayah acuan yang digeneralisasi dari RPJMN 2020–2024 (Bappenas). Ini bukan batas tanah adat. Mencakup 4 kabupaten/kota.","language":"id","aliases":["Anim Ha","kabar:asmat","kabar:boven-digoel","kabar:merauke","kabar:mappi"],"parents":[]},
+    {"slug":"la-pago","title":"La Pago","kind":"region","facet":"customary-region","description":"Wilayah acuan yang digeneralisasi dari RPJMN 2020–2024 (Bappenas). Ini bukan batas tanah adat. Mencakup 10 kabupaten/kota.","language":"id","aliases":["Laa Pago","kabar:jayawijaya","kabar:nduga","kabar:puncak","kabar:yahukimo","kabar:lanny-jaya","kabar:mamberamo-tengah","kabar:pegunungan-bintang","kabar:puncak-jaya"],"parents":[]},
+    {"slug":"meepago","title":"Mee Pago","previousTitles":["Meepago"],"kind":"region","facet":"customary-region","description":"Wilayah acuan yang digeneralisasi dari RPJMN 2020–2024 (Bappenas). Ini bukan batas tanah adat. Mencakup 6 kabupaten/kota.","language":"id","aliases":["Meepago","kabar:deiyai","kabar:dogiyai","kabar:intan-jaya","kabar:mimika","kabar:nabire","kabar:paniai"],"parents":[]},
     {"slug":"papua","title":"Papua","kind":"region","facet":"province","description":"Provinsi dengan ibu kota Jayapura, mencakup 9 kabupaten/kota menurut data batas wilayah BIG. Beberapa suku dan bahasa (pilihan, tidak lengkap): Sentani, Biak, Yapen, Waropen, Tobati–Enggros.","language":"id","aliases":["Provinsi Papua","kabar:papua"],"parents":[]},
     {"slug":"papua-barat","title":"Papua Barat","kind":"region","facet":"province","description":"Provinsi dengan ibu kota Manokwari, mencakup 7 kabupaten/kota menurut data batas wilayah BIG. Beberapa suku dan bahasa (pilihan, tidak lengkap): Arfak, Meyah, Sougb, Wamesa, Irarutu.","language":"id","aliases":["Provinsi Papua Barat","kabar:papua-barat","kabar:provinsi-papua-barat"],"parents":[]},
     {"slug":"papua-barat-daya","title":"Papua Barat Daya","kind":"region","facet":"province","description":"Provinsi dengan ibu kota Sorong, mencakup 6 kabupaten/kota menurut data batas wilayah BIG. Beberapa suku dan bahasa (pilihan, tidak lengkap): Moi, Maya, Matbat, Tehit, Imekko.","language":"id","aliases":["Provinsi Papua Barat Daya","kabar:papua-barat-daya","kabar:provinsi-papua-barat-daya"],"parents":[]},
