@@ -32,6 +32,7 @@ export { DirectoryDurableObject } from "./directory-do.ts";
 export { HostedSpaceDurableObject, HostedSpaceIndexDurableObject } from "./spaces.ts";
 export { HostFirehoseDurableObject } from "./firehose.ts";
 import { firehoseHub } from "./firehose.ts";
+import { stripImageMetadata } from "./media.ts";
 import { reannounce, relayHost, requestCrawl } from "./relay-crawl.ts";
 import { handleSpaces, spacesEnabled } from "./spaces.ts";
 import {
@@ -635,6 +636,13 @@ async function service(host: Host, request: Request, ctx: ExecutionContext): Pro
 		if (auth instanceof Response) return auth;
 		// The account written to is always the caller's; a `repo` naming another
 		// account is refused by the handlers (it does not match this DID).
+		if (path === "/xrpc/com.atproto.repo.uploadBlob" && method === "POST") {
+			// Location metadata leaves the file before its CID is computed (media.ts).
+			const cleaned = stripImageMetadata(new Uint8Array(await request.arrayBuffer()));
+			const headers = new Headers(request.headers);
+			headers.delete("content-length");
+			return scoped(host, new Request(request.url, { method: "POST", headers, body: cleaned.slice().buffer }), ctx, auth.row, auth);
+		}
 		return scoped(host, request, ctx, auth.row, auth);
 	}
 	if (path.startsWith("/xrpc/com.atproto.space.") || path.startsWith("/xrpc/com.atproto.memberspace."))
