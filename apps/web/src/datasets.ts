@@ -1,5 +1,7 @@
+import { intlLocale } from './i18n.ts'
 // Dataset records as the API returns them (src/datasets.ts at the root: DCAT 3 and Croissant core fields, open tier
 // only). ETNOS keeps metadata and links here, never the dataset's own files.
+import { m } from './paraglide/messages.js'
 import { request } from './api'
 
 export type DatasetThing = { slug: string; class: string; title: string; context: string | null }
@@ -35,16 +37,16 @@ export type Dataset = {
 }
 
 export const KIND: Record<string, string> = {
-  table: 'Tabel',
-  'map-vector': 'Peta vektor',
-  'map-raster': 'Citra dan peta raster',
-  wordlist: 'Daftar kata',
-  images: 'Gambar',
-  documents: 'Dokumen',
-  audio: 'Rekaman suara',
-  video: 'Video',
-  graph: 'Jaringan',
-  other: 'Lainnya',
+  table: m.dk_table(),
+  'map-vector': m.dk_map_vector(),
+  'map-raster': m.dk_map_raster(),
+  wordlist: m.dk_wordlist(),
+  images: m.vk_images(),
+  documents: m.dk_documents(),
+  audio: m.vk_audio(),
+  video: m.dk_video(),
+  graph: m.dk_graph(),
+  other: m.kt_other(),
 }
 
 export function bytes(n: number | null): string {
@@ -52,10 +54,10 @@ export function bytes(n: number | null): string {
   const units = ['B', 'KB', 'MB', 'GB', 'TB']
   let v = n, u = 0
   while (v >= 1000 && u < units.length - 1) { v /= 1000; u++ }
-  return (u ? (+v.toPrecision(v >= 100 ? 3 : 2)).toLocaleString('id-ID') : String(v)) + ' ' + units[u]
+  return (u ? (+v.toPrecision(v >= 100 ? 3 : 2)).toLocaleString(intlLocale()) : String(v)) + ' ' + units[u]
 }
 
-const languageNames = (() => { try { return new Intl.DisplayNames(['id'], { type: 'language' }) } catch { return null } })()
+const languageNames = (() => { try { return new Intl.DisplayNames([intlLocale()], { type: 'language' }) } catch { return null } })()
 export const languageName = (code: string) => languageNames?.of(code) ?? code
 
 export function period(t: Dataset['temporal']): string {
@@ -69,7 +71,7 @@ export function day(d: string | null): string {
   if (!d) return ''
   if (d.length === 4) return d
   const [y, m, dd] = d.split('-').map(Number)
-  return new Date(Date.UTC(y, (m || 1) - 1, dd || 1)).toLocaleDateString('id-ID', dd ? { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' } : { month: 'long', year: 'numeric', timeZone: 'UTC' })
+  return new Date(Date.UTC(y, (m || 1) - 1, dd || 1)).toLocaleDateString(intlLocale(), dd ? { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' } : { month: 'long', year: 'numeric', timeZone: 'UTC' })
 }
 
 export const listDatasets = (filter: { thing?: string; context?: string; kind?: string; q?: string } = {}, signal?: AbortSignal) => {

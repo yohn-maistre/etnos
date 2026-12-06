@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { m } from '../paraglide/messages.js'
+  import { intlLocale } from '../i18n.ts'
   // 3D object & Gaussian Splat viewer (Penampil): renders .glb meshes and .spz / .ply 3D Gaussian Splats
   // in plain WebGL (zero heavy 3D engine), plus clickable 3D spatial pins linked to Kamus words and notes.
   import { onMount } from 'svelte'
@@ -115,7 +117,7 @@
       draftLabel = ''; draftWord = ''; draftNote = ''
       wake()
     } catch (e) {
-      pinMsg = e instanceof Error ? e.message : 'Masuk terlebih dahulu untuk menambahkan titik 3D.'
+      pinMsg = e instanceof Error ? e.message : m.vw_pin_sign_in()
     } finally {
       pinBusy = false
     }
@@ -334,11 +336,11 @@
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
-<div class="mb" role="application" tabindex="0" aria-roledescription="benda tiga dimensi" aria-label={'Model 3D ' + object.title + '. Panah memutar benda, tambah dan kurang memperbesar.'} onkeydown={key}>
+<div class="mb" role="application" tabindex="0" aria-roledescription={m.vw_3d()} aria-label={m.vw_model_label({ title: object.title })} onkeydown={key}>
   <canvas bind:this={canvas} aria-hidden="true" onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={up} onwheel={wheel}></canvas>
-  {#if phase === 'loading'}<div class="mb-wait" role="status"><span>Memuat model {sizeLabel(spec.bytes)}</span><span class="mb-bar"><span style:transform={'scaleX(' + progress + ')'}></span></span></div>
-  {:else if phase === 'failed'}<div class="mb-wait"><span>Model belum dapat dimuat.</span><button type="button" onclick={load}>Coba lagi</button></div>
-  {:else if phase === 'nogl'}<div class="mb-wait"><span>Peramban ini belum bisa menampilkan model 3D. Fotonya tetap bisa dilihat di sumber aslinya.</span></div>{/if}
+  {#if phase === 'loading'}<div class="mb-wait" role="status"><span>{m.vw_model_loading({ size: sizeLabel(spec.bytes) })}</span><span class="mb-bar"><span style:transform={'scaleX(' + progress + ')'}></span></span></div>
+  {:else if phase === 'failed'}<div class="mb-wait"><span>{m.vw_model_failed()}</span><button type="button" onclick={load}>{m.common_retry()}</button></div>
+  {:else if phase === 'nogl'}<div class="mb-wait"><span>{m.vw_no_gl()}</span></div>{/if}
   {#if phase === 'ready'}
     {#each projected.filter((p) => p.visible) as pin (pin.id)}
       <button
@@ -356,45 +358,45 @@
       <div class="mb-pin-card" role="dialog" aria-label={activePin.label}>
         <div class="mb-pin-head">
           <strong>{activePin.label}</strong>
-          <button type="button" onclick={() => (activePin = null)} aria-label="Tutup catatan titik"><X size={14} /></button>
+          <button type="button" onclick={() => (activePin = null)} aria-label={m.vw_pin_close()}><X size={14} /></button>
         </div>
-        {#if activePin.kamusWord}<p class="mb-pin-word">Kata lokal: <strong>{activePin.kamusWord}</strong></p>{/if}
+        {#if activePin.kamusWord}<p class="mb-pin-word">{m.vw_local_word()} <strong>{activePin.kamusWord}</strong></p>{/if}
         {#if activePin.note}<p class="mb-pin-note">{activePin.note}</p>{/if}
-        <small>Ditandai oleh {activePin.authorName}</small>
+        <small>{m.vw_pinned_by({ name: activePin.authorName })}</small>
       </div>
     {/if}
     {#if addingPin}
       <form class="mb-pin-form" onsubmit={(e) => { e.preventDefault(); void submitPin() }}>
         <div class="mb-pin-head">
-          <strong>Tandai bagian di sudut ini</strong>
-          <button type="button" onclick={() => (addingPin = false)} aria-label="Batal"><X size={14} /></button>
+          <strong>{m.vw_pin_here()}</strong>
+          <button type="button" onclick={() => (addingPin = false)} aria-label={m.common_cancel()}><X size={14} /></button>
         </div>
-        <input type="text" maxlength="80" placeholder="Nama bagian (mis. Tali kulit kayu)" bind:value={draftLabel} required />
-        <input type="text" maxlength="60" placeholder="Kata bahasa daerah (opsional)" bind:value={draftWord} />
-        <textarea rows="2" maxlength="500" placeholder="Keterangan singkat (opsional)" bind:value={draftNote}></textarea>
+        <input type="text" maxlength="80" placeholder={m.vw_pin_name()} bind:value={draftLabel} required />
+        <input type="text" maxlength="60" placeholder={m.vw_pin_word()} bind:value={draftWord} />
+        <textarea rows="2" maxlength="500" placeholder={m.vw_pin_note()} bind:value={draftNote}></textarea>
         {#if pinMsg}<small class="mb-pin-err">{pinMsg}</small>{/if}
         <button type="submit" class="mb-pin-save" disabled={pinBusy || !draftLabel.trim()}>
-          {pinBusy ? 'Menyimpan...' : 'Simpan titik 3D'}
+          {pinBusy ? m.vw_saving() : m.vw_pin_save()}
         </button>
       </form>
     {/if}
     <div class="vw-tools">
-      <button type="button" onclick={() => { addingPin = !addingPin; pinMsg = '' }} aria-label="Tandai bagian 3D" title="Tandai bagian 3D"><MapPin size={16} /></button>
-      <button type="button" onclick={() => { dist = Math.max(0.8, dist / 1.25); wake() }} aria-label="Perbesar" title="Perbesar"><Plus size={16} /></button>
-      <button type="button" onclick={() => { dist = Math.min(8, dist * 1.25); wake() }} aria-label="Perkecil" title="Perkecil"><Minus size={16} /></button>
-      <button type="button" onclick={reset} aria-label="Atur ulang tampilan" title="Atur ulang tampilan"><RotateCcw size={15} /></button>
+      <button type="button" onclick={() => { addingPin = !addingPin; pinMsg = '' }} aria-label={m.vw_pin_add()} title={m.vw_pin_add()}><MapPin size={16} /></button>
+      <button type="button" onclick={() => { dist = Math.max(0.8, dist / 1.25); wake() }} aria-label={m.vw_zoom_in()} title={m.vw_zoom_in()}><Plus size={16} /></button>
+      <button type="button" onclick={() => { dist = Math.min(8, dist * 1.25); wake() }} aria-label={m.vw_zoom_out()} title={m.vw_zoom_out()}><Minus size={16} /></button>
+      <button type="button" onclick={reset} aria-label={m.vw_reset()} title={m.vw_reset()}><RotateCcw size={15} /></button>
     </div>
     {#if model}
-      <div class="vw-floating mb-light" role="radiogroup" aria-label="Arah cahaya">
-        <button type="button" role="radio" aria-checked={light === 'kamera'} onclick={() => (light = 'kamera')}>Cahaya dari depan</button>
-        <button type="button" role="radio" aria-checked={light === 'atas'} onclick={() => (light = 'atas')}>Cahaya dari atas</button>
+      <div class="vw-floating mb-light" role="radiogroup" aria-label={m.vw_light()}>
+        <button type="button" role="radio" aria-checked={light === 'kamera'} onclick={() => (light = 'kamera')}>{m.vw_light_front()}</button>
+        <button type="button" role="radio" aria-checked={light === 'atas'} onclick={() => (light = 'atas')}>{m.vw_light_top()}</button>
       </div>
     {/if}
     <p class="mb-scale">
-      {spec.sizeCm ? spec.sizeCm.label + ' ' + spec.sizeCm.value.toLocaleString('id-ID') + ' cm' : 'Ukuran sebenarnya belum tercatat.'}
-      {#if model} · {model.triangles.toLocaleString('id-ID')} segitiga{/if}
-      {#if splat} · {splat.count.toLocaleString('id-ID')} titik Gaussian Splat{/if}
-      {#if pins.length} · {pins.length} penanda{/if}
+      {spec.sizeCm ? spec.sizeCm.label + ' ' + spec.sizeCm.value.toLocaleString(intlLocale()) + ' cm' : m.vw_no_size()}
+      {#if model} {m.vw_triangles({ count: model.triangles.toLocaleString(intlLocale()) })}{/if}
+      {#if splat} {m.vw_splat_points({ count: splat.count.toLocaleString(intlLocale()) })}{/if}
+      {#if pins.length} {m.vw_pins({ count: pins.length })}{/if}
     </p>
   {/if}
 </div>

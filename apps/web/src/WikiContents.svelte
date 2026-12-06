@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   // Contents of the open wiki page, for the side rail. Marks the section in view.
   import { markdown } from './markdown'
   let { text, pageId, inline = false }: { text: string; pageId: string; inline?: boolean } = $props()
@@ -22,12 +23,12 @@
 </script>
 
 {#if headings.length && inline}<details class="wiki-inline-contents">
-    <summary>Isi halaman · {headings.length} bagian</summary>
+    <summary>{m.wc_inline({ count: headings.length })}</summary>
     <ol>
       {#each headings as h}<li class:sub={h.level > 2}><a href={'#' + h.id}>{h.text}</a></li>{/each}
     </ol>
-  </details>{:else if headings.length}<nav class="wiki-rail-contents" aria-label="Isi halaman">
-    <h2>Isi halaman</h2>
+  </details>{:else if headings.length}<nav class="wiki-rail-contents" aria-label={m.wc_title()}>
+    <h2>{m.wc_title()}</h2>
     <ol>
       {#each headings as h}<li class:sub={h.level > 2}><a href={'#' + h.id} aria-current={current === h.id ? 'location' : undefined}>{h.text}</a></li>{/each}
     </ol>

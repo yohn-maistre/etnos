@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   // A kind page of the Ensiklopedia, `/wiki/jenis/<kind>` (docs/plan/one-page-system-2026-11-21.md §3a): the
   // entries of one kind, with circles for the sub-kinds that really exist (burung and kupu-kupu under Makhluk hidup,
   // danau and gunung under Bentang alam, rumpun under Bahasa), and filters for writing status and place. `semua`
@@ -31,7 +32,7 @@
   const status = $derived(q.get('status') ?? '')
   const di = $derived(q.get('di') ?? '')
   $effect(() => { void kind; void search; shown = 60 })
-  const name = $derived(KIND_NAME[kind] ?? 'Entri')
+  const name = $derived(KIND_NAME[kind] ?? m.kind_entry())
   $effect(() => { if (kind !== 'bahasa' && kind !== 'kamus') document.title = name + ' · ' + OBSERVATORY_NAME + ' · ETNOS' })
 
   const ofKind = $derived((index?.entries ?? []).filter((e) => kind === 'semua' || e.kind === kind))
@@ -53,10 +54,10 @@
     const s = p.toString()
     return '/wiki/jenis/' + kind + (s ? '?' + s : '')
   }
-  const STATUS: [string, string][] = [['', 'Semua'], ['ditulis', 'Sudah ada tulisan'], ['belum', 'Belum ada tulisan'], ['diperiksa', 'Sudah diperiksa']]
+  const STATUS: [string, string][] = [['', m.kamus_filter_all()], ['ditulis', m.bi_written()], ['belum', m.bi_unwritten()], ['diperiksa', m.kamus_state_checked()]]
   // A people's row names the nearest place it is listed under (a regency or a province), as its entry does.
   const titles = $derived(kind === 'suku' ? new Map((index?.entries ?? []).filter((e) => e.kind === 'tempat').map((e) => [e.slug, e.title])) : null)
-  const meta = (e: IndexEntry) => [kind === 'semua' ? KIND_NAME[e.kind] : null, e.sub && e.sub !== KIND_NAME[e.kind] ? e.sub : null, titles && e.within[0] ? titles.get(e.within[0]) ?? null : null, e.article ? null : 'belum ada tulisan'].filter(Boolean).join(' · ')
+  const meta = (e: IndexEntry) => [kind === 'semua' ? KIND_NAME[e.kind] : null, e.sub && e.sub !== KIND_NAME[e.kind] ? e.sub : null, titles && e.within[0] ? titles.get(e.within[0]) ?? null : null, e.article ? null : m.bi_no_article()].filter(Boolean).join(' · ')
 
   const bahasa = $derived(kind === 'bahasa' || kind === 'kamus')
   $effect(() => {
@@ -74,44 +75,44 @@
   <header class="obs-section obs-top kp-top">
     <JelajahCrumbs />
     <h1>{name}</h1>
-    {#if index}<p class="obs-lede">{kind === 'lembaga' ? shortCount(index.lembaga.length) + ' lembaga publik' : shortCount(ofKind.length) + ' entri'}</p>{/if}
+    {#if index}<p class="obs-lede">{kind === 'lembaga' ? m.kind_orgs_count({ count: shortCount(index.lembaga.length) }) : m.kind_entries_count({ count: shortCount(ofKind.length) })}</p>{/if}
   </header>
 
-  {#if failed}<p class="obs-note kp-pad">Daftar ini belum dapat dimuat. Coba muat ulang halaman.</p>
+  {#if failed}<p class="obs-note kp-pad">{m.bi_failed()}</p>
   {:else if !index}<div class="obs-skeleton kp-pad" aria-hidden="true"></div>
   {:else if kind === 'lembaga'}
     <section class="obs-section"><ul class="obs-rows">
-        {#each index.lembaga as g (g.id)}<li><a class="obs-row" href={g.href}><span class="obs-row-main"><span class="obs-row-title">{g.title}</span><span class="obs-row-meta">Lembaga</span></span><ArrowUpRight size={16} aria-hidden="true" /></a></li>
-        {:else}<li><p class="obs-note">Belum ada lembaga publik.</p></li>{/each}
+        {#each index.lembaga as g (g.id)}<li><a class="obs-row" href={g.href}><span class="obs-row-main"><span class="obs-row-title">{g.title}</span><span class="obs-row-meta">{m.dir_org_fallback()}</span></span><ArrowUpRight size={16} aria-hidden="true" /></a></li>
+        {:else}<li><p class="obs-note">{m.kind_no_orgs()}</p></li>{/each}
       </ul></section>
   {:else}
-    {#if subs.length > 1}<nav class="kp-subs" aria-label={'Jenis ' + name.toLowerCase()}>
+    {#if subs.length > 1}<nav class="kp-subs" aria-label={m.kind_subs({ name: name.toLowerCase() })}>
         <ul>
-          <li><a href={href({ sub: '' })} aria-current={!sub ? 'page' : undefined}><span class="kp-circle">{shortCount(ofKind.length)}</span><span>Semua</span></a></li>
+          <li><a href={href({ sub: '' })} aria-current={!sub ? 'page' : undefined}><span class="kp-circle">{shortCount(ofKind.length)}</span><span>{m.kamus_filter_all()}</span></a></li>
           {#each subs as s (s.key)}<li><a href={href({ sub: s.key })} aria-current={sub === s.key ? 'page' : undefined}><span class="kp-circle">{shortCount(s.count)}</span><span>{s.label}</span></a></li>{/each}
         </ul>
       </nav>{/if}
 
 
     {#if records.length}<section class="obs-section kp-records" aria-labelledby="kp-rec-title">
-        <div class="obs-head"><h2 id="kp-rec-title">Di {VIEWER_NAME}</h2><a class="obs-more" href={viewerListHref(records[0].id, 'jenis-' + kind) + '&semua=1'}>Lihat semua</a></div>
+        <div class="obs-head"><h2 id="kp-rec-title">{m.ef_near({ place: VIEWER_NAME })}</h2><a class="obs-more" href={viewerListHref(records[0].id, 'jenis-' + kind) + '&semua=1'}>{m.kind_see_all()}</a></div>
         <ul class="kp-thumbs">{#each records as o (o.id)}<li><a href={viewerListHref(o.id, 'jenis-' + kind)} title={o.title}>{#if o.thumb}<img src={o.thumb} alt="" loading="lazy" width="72" height="72" />{/if}<span>{o.title}</span></a></li>{/each}</ul>
       </section>{/if}
 
     <section class="obs-section kp-list" aria-labelledby="kp-list-title">
-      <h2 id="kp-list-title" class="sr-only">Daftar {name.toLowerCase()}</h2>
+      <h2 id="kp-list-title" class="sr-only">{m.kind_list({ name: name.toLowerCase() })}</h2>
       <div class="kp-filters">
-        <div class="obs-chips" role="group" aria-label="Saring menurut tulisan">
+        <div class="obs-chips" role="group" aria-label={m.bi_filter_article()}>
           {#each STATUS as [key, label] (key)}<a href={href({ status: key })} aria-current={status === key ? 'true' : undefined}>{label}</a>{/each}
         </div>
-        {#if di}<a class="kp-place" href={href({ di: '' })} aria-label={'Hapus saringan tempat ' + (where?.title ?? di)}>Di {where?.title ?? di}<X size={14} aria-hidden="true" /></a>
-        {:else if placeScope.slug}<a class="kp-place off" href={href({ di: placeScope.slug })}>Hanya di {placeScope.title}</a>{/if}
+        {#if di}<a class="kp-place" href={href({ di: '' })} aria-label={m.bi_clear_place({ place: where?.title ?? di })}>{m.bi_in({ place: where?.title ?? di })}<X size={14} aria-hidden="true" /></a>
+        {:else if placeScope.slug}<a class="kp-place off" href={href({ di: placeScope.slug })}>{m.bi_only_in({ place: placeScope.title })}</a>{/if}
       </div>
       {#if list.length}<ul class="obs-rows">
           {#each list.slice(0, shown) as e (e.slug)}<li><a class="obs-row" href={e.href}>{#if e.thumb}<img class="kp-thumb" src={e.thumb} alt="" loading="lazy" width="44" height="44" />{/if}<span class="obs-row-main"><span class="obs-row-title">{e.title}</span>{#if meta(e)}<span class="obs-row-meta">{meta(e)}</span>{/if}</span><ArrowUpRight size={16} aria-hidden="true" /></a></li>{/each}
         </ul>
-        {#if list.length > shown}<button type="button" class="kp-more" onclick={() => (shown += 120)}>Tampilkan {Math.min(120, list.length - shown)} lagi dari {shortCount(list.length - shown)}</button>{/if}
-      {:else}<p class="obs-note">Tidak ada entri yang cocok dengan saringan ini.</p>{/if}
+        {#if list.length > shown}<button type="button" class="kp-more" onclick={() => (shown += 120)}>{m.bi_more({ count: Math.min(120, list.length - shown), total: shortCount(list.length - shown) })}</button>{/if}
+      {:else}<p class="obs-note">{m.kind_no_match()}</p>{/if}
     </section>
   {/if}
 </div>

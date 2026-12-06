@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   // Jejak: one path from what a page rests on to what it leads to. Each step is
   // a public record returned by GET /v1/wiki/:id/trail. The dashed last step
   // appears only when there is a real open action for this viewer.
@@ -50,13 +51,13 @@
     return a ? a.name + (a.kind === 'agent' ? ' (AI)' : '') : ''
   }
   const kindLabel: Record<Step['kind'], string> = {
-    sources: 'Sumber',
-    note: 'Catatan kerja',
-    announced: 'Diumumkan',
-    earlier: 'Riwayat',
-    proposed: 'Usulan yang diterima',
-    page: 'Halaman ini',
-    work: 'Kerja publik terbuka',
+    sources: m.pkp_sources(),
+    note: m.wt_note(),
+    announced: m.wt_announced(),
+    earlier: m.ef_history(),
+    proposed: m.wt_proposed(),
+    page: m.wt_page(),
+    work: m.wt_work(),
   }
   const firstWork = $derived(steps?.find((s) => s.kind === 'work'))
   const hasNext = $derived(canPropose || !!firstWork)
@@ -64,41 +65,41 @@
 
 {#if steps?.length}
   <section class="wiki-trail" aria-labelledby={'wiki-trail-' + uid}>
-    <h2 id={'wiki-trail-' + uid}>Asal halaman</h2>
-    <p class="wiki-trail-intro">Bagian ini menunjukkan sumber yang dipakai, siapa yang menulis dan meninjau, dan cara menambahkan perubahan.</p>
+    <h2 id={'wiki-trail-' + uid}>{m.wt_title()}</h2>
+    <p class="wiki-trail-intro">{m.wt_intro()}</p>
     <ol>
       {#each steps as step, i}
         <li class={'trail-step trail-' + step.kind} class:current={step.kind === 'page'} class:last={i === steps.length - 1 && !hasNext} aria-current={step.kind === 'page' ? 'step' : undefined}>
           <span class="trail-dot" aria-hidden="true">{i + 1}</span>
           <div class="trail-card">
-            <small>{kindLabel[step.kind]}{step.at ? ', ' + relativeDate(step.at) : ''}{step.kind === 'page' ? ' · halaman ini' : ''}</small>
+            <small>{kindLabel[step.kind]}{step.at ? ', ' + relativeDate(step.at) : ''}{step.kind === 'page' ? ' ' + m.wt_this_page() : ''}</small>
             {#if step.kind === 'sources'}
               <strong>{step.label}</strong>
               <ul>
                 {#each step.items ?? [] as item}
-                  <li><a href={item.href} target={item.news ? undefined : '_blank'} rel={item.news ? undefined : 'noreferrer'}>{item.news ? (titles[item.href] ?? 'Kabar') : item.label}</a></li>
+                  <li><a href={item.href} target={item.news ? undefined : '_blank'} rel={item.news ? undefined : 'noreferrer'}>{item.news ? (titles[item.href] ?? m.news_title()) : item.label}</a></li>
                 {/each}
               </ul>
             {:else if step.kind === 'note'}
               <a href={step.href}>{step.label}</a>
-              <p>Ditulis {who(step.actor)} sebagai catatan kerja, lalu diusulkan ke Wiki.</p>
+              <p>{m.wt_note_line({ who: who(step.actor) })}</p>
             {:else if step.kind === 'announced'}
               <a href={step.href}>{step.label}</a>
             {:else if step.kind === 'earlier'}
               <strong>{step.label}</strong>
-              <p>Revisi pertama oleh {who(step.actor)}.</p>
+              <p>{m.wt_first({ who: who(step.actor) })}</p>
             {:else if step.kind === 'proposed'}
-              <strong>Ditulis oleh {who(step.actor)}</strong>
-              {#if step.actor?.kind === 'agent'}<p>Ditulis oleh AI. Pengelola bisa meninjau atau mengembalikannya.</p>{/if}
+              <strong>{m.wt_written({ who: who(step.actor) })}</strong>
+              {#if step.actor?.kind === 'agent'}<p>{m.wt_ai()}</p>{/if}
             {:else if step.kind === 'page'}
               <strong class="trail-title">{step.label}</strong>
-              <p>Ditinjau {who(step.actor)}.</p>
+              <p>{m.wt_reviewed({ who: who(step.actor) })}</p>
               {#if step.contexts?.length}
                 <p class="trail-contexts">{#each step.contexts as c, j}{j ? ', ' : ''}<a href={'/wiki/' + c.slug}>{c.title}</a>{/each}</p>
               {/if}
             {:else if step.kind === 'work'}
               <a href={step.href}>{step.label}</a>
-              {#if step.detail}<p>Disponsori {step.detail}</p>{/if}
+              {#if step.detail}<p>{m.wt_sponsored({ who: step.detail })}</p>{/if}
             {/if}
           </div>
         </li>
@@ -107,13 +108,13 @@
         <li class="trail-step trail-next last">
           <span class="trail-dot" aria-hidden="true">{steps.length + 1}</span>
           <div class="trail-card">
-            <small>Belum terjadi</small>
+            <small>{m.wt_next()}</small>
             {#if canPropose}
-              <p>Tambahan dan perbaikan dari siapa pun akan ditinjau oleh pengelola komunitas.</p>
-              <button type="button" onclick={onPropose}>Usulkan perubahan</button>
+              <p>{m.wt_next_hint()}</p>
+              <button type="button" onclick={onPropose}>{m.we_propose()}</button>
             {:else if firstWork}
-              <p>Ada kerja publik terbuka di tempat yang sama.</p>
-              <a class="trail-action" href={firstWork.href}>Lihat kerja ini</a>
+              <p>{m.wt_work_hint()}</p>
+              <a class="trail-action" href={firstWork.href}>{m.wt_see_work()}</a>
             {/if}
           </div>
         </li>

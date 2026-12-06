@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   // Lini masa: reviewed pages laid out by the period they are about, newest on
   // top, as one core sample. A band with nothing in it is drawn coarse and says so.
   import { request } from './api'
@@ -20,16 +21,16 @@
 
 <article class="timeline">
   <header>
-    <h1>Lini masa</h1>
-    <p>Halaman yang sudah ditinjau, disusun menurut masa yang dibahasnya. Makin ke bawah makin lampau.</p>
+    <h1>{m.page_timeline()}</h1>
+    <p>{m.tl_lede()}</p>
   </header>
-  {#if failed}<p class="tl-state" role="status">Lini masa belum bisa dimuat. Coba lagi sebentar.</p>
-  {:else if !entries}<p class="tl-state" role="status">Memuat…</p>
+  {#if failed}<p class="tl-state" role="status">{m.tl_failed()}</p>
+  {:else if !entries}<p class="tl-state" role="status">{m.common_loading()}</p>
   {:else if !entries.length}
     <!-- Four empty bands say nothing a single line cannot. -->
     <p class="tl-state">
-      Belum ada halaman yang diberi masa. Peninjau komunitas menetapkan masa di bagian bawah setiap halaman wiki.
-      <a href="/wiki">Buka Ensiklopedia</a>
+      {m.tl_empty()}
+      <a href="/wiki">{m.cs_open_ens()}</a>
     </p>
   {:else}
     {#each grouped as band (band.id)}
@@ -46,14 +47,14 @@
               {#if e.excerpt}<span>{e.excerpt}</span>{/if}
             </a>
           {:else}
-            <p class="tl-empty">Belum ada halaman untuk masa ini.</p>
+            <p class="tl-empty">{m.tl_band_empty()}</p>
           {/each}
         </div>
       </section>
     {/each}
     <p class="tl-foot">
-      Masa sebuah halaman ditetapkan oleh peninjau komunitasnya. Halaman tanpa masa tidak tampil di sini.
-      <a href="/wiki">Buka Ensiklopedia</a>
+      {m.tl_note()}
+      <a href="/wiki">{m.cs_open_ens()}</a>
     </p>
   {/if}
 </article>

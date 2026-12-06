@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   // Loads the knowledge seed (places, peoples, languages and checked public excerpts) into this node once.
   // Only a node steward can load it; loading twice adds nothing, because existing entries are skipped.
   import { onMount } from 'svelte'
@@ -16,17 +17,17 @@
     busy = true; error = ''; note = ''
     try {
       const r = await request<{ entities: number; assertions: number; excerpts: number; present: number }>('/v1/knowledge-model/seed', {})
-      note = r.entities + ' entri, ' + r.assertions + ' pernyataan dan ' + r.excerpts + ' kutipan dimuat.' + (r.present ? ' ' + r.present + ' entri sudah ada dan dilewati.' : '')
+      note = m.ks_seeded({ entities: r.entities, assertions: r.assertions, excerpts: r.excerpts }) + (r.present ? ' ' + m.ks_present({ count: r.present }) : '')
       await load()
-    } catch (e) { error = e instanceof Error ? e.message : 'Data awal belum dimuat.' } finally { busy = false }
+    } catch (e) { error = e instanceof Error ? e.message : m.ks_failed() } finally { busy = false }
   }
   onMount(load)
 </script>
 
 {#if summary}<section class="ks" aria-labelledby="ks-title">
-    <h3 id="ks-title">Data awal pengetahuan</h3>
-    <p>{summary.entities ? 'Node ini memuat ' + summary.entities + ' entri, ' + summary.assertions + ' pernyataan dan ' + summary.excerpts + ' kutipan.' : 'Peta pengetahuan masih kosong. Data awal berisi tempat, masyarakat dan bahasa di Tanah Papua, dengan kutipan dari sumber publik yang sudah diperiksa.'}</p>
-    {#if !summary.entities}<button type="button" onclick={seed} disabled={busy}>{busy ? 'Memuat…' : 'Muat data awal'}</button>{/if}
+    <h3 id="ks-title">{m.ks_title()}</h3>
+    <p>{summary.entities ? m.ks_summary({ entities: summary.entities, assertions: summary.assertions, excerpts: summary.excerpts }) : m.ks_empty()}</p>
+    {#if !summary.entities}<button type="button" onclick={seed} disabled={busy}>{busy ? m.common_loading() : m.ks_seed()}</button>{/if}
     {#if note}<p class="ks-note" role="status">{note}</p>{/if}
     {#if error}<p class="commons-alert" role="status">{error}</p>{/if}
   </section>{/if}

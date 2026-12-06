@@ -1,11 +1,13 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
+  import { intlLocale } from './i18n.ts'
   // The kinds of the Ensiklopedia as cards that show a real glimpse of what each kind holds (Grafit: cover cards
   // with a dark wash where there is a picture, calm typographic plates where there is none). Cards come in trios,
   // one large and two small, so the grid has a rhythm without a wall of equal tiles:
   // - `semua` (/wiki): Tempat (terrain map), Bahasa (Peta Kata dots), Kamus (one word in a few languages), then
   //   Makhluk hidup (a species photo), Bentang alam (a terrain crop of a mountain), Suku (real names).
   // - `jelajah`: only the second trio, because Jelajah shows places and languages in their own blocks above.
-  // A kind with fewer than three entries is not given a card; it joins "Kategori lain" with its honest count.
+  // A kind with fewer than three entries is not given a card; it joins m.ek_other_kinds() with its honest count.
   import { ArrowUpRight } from '@lucide/svelte'
   import RegionArt, { type Atlas } from './RegionArt.svelte'
   import TerrainTiles from './TerrainTiles.svelte'
@@ -21,7 +23,7 @@
   const count = (k: string) => (k === 'kamus' ? index?.kamusLanguages ?? 0 : index?.counts[k] ?? 0)
   const of = (k: string) => (index?.entries ?? []).filter((e) => e.kind === k)
   const subWords = (k: string, n = 5) => joinWords((index?.subs[k] ?? []).slice(0, n).map((s) => s.label))
-  const fmt = (n: number) => n.toLocaleString('id-ID')
+  const fmt = (n: number) => n.toLocaleString(intlLocale())
 
   const codeOf = $derived(new Map((glimpse?.languages ?? []).map((l) => [l.slug, l.code])))
   const withWords = $derived(count('kamus'))
@@ -51,7 +53,7 @@
   const tempatSubs = $derived.by(() => {
     const s = new Map((index?.subs.tempat ?? []).map((x) => [x.key, x.count]))
     const towns = (s.get('regency') ?? 0) + (s.get('city') ?? 0)
-    return [s.get('customary-region') ? s.get('customary-region') + ' wilayah adat' : '', s.get('province') ? s.get('province') + ' provinsi' : '', towns ? towns + ' kabupaten dan kota' : ''].filter(Boolean)
+    return [s.get('customary-region') ? m.ek_regions({ count: s.get('customary-region') ?? 0 }) : '', s.get('province') ? m.ek_provinces({ count: s.get('province') ?? 0 }) : '', towns ? m.ek_towns({ count: towns }) : ''].filter(Boolean)
   })
 
   type Card = { kind: string; href: string; title: string; meta: string }
@@ -59,14 +61,14 @@
   const trios = $derived.by(() => {
     if (!index) return []
     const first: Card[] = [
-      card('tempat', shortCount(count('tempat')) + ' entri' + (tempatSubs.length ? ' · ' + joinWords(tempatSubs) : '')),
-      card('bahasa', fmt(count('bahasa')) + ' bahasa · ' + fmt(withWords) + ' punya kata'),
-      card('kamus', fmt(withWords) + ' bahasa punya kata'),
+      card('tempat', m.kind_entries_count({ count: shortCount(count('tempat')) }) + (tempatSubs.length ? ' · ' + joinWords(tempatSubs) : '')),
+      card('bahasa', m.ek_lang_words({ count: fmt(count('bahasa')), words: fmt(withWords) })),
+      card('kamus', m.bi_with_words({ count: fmt(withWords) })),
     ]
     const second: Card[] = [
-      card('makhluk', count('makhluk') + ' entri' + (subWords('makhluk') ? ' · ' + subWords('makhluk') : '')),
-      card('bentang-alam', count('bentang-alam') + ' entri' + (subWords('bentang-alam') ? ' · ' + subWords('bentang-alam') : '')),
-      card('suku', fmt(count('suku')) + ' entri'),
+      card('makhluk', m.kind_entries_count({ count: count('makhluk') }) + (subWords('makhluk') ? ' · ' + subWords('makhluk') : '')),
+      card('bentang-alam', m.kind_entries_count({ count: count('bentang-alam') }) + (subWords('bentang-alam') ? ' · ' + subWords('bentang-alam') : '')),
+      card('suku', m.kind_entries_count({ count: fmt(count('suku')) })),
     ]
     const keep = (list: Card[]) => list.filter((c) => count(c.kind) >= MIN)
     return (set === 'semua' ? [keep(first), keep(second)] : [keep(second)]).filter((t) => t.length)
@@ -80,7 +82,7 @@
       kind: k,
       href: '/wiki/jenis/' + k,
       title: KIND_NAME[k] ?? k,
-      meta: k === 'lembaga' ? count(k) + ' lembaga' : count(k) + ' entri',
+      meta: k === 'lembaga' ? m.ek_orgs({ count: count(k) }) : m.kind_entries_count({ count: count(k) }),
       names: k === 'lembaga' ? (index?.lembaga ?? []).map((l) => l.title) : sampleNames(of(k), /^$/, 3),
       thumb: of(k).find((e) => e.thumb)?.thumb ?? null,
     })),
@@ -90,7 +92,7 @@
 {#if index}
   <div class="ek">
     {#each trios as trio, t (t)}
-      <ul class={'ek-trio n' + trio.length} class:mirror={t % 2 === 1} aria-label="Isi Ensiklopedia">
+      <ul class={'ek-trio n' + trio.length} class:mirror={t % 2 === 1} aria-label={m.ek_contents()}>
         {#each trio as c, i (c.kind)}
           {@const cover = c.kind === 'tempat' || (c.kind === 'makhluk' && creature) || (c.kind === 'bentang-alam' && crop)}
           <li class:big={i === 0} class={'k-' + c.kind}>
@@ -106,7 +108,7 @@
               {:else if c.kind === 'kamus'}
                 <div class="ek-art ek-specimen">
                   {#if glimpse?.specimen.length}
-                    <p class="ek-concept">Kata untuk <b>{glimpse.concept.id}</b></p>
+                    <p class="ek-concept">{m.ek_word_for()} <b>{glimpse.concept.id}</b></p>
                     <dl>{#each glimpse.specimen.slice(0, 4) as s (s.code)}<div><dt>{s.form}</dt><dd>{s.name}</dd></div>{/each}</dl>
                   {/if}
                 </div>
@@ -127,7 +129,7 @@
 
     {#if others.length}
       <div class="ek-lain">
-        <h3>Kategori lain</h3>
+        <h3>{m.ek_other_kinds()}</h3>
         <ul>
           {#each others as o (o.kind)}<li>
               <a href={o.href}>
@@ -139,7 +141,7 @@
       </div>
     {/if}
 
-    {#if creaturePhoto || crop}<p class="ek-credit">{[creaturePhoto ? 'Foto ' + creature?.title + ': ' + creaturePhoto : '', 'Peta dasar © EOX, OpenStreetMap contributors'].filter(Boolean).join('. ')}.</p>{/if}
+    {#if creaturePhoto || crop}<p class="ek-credit">{[creaturePhoto ? m.ek_photo({ title: creature?.title ?? '', credit: creaturePhoto }) : '', m.ek_basemap()].filter(Boolean).join('. ')}.</p>{/if}
   </div>
 {:else}
   <div class="ek-hold" aria-hidden="true"><span></span><span></span><span></span></div>

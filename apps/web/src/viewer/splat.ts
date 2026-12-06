@@ -1,3 +1,4 @@
+import { m } from '../paraglide/messages.js'
 /**
  * Zero-dependency browser parser for 3D Gaussian Splats:
  * - Niantic .spz v2 (gzipped quantized Gaussians, decompressed via browser DecompressionStream)
@@ -23,7 +24,7 @@ const sigmoid = (x: number) => 1 / (1 + Math.exp(-x))
 
 async function gunzip(bytes: Uint8Array): Promise<Uint8Array<ArrayBuffer>> {
   if (typeof DecompressionStream === 'undefined') {
-    throw new Error('Browser tidak mendukung dekompresi SPZ (DecompressionStream).')
+    throw new Error(m.vw_no_spz())
   }
   const ds = new DecompressionStream('gzip')
   const stream = new Response(new Blob([new Uint8Array(bytes)]).stream().pipeThrough(ds))

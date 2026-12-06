@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from '../paraglide/messages.js'
   // One image or a set of images that can be zoomed: the wheel or two fingers zoom at the pointer, a double tap
   // zooms in or out, dragging moves a zoomed image, and the arrows or the thumbnails change the image. Each image
   // shows its own maker and licence, because images in one set can come from different people.
@@ -59,22 +60,22 @@
 
 <div class="ib">
   <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
-  <div class="ib-frame" bind:this={box} class:zoomed={scale > 1} tabindex="0" role="application" aria-roledescription="gambar yang bisa diperbesar" aria-label={label + '. ' + photo.alt + '. Tambah dan kurang memperbesar, panah berganti gambar.'} onwheel={wheel} onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={up} onkeydown={key}>
+  <div class="ib-frame" bind:this={box} class:zoomed={scale > 1} tabindex="0" role="application" aria-roledescription={m.vw_zoomable()} aria-label={label + '. ' + photo.alt + '. ' + m.vw_image_keys()} onwheel={wheel} onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={up} onkeydown={key}>
     {#key photo.src}<img src={photo.src} alt={photo.alt} width={photo.width} height={photo.height} draggable="false" class:ready={loaded} onload={() => (loaded = true)} style:transform={`translate(${tx}px, ${ty}px) scale(${scale})`} />{/key}
   </div>
   <div class="vw-tools">
-    <button type="button" onclick={() => zoomAt(1.4)} aria-label="Perbesar" title="Perbesar"><Plus size={16} /></button>
-    <button type="button" onclick={() => zoomAt(1 / 1.4)} aria-label="Perkecil" title="Perkecil" disabled={scale === 1}><Minus size={16} /></button>
-    <button type="button" onclick={reset} aria-label="Atur ulang tampilan" title="Atur ulang tampilan" disabled={scale === 1}><RotateCcw size={15} /></button>
+    <button type="button" onclick={() => zoomAt(1.4)} aria-label={m.vw_zoom_in()} title={m.vw_zoom_in()}><Plus size={16} /></button>
+    <button type="button" onclick={() => zoomAt(1 / 1.4)} aria-label={m.vw_zoom_out()} title={m.vw_zoom_out()} disabled={scale === 1}><Minus size={16} /></button>
+    <button type="button" onclick={reset} aria-label={m.vw_reset()} title={m.vw_reset()} disabled={scale === 1}><RotateCcw size={15} /></button>
   </div>
   {#if photos.length > 1}
-    <button type="button" class="ib-nav ib-prev" onclick={() => go(at - 1)} aria-label="Gambar sebelumnya"><ChevronLeft size={20} /></button>
-    <button type="button" class="ib-nav ib-next" onclick={() => go(at + 1)} aria-label="Gambar berikutnya"><ChevronRight size={20} /></button>
+    <button type="button" class="ib-nav ib-prev" onclick={() => go(at - 1)} aria-label={m.vw_prev_image()}><ChevronLeft size={20} /></button>
+    <button type="button" class="ib-nav ib-next" onclick={() => go(at + 1)} aria-label={m.vw_next_image()}><ChevronRight size={20} /></button>
   {/if}
   <div class="ib-foot">
-    <p class="ib-credit">{photo.note ? photo.note + ' ' : ''}Foto {photo.credit} · <a href={photo.licence.url ?? photo.url} target="_blank" rel="noopener noreferrer">{photo.licence.name}</a> · <a href={photo.url} target="_blank" rel="noopener noreferrer">sumber</a>{photos.length > 1 ? ' · ' + (at + 1) + ' dari ' + photos.length : ''}</p>
-    {#if photos.length > 1}<div class="ib-thumbs" role="tablist" aria-label="Pilih gambar">
-        {#each photos as p, i (p.src)}<button type="button" role="tab" aria-selected={i === at} aria-label={'Gambar ' + (i + 1) + ': ' + p.alt} onclick={() => go(i)}><img src={p.src} alt="" loading="lazy" /></button>{/each}
+    <p class="ib-credit">{photo.note ? photo.note + ' ' : ''}{m.vw_photo_by({ credit: photo.credit })} · <a href={photo.licence.url ?? photo.url} target="_blank" rel="noopener noreferrer">{photo.licence.name}</a> · <a href={photo.url} target="_blank" rel="noopener noreferrer">{m.vw_source_link()}</a>{photos.length > 1 ? ' · ' + m.vw_n_of({ n: at + 1, total: photos.length }) : ''}</p>
+    {#if photos.length > 1}<div class="ib-thumbs" role="tablist" aria-label={m.vw_pick_image()}>
+        {#each photos as p, i (p.src)}<button type="button" role="tab" aria-selected={i === at} aria-label={m.vw_image_n({ n: i + 1, alt: p.alt })} onclick={() => go(i)}><img src={p.src} alt="" loading="lazy" /></button>{/each}
       </div>{/if}
   </div>
 </div>

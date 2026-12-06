@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { m } from '../paraglide/messages.js'
+  import { intlLocale } from '../i18n.ts'
   // A species: licensed photos, the places where it has been recorded in Tanah Papua (GBIF occurrences with an open
   // licence, rounded so that no exact nest or roost can be read from the map), and a recording when there is one.
   import { onMount } from 'svelte'
@@ -11,7 +13,7 @@
   let { object }: { object: ViewerObject } = $props()
   type View = 'foto' | 'sebaran' | 'suara'
   const views = $derived([...(object.photos?.length ? ['foto'] : []), ...(object.species?.occurrences ? ['sebaran'] : []), ...(object.audio ? ['suara'] : [])] as View[])
-  const LABEL: Record<View, string> = { foto: 'Foto', sebaran: 'Sebaran', suara: 'Suara' }
+  const LABEL: Record<View, string> = { foto: m.vw_photo(), sebaran: m.vw_range(), suara: m.vw_sound() }
   let view = $state<View>('foto'), host = $state<HTMLDivElement>(), mapPhase = $state<'idle' | 'loading' | 'ready' | 'failed'>('idle')
   let map: any = null
   onMount(() => { view = views[0] ?? 'foto'; return () => map?.remove() })
@@ -37,7 +39,7 @@
         map.addLayer({ id: 'sp-base', type: 'raster', source: 'sp-base' })
         map.addSource('sp-prov', { type: 'geojson', data: OUTLINES.provinces })
         map.addLayer({ id: 'sp-prov', type: 'line', source: 'sp-prov', paint: { 'line-width': 1, 'line-opacity': 0.7, 'line-color': '#6b6f7a' } })
-        map.addSource('sp-occ', { type: 'geojson', attribution: 'Catatan keberadaan: GBIF.org', data: { type: 'FeatureCollection', features: data.points.map(([lon, lat, n]) => ({ type: 'Feature', properties: { n }, geometry: { type: 'Point', coordinates: [lon, lat] } })) } })
+        map.addSource('sp-occ', { type: 'geojson', attribution: m.vw_gbif_attr(), data: { type: 'FeatureCollection', features: data.points.map(([lon, lat, n]) => ({ type: 'Feature', properties: { n }, geometry: { type: 'Point', coordinates: [lon, lat] } })) } })
         map.addLayer({ id: 'sp-occ', type: 'circle', source: 'sp-occ', paint: { 'circle-color': '#067132', 'circle-opacity': 0.78, 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 1.2, 'circle-radius': ['interpolate', ['linear'], ['get', 'n'], 1, 4.5, 10, 8, 50, 12] } })
         mapPhase = 'ready'
       })
@@ -48,14 +50,14 @@
 </script>
 
 <div class="sp">
-  {#if views.length > 1}<div class="vw-floating sp-views" role="tablist" aria-label="Tampilan spesies">
+  {#if views.length > 1}<div class="vw-floating sp-views" role="tablist" aria-label={m.vw_species_view()}>
       {#each views as v (v)}<button type="button" role="tab" aria-selected={view === v} onclick={() => (view = v)}>{LABEL[v]}</button>{/each}
     </div>{/if}
-  <div class="sp-pane" hidden={view !== 'foto'}>{#if object.photos?.length}<ImageBody photos={object.photos} label={'Foto ' + object.title} />{/if}</div>
+  <div class="sp-pane" hidden={view !== 'foto'}>{#if object.photos?.length}<ImageBody photos={object.photos} label={m.vw_photo_of({ title: object.title })} />{/if}</div>
   <div class="sp-pane sp-map" hidden={view !== 'sebaran'}>
-    <div class="sp-host" bind:this={host} role="region" aria-label={'Peta catatan keberadaan ' + object.title + ' di Tanah Papua'}></div>
-    {#if mapPhase === 'loading'}<p class="sp-wait" role="status">Memuat peta sebaran</p>{:else if mapPhase === 'failed'}<p class="sp-wait">Peta sebaran belum dapat dimuat.</p>{/if}
-    {#if object.species?.occurrences}<p class="sp-note">Peta ini memuat {object.species.occurrences.shown.toLocaleString('id-ID')} dari {object.species.occurrences.total.toLocaleString('id-ID')} catatan GBIF di Tanah Papua, yaitu catatan yang berlisensi terbuka. {object.species.occurrences.rounding} <a href={object.species.occurrences.url} target="_blank" rel="noopener noreferrer">Lihat di GBIF</a></p>{/if}
+    <div class="sp-host" bind:this={host} role="region" aria-label={m.vw_occ_map({ title: object.title })}></div>
+    {#if mapPhase === 'loading'}<p class="sp-wait" role="status">{m.vw_range_loading()}</p>{:else if mapPhase === 'failed'}<p class="sp-wait">{m.vw_range_failed()}</p>{/if}
+    {#if object.species?.occurrences}<p class="sp-note">{m.vw_occ_note({ shown: object.species.occurrences.shown.toLocaleString(intlLocale()), total: object.species.occurrences.total.toLocaleString(intlLocale()) })} {object.species.occurrences.rounding} <a href={object.species.occurrences.url} target="_blank" rel="noopener noreferrer">{m.vw_see_gbif()}</a></p>{/if}
   </div>
   {#if object.audio}<div class="sp-pane" hidden={view !== 'suara'}><AudioBody {object} /></div>{/if}
 </div>

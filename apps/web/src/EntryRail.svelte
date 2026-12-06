@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   // The Letak rail of an entry page (docs/plan/one-page-system-2026-11-21.md §3): where the entry sits in its chain
   // (a place in the administrative spine with its wilayah adat beside it, a language in its family, a topic in its
   // group, a species in its taxonomy), with the current entry open, then the lembaga that manages it, the communities that label it, the lembaga
@@ -22,50 +23,50 @@
 
 <div class="er" class:inline>
   <nav class="er-block" aria-labelledby={uid + '-letak'}>
-    <h2 id={uid + '-letak'}>Letak</h2>
+    <h2 id={uid + '-letak'}>{m.ep_location()}</h2>
     <ol class="er-tree">
       {#each entry.chain as c, i (i)}<li style={`--d:${Math.min(i, 4)}`}>
           {#if c.href}<a href={c.href}>{c.title}</a>{:else}<span>{c.title}</span>{/if}
         </li>{/each}
       <li class="er-here" style={`--d:${Math.min(entry.chain.length, 4)}`} aria-current="page">
         <strong>{entry.title}</strong>
-        {#if entry.children.length}<ul class="er-children" aria-label={'Di dalam ' + entry.title}>
+        {#if entry.children.length}<ul class="er-children" aria-label={m.er_inside({ title: entry.title })}>
             {#each children as ch (ch.slug)}<li><a href={ch.href}>{ch.title}</a></li>{/each}
-            {#if entry.children.length > FIRST}<li><button type="button" class="er-more" aria-expanded={allChildren} onclick={() => (allChildren = !allChildren)}>{allChildren ? 'Tampilkan lebih sedikit' : 'Semua ' + entry.children.length}<ChevronDown size={14} aria-hidden="true" /></button></li>{/if}
+            {#if entry.children.length > FIRST}<li><button type="button" class="er-more" aria-expanded={allChildren} onclick={() => (allChildren = !allChildren)}>{allChildren ? m.lk_show_less() : m.er_all({ count: entry.children.length })}<ChevronDown size={14} aria-hidden="true" /></button></li>{/if}
           </ul>{/if}
       </li>
     </ol>
-    {#if entry.overlay.length && isPlace}<p class="er-overlay"><CornerDownRight size={14} aria-hidden="true" /><span>Wilayah adat {#each entry.overlay as o, i (o.slug)}{#if i}<span aria-hidden="true">, </span>{/if}<a href={o.href}>{o.title}</a>{/each}</span></p>{/if}
+    {#if entry.overlay.length && isPlace}<p class="er-overlay"><CornerDownRight size={14} aria-hidden="true" /><span>{m.er_overlay()} {#each entry.overlay as o, i (o.slug)}{#if i}<span aria-hidden="true">, </span>{/if}<a href={o.href}>{o.title}</a>{/each}</span></p>{/if}
   </nav>
 
   {#if entry.managedBy}<section class="er-block" aria-labelledby={uid + '-managed'}>
-      <h2 id={uid + '-managed'}>Dikelola oleh</h2>
+      <h2 id={uid + '-managed'}>{m.ep_managed_label()}</h2>
       <a class="er-room" href={'/groups/' + entry.managedBy.id}>
         <span class="cx-avatar sage small avatar-tinted" style={avatarTone(entry.managedBy.id)} aria-hidden="true">{initials(entry.managedBy.title)}</span>
-        <span><strong>{entry.managedBy.title}</strong><small>Halaman lembaga</small></span>
+        <span><strong>{entry.managedBy.title}</strong><small>{m.er_org_page()}</small></span>
       </a>
     </section>{/if}
 
   {#if entry.communities.length}<section class="er-block" aria-labelledby={uid + '-rooms'}>
-      <h2 id={uid + '-rooms'}>Komunitas di sini</h2>
+      <h2 id={uid + '-rooms'}>{m.er_rooms()}</h2>
       <div class="er-rooms">
         {#each rooms as c (c.id)}<a class="er-room" href={'/communities/' + c.id}>
             <span class="cx-avatar sage small avatar-tinted" style={avatarTone(c.id)} aria-hidden="true">{initials(c.title)}</span>
-            <span><strong>{c.title}</strong><small>{c.via ? 'Lewat ' + c.via.title : c.visibility === 'public' ? 'Publik' : 'Khusus anggota'}</small></span>
+            <span><strong>{c.title}</strong><small>{c.via ? m.er_via({ title: c.via.title }) : c.visibility === 'public' ? m.er_public() : m.er_members_only()}</small></span>
           </a>{/each}
-        {#if entry.communities.length > 5}<button type="button" class="er-more" aria-expanded={allRooms} onclick={() => (allRooms = !allRooms)}>{allRooms ? 'Tampilkan lebih sedikit' : 'Semua ' + entry.communities.length + ' komunitas'}<ChevronDown size={14} aria-hidden="true" /></button>{/if}
+        {#if entry.communities.length > 5}<button type="button" class="er-more" aria-expanded={allRooms} onclick={() => (allRooms = !allRooms)}>{allRooms ? m.lk_show_less() : m.er_all_rooms({ count: entry.communities.length })}<ChevronDown size={14} aria-hidden="true" /></button>{/if}
       </div>
     </section>{/if}
 
   {#if entry.groups.length}<section class="er-block" aria-labelledby={uid + '-groups'}>
-      <h2 id={uid + '-groups'}>Lembaga terkait</h2>
+      <h2 id={uid + '-groups'}>{m.er_orgs()}</h2>
       <ul class="er-links">{#each entry.groups as g (g.id)}<li><a href={'/groups/' + g.id}>{g.title}</a></li>{/each}</ul>
     </section>{/if}
 
   {#if entry.kios?.length}<div class="er-block"><KiosPlace items={entry.kios} place={entry.title} rail /></div>{/if}
 
   {#if entry.related.length}<section class="er-block" aria-labelledby={uid + '-related'}>
-      <h2 id={uid + '-related'}>Terkait</h2>
+      <h2 id={uid + '-related'}>{m.er_related()}</h2>
       <ul class="er-links">{#each entry.related as r (r.slug)}<li><a href={r.href}><span>{r.title}</span>{#if r.sub}<small>{r.sub}</small>{/if}</a></li>{/each}</ul>
     </section>{/if}
 </div>

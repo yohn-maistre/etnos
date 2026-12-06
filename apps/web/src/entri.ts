@@ -1,3 +1,5 @@
+import { m } from './paraglide/messages.js'
+import { intlLocale } from './i18n.ts'
 // Entries of the Ensiklopedia, read from /v1/entri (src/entri.ts on the server): one shape for a place, a language,
 // a topic, a species, a landform, an object or a page. The index is fetched once per page load.
 import { request, type Post } from './api'
@@ -75,8 +77,8 @@ export const loadEntry = (slug: string, signal?: AbortSignal) => request<Entry>(
 
 /** A count in everyday short form: 1.234 stays, 12.300 becomes 12,3 rb. */
 export function shortCount(n: number): string {
-  if (n >= 10000) return (n / 1000).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' rb'
-  return n.toLocaleString('id-ID')
+  if (n >= 10000) return m.entri_thousands({ n: (n / 1000).toLocaleString(intlLocale(), { maximumFractionDigits: 1 }) })
+  return n.toLocaleString(intlLocale())
 }
 /** Entries that sit in a place, or everything when no place is chosen. */
 export const inScope = (e: IndexEntry, scope: string) => !scope || e.slug === scope || e.within.includes(scope)

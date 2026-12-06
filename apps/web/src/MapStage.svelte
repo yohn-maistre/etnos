@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   // The knowledge map as one stage: one canvas, one set of points, and an arrangement per lens. Choosing a lens only
   // changes where the points should be; they travel there in about 650 ms (with reduced motion they jump). Every
   // layout is computed once (stage-layouts.ts), each frame only interpolates, and the loop stops when nothing moves.
@@ -297,7 +298,7 @@
       }
       lines.forEach((t, k) => ctx.fillText(t, c[0], c[1] - r - 7 - (lines.length - 1 - k) * (size + 2)))
       ctx.font = `500 ${size - 1}px ${family}`; ctx.fillStyle = muted; ctx.globalAlpha = 0.9 * w
-      ctx.fillText(g.count ? String(g.count) : 'belum ada', c[0], c[1] + r + size + 5)
+      ctx.fillText(g.count ? String(g.count) : m.pkp_none(), c[0], c[1] + r + size + 5)
     })
     ctx.globalAlpha = 1
   }
@@ -357,7 +358,7 @@
       if (x < -bx - 0.001 || x > bx + 0.001 || (!major && (!minor || sLen < 420))) continue
       labelAt([x, sEdge[0][1], sEdge[0][2]], text, [sOut[0] * 0.15, Math.sign(sOut[1] || 1)], false, major ? 1.5 : 1)
     }
-    labelAt([0, sEdge[0][1], sEdge[0][2]], 'Ukuran', [0, Math.sign(sOut[1] || 1)], true, 3, 28)
+    labelAt([0, sEdge[0][1], sEdge[0][2]], m.ent_size(), [0, Math.sign(sOut[1] || 1)], true, 3, 28)
     // Pace along y.
     const pEdge = pick([[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([sx, sz]) => [[sx * bx, -by, sz * bz], [sx * bx, by, sz * bz]] as [Vec, Vec]), (m) => -m[0] - m[2] * 0.01)
     const pOut = outward(pEdge)
@@ -366,7 +367,7 @@
       if (y < -by - 0.001 || y > by + 0.001 || (!major && !minor)) continue
       labelAt([pEdge[0][0], y, pEdge[0][2]], text, [Math.sign(pOut[0] || -1), pOut[1] * 0.05], false, major ? 1.5 : 1)
     }
-    labelAt([pEdge[0][0], by, pEdge[0][2]], 'Lama berubah', [Math.sign(pOut[0] || -1) * 0.2, -1], true)
+    labelAt([pEdge[0][0], by, pEdge[0][2]], m.ent_pace(), [Math.sign(pOut[0] || -1) * 0.2, -1], true)
     // Level along z, only when the box is turned enough to show depth.
     const lEdge = pick([[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([sx, sy]) => [[sx * bx, sy * by, -bz], [sx * bx, sy * by, bz]] as [Vec, Vec]), (m) => m[1] + m[0] * 0.3)
     const a = P(lEdge[0]), b = P(lEdge[1]), lLen = Math.hypot(a[0] - b[0], a[1] - b[1])
@@ -379,7 +380,7 @@
         labelAt([lEdge[0][0], lEdge[0][1], (zOf(bd.classes[0]) + zOf(bd.classes[bd.classes.length - 1])) / 2], bd.label, dir, false, end ? 2 : 1)
       })
       const back = P([lEdge[0][0], lEdge[0][1], bz])[2] > P([lEdge[0][0], lEdge[0][1], -bz])[2] ? bz : -bz
-      labelAt([lEdge[0][0], lEdge[0][1], back * 1.12], 'Tingkat', dir, true, 2.5)
+      labelAt([lEdge[0][0], lEdge[0][1], back * 1.12], m.lens_level(), dir, true, 2.5)
     }
     const taken: [number, number, number, number][] = []
     for (const l of queue.sort((x, y) => y.prio - x.prio)) {
@@ -490,15 +491,15 @@
 
 <!-- role="application": arrows turn the frame where it can turn, + and - zoom, 0 resets. The list of all things sits beside the map. -->
 <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
-<div class="ms" class:fill={height === 'fill'} class:turn={turnable} class:hold={lens === 'skala' && threeD} tabindex="0" role="application" aria-roledescription="peta pengetahuan" aria-label={label + ' Susunan sekarang: ' + LENS_LABEL[lens] + '.'} onkeydown={key}>
+<div class="ms" class:fill={height === 'fill'} class:turn={turnable} class:hold={lens === 'skala' && threeD} tabindex="0" role="application" aria-roledescription={m.ms_role()} aria-label={label + ' ' + m.ms_layout_now({ lens: LENS_LABEL[lens] })} onkeydown={key}>
   <canvas bind:this={canvas} aria-hidden="true" onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={() => (drag = null)} onpointerleave={() => (hovered = -1)} onwheel={wheel}></canvas>
   <div class="ms-tools">
-    <button type="button" onclick={() => zoomBy(1.25)} aria-label="Perbesar" title="Perbesar"><Plus size={16} /></button>
-    <button type="button" onclick={() => zoomBy(1 / 1.25)} aria-label="Perkecil" title="Perkecil"><Minus size={16} /></button>
-    <button type="button" onclick={reset} aria-label="Atur ulang tampilan" title="Atur ulang tampilan"><RotateCcw size={15} /></button>
-    {#if lens === 'skala'}<button type="button" class="ms-3d" aria-pressed={threeD} aria-label={threeD ? 'Tampilkan datar' : 'Putar 3D'} onclick={() => (threeD = !threeD)} title={threeD ? 'Tampilkan datar' : 'Putar 3D'}><Box size={15} aria-hidden="true" /><span>{threeD ? 'Datar' : 'Putar 3D'}</span></button>{/if}
+    <button type="button" onclick={() => zoomBy(1.25)} aria-label={m.vw_zoom_in()} title={m.vw_zoom_in()}><Plus size={16} /></button>
+    <button type="button" onclick={() => zoomBy(1 / 1.25)} aria-label={m.vw_zoom_out()} title={m.vw_zoom_out()}><Minus size={16} /></button>
+    <button type="button" onclick={reset} aria-label={m.vw_reset()} title={m.vw_reset()}><RotateCcw size={15} /></button>
+    {#if lens === 'skala'}<button type="button" class="ms-3d" aria-pressed={threeD} aria-label={threeD ? m.ms_flat() : m.ms_rotate()} onclick={() => (threeD = !threeD)} title={threeD ? m.ms_flat() : m.ms_rotate()}><Box size={15} aria-hidden="true" /><span>{threeD ? m.ms_flat_short() : m.ms_rotate()}</span></button>{/if}
   </div>
-  {#if tip}<p class="ms-tip" aria-hidden="true"><strong>{tip.title}</strong>{#if lens === 'skala' && tip.world?.size} · {rangeWords(tip.world.size, sizeWords)}{/if}{#if lens === 'skala' && tip.world?.pace} · berubah dalam {rangeWords(tip.world.pace, paceWords)}{/if}{#if lens !== 'skala'} · {tip.witnesses} sumber{/if}</p>{/if}
+  {#if tip}<p class="ms-tip" aria-hidden="true"><strong>{tip.title}</strong>{#if lens === 'skala' && tip.world?.size} · {rangeWords(tip.world.size, sizeWords)}{/if}{#if lens === 'skala' && tip.world?.pace} {m.ms_changes_in({ value: rangeWords(tip.world.pace, paceWords) })}{/if}{#if lens !== 'skala'} {m.ms_sources({ count: tip.witnesses })}{/if}</p>{/if}
 </div>
 
 <style>

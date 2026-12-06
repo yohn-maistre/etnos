@@ -1,7 +1,9 @@
+import { intlLocale } from './i18n.ts'
 // Records for the full-screen viewer (Penampil, `/wiki/lihat/:id`): one shell for every kind of record, with a body
 // for each media kind. The records are a static file built by scripts/observatory/build-viewer-seed.mjs from open
 // sources (GBIF, Wikidata, Wikimedia Commons, Zenodo, The Met, iNaturalist); every record names its sources and their
 // licences. A dataset from the catalogue opens in the same viewer through `data-<id>`.
+import { m } from './paraglide/messages.js'
 
 export type Licence = { name: string; url?: string }
 export type Source = { title: string; url: string; publisher?: string; licence?: Licence; attribution?: string; note?: string }
@@ -43,12 +45,12 @@ export type Occurrences = { checked: string; query: string; licences: string[]; 
 export type Preview = { checked: string; source: string; columns: { key: string; label: string }[]; rows: Record<string, string | number | null>[]; total: number }
 
 export const KIND_LABEL: Record<Kind, string> = {
-  model: 'Benda 3D',
-  species: 'Spesies',
-  landform: 'Bentang alam',
-  images: 'Gambar',
-  audio: 'Rekaman suara',
-  dataset: 'Dataset',
+  model: m.vk_model(),
+  species: m.vk_species(),
+  landform: m.vk_landform(),
+  images: m.vk_images(),
+  audio: m.vk_audio(),
+  dataset: m.vk_dataset(),
 }
 
 let cache: Promise<ViewerObject[]> | null = null
@@ -74,8 +76,8 @@ export function objectsAbout(all: ViewerObject[], thing: string): ViewerObject[]
 
 /** A byte count in everyday words: "3,4 MB". */
 export function sizeLabel(bytes: number): string {
-  if (bytes >= 1e6) return (bytes / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' MB'
-  return Math.max(1, Math.round(bytes / 1e3)).toLocaleString('id-ID') + ' kB'
+  if (bytes >= 1e6) return (bytes / 1e6).toLocaleString(intlLocale(), { maximumFractionDigits: 1 }) + ' MB'
+  return Math.max(1, Math.round(bytes / 1e3)).toLocaleString(intlLocale()) + ' kB'
 }
 
 /** The order records are shown in when no list is given: objects first, then species, landforms and the rest. */

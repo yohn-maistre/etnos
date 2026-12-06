@@ -1,4 +1,5 @@
 <script lang="ts" module>
+  import { m } from './paraglide/messages.js'
   import type { World } from './world-scale.ts'
   export type KNode = { id: string; class: string; title: string; context?: string | null; regions: string[]; degree: number; witnesses: number; excerpts?: number; voices?: Record<string, number>; gaps: string[]; world?: World }
   export type KEdge = { source: string; target: string; predicate: string; logical: string; voices?: string[]; support?: string[] }
@@ -31,8 +32,8 @@
     witnesses = $state<Map<string, Witness>>(new Map()),
     narrow = $state(false)
   const node = $derived(id ? nodes.get(id) : undefined)
-  const CLASS: Record<string, string> = { tempat: 'Tempat', bahasa: 'Bahasa', kelompok: 'Masyarakat' }
-  const VOICE: Record<string, string> = { ensiklopedia: 'ensiklopedia', pemerintah: 'pemerintah', penutur: 'penutur', peneliti: 'peneliti', warga: 'warga' }
+  const CLASS: Record<string, string> = { tempat: m.pk_kind_place(), bahasa: m.ent_language(), kelompok: m.ent_people() }
+  const VOICE: Record<string, string> = { ensiklopedia: m.ent_voice_encyclopedia(), pemerintah: m.ent_voice_government(), penutur: m.ent_voice_speakers(), peneliti: m.ent_voice_researchers(), warga: m.ent_voice_residents() }
   const href = (n: KNode) => (n.context ? '/wiki/' + n.context : '/wiki?q=' + encodeURIComponent(n.title))
 
   const partOf = $derived(node ? statements.filter((s) => s.source === node.id && s.predicate === 'bagian-dari').map((s) => nodes.get(s.target)).filter((n): n is KNode => !!n) : [])
@@ -57,11 +58,11 @@
   const gapLines = $derived.by(() => {
     if (!node) return []
     const out: string[] = []
-    if (node.gaps.includes('belum-ada-halaman')) out.push('Belum ada halaman wiki.')
-    if (node.gaps.includes('belum-ada-penutur')) out.push('Belum ada keterangan dari penutur atau warga setempat.')
-    if (node.gaps.includes('satu-suara') && voiceList.length) out.push('Semua sumbernya berasal dari ' + voiceList[0] + '.')
-    if (node.gaps.includes('sedikit-saksi')) out.push('Baru ' + node.witnesses + ' sumber yang menyebutnya.')
-    if (node.gaps.includes('belum-ada-pernyataan')) out.push('Belum ada pernyataan yang menghubungkannya dengan entri lain.')
+    if (node.gaps.includes('belum-ada-halaman')) out.push(m.ent_gap_page())
+    if (node.gaps.includes('belum-ada-penutur')) out.push(m.ent_gap_speakers())
+    if (node.gaps.includes('satu-suara') && voiceList.length) out.push(m.ent_gap_one_voice({ voice: voiceList[0] }))
+    if (node.gaps.includes('sedikit-saksi')) out.push(m.ent_gap_few({ count: node.witnesses }))
+    if (node.gaps.includes('belum-ada-pernyataan')) out.push(m.ent_gap_statements())
     return out
   })
 
@@ -103,63 +104,63 @@
   <Sheet.Content side={narrow ? 'bottom' : 'right'} class="entity-panel">
     {#if node}
       <Sheet.Header class="ep-head">
-        <p class="ep-meta">{CLASS[node.class] ?? node.class}{node.regions[0] ? ' · ' + regionTitle(node.regions[0]) : ''} · {node.witnesses} sumber · {node.excerpts ?? 0} kutipan</p>
+        <p class="ep-meta">{CLASS[node.class] ?? node.class}{node.regions[0] ? ' · ' + regionTitle(node.regions[0]) : ''} {m.ent_meta({ sources: node.witnesses, excerpts: node.excerpts ?? 0 })}</p>
         <Sheet.Title class="ep-title">{node.title}</Sheet.Title>
-        <Sheet.Description class="ep-desc">{voiceList.length ? 'Disebut oleh sumber ' + voiceList.join(' dan ') + '.' : 'Belum ada sumber.'}</Sheet.Description>
+        <Sheet.Description class="ep-desc">{voiceList.length ? m.ent_named_by({ list: voiceList.join(' ' + m.common_and() + ' ') }) : m.ent_no_sources()}</Sheet.Description>
       </Sheet.Header>
       <div class="ep-body">
         {#if world && (world.size || world.pace || world.level)}<section>
-            <h3>Ukuran dan waktu</h3>
+            <h3>{m.lens_scale()}</h3>
             <ul class="ep-rows ep-world">
-              {#if world.size}<li><span class="ep-k">Ukuran</span><span>sekitar {rangeWords(world.size, sizeWords)}</span></li>{/if}
-              {#if world.pace}<li><span class="ep-k">Lama berubah</span><span>sekitar {rangeWords(world.pace, paceWords)}</span></li>{/if}
-              {#if world.level && band}<li><span class="ep-k">Tingkat</span><span class="ep-band"><span class="ep-dot" style:background={appearance.theme === 'dark' ? band.dark : band.light}></span>{band.label} (ILC {world.level.code})</span></li>{/if}
+              {#if world.size}<li><span class="ep-k">{m.ent_size()}</span><span>{m.ent_about({ value: rangeWords(world.size, sizeWords) })}</span></li>{/if}
+              {#if world.pace}<li><span class="ep-k">{m.ent_pace()}</span><span>{m.ent_about({ value: rangeWords(world.pace, paceWords) })}</span></li>{/if}
+              {#if world.level && band}<li><span class="ep-k">{m.lens_level()}</span><span class="ep-band"><span class="ep-dot" style:background={appearance.theme === 'dark' ? band.dark : band.light}></span>{band.label} (ILC {world.level.code})</span></li>{/if}
             </ul>
-            <p class="ep-note">{bases.length === 1 && bases[0] === 'rule' ? 'Semua angka ini perkiraan dari aturan umum dan belum diukur. Peninjau bisa mengoreksinya.' : 'Dasar angka ini adalah ' + bases.map((b) => BASIS[b] ?? b).join(' dan ') + '.'}</p>
-            {#if notes.length}<details class="ep-basis"><summary>Aturan yang dipakai</summary><ul>{#each notes as n (n)}<li>{n}</li>{/each}</ul></details>{/if}
+            <p class="ep-note">{bases.length === 1 && bases[0] === 'rule' ? m.ent_estimates() : m.ent_basis({ list: bases.map((b) => BASIS[b] ?? b).join(' ' + m.common_and() + ' ') })}</p>
+            {#if notes.length}<details class="ep-basis"><summary>{m.ent_rules()}</summary><ul>{#each notes as n (n)}<li>{n}</li>{/each}</ul></details>{/if}
           </section>{/if}
         {#if views.length}<section>
-            <h3>Lihat di layar penuh</h3>
+            <h3>{m.ent_full_screen()}</h3>
             <ul class="ep-data">
               {#each views as v (v.id)}<li><a href={viewerHref(v.id)} class="ep-view">{#if v.thumb}<img src={v.thumb} alt="" width="44" height="44" loading="lazy" />{/if}<span class="ep-view-text"><span>{v.title}</span><small>{KIND_LABEL[v.kind]}{v.subtitle ? ' · ' + v.subtitle : ''}</small></span></a></li>{/each}
             </ul>
           </section>{/if}
         {#if data?.length}<section>
-            <h3>Data tentang {node.title}</h3>
+            <h3>{m.ent_data_about({ title: node.title })}</h3>
             <ul class="ep-data">
               {#each data.slice(0, 5) as d (d.id)}<li><a href={'/wiki/data/' + d.id}><span>{d.title}</span><small>{KIND[d.kind] ?? d.kind} · {d.licence}</small></a></li>{/each}
             </ul>
-            {#if data.length > 5}<a class="ep-more" href="/wiki/data">Lihat semua di katalog data</a>{/if}
+            {#if data.length > 5}<a class="ep-more" href="/wiki/data">{m.ent_all_data()}</a>{/if}
           </section>{/if}
         {#if partOf.length || contains.length}<section>
-            <h3>Hubungan</h3>
+            <h3>{m.lens_relations()}</h3>
             <ul class="ep-rows">
-              {#each partOf as n}<li><button type="button" onclick={() => open(n)}><span class="ep-k">Bagian dari</span><span>{n.title}</span></button></li>{/each}
-              {#if contains.length}<li class="ep-wrap"><span class="ep-k">Mencakup</span><span class="ep-chips">{#each contains as n}<button type="button" onclick={() => open(n)}>{n.title}</button>{/each}</span></li>{/if}
+              {#each partOf as n}<li><button type="button" onclick={() => open(n)}><span class="ep-k">{m.ent_part_of()}</span><span>{n.title}</span></button></li>{/each}
+              {#if contains.length}<li class="ep-wrap"><span class="ep-k">{m.ent_contains()}</span><span class="ep-chips">{#each contains as n}<button type="button" onclick={() => open(n)}>{n.title}</button>{/each}</span></li>{/if}
             </ul>
           </section>{/if}
         {#if together.length}<section>
-            <h3>Sering disebut bersama</h3>
+            <h3>{m.ent_together()}</h3>
             <div class="ep-chips">{#each together as t}<button type="button" onclick={() => open(t.n)}>{t.n.title}</button>{/each}</div>
           </section>{/if}
         <section>
-          <h3>Kutipan sumber</h3>
-          {#if !excerpts}<p class="ep-note">Memuat kutipan…</p>
-          {:else if !sources.length}<p class="ep-note">Belum ada kutipan yang menyebut entri ini.</p>
+          <h3>{m.ent_quotes()}</h3>
+          {#if !excerpts}<p class="ep-note">{m.ent_quotes_loading()}</p>
+          {:else if !sources.length}<p class="ep-note">{m.ent_no_quotes()}</p>
           {:else}{#each sources.slice(0, 6) as s}<article class="ep-source">
                 <p class="ep-src">{#if s.witness.url}<a href={s.witness.url} target="_blank" rel="noopener noreferrer">{s.witness.title}<ArrowUpRight size={13} aria-hidden="true" /></a>{:else}{s.witness.title}{/if}{#if s.witness.publisher}<span> · {s.witness.publisher}</span>{/if}</p>
                 {#each s.list.slice(0, 2) as e}<blockquote>{e.text}</blockquote>{/each}
-                {#if s.list.length > 2}<p class="ep-note">dan {s.list.length - 2} kutipan lain dari sumber ini</p>{/if}
+                {#if s.list.length > 2}<p class="ep-note">{m.ent_more_quotes({ count: s.list.length - 2 })}</p>{/if}
               </article>{/each}
-            {#if sources.length > 6}<p class="ep-note">dan {sources.length - 6} sumber lain</p>{/if}{/if}
+            {#if sources.length > 6}<p class="ep-note">{m.ent_more_sources({ count: sources.length - 6 })}</p>{/if}{/if}
         </section>
         {#if gapLines.length}<section>
-            <h3>Yang belum diketahui</h3>
+            <h3>{m.ent_unknown()}</h3>
             <ul class="ep-gaps">{#each gapLines as g}<li>{g}</li>{/each}</ul>
           </section>{/if}
       </div>
       <Sheet.Footer class="ep-foot">
-        <a class="ep-open" href={href(node)}>{node.context ? 'Buka halaman ' + node.title : 'Cari ' + node.title + ' di wiki'}<ArrowUpRight size={15} aria-hidden="true" /></a>
+        <a class="ep-open" href={href(node)}>{node.context ? m.ent_open_page({ title: node.title }) : m.ent_search_wiki({ title: node.title })}<ArrowUpRight size={15} aria-hidden="true" /></a>
       </Sheet.Footer>
     {/if}
   </Sheet.Content>

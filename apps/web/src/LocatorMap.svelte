@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   // A light locator map for story and place pages: terrain tiles, a dot and a white label chip per place.
   // One SVG and a few cached JPEG tiles, no map library. The full interactive map stays for the observatory.
   import TerrainTiles from './TerrainTiles.svelte'
@@ -6,7 +7,7 @@
 
   type Place = { name: string; latitude: number | null; longitude: number | null; href?: string }
   // `area` is an outline in the site map's coordinates (an SVG path, as in papua-atlas.json), drawn under the dots.
-  let { places, area = '', label = 'Peta lokasi', aspect = 16 / 10 }: { places: Place[]; area?: string; label?: string; aspect?: number } = $props()
+  let { places, area = '', label = m.lm_label(), aspect = 16 / 10 }: { places: Place[]; area?: string; label?: string; aspect?: number } = $props()
   let width = $state(0)
 
   const points = $derived(

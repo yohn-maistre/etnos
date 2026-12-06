@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from '../paraglide/messages.js'
   // A sound recording: the waveform is drawn from the file itself and can be tapped to jump, the player is the
   // browser's own, and the transcript sits below when there is one. A bird call has no transcript, and the body says so.
   import { onMount } from 'svelte'
@@ -50,15 +51,15 @@
   <div class="ab-card">
     <p class="ab-what">{spec.place ?? ''}{spec.place && spec.recorded ? ' · ' : ''}{spec.recorded ?? ''}</p>
     <div class="ab-row">
-      <button type="button" class="ab-play" onclick={toggle} aria-label={playing ? 'Jeda' : 'Putar rekaman'}>{#if playing}<Pause size={22} />{:else}<Play size={22} />{/if}</button>
+      <button type="button" class="ab-play" onclick={toggle} aria-label={playing ? m.vw_pause() : m.vw_play()}>{#if playing}<Pause size={22} />{:else}<Play size={22} />{/if}</button>
       <!-- svelte-ignore a11y_no_static_element_interactions -->
       <canvas bind:this={canvas} class="ab-wave" aria-hidden="true" onpointerdown={seek}></canvas>
       <span class="ab-time">{clock(now)} / {clock(duration || spec.seconds || 0)}</span>
     </div>
     <audio bind:this={audio} src={spec.src} preload="metadata" controls onplay={() => { playing = true; tick() }} onpause={() => (playing = false)} onended={() => (playing = false)} onloadedmetadata={() => (duration = audio?.duration ?? 0)} ontimeupdate={() => (now = audio?.currentTime ?? 0)}></audio>
     <div class="ab-text">
-      <h3>Transkrip</h3>
-      {#if spec.transcript}<p>{spec.transcript}</p>{:else}<p class="ab-none">Rekaman ini berisi suara burung tanpa ucapan, sehingga tidak ada transkrip.</p>{/if}
+      <h3>{m.vw_transcript()}</h3>
+      {#if spec.transcript}<p>{spec.transcript}</p>{:else}<p class="ab-none">{m.vw_no_transcript()}</p>{/if}
     </div>
   </div>
 </div>

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
+  import { intlLocale } from './i18n.ts'
   // The full Ensiklopedia index at /wiki, a page under Jelajah (owner, 28 November 2026): the crumb back to Jelajah,
   // search and the wilayah adat strip, the Embla carousel of 3D objects, species and Peta Kata, the progress line,
   // the kinds as cards with real glimpses (EnsiklopediaKinds.svelte), the Peta pengetahuan card, the tabbed rows,
@@ -28,7 +30,7 @@
   type Graph = { counts: { entities: number; statements: number }; nodes: GNode[]; statements: { source: string; target: string }[]; questions: { a: string; b: string; question: string }[] }
 
   const REGIONS: { slug: string; label: string; title: string }[] = [
-    { slug: '', label: 'Semua Papua', title: 'Tanah Papua' },
+    { slug: '', label: m.ef_all_papua(), title: 'Tanah Papua' },
     { slug: 'domberai', label: 'Domberai', title: 'Domberai' },
     { slug: 'bomberai', label: 'Bomberai', title: 'Bomberai' },
     { slug: 'saireri', label: 'Saireri', title: 'Saireri' },
@@ -65,7 +67,7 @@
     if (!ids.length) { waiting = null; return }
     const abort = new AbortController()
     Promise.all(ids.map((id) => request<{ waiting: number }>('/v1/communities/' + id + '/periksa', undefined, abort.signal, true).then((q) => ({ id, n: q.waiting })).catch(() => ({ id, n: 0 }))))
-      .then((rows) => { if (!abort.signal.aborted) waiting = rows.filter((r) => r.n > 0).map((r) => ({ ...r, title: communities.find((c) => c.id === r.id)?.title ?? 'Komunitas' })).sort((a, b) => b.n - a.n) })
+      .then((rows) => { if (!abort.signal.aborted) waiting = rows.filter((r) => r.n > 0).map((r) => ({ ...r, title: communities.find((c) => c.id === r.id)?.title ?? m.kamus_room_fallback() })).sort((a, b) => b.n - a.n) })
     return () => abort.abort()
   })
 
@@ -104,9 +106,9 @@
     const atlasSlide: CarouselSlide = {
       id: 'peta-kata-featured',
       href: '/wiki/peta-kata',
-      title: 'Peta Kata',
-      subtitle: '100 kata dasar dalam 188 bahasa Tanah Papua, beserta sumbernya',
-      badge: 'Peta Kata',
+      title: m.page_word_map(),
+      subtitle: m.ef_atlas_sub(),
+      badge: m.page_word_map(),
       kind: 'atlas',
     }
     if (!visual.length) return [atlasSlide]
@@ -118,7 +120,7 @@
   const checked = $derived(scoped.filter((e) => e.reviewed).sort((a, b) => (b.reviewed?.at ?? 0) - (a.reviewed?.at ?? 0)))
   const near = $derived(scope ? scoped.filter((e) => e.slug !== scope).sort((a, b) => Number(b.article) - Number(a.article) || KIND_RANK.indexOf(a.kind) - KIND_RANK.indexOf(b.kind) || a.title.localeCompare(b.title, 'id')) : [])
   const words = $derived(index?.words ?? [])
-  const when = (ms: number) => new Date(ms).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })
+  const when = (ms: number) => new Date(ms).toLocaleDateString(intlLocale(), { day: 'numeric', month: 'short' })
   const sub = (e: IndexEntry) => e.sub ?? KIND_NAME[e.kind] ?? ''
 
   $effect(() => {
@@ -136,19 +138,19 @@
           {#if waiting?.length}
             <a class="ef-pill-action primary" href={'/communities/' + waiting[0].id}>
               <MessageCircleQuestionMark size={15} aria-hidden="true" />
-              <span>Jawab ({shortCount(waitingTotal)})</span>
+              <span>{m.ef_answer({ count: shortCount(waitingTotal) })}</span>
             </a>
           {/if}
           <a class="ef-pill-action" href="/wiki/notes/new">
             <Plus size={15} aria-hidden="true" />
-            <span>Tulis</span>
+            <span>{m.ef_write()}</span>
           </a>
-          <a class="ef-pill-action icon-only" href={'/people/' + auth.actor.id} aria-label="Riwayat kontribusi" title="Riwayat">
+          <a class="ef-pill-action icon-only" href={'/people/' + auth.actor.id} aria-label={m.ef_history_label()} title={m.ef_history()}>
             <Clock size={15} aria-hidden="true" />
           </a>
         {:else}
           <a class="ef-pill-action primary" href="/login">
-            <span>Masuk</span>
+            <span>{m.dm_sign_in()}</span>
             <ChevronRight size={15} aria-hidden="true" />
           </a>
         {/if}
@@ -158,7 +160,7 @@
     <form class="ef-search" role="search" onsubmit={(e) => { e.preventDefault(); if (results[0]) location.assign(results[0].href) }}>
       <label class="obs-search">
         <Search size={18} aria-hidden="true" />
-        <input bind:value={query} type="search" aria-label={'Cari di ' + OBSERVATORY_NAME} placeholder="Cari tempat, bahasa atau suku" autocomplete="off" />
+        <input bind:value={query} type="search" aria-label={m.ef_search_in({ name: OBSERVATORY_NAME })} placeholder={m.ef_search()} autocomplete="off" />
       </label>
     </form>
 
@@ -171,7 +173,7 @@
                 <a class="obs-row" href={e.href}>
                   <span class="obs-row-main">
                     <span class="obs-row-title">{e.title}</span>
-                    <span class="obs-row-meta">{KIND_NAME[e.kind] ?? ''}{e.sub && e.sub !== KIND_NAME[e.kind] ? ' · ' + e.sub : ''}{e.article ? '' : ' · belum ada tulisan'}</span>
+                    <span class="obs-row-meta">{KIND_NAME[e.kind] ?? ''}{e.sub && e.sub !== KIND_NAME[e.kind] ? ' · ' + e.sub : ''}{e.article ? '' : ' ' + m.ef_no_article()}</span>
                   </span>
                   <ArrowUpRight size={16} aria-hidden="true" />
                 </a>
@@ -179,13 +181,13 @@
             {/each}
           </ul>
         {:else if index}
-          <p class="obs-note">Belum ada entri dengan nama itu.</p>
+          <p class="obs-note">{m.ef_no_entry()}</p>
         {/if}
-        <p class="obs-foot"><a href={'/find?q=' + encodeURIComponent(query.trim())}>Cari "{query.trim()}" di posting dan komunitas</a></p>
+        <p class="obs-foot"><a href={'/find?q=' + encodeURIComponent(query.trim())}>{m.ef_search_posts({ query: query.trim() })}</a></p>
       </div>
     {:else}
       <div class="ef-region-wrap">
-        <div class="ef-regions" role="group" aria-label="Pilih wilayah adat">
+        <div class="ef-regions" role="group" aria-label={m.ef_pick_region()}>
           {#each REGIONS as r (r.slug)}
             <button
               type="button"
@@ -202,41 +204,41 @@
   </header>
 
   {#if !query.trim() || query.trim().length < 2}
-    <section class="ef-hero" aria-label="Sorotan visual">
+    <section class="ef-hero" aria-label={m.ef_highlights()}>
       <div class="ef-hero-head">
-        <h2>Benda 3D, spesies & atlas</h2>
+        <h2>{m.ef_hero_title()}</h2>
         {#if showcase.length}
-          <a class="obs-more" href={viewerHref(showcase[0].id) + '?semua=1'}>Buka {VIEWER_NAME}</a>
+          <a class="obs-more" href={viewerHref(showcase[0].id) + '?semua=1'}>{m.ef_open({ name: VIEWER_NAME })}</a>
         {/if}
       </div>
-      <ShowcaseCarousel slides={heroSlides} label="Sorotan benda 3D, spesies, dan peta bahasa" />
+      <ShowcaseCarousel slides={heroSlides} label={m.ef_hero_label()} />
     </section>
 
     <section class="ef-progress-card" aria-labelledby="ef-state-title">
-      <h2 id="ef-state-title" class="sr-only">Keadaan {OBSERVATORY_NAME}</h2>
+      <h2 id="ef-state-title" class="sr-only">{m.ef_state({ name: OBSERVATORY_NAME })}</h2>
       {#if index}
         <div class="ef-progress-top">
-          <strong>{shortCount(written.length)} dari {shortCount(scoped.length)} entri di {placeScope.title} tertulis</strong>
+          <strong>{m.ef_written({ written: shortCount(written.length), total: shortCount(scoped.length), place: placeScope.title })}</strong>
           <span class="ef-progress-pct">{writtenPct}%</span>
         </div>
         <Progress value={writtenPct} max={100} class="h-2" />
         <div class="ef-progress-meta">
-          <span>{shortCount(unwritten.length)} menunggu tulisan</span>
+          <span>{m.ef_unwritten({ count: shortCount(unwritten.length) })}</span>
           {#if waiting && waitingTotal}
-            <span>· {shortCount(waitingTotal)} menunggu periksa Anda</span>
+            <span>{m.ef_waiting_you({ count: shortCount(waitingTotal) })}</span>
           {:else if questions.length}
-            <span>· {shortCount(questions.length)} pertanyaan dari peta</span>
+            <span>{m.ef_questions({ count: shortCount(questions.length) })}</span>
           {/if}
         </div>
       {:else if failed}
-        <p class="obs-note">Angka {OBSERVATORY_NAME} belum dapat dimuat. Coba muat ulang halaman ini.</p>
+        <p class="obs-note">{m.ef_figures_failed({ name: OBSERVATORY_NAME })}</p>
       {:else}
         <div class="ef-figures-hold" aria-hidden="true"></div>
       {/if}
     </section>
 
     <section class="ef-kinds" aria-labelledby="ef-kinds-title">
-      <h2 id="ef-kinds-title" class="sr-only">Isi {OBSERVATORY_NAME}</h2>
+      <h2 id="ef-kinds-title" class="sr-only">{m.ef_contents({ name: OBSERVATORY_NAME })}</h2>
       <EnsiklopediaKinds {index} {glimpse} {objects} {atlas} set="semua" />
     </section>
 
@@ -245,13 +247,13 @@
     </section>
 
     {#if gaps.length || questions.length || checked.length || words.length || near.length}
-      <section class="obs-section ef-explorer" aria-label="Jelajahi catatan">
+      <section class="obs-section ef-explorer" aria-label={m.ef_explore()}>
         <Tabs.Root bind:value={feedTab}>
           <Tabs.List class="ef-tabs-list">
-            <Tabs.Trigger value="gaps">Belum diketahui</Tabs.Trigger>
-            {#if checked.length}<Tabs.Trigger value="checked">Baru diperiksa</Tabs.Trigger>{/if}
-            {#if words.length}<Tabs.Trigger value="words">Kata minggu ini</Tabs.Trigger>{/if}
-            {#if near.length}<Tabs.Trigger value="near">Di {placeScope.title}</Tabs.Trigger>{/if}
+            <Tabs.Trigger value="gaps">{m.ef_unknown()}</Tabs.Trigger>
+            {#if checked.length}<Tabs.Trigger value="checked">{m.ef_checked()}</Tabs.Trigger>{/if}
+            {#if words.length}<Tabs.Trigger value="words">{m.ef_words_week()}</Tabs.Trigger>{/if}
+            {#if near.length}<Tabs.Trigger value="near">{m.ef_near({ place: placeScope.title })}</Tabs.Trigger>{/if}
           </Tabs.List>
 
           <Tabs.Content value="gaps" class="ef-tab-pane">
@@ -263,7 +265,7 @@
                     <MessageCircleQuestionMark size={18} aria-hidden="true" />
                     <span class="obs-row-main">
                       <span class="obs-row-title">{q.question}</span>
-                      <span class="obs-row-meta">Saran dari peta, belum tentu ada hubungannya</span>
+                      <span class="obs-row-meta">{m.ef_map_hint()}</span>
                     </span>
                   </a>
                 </li>
@@ -274,14 +276,14 @@
                     <FileText size={18} aria-hidden="true" />
                     <span class="obs-row-main">
                       <span class="obs-row-title">{e.title}</span>
-                      <span class="obs-row-meta">{sub(e)} · belum ada tulisan</span>
+                      <span class="obs-row-meta">{sub(e)} {m.ef_no_article()}</span>
                     </span>
                     <ArrowUpRight size={16} aria-hidden="true" />
                   </a>
                 </li>
               {/each}
             </ul>
-            <p class="ef-tab-foot"><a href="/wiki/jenis/semua?status=belum">Lihat semua yang belum ditulis</a></p>
+            <p class="ef-tab-foot"><a href="/wiki/jenis/semua?status=belum">{m.ef_all_unwritten()}</a></p>
           </Tabs.Content>
 
           {#if checked.length}
@@ -292,7 +294,7 @@
                     <a class="obs-row" href={e.href}>
                       <span class="obs-row-main">
                         <span class="obs-row-title">{e.title}</span>
-                        <span class="obs-row-meta">{sub(e)} · diperiksa {e.reviewed?.by ? 'oleh ' + e.reviewed.by + ' ' : ''}{e.reviewed ? when(e.reviewed.at) : ''}</span>
+                        <span class="obs-row-meta">{sub(e)} {e.reviewed?.by ? m.ef_checked_by({ name: e.reviewed.by, when: e.reviewed ? when(e.reviewed.at) : '' }) : m.ef_checked_when({ when: e.reviewed ? when(e.reviewed.at) : '' })}</span>
                       </span>
                       <ArrowUpRight size={16} aria-hidden="true" />
                     </a>
@@ -300,7 +302,7 @@
                 {/each}
               </ul>
               {#if checked.length > 6}
-                <p class="ef-tab-foot"><a href="/wiki/jenis/semua?status=diperiksa">Lihat semua yang sudah diperiksa</a></p>
+                <p class="ef-tab-foot"><a href="/wiki/jenis/semua?status=diperiksa">{m.ef_all_checked()}</a></p>
               {/if}
             </Tabs.Content>
           {/if}
@@ -320,7 +322,7 @@
                   </li>
                 {/each}
               </ul>
-              <p class="ef-tab-foot"><a href="/wiki/jenis/kamus">Buka kamus semua bahasa</a></p>
+              <p class="ef-tab-foot"><a href="/wiki/jenis/kamus">{m.ef_all_kamus()}</a></p>
             </Tabs.Content>
           {/if}
 
@@ -332,20 +334,20 @@
                     <a class="obs-row" href={e.href}>
                       <span class="obs-row-main">
                         <span class="obs-row-title">{e.title}</span>
-                        <span class="obs-row-meta">{sub(e)}{e.article ? '' : ' · belum ada tulisan'}</span>
+                        <span class="obs-row-meta">{sub(e)}{e.article ? '' : ' ' + m.ef_no_article()}</span>
                       </span>
                       <ArrowUpRight size={16} aria-hidden="true" />
                     </a>
                   </li>
                 {/each}
               </ul>
-              <p class="ef-tab-foot"><a href={'/wiki/jenis/semua?di=' + encodeURIComponent(scope)}>Lihat semua di {placeScope.title}</a></p>
+              <p class="ef-tab-foot"><a href={'/wiki/jenis/semua?di=' + encodeURIComponent(scope)}>{m.ef_all_in({ place: placeScope.title })}</a></p>
             </Tabs.Content>
           {/if}
         </Tabs.Root>
       </section>
     {/if}
-    <p class="ef-foot"><a href="/wiki/data"><Database size={15} aria-hidden="true" />Katalog Data{index?.datasets ? ' · ' + shortCount(index.datasets) + ' dataset terbuka' : ''}</a></p>
+    <p class="ef-foot"><a href="/wiki/data"><Database size={15} aria-hidden="true" />{m.ef_catalogue()}{index?.datasets ? ' · ' + m.ef_open_datasets({ count: shortCount(index.datasets) }) : ''}</a></p>
   {/if}
 </div>
 

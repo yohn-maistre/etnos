@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   // The knowledge map on its own full-screen page, `/wiki/peta?lens=…&focus=…`. The address keeps the lens and the
   // selected thing, so a link opens the same view. Esc or the back button closes it and returns to the page before.
   import { onMount } from 'svelte'
@@ -65,14 +66,14 @@
 
 <div class="kmp obs" use:portal role="dialog" aria-modal="true" aria-labelledby="kmp-title">
   <header class="kmp-bar">
-    <button type="button" class="kmp-close" onclick={close} aria-label="Tutup layar penuh"><X size={18} aria-hidden="true" /><span>Tutup</span></button>
+    <button type="button" class="kmp-close" onclick={close} aria-label={m.kmp_close()}><X size={18} aria-hidden="true" /><span>{m.common_close()}</span></button>
     <h1 id="kmp-title">{MAP_NAME}</h1>
     <a class="kmp-home" href="/wiki" bind:this={home}>{OBSERVATORY_NAME}</a>
   </header>
   <div class="kmp-body">
     {#if graph}<KnowledgeExplorer {graph} mode="full" bind:lens bind:selected />
-    {:else if failed}<p class="obs-note">Peta pengetahuan belum dapat dimuat. Coba muat ulang halaman ini.</p>
-    {:else}<div class="obs-skeleton kmp-skeleton" aria-hidden="true"></div><p class="sr-only" role="status">Memuat peta pengetahuan</p>{/if}
+    {:else if failed}<p class="obs-note">{m.kmp_failed()}</p>
+    {:else}<div class="obs-skeleton kmp-skeleton" aria-hidden="true"></div><p class="sr-only" role="status">{m.kmp_loading()}</p>{/if}
   </div>
 </div>
 {#if graph}<EntityPanel bind:id={selected} nodes={byId} statements={graph.statements} comentions={graph.comentions ?? []} regionTitle={(r) => regionTitles.get(r) ?? r} {objects} />{/if}

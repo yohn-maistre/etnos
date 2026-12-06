@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   // A page's cited sources as numbered notes. News-desk citations open the
   // story inside ETNOS and show its real headline once the desk answers.
   import { ArrowUpRight } from '@lucide/svelte'
@@ -22,7 +23,7 @@
 </script>
 
 <section class={'wiki-notes wiki-notes-' + variant} aria-labelledby={'wiki-notes-' + uid}>
-  <h2 id={'wiki-notes-' + uid}>Sumber</h2>
+  <h2 id={'wiki-notes-' + uid}>{m.pkp_sources()}</h2>
   {#if notes.length}
     <ol>
       {#each notes as note, i (note.url)}
@@ -31,17 +32,17 @@
           <span class="wiki-note-number" aria-hidden="true">{i + 1}</span>
           <div>
             {#if note.story}
-              <a href={'/news/' + note.story}>{h?.title ?? 'Kabar'}</a>
-              <small>Kabar{h?.publishedAt ? ', ' + newsDate(h.publishedAt) : ''}. Penerbit asli dicantumkan di halaman kabar.</small>
+              <a href={'/news/' + note.story}>{h?.title ?? m.news_title()}</a>
+              <small>{m.wsn_news_note({ date: h?.publishedAt ? ', ' + newsDate(h.publishedAt) : '' })}</small>
             {:else}
               <a href={note.url} target="_blank" rel="noreferrer">{sourceLabel(note.url)}<ArrowUpRight size={13} aria-hidden="true" /></a>
-              <small>Sumber luar</small>
+              <small>{m.wsn_external()}</small>
             {/if}
           </div>
         </li>
       {/each}
     </ol>
   {:else}
-    <p>Sumber publik belum ditautkan.</p>
+    <p>{m.wsn_none()}</p>
   {/if}
 </section>

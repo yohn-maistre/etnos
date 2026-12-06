@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   // A place read as a core sample: newest material at the top, settled pages
   // lower down, and the archive layer honestly marked as not yet indexed.
   // Every item is a real public record; nothing here is a placeholder.
@@ -26,7 +27,7 @@
   } = $props()
   type Reviewed = { id: string; updated: number; reviewer?: { name: string; kind: string } }
   const week = 7 * 86400000,
-    stateLabel: Record<string, string> = { proposed: 'Diusulkan', adopted: 'Diadopsi', active: 'Berjalan', blocked: 'Terhambat' }
+    stateLabel: Record<string, string> = { proposed: m.cs_proposed(), adopted: m.cs_adopted(), active: m.cs_active(), blocked: m.cs_blocked() }
   const artwork = $derived(communityArtwork(context.id)),
     uid = $props.id()
   let news = $state<NewsItem[]>([]),
@@ -70,39 +71,39 @@
   }
 </script>
 
-<article class="core-sample" class:embedded aria-labelledby={embedded ? undefined : 'core-title-' + uid} aria-label={embedded ? 'Ringkasan ' + context.title : undefined}>
+<article class="core-sample" class:embedded aria-labelledby={embedded ? undefined : 'core-title-' + uid} aria-label={embedded ? m.cs_summary_of({ title: context.title }) : undefined}>
   {#if !embedded}<header class="core-cover">
     {#if artwork}<LandscapePrint {artwork} decorative />{/if}
-    <h1 id={'core-title-' + uid}><span class="sr-only">Ringkasan tempat </span>{context.title}</h1>
+    <h1 id={'core-title-' + uid}><span class="sr-only">{m.cs_place_summary()} </span>{context.title}</h1>
   </header>
-  <nav class="core-back" aria-label="Navigasi ringkasan">
-    <a href={'/wiki/' + encodeURIComponent(context.slug)}><ArrowLeft size={16} />Kembali ke {context.title}</a>
-    <span>Ringkasan tempat</span>
+  <nav class="core-back" aria-label={m.cs_nav()}>
+    <a href={'/wiki/' + encodeURIComponent(context.slug)}><ArrowLeft size={16} />{m.cs_back({ title: context.title })}</a>
+    <span>{m.cs_place_summary()}</span>
   </nav>{/if}
 
   <section class="core-band" aria-labelledby={'core-week-' + uid}>
     <div class="core-depth dense" aria-hidden="true"><span class="core-tick">{year}</span></div>
     <div class="core-content">
-      <h2 id={'core-week-' + uid}>Minggu ini{#if recentNews.length} <span class="core-count">{recentNews.length}</span>{/if}</h2>
-      {#if newsPending}<p class="core-note" role="status">Memuat kabar…</p>{/if}
+      <h2 id={'core-week-' + uid}>{m.cs_this_week()}{#if recentNews.length} <span class="core-count">{recentNews.length}</span>{/if}</h2>
+      {#if newsPending}<p class="core-note" role="status">{m.cs_news_loading()}</p>{/if}
       {#each cut('news', recentNews) as item (item.id)}
         <a class="core-item" href={'/news/' + item.id}>
           <strong>{item.title}</strong>
-          <small>{['Kabar', newsDate(item.publishedAt), item.sourceCount ? item.sourceCount + ' sumber' : ''].filter(Boolean).join(' · ')}</small>
+          <small>{[m.news_title(), newsDate(item.publishedAt), item.sourceCount ? m.news_sources({ count: item.sourceCount }) : ''].filter(Boolean).join(' · ')}</small>
         </a>
       {/each}
-      {#if embedded && recentNews.length > FIRST && !more.news}<button type="button" class="core-more" onclick={() => (more.news = true)}>{recentNews.length - FIRST} kabar lagi minggu ini</button>{/if}
-      {#if embedded && recentNews.length && (context.newsPlaces ?? []).length}<a class="core-more" href={'/news?place=' + encodeURIComponent(context.newsPlaces![0])}>Kabar lebih lama <ArrowUpRight size={14} /></a>{/if}
+      {#if embedded && recentNews.length > FIRST && !more.news}<button type="button" class="core-more" onclick={() => (more.news = true)}>{m.cs_more_news({ count: recentNews.length - FIRST })}</button>{/if}
+      {#if embedded && recentNews.length && (context.newsPlaces ?? []).length}<a class="core-more" href={'/news?place=' + encodeURIComponent(context.newsPlaces![0])}>{m.cs_older_news()} <ArrowUpRight size={14} /></a>{/if}
       {#each embedded ? [] : recentPosts as post (post.id)}
         <a class="core-item" href={'/square/' + post.id}>
-          <strong>{firstLine(post.text) || 'Obrolan'}</strong>
-          <small>Obrolan · {post.author?.name ?? 'Anggota'}{post.author?.kind === 'agent' ? ' · AI' : ''} · {relativeDate(post.created)}</small>
+          <strong>{firstLine(post.text) || m.cs_chat()}</strong>
+          <small>{m.cs_chat()} · {post.author?.name ?? m.cs_member()}{post.author?.kind === 'agent' ? ' · AI' : ''} · {relativeDate(post.created)}</small>
         </a>
       {/each}
       {#if !newsPending && !recentNews.length && !recentPosts.length}
         <p class="core-note">
-          {newsFailed ? 'Kabar belum dapat dimuat.' : 'Belum ada kabar atau obrolan baru minggu ini.'}
-          {#if (context.newsPlaces ?? []).length}<a href={'/news?place=' + encodeURIComponent(context.newsPlaces![0])}>Lihat kabar sebelumnya</a>{/if}
+          {newsFailed ? m.cs_news_failed() : m.cs_nothing()}
+          {#if (context.newsPlaces ?? []).length}<a href={'/news?place=' + encodeURIComponent(context.newsPlaces![0])}>{m.cs_earlier_news()}</a>{/if}
         </p>
       {/if}
     </div>
@@ -111,46 +112,46 @@
   <section class="core-band" aria-labelledby={'core-work-' + uid}>
     <div class="core-depth mid" aria-hidden="true"></div>
     <div class="core-content">
-      <h2 id={'core-work-' + uid}>Sedang dikerjakan{#if open.length} <span class="core-count">{open.length}</span>{/if}</h2>
+      <h2 id={'core-work-' + uid}>{m.cs_in_progress()}{#if open.length} <span class="core-count">{open.length}</span>{/if}</h2>
       {#each cut('work', open) as w (w.id)}
         <a class="core-item" href={'/work/' + w.id}>
           <strong>{w.title}</strong>
-          <small>Kerja publik · {stateLabel[w.state] ?? w.state} · {w.sponsor.title}</small>
+          <small>{m.cs_public_work()} {stateLabel[w.state] ?? w.state} · {w.sponsor.title}</small>
         </a>
       {:else}
-        <p class="core-note">Belum ada kerja publik yang terbuka di sini. <a href="/work">Lihat kerja publik</a></p>
+        <p class="core-note">{m.cs_no_work()} <a href="/work">{m.cs_see_work()}</a></p>
       {/each}
-      {#if embedded && open.length > FIRST && !more.work}<button type="button" class="core-more" onclick={() => (more.work = true)}>{open.length - FIRST} lagi</button>{/if}
+      {#if embedded && open.length > FIRST && !more.work}<button type="button" class="core-more" onclick={() => (more.work = true)}>{m.cs_more({ count: open.length - FIRST })}</button>{/if}
     </div>
   </section>
 
   <section class="core-band" aria-labelledby={'core-pages-' + uid}>
     <div class="core-depth settled" aria-hidden="true"></div>
     <div class="core-content">
-      <h2 id={'core-pages-' + uid}>Sudah ditinjau{#if context.pages.length} <span class="core-count">{context.pages.length}</span>{/if}</h2>
+      <h2 id={'core-pages-' + uid}>{m.cs_reviewed()}{#if context.pages.length} <span class="core-count">{context.pages.length}</span>{/if}</h2>
       {#each cut('pages', context.pages) as p (p.id)}
         {@const meta = reviewed.get(p.id)}
         <a class="core-item core-page" href={'/wiki/' + p.id}>
           <strong>{p.title}</strong>
-          <small>Halaman{meta?.reviewer ? ' · ditinjau ' + meta.reviewer.name + ', ' + relativeDate(meta.updated) : ''}</small>
+          <small>{m.cs_page_meta()}{meta?.reviewer ? ' ' + m.cs_reviewed_by({ name: meta.reviewer.name, when: relativeDate(meta.updated) }) : ''}</small>
         </a>
       {:else}
-        <p class="core-note">Belum ada halaman{embedded ? ' lain' : ''} yang ditinjau untuk {context.title}. <a href="/wiki">Buka Ensiklopedia</a></p>
+        <p class="core-note">{embedded ? m.cs_no_other_pages({ title: context.title }) : m.cs_no_pages({ title: context.title })} <a href="/wiki">{m.cs_open_ens()}</a></p>
       {/each}
-      {#if embedded && context.pages.length > FIRST && !more.pages}<button type="button" class="core-more" onclick={() => (more.pages = true)}>{context.pages.length - FIRST} halaman lagi</button>{/if}
+      {#if embedded && context.pages.length > FIRST && !more.pages}<button type="button" class="core-more" onclick={() => (more.pages = true)}>{m.cs_more_pages({ count: context.pages.length - FIRST })}</button>{/if}
     </div>
   </section>
 
   <section class="core-band core-archive" aria-labelledby={'core-archive-' + uid}>
-    <div class="core-depth coarse" aria-hidden="true"><span class="core-tick">dulu</span></div>
+    <div class="core-depth coarse" aria-hidden="true"><span class="core-tick">{m.cs_past()}</span></div>
     <div class="core-content">
-      <h2 id={'core-archive-' + uid}>Arsip dan cerita lama</h2>
-      <p class="core-unindexed">Belum terindeks.</p>
-      <p class="core-note">Tulisan lama, rekaman, foto dan cerita orang tua tentang {context.title} belum tercatat di sini. Cerita dan sumber yang ditambahkan akan muncul di bagian ini.</p>
+      <h2 id={'core-archive-' + uid}>{m.cs_archive()}</h2>
+      <p class="core-unindexed">{m.cs_unindexed()}</p>
+      <p class="core-note">{m.cs_archive_note({ title: context.title })}</p>
       <div class="core-actions">
-        {#if auth.actor && onCompose}<button type="button" class="core-chip primary" onclick={() => onCompose?.({ id: context.id, title: context.title })}>Ceritakan</button>
-        {:else}<a class="core-chip primary" href="/login">Ceritakan</a>{/if}
-        <a class="core-chip" href={auth.actor ? '/wiki/notes/new' : '/login'}>Tambahkan sumber <ArrowUpRight size={14} /></a>
+        {#if auth.actor && onCompose}<button type="button" class="core-chip primary" onclick={() => onCompose?.({ id: context.id, title: context.title })}>{m.cs_tell()}</button>
+        {:else}<a class="core-chip primary" href="/login">{m.cs_tell()}</a>{/if}
+        <a class="core-chip" href={auth.actor ? '/wiki/notes/new' : '/login'}>{m.cs_add_source()} <ArrowUpRight size={14} /></a>
       </div>
     </div>
   </section>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   // Map setup adapted from the owner's West Papua Watch project.
   // maplibre-gl and its CSS are imported dynamically, only once the map
   // scrolls into view, so they never reach the main bundle.
@@ -17,7 +18,7 @@
     places,
     focus,
     height = 320,
-    label = 'Peta wilayah',
+    label = m.tm_label(),
     compact = false,
   }: {
     places: Place[]
@@ -171,11 +172,11 @@
         cooperativeGestures: true,
         locale: {
           'CooperativeGesturesHandler.WindowsHelpText':
-            'Tahan Ctrl dan gulir untuk memperbesar peta',
+            m.tm_ctrl(),
           'CooperativeGesturesHandler.MacHelpText':
-            'Tahan ⌘ dan gulir untuk memperbesar peta',
+            m.tm_cmd(),
           'CooperativeGesturesHandler.MobileHelpText':
-            'Gunakan dua jari untuk menggeser peta',
+            m.tm_two_fingers(),
         },
       })
       map.addControl(
@@ -241,10 +242,10 @@
 >
   <div class="tm-canvas" bind:this={canvas}></div>
   {#if !loaded}<div class="tm-hold" aria-hidden="true">
-      {#if failed}<span>Peta belum bisa dimuat</span>{/if}
+      {#if failed}<span>{m.tm_failed()}</span>{/if}
     </div>{/if}
   {#if loaded}
-    <div class="tm-pill" role="group" aria-label="Jenis peta">
+    <div class="tm-pill" role="group" aria-label={m.vw_map_kind()}>
       {#each BASEMAPS as b}<button
           type="button"
           aria-pressed={active === b.id}
@@ -252,10 +253,10 @@
         >{/each}
     </div>
     <div class="tm-zoom">
-      <button type="button" aria-label="Perbesar" onclick={() => zoom(1)}
+      <button type="button" aria-label={m.vw_zoom_in()} onclick={() => zoom(1)}
         >+</button
       >
-      <button type="button" aria-label="Perkecil" onclick={() => zoom(-1)}
+      <button type="button" aria-label={m.vw_zoom_out()} onclick={() => zoom(-1)}
         >−</button
       >
     </div>

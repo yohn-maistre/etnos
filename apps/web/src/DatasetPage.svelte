@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   // One dataset record (docs/observatory/data-observatory-2026-11-20.md §11): what it holds, who publishes it under
   // which licence, its files with size and checksum, the things it is about, how to cite it, and its metadata as
   // schema.org Dataset with the Croissant core. The files stay with the publisher; this page links to them.
@@ -41,46 +42,46 @@
 </script>
 
 <div class="obs">
-  {#if phase === 'loading'}<div class="obs-section obs-top"><div class="obs-skeleton" aria-hidden="true"></div><p class="sr-only" role="status">Memuat dataset</p></div>
+  {#if phase === 'loading'}<div class="obs-section obs-top"><div class="obs-skeleton" aria-hidden="true"></div><p class="sr-only" role="status">{m.dsp_loading()}</p></div>
   {:else if phase === 'missing'}<div class="obs-section obs-top">
-      <h1>Dataset ini tidak ditemukan</h1>
-      <p class="obs-lede">Tautannya mungkin keliru, atau catatannya sudah ditarik dari katalog. <a href="/wiki/data">Buka katalog data</a></p>
+      <h1>{m.dsp_missing()}</h1>
+      <p class="obs-lede">{m.dsp_missing_hint()} <a href="/wiki/data">{m.td_open_catalogue()}</a></p>
     </div>
   {:else if phase === 'failed' || !d}<div class="obs-section obs-top">
-      <p class="obs-note">Dataset ini belum dapat dimuat. <button type="button" class="obs-inline" onclick={() => load(id)}>Coba lagi</button></p>
+      <p class="obs-note">{m.dsp_failed()} <button type="button" class="obs-inline" onclick={() => load(id)}>{m.common_retry()}</button></p>
     </div>
   {:else}
     <header class="obs-section obs-top">
       <p class="obs-row-meta">{KIND[d.kind] ?? d.kind} · {d.publisher}</p>
       <h1>{d.title}</h1>
       <p class="ds-desc">{d.description}</p>
-      <p class="obs-foot">{d.checkedBySteward ? 'Catatan ini sudah ditinjau pengelola.' : 'Catatan ini masih usulan dan belum ditinjau pengelola.'}{d.checked ? ' Alamat, lisensi dan ukuran berkasnya diperiksa pada ' + day(d.checked) + '.' : ''}</p>
+      <p class="obs-foot">{d.checkedBySteward ? m.dsp_reviewed() : m.dsp_unreviewed()}{d.checked ? ' ' + m.dsp_checked_on({ date: day(d.checked) }) : ''}</p>
       <div class="ds-actions">
-        <a class="ds-primary" href={d.landingPage} target="_blank" rel="noopener noreferrer">Buka di situs penerbit<ArrowUpRight size={15} aria-hidden="true" /></a>
-        <a class="obs-toggle" href={datasetViewerHref(d.id)}><Maximize2 size={15} aria-hidden="true" />Buka di {VIEWER_NAME}</a>
-        {#if metadataUrl}<a class="obs-toggle" href={metadataUrl} download={d.id + '.jsonld'}><Download size={15} aria-hidden="true" />Unduh metadata</a>{/if}
+        <a class="ds-primary" href={d.landingPage} target="_blank" rel="noopener noreferrer">{m.dsp_open_publisher()}<ArrowUpRight size={15} aria-hidden="true" /></a>
+        <a class="obs-toggle" href={datasetViewerHref(d.id)}><Maximize2 size={15} aria-hidden="true" />{m.dsp_open_viewer({ name: VIEWER_NAME })}</a>
+        {#if metadataUrl}<a class="obs-toggle" href={metadataUrl} download={d.id + '.jsonld'}><Download size={15} aria-hidden="true" />{m.dsp_metadata_download()}</a>{/if}
       </div>
     </header>
 
     <section class="obs-section" aria-labelledby="ds-facts">
-      <h2 id="ds-facts">Keterangan</h2>
+      <h2 id="ds-facts">{m.dsp_facts()}</h2>
       <dl class="obs-facts">
-        <div><dt>Penerbit</dt><dd>{#if d.publisherUrl}<a href={d.publisherUrl} target="_blank" rel="noopener noreferrer">{d.publisher}</a>{:else}{d.publisher}{/if}</dd></div>
-        <div><dt>Lisensi</dt><dd>{#if d.licenceUrl}<a href={d.licenceUrl} target="_blank" rel="noopener noreferrer">{d.licence}</a>{:else}{d.licence}{/if}</dd></div>
-        {#if d.version}<div><dt>Versi</dt><dd>{d.version}</dd></div>{/if}
-        {#if d.issued}<div><dt>Terbit</dt><dd>{day(d.issued)}</dd></div>{/if}
-        {#if d.modified}<div><dt>Diperbarui</dt><dd>{day(d.modified)}</dd></div>{/if}
-        {#if when}<div><dt>Rentang waktu</dt><dd>{when}</dd></div>{/if}
-        {#if d.spatial}<div><dt>Wilayah</dt><dd>{d.spatial}</dd></div>{/if}
-        {#if d.languages.length}<div><dt>Bahasa keterangan</dt><dd>{d.languages.map(languageName).join(', ')}</dd></div>{/if}
-        {#if d.keywords.length}<div><dt>Kata kunci</dt><dd>{d.keywords.join(', ')}</dd></div>{/if}
-        <div><dt>Akses</dt><dd>Terbuka untuk semua orang, sesuai lisensinya</dd></div>
+        <div><dt>{m.dsp_publisher()}</dt><dd>{#if d.publisherUrl}<a href={d.publisherUrl} target="_blank" rel="noopener noreferrer">{d.publisher}</a>{:else}{d.publisher}{/if}</dd></div>
+        <div><dt>{m.dsp_licence()}</dt><dd>{#if d.licenceUrl}<a href={d.licenceUrl} target="_blank" rel="noopener noreferrer">{d.licence}</a>{:else}{d.licence}{/if}</dd></div>
+        {#if d.version}<div><dt>{m.dsp_version()}</dt><dd>{d.version}</dd></div>{/if}
+        {#if d.issued}<div><dt>{m.dsp_issued()}</dt><dd>{day(d.issued)}</dd></div>{/if}
+        {#if d.modified}<div><dt>{m.dsp_modified()}</dt><dd>{day(d.modified)}</dd></div>{/if}
+        {#if when}<div><dt>{m.dsp_period()}</dt><dd>{when}</dd></div>{/if}
+        {#if d.spatial}<div><dt>{m.dsp_region()}</dt><dd>{d.spatial}</dd></div>{/if}
+        {#if d.languages.length}<div><dt>{m.dsp_language()}</dt><dd>{d.languages.map(languageName).join(', ')}</dd></div>{/if}
+        {#if d.keywords.length}<div><dt>{m.dsp_keywords()}</dt><dd>{d.keywords.join(', ')}</dd></div>{/if}
+        <div><dt>{m.dsp_access()}</dt><dd>{m.dsp_open_access()}</dd></div>
       </dl>
     </section>
 
     <section class="obs-section" aria-labelledby="ds-files">
-      <h2 id="ds-files">Berkas</h2>
-      <p class="obs-lede">Berkas ini ada di situs penerbit. Ukuran dan checksum membantu memastikan bahwa berkas yang diunduh sama dengan yang dicatat.</p>
+      <h2 id="ds-files">{m.dsp_files()}</h2>
+      <p class="obs-lede">{m.dsp_files_hint()}</p>
       <div class="obs-rows">
         {#each d.distributions as f (f.url)}<a class="obs-row" href={f.url} target="_blank" rel="noopener noreferrer">
             <span class="obs-row-main">
@@ -93,25 +94,25 @@
     </section>
 
     {#if d.about.length}<section class="obs-section" aria-labelledby="ds-about">
-        <h2 id="ds-about">Tentang</h2>
-        <p class="obs-lede">Dataset ini memuat keterangan tentang {d.about.length} hal di peta pengetahuan.</p>
+        <h2 id="ds-about">{m.tab_about()}</h2>
+        <p class="obs-lede">{m.dsp_about_count({ count: d.about.length })}</p>
         <div class="obs-chips">{#each d.about as t (t.slug)}<a href={thingHref(t)}>{t.title}</a>{/each}</div>
       </section>{/if}
 
     {#if d.structure.length}<section class="obs-section" aria-labelledby="ds-structure">
-        <h2 id="ds-structure">Isi kolom</h2>
+        <h2 id="ds-structure">{m.dsp_columns()}</h2>
         <dl class="obs-facts">{#each d.structure as f (f.name)}<div><dt>{f.name}</dt><dd>{f.description || f.dataType}</dd></div>{/each}</dl>
       </section>{/if}
 
     {#if d.citation}<section class="obs-section" aria-labelledby="ds-cite">
-        <div class="obs-head"><h2 id="ds-cite">Cara mengutip</h2><button type="button" class="obs-more" onclick={copy}><Copy size={15} aria-hidden="true" />{copied ? 'Tersalin' : 'Salin'}</button></div>
+        <div class="obs-head"><h2 id="ds-cite">{m.dsp_cite()}</h2><button type="button" class="obs-more" onclick={copy}><Copy size={15} aria-hidden="true" />{copied ? m.dsp_copied() : m.dsp_copy()}</button></div>
         <p class="ds-cite">{d.citation}</p>
       </section>{/if}
 
     <section class="obs-section" aria-labelledby="ds-meta">
-      <h2 id="ds-meta">Metadata</h2>
-      <p class="obs-lede">Metadata catatan ini mengikuti schema.org Dataset dan Croissant, sehingga bisa dibaca oleh mesin pencari dataset dan alat analisis data.</p>
-      <p class="obs-foot">Alamat catatan untuk mesin adalah <code>/v1/datasets/{d.id}</code>.</p>
+      <h2 id="ds-meta">{m.dsp_metadata()}</h2>
+      <p class="obs-lede">{m.dsp_metadata_hint()}</p>
+      <p class="obs-foot">{m.dsp_machine()} <code>/v1/datasets/{d.id}</code>.</p>
     </section>
   {/if}
 </div>

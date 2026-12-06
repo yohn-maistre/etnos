@@ -2,6 +2,7 @@
 // set of points and moves them between these arrangements; nothing here draws. Every layout is computed once from the
 // public graph and returned in world units: x to the right, y up, z toward the back. The stage chooses the camera
 // and the fit, and it only interpolates between two of these arrays while a lens changes.
+import { m } from './paraglide/messages.js'
 import { BANDS, ILC, PACE, SIZE, bandOf, type World } from './world-scale.ts'
 
 export type Lens = 'skala' | 'tingkat' | 'bidang' | 'kebutuhan' | 'hubungan' | 'peta'
@@ -13,12 +14,12 @@ export type Group = { key: string; label: string; count: number; center: Vec; ra
 export type Layout = { pos: Vec[]; groups: Group[] }
 
 export const LENS_LABEL: Record<Lens, string> = {
-  skala: 'Ukuran dan waktu',
-  tingkat: 'Tingkat',
-  bidang: 'Bidang ilmu',
-  kebutuhan: 'Kebutuhan',
-  hubungan: 'Hubungan',
-  peta: 'Peta',
+  skala: m.lens_scale(),
+  tingkat: m.lens_level(),
+  bidang: m.lens_field(),
+  kebutuhan: m.lens_needs(),
+  hubungan: m.lens_relations(),
+  peta: m.lens_map(),
 }
 export const LENSES = Object.keys(LENS_LABEL) as Lens[]
 export const isLens = (v: unknown): v is Lens => typeof v === 'string' && v in LENS_LABEL
@@ -106,14 +107,14 @@ export function clusterLayout(nodes: StageNode[], groups: { key: string; label: 
     // Things that belong to no group gather in a tray below the groups, or left of them (see `side`).
     const r = trayR, c: Vec = side ? [-((cols - 1) / 2) * cell + shift - cell / 2 - r - 0.15, 0, 0] : [0, -((rows - 1) / 2) * cell - cell / 2 - r - 0.1, 0]
     fill(tray, c, r)
-    out.push({ key: '_tray', label: trayLabel ?? 'Lainnya', count: tray.length, center: c, radius: r, tray: true })
+    out.push({ key: '_tray', label: trayLabel ?? m.kt_other(), count: tray.length, center: c, radius: r, tray: true })
   }
   return { pos, groups: out }
 }
 
 /** The seven level bands in the order of the Integrative Levels Classification. */
 export const tingkatLayout = (nodes: StageNode[], aspect: number) =>
-  clusterLayout(nodes, BANDS.map((b) => ({ key: b.key, label: b.label })), (n) => bandOf(n.world?.level?.code)?.key ?? null, aspect, 'Tingkat belum diketahui')
+  clusterLayout(nodes, BANDS.map((b) => ({ key: b.key, label: b.label })), (n) => bandOf(n.world?.level?.code)?.key ?? null, aspect, m.lens_level_unknown())
 
 /**
  * Fields of science, as a rule from the level class: each ILC class goes to the OpenAlex field that studies it most
@@ -121,35 +122,35 @@ export const tingkatLayout = (nodes: StageNode[], aspect: number) =>
  * model doc §5.6), and the lens says so.
  */
 export const FIELDS: { key: string; label: string; openalex: number; classes: string }[] = [
-  { key: 'fisika', label: 'Fisika dan astronomi', openalex: 31, classes: 'abcdeh' },
-  { key: 'kimia', label: 'Kimia', openalex: 16, classes: 'f' },
-  { key: 'kebumian', label: 'Ilmu kebumian', openalex: 19, classes: 'gij' },
-  { key: 'hayati', label: 'Ilmu hayati', openalex: 11, classes: 'klmn' },
-  { key: 'psikologi', label: 'Psikologi', openalex: 32, classes: 'op' },
-  { key: 'humaniora', label: 'Bahasa, seni dan humaniora', openalex: 12, classes: 'qrwxy' },
-  { key: 'sosial', label: 'Ilmu sosial', openalex: 33, classes: 'st' },
-  { key: 'ekonomi', label: 'Ekonomi', openalex: 20, classes: 'u' },
-  { key: 'teknik', label: 'Teknik', openalex: 22, classes: 'v' },
+  { key: 'fisika', label: m.field_physics(), openalex: 31, classes: 'abcdeh' },
+  { key: 'kimia', label: m.field_chemistry(), openalex: 16, classes: 'f' },
+  { key: 'kebumian', label: m.field_earth(), openalex: 19, classes: 'gij' },
+  { key: 'hayati', label: m.field_life(), openalex: 11, classes: 'klmn' },
+  { key: 'psikologi', label: m.field_psychology(), openalex: 32, classes: 'op' },
+  { key: 'humaniora', label: m.field_humanities(), openalex: 12, classes: 'qrwxy' },
+  { key: 'sosial', label: m.field_social(), openalex: 33, classes: 'st' },
+  { key: 'ekonomi', label: m.field_economics(), openalex: 20, classes: 'u' },
+  { key: 'teknik', label: m.field_engineering(), openalex: 22, classes: 'v' },
 ]
 export const fieldOf = (code: string | null | undefined) => (code ? FIELDS.find((f) => f.classes.includes(code)) : undefined)
 export const bidangLayout = (nodes: StageNode[], aspect: number) =>
-  clusterLayout(nodes, FIELDS.map((f) => ({ key: f.key, label: f.label })), (n) => fieldOf(n.world?.level?.code)?.key ?? null, aspect, 'Bidang belum diketahui')
+  clusterLayout(nodes, FIELDS.map((f) => ({ key: f.key, label: f.label })), (n) => fieldOf(n.world?.level?.code)?.key ?? null, aspect, m.field_unknown())
 
 /** Needs after nature's contributions to people (world model doc §6). A thing joins a need only through a checked
  * "dipakai untuk" statement; the public graph has none yet, so every thing waits in the tray. */
 export const NEEDS: { key: string; label: string }[] = [
-  { key: 'pangan', label: 'Pangan' },
-  { key: 'air', label: 'Air' },
-  { key: 'obat', label: 'Obat dan perawatan' },
-  { key: 'bahan', label: 'Bahan' },
-  { key: 'alat', label: 'Alat' },
-  { key: 'pertukaran', label: 'Pertukaran' },
-  { key: 'perlindungan', label: 'Perlindungan' },
-  { key: 'belajar', label: 'Belajar dan cerita' },
-  { key: 'hiasan', label: 'Hiasan' },
+  { key: 'pangan', label: m.need_food() },
+  { key: 'air', label: m.need_water() },
+  { key: 'obat', label: m.need_medicine() },
+  { key: 'bahan', label: m.need_materials() },
+  { key: 'alat', label: m.need_tools() },
+  { key: 'pertukaran', label: m.need_exchange() },
+  { key: 'perlindungan', label: m.need_protection() },
+  { key: 'belajar', label: m.need_learning() },
+  { key: 'hiasan', label: m.need_decoration() },
 ]
 export const kebutuhanLayout = (nodes: StageNode[], aspect: number) =>
-  clusterLayout(nodes, NEEDS, (n) => n.needs?.find((k) => NEEDS.some((x) => x.key === k)) ?? null, aspect, 'Belum ada catatan kebutuhan')
+  clusterLayout(nodes, NEEDS, (n) => n.needs?.find((k) => NEEDS.some((x) => x.key === k)) ?? null, aspect, m.need_none())
 
 /**
  * The network, as the earlier 3D map laid it out: a deterministic force layout that starts from the published 2D
@@ -211,7 +212,7 @@ export function petaLayout<N extends StageNode>(nodes: N[], at: (n: N) => [numbe
     const c: Vec = aspect >= 1.2 ? [w / 2 + r + 0.25, 0, 0] : [0, -h / 2 - r - 0.25, 0]
     const sorted = [...tray].sort((a, b) => nodes[b].witnesses - nodes[a].witnesses || nodes[a].id.localeCompare(nodes[b].id))
     sorted.forEach((i, j) => { const rr = (r - 0.03) * Math.sqrt((j + 0.5) / sorted.length), t = j * 2.39996; pos[i] = [c[0] + rr * Math.cos(t), c[1] + rr * Math.sin(t), 0] })
-    groups.push({ key: '_tray', label: 'Belum punya titik di peta', count: tray.length, center: c, radius: r, tray: true })
+    groups.push({ key: '_tray', label: m.lens_no_point(), count: tray.length, center: c, radius: r, tray: true })
   }
   return { pos, groups, scale: s, offset: [cx, cy] }
 }

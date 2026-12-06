@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   // Rotatable 3D & 2D Canvas stage for Peta Bahasa & Semantik Papua.
   // Built on the exact same projection, sunflower cluster discs, 650ms cubic tweening, and floating glass tool
   // grammar as MapStage.svelte so Ensiklopedia's maps share one unmistakable visual and interaction language.
@@ -60,7 +61,7 @@
     onlyWithWords = false,
     threeD = $bindable(true),
     height = 'compact',
-    label = 'Peta bahasa dan semantik Tanah Papua',
+    label = m.ls_label(),
     onSelect,
   }: {
     lens: LangLens
@@ -116,7 +117,7 @@
     }))
     const groups = atlasFamilies.map((f) => ({ key: f.key, label: f.label }))
     const familyById = new Map(atlasPoints.map((p) => [p.id, p.familyKey]))
-    const rumpun = clusterLayout(stageNodes, groups, (n) => familyById.get(n.id) ?? null, shape, 'Lainnya')
+    const rumpun = clusterLayout(stageNodes, groups, (n) => familyById.get(n.id) ?? null, shape, m.kt_other())
     return {
       peta: { pos: petaPos, groups: [] as Group[], scale: s, offset: [cx, cy] as [number, number] },
       rumpun,
@@ -696,7 +697,7 @@
   class:hold={turnable}
   tabindex="0"
   role="application"
-  aria-roledescription="peta bahasa dan semantik"
+  aria-roledescription={m.ls_role()}
   aria-label={label}
   onkeydown={key}
 >
@@ -712,20 +713,20 @@
   ></canvas>
 
   <div class="ls-tools">
-    <button type="button" onclick={() => zoomBy(1.25)} aria-label="Perbesar" title="Perbesar"><Plus size={16} /></button>
-    <button type="button" onclick={() => zoomBy(1 / 1.25)} aria-label="Perkecil" title="Perkecil"><Minus size={16} /></button>
-    <button type="button" onclick={reset} aria-label="Atur ulang tampilan" title="Atur ulang tampilan"><RotateCcw size={15} /></button>
+    <button type="button" onclick={() => zoomBy(1.25)} aria-label={m.vw_zoom_in()} title={m.vw_zoom_in()}><Plus size={16} /></button>
+    <button type="button" onclick={() => zoomBy(1 / 1.25)} aria-label={m.vw_zoom_out()} title={m.vw_zoom_out()}><Minus size={16} /></button>
+    <button type="button" onclick={reset} aria-label={m.vw_reset()} title={m.vw_reset()}><RotateCcw size={15} /></button>
     {#if lens === 'semantik'}
       <button
         type="button"
         class="ls-3d"
         aria-pressed={threeD}
-        aria-label={threeD ? 'Tampilkan datar' : 'Putar 3D'}
+        aria-label={threeD ? m.ms_flat() : m.ms_rotate()}
         onclick={() => (threeD = !threeD)}
-        title={threeD ? 'Tampilkan datar' : 'Putar 3D'}
+        title={threeD ? m.ms_flat() : m.ms_rotate()}
       >
         <Box size={15} aria-hidden="true" />
-        <span>{threeD ? 'Datar' : 'Putar 3D'}</span>
+        <span>{threeD ? m.ms_flat_short() : m.ms_rotate()}</span>
       </button>
     {/if}
   </div>
@@ -739,7 +740,7 @@
   {:else if tipSem}
     <p class="ls-tip" aria-hidden="true">
       <strong>{tipSem.title}</strong> ({tipSem.english})
-      {#if tipSem.colexDegree} · {tipSem.colexDegree} jembatan koleksifikasi{/if}
+      {#if tipSem.colexDegree} {m.ls_bridges({ count: tipSem.colexDegree })}{/if}
     </p>
   {/if}
 </div>

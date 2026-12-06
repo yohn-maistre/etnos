@@ -1,16 +1,17 @@
 // Addresses of entry pages (docs/plan/one-page-system-2026-11-21.md §3). Every entry lives at /wiki/<slug>; the
 // older /contexts/<slug> addresses, with any ?tab=, open the same entry with the matching tab. Kept free of Svelte so
 // the web tests can run it directly.
+import { m } from './paraglide/messages.js'
 
 export type EntryTab = 'tentang' | 'kamus' | 'percakapan' | 'riset' | 'riwayat'
 export const ENTRY_TABS: [EntryTab, string][] = [
-  ['tentang', 'Tentang'],
-  ['percakapan', 'Percakapan'],
-  ['riset', 'Riset dan data'],
-  ['riwayat', 'Riwayat'],
+  ['tentang', m.tab_about()],
+  ['percakapan', m.tab_conversation()],
+  ['riset', m.tab_research()],
+  ['riwayat', m.tab_history()],
 ]
 /** A language entry is the home of that language's Kamus, so it has a fifth tab (owner, 27 November 2026). */
-export const LANGUAGE_TABS: [EntryTab, string][] = [ENTRY_TABS[0], ['kamus', 'Kamus'], ...ENTRY_TABS.slice(1)]
+export const LANGUAGE_TABS: [EntryTab, string][] = [ENTRY_TABS[0], ['kamus', m.bi_kamus()], ...ENTRY_TABS.slice(1)]
 export const tabsFor = (kind: string | undefined) => (kind === 'bahasa' ? LANGUAGE_TABS : ENTRY_TABS)
 /** Second segments under /wiki that are routes of their own, never entries. */
 export const RESERVED = new Set(['notes', 'data', 'peta', 'peta-kata', 'lihat', 'jenis'])

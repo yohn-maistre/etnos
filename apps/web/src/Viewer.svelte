@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
+  import { intlLocale } from './i18n.ts'
   // The full-screen viewer (Penampil) at `/wiki/lihat/:id`. One shell for every record: the body in the middle is
   // chosen by the kind of media and loaded only when it is opened (3D object, species, landform, images, sound,
   // dataset), and the panel beside it holds what the record is, its facts, and every source with its licence.
@@ -68,12 +70,12 @@
             id: want,
             kind: 'model',
             title: cap.title,
-            subtitle: cap.format === 'spz' || cap.format === 'ply' ? '3D Gaussian Splat komunitas' : 'Model 3D komunitas',
-            summary: cap.summary || 'Pemindaian 3D yang dibagikan anggota komunitas di ETNOS.',
+            subtitle: cap.format === 'spz' || cap.format === 'ply' ? m.vw_splat() : m.vw_model(),
+            summary: cap.summary || m.vw_scan_summary(),
             about: cap.entrySlug ? [cap.entrySlug] : [],
             checked: new Date(cap.created).toISOString().slice(0, 10),
             model: { src: cap.fileUrl, bytes: cap.size },
-            sources: [{ title: cap.title, url: location.origin + '/wiki/lihat/' + want, publisher: 'Komunitas ETNOS' }],
+            sources: [{ title: cap.title, url: location.origin + '/wiki/lihat/' + want, publisher: m.vw_publisher() }],
           }
         }
       }
@@ -139,7 +141,7 @@
     if (Math.abs(dy) > 36 && Math.abs(dy) > Math.abs(dx)) open = dy < 0
     else if (Math.abs(dx) > 48) step(dx < 0 ? 1 : -1)
   }
-  const date = (iso: string) => { try { return new Date(iso + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) } catch { return iso } }
+  const date = (iso: string) => { try { return new Date(iso + 'T00:00:00').toLocaleDateString(intlLocale(), { day: 'numeric', month: 'long', year: 'numeric' }) } catch { return iso } }
   // Full screen sits on the body, above the app shell, as the wiki map did before (KnowledgeMap.svelte).
   function portal(node: HTMLElement) { document.body.appendChild(node); return { destroy() { node.remove() } } }
 </script>
@@ -148,75 +150,75 @@
 
 <div class="vw" use:portal role="dialog" aria-modal="true" aria-labelledby="vw-title">
   <header class="vw-bar">
-    <button type="button" class="vw-close" onclick={close} aria-label="Tutup penampil"><X size={18} aria-hidden="true" /><span>Tutup</span></button>
+    <button type="button" class="vw-close" onclick={close} aria-label={m.vw_close()}><X size={18} aria-hidden="true" /><span>{m.common_close()}</span></button>
     <p class="vw-crumb"><a href="/wiki" bind:this={home}>{OBSERVATORY_NAME}</a><span class="vw-sep" aria-hidden="true">/</span>{VIEWER_NAME}</p>
   </header>
-  {#if phase === 'loading'}<div class="vw-empty" role="status">Memuat catatan</div>
+  {#if phase === 'loading'}<div class="vw-empty" role="status">{m.vw_loading()}</div>
   {:else if phase === 'missing' || !object}<div class="vw-empty">
-      <h1 id="vw-title">Catatan ini tidak ditemukan</h1>
-      <p>Tautannya mungkin keliru, atau catatannya sudah ditarik. <a href="/wiki">Kembali ke {OBSERVATORY_NAME}</a></p>
+      <h1 id="vw-title">{m.vw_missing()}</h1>
+      <p>{m.vw_missing_hint()} <a href="/wiki">{m.ep_back_to({ name: OBSERVATORY_NAME })}</a></p>
     </div>
   {:else}
     <div class="vw-main">
       <div class="vw-stage">
         {#key object.id}
-          {#await BODY[object.kind]()}<div class="vw-hold" role="status">Memuat tampilan</div>
-          {:then m}<m.default {object} />
-          {:catch}<div class="vw-hold">Tampilan ini belum dapat dimuat. Coba muat ulang halaman.</div>{/await}
+          {#await BODY[object.kind]()}<div class="vw-hold" role="status">{m.vw_loading_view()}</div>
+          {:then mod}<mod.default {object} />
+          {:catch}<div class="vw-hold">{m.vw_view_failed()}</div>{/await}
         {/key}
       </div>
-      <aside class="vw-info" aria-label="Keterangan catatan">
+      <aside class="vw-info" aria-label={m.vw_info()}>
         <p class="vw-kind">{KIND_LABEL[object.kind]}{object.subtitle ? ' · ' + object.subtitle : ''}</p>
         <h1 id="vw-title">{object.title}</h1>
         {#if object.species}<p class="vw-sci"><i>{object.species.scientificName}</i>{object.species.authorship ? ' ' + object.species.authorship : ''}</p>{/if}
         <p class="vw-summary">{object.summary}</p>
 
         {#if object.species}<section>
-            <h2>Taksonomi</h2>
+            <h2>{m.vw_taxonomy()}</h2>
             <p class="vw-tax">{object.species.taxonomy.map((t) => t.name).join(' › ')}</p>
-            <p class="vw-small">Menurut GBIF Backbone Taxonomy, nomor takson <a href={'https://www.gbif.org/species/' + object.species.gbif} target="_blank" rel="noopener noreferrer">{object.species.gbif}</a>.</p>
-            {#each object.species.names as n (n.value)}<p class="vw-small">Nama dalam bahasa Indonesia {n.value} ({n.source}).</p>{/each}
+            <p class="vw-small">{m.vw_gbif()} <a href={'https://www.gbif.org/species/' + object.species.gbif} target="_blank" rel="noopener noreferrer">{object.species.gbif}</a>.</p>
+            {#each object.species.names as n (n.value)}<p class="vw-small">{m.vw_id_name({ name: n.value, source: n.source })}</p>{/each}
             <p class="vw-small">{object.species.localNames}</p>
           </section>{/if}
 
         {#if object.facts?.length}<section>
-            <h2>Keterangan</h2>
+            <h2>{m.dsp_facts()}</h2>
             <dl class="vw-facts">
               {#each object.facts as f (f.label)}<div><dt>{f.label}</dt><dd>{f.value}{#if f.source}{' '}<a class="vw-src" href={f.source.url} target="_blank" rel="noopener noreferrer">{f.source.title}</a>{/if}</dd></div>{/each}
             </dl>
           </section>{/if}
 
         {#if object.kind !== 'dataset' || object.about?.length || related.length || object.datasets?.length}<section>
-            <h2>Terkait</h2>
+            <h2>{m.er_related()}</h2>
             <div class="vw-links">
-              {#if object.kind !== 'dataset'}<a href={'/wiki/' + encodeURIComponent(object.about?.[0] ?? object.id)}>Halaman di {OBSERVATORY_NAME}</a>{/if}
-              {#each object.about ?? [] as a (a)}<a href={'/wiki/peta?lens=peta&focus=' + encodeURIComponent(a)}>{titles.get(a) ?? 'Hal terkait'} di peta pengetahuan</a>{/each}
+              {#if object.kind !== 'dataset'}<a href={'/wiki/' + encodeURIComponent(object.about?.[0] ?? object.id)}>{m.vw_page_in({ name: OBSERVATORY_NAME })}</a>{/if}
+              {#each object.about ?? [] as a (a)}<a href={'/wiki/peta?lens=peta&focus=' + encodeURIComponent(a)}>{m.vw_on_map({ title: titles.get(a) ?? m.vw_related_thing() })}</a>{/each}
               {#each related as r (r.id)}<a href={viewerHref(r.id)}>{KIND_LABEL[r.kind]}: {r.title}</a>{/each}
-              {#each object.datasets ?? [] as d (d)}<a href={'/wiki/data/' + encodeURIComponent(d)}>Catatan dataset di katalog data</a>{/each}
+              {#each object.datasets ?? [] as d (d)}<a href={'/wiki/data/' + encodeURIComponent(d)}>{m.vw_dataset_record()}</a>{/each}
             </div>
           </section>{/if}
 
         <section>
-          <h2>Sumber dan lisensi</h2>
+          <h2>{m.vw_sources()}</h2>
           <ul class="vw-sources">
             {#each object.sources as s (s.url + s.title)}<li>
                 <a href={s.url} target="_blank" rel="noopener noreferrer">{s.title}<ArrowUpRight size={13} aria-hidden="true" /></a>
                 <span>{[s.publisher, s.attribution].filter(Boolean).join(' · ')}</span>
-                {#if s.licence}<span>Lisensi {#if s.licence.url}<a href={s.licence.url} target="_blank" rel="noopener noreferrer">{s.licence.name}</a>{:else}{s.licence.name}{/if}</span>{/if}
+                {#if s.licence}<span>{m.vw_licence()} {#if s.licence.url}<a href={s.licence.url} target="_blank" rel="noopener noreferrer">{s.licence.name}</a>{:else}{s.licence.name}{/if}</span>{/if}
                 {#if s.note}<span>{s.note}</span>{/if}
               </li>{/each}
           </ul>
-          {#if object.checked}<p class="vw-small">Sumber, lisensi dan angka di halaman ini diperiksa pada {date(object.checked)}. Catatan ini belum ditinjau pengelola.</p>{/if}
+          {#if object.checked}<p class="vw-small">{m.vw_checked({ date: date(object.checked) })}</p>{/if}
         </section>
       </aside>
     </div>
   {/if}
 
   {#if items.length > 1}
-    <section class="vw-strip" class:open aria-label="Daftar catatan">
+    <section class="vw-strip" class:open aria-label={m.vw_list()}>
       {#if open}<div class="vw-grid" id="vw-grid">
-          {#if kinds.length > 1}<div class="vw-floating vw-filter" role="radiogroup" aria-label="Saring menurut jenis">
-              <button type="button" role="radio" aria-checked={filter === ''} onclick={() => (filter = '')}>Semua</button>
+          {#if kinds.length > 1}<div class="vw-floating vw-filter" role="radiogroup" aria-label={m.vw_filter()}>
+              <button type="button" role="radio" aria-checked={filter === ''} onclick={() => (filter = '')}>{m.kamus_filter_all()}</button>
               {#each kinds as k (k)}<button type="button" role="radio" aria-checked={filter === k} onclick={() => (filter = k)}>{KIND_LABEL[k]}</button>{/each}
             </div>{/if}
           <ul class="vw-cards">
@@ -226,17 +228,17 @@
                 </button></li>{/each}
           </ul>
         </div>{/if}
-      <div class="vw-strip-bar" onpointerdown={down} onpointerup={up} onpointercancel={() => (drag = null)} role="group" aria-label="Langkah daftar">
+      <div class="vw-strip-bar" onpointerdown={down} onpointerup={up} onpointercancel={() => (drag = null)} role="group" aria-label={m.vw_steps()}>
         <span class="vw-grab" aria-hidden="true"></span>
-        <button type="button" class="vw-step" onclick={() => step(-1)} aria-label="Catatan sebelumnya"><ChevronLeft size={18} aria-hidden="true" /></button>
-        <span class="vw-count" aria-live="polite">{at >= 0 ? at + 1 + ' / ' + items.length : items.length + ' catatan'}</span>
-        <button type="button" class="vw-step" onclick={() => step(1)} aria-label="Catatan berikutnya"><ChevronRight size={18} aria-hidden="true" /></button>
+        <button type="button" class="vw-step" onclick={() => step(-1)} aria-label={m.vw_prev()}><ChevronLeft size={18} aria-hidden="true" /></button>
+        <span class="vw-count" aria-live="polite">{at >= 0 ? at + 1 + ' / ' + items.length : m.vw_count({ count: items.length })}</span>
+        <button type="button" class="vw-step" onclick={() => step(1)} aria-label={m.vw_next()}><ChevronRight size={18} aria-hidden="true" /></button>
         <div class="vw-thumbs" bind:this={thumbs}>
           {#each items as o (o.id)}<button type="button" class="vw-thumb" aria-current={o.id === current} aria-label={o.title} title={o.title} onclick={() => show(o.id)}>
               {#if o.thumb}<img src={o.thumb} alt="" loading="lazy" width="44" height="44" />{:else}{@const Icon = ICON[o.kind]}<Icon size={18} aria-hidden="true" />{/if}
             </button>{/each}
         </div>
-        <button type="button" class="vw-expand" aria-expanded={open} aria-controls="vw-grid" aria-label={open ? 'Tutup daftar' : 'Lihat semua catatan dalam daftar'} onclick={() => (open = !open)}><LayoutGrid size={16} aria-hidden="true" /><span>{open ? 'Tutup daftar' : 'Semua'}</span></button>
+        <button type="button" class="vw-expand" aria-expanded={open} aria-controls="vw-grid" aria-label={open ? m.vw_close_list() : m.vw_all()} onclick={() => (open = !open)}><LayoutGrid size={16} aria-hidden="true" /><span>{open ? m.vw_close_list() : m.kamus_filter_all()}</span></button>
       </div>
     </section>
   {/if}

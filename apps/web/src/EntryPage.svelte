@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
+  import { NC_LABEL } from './licence.ts'
+  import { intlLocale } from './i18n.ts'
   // One entry page for every kind (docs/plan/one-page-system-2026-11-21.md §3), read from /v1/entri/<slug>: a place,
   // a wilayah adat, a language, a topic, a people, a species, a landform, an object or a page. Four tabs at most:
   // Tentang (the reviewed article with the kind's own module and the label basis at the foot), Percakapan, Riset dan
@@ -66,13 +69,13 @@
   async function reviewArticle(accept: boolean) {
     const revId = entry?.article?.id
     if (!revId || reviewBusy) return
-    if (!accept && !confirm('Kembalikan perubahan ini ke revisi sebelumnya?')) return
+    if (!accept && !confirm(m.ep_revert_ask())) return
     reviewBusy = true
     try {
       await request('/v1/wiki-revisions/' + encodeURIComponent(revId) + '/review', { accept })
       reload++
     } catch (e) {
-      onError(e instanceof Error ? e.message : 'Status tinjauan belum dapat diubah.')
+      onError(e instanceof Error ? e.message : m.ep_review_failed())
     } finally {
       reviewBusy = false
     }
@@ -181,7 +184,7 @@
       items = [...items, ...r.items.filter((p) => !items.some((q) => q.id === p.id))]
       cursor = r.nextCursor
     } catch {
-      onError('Posting berikutnya belum dapat dimuat.')
+      onError(m.ep_more_failed())
     } finally {
       more = false
     }
@@ -190,10 +193,10 @@
   function viaLine(p: Post) {
     const v = p.via?.[0]
     if (!v) return null
-    if (v.source === 'community' && v.community) return { icon: Users, text: 'Dari komunitas ' + v.community.title + (v.entry ? ' di ' + v.entry.title : ''), href: '/communities/' + v.community.id }
-    if (v.entry) return { icon: MapPin, text: 'Tentang ' + v.entry.title, href: '/wiki/' + encodeURIComponent(v.entry.slug) }
-    if (v.source === 'link') return { icon: Link2, text: 'Menautkan halaman ini', href: '' }
-    return { icon: Tag, text: 'Ditandai oleh penulis', href: '' }
+    if (v.source === 'community' && v.community) return { icon: Users, text: (v.entry ? m.ep_via_community_at({ community: v.community.title, entry: v.entry.title }) : m.ep_via_community({ community: v.community.title })), href: '/communities/' + v.community.id }
+    if (v.entry) return { icon: MapPin, text: m.ep_about({ title: v.entry.title }), href: '/wiki/' + encodeURIComponent(v.entry.slug) }
+    if (v.source === 'link') return { icon: Link2, text: m.ep_via_link(), href: '' }
+    return { icon: Tag, text: m.ep_via_tag(), href: '' }
   }
   const compose = () => entry && onCompose?.({ id: entry.slug, title: entry.title })
 
@@ -235,20 +238,20 @@
 
   const showBlurb = $derived(!!entry?.description && !(entry.kind === 'bahasa' && /^Rumpun .+ menurut Glottolog/.test(entry.description)) && entry.kind !== 'halaman')
   const kindLine = $derived(entry ? [entry.kindLabel, entry.sub && entry.sub.label !== entry.kindLabel ? entry.sub.label : ''].filter(Boolean).join(' · ') : '')
-  const childHeading = $derived(entry?.kind === 'topik' ? 'Cabang' : entry?.children.every((c) => c.kind === 'tempat') ? 'Kabupaten dan kota' : 'Di dalamnya')
+  const childHeading = $derived(entry?.kind === 'topik' ? m.ep_branches() : entry?.children.every((c) => c.kind === 'tempat') ? m.ep_regencies() : m.ep_inside())
   const counts = $derived<Record<EntryTab, number>>({ tentang: 0, kamus: 0, percakapan: total, riset: entry?.research.datasets.length ?? 0, riwayat: entry?.history?.revisions ?? 0 })
-  const chips = $derived(entry ? [...entry.overlay.map((o) => ({ ...o, label: 'Wilayah adat ' + o.title })), ...entry.related.slice(0, 6).map((r) => ({ ...r, label: r.title }))] : [])
+  const chips = $derived(entry ? [...entry.overlay.map((o) => ({ ...o, label: m.ep_overlay({ title: o.title }) })), ...entry.related.slice(0, 6).map((r) => ({ ...r, label: r.title }))] : [])
 </script>
 
-{#if phase === 'loading' && !entry}<div class="ep-hold" aria-hidden="true"><div></div><div></div><div></div></div><p class="sr-only" role="status">Memuat halaman</p>
+{#if phase === 'loading' && !entry}<div class="ep-hold" aria-hidden="true"><div></div><div></div><div></div></div><p class="sr-only" role="status">{m.common_loading_page()}</p>
 {:else if phase === 'missing'}<div class="ep-missing">
-    <h1>Halaman ini belum ada</h1>
-    <p>Belum ada entri dengan alamat ini di {OBSERVATORY_NAME}. Alamatnya mungkin keliru, atau halamannya sudah dipindah.</p>
-    <p><a href="/wiki">Kembali ke {OBSERVATORY_NAME}</a></p>
+    <h1>{m.ep_missing_title()}</h1>
+    <p>{m.ep_missing({ name: OBSERVATORY_NAME })}</p>
+    <p><a href="/wiki">{m.ep_back_to({ name: OBSERVATORY_NAME })}</a></p>
   </div>
 {:else if phase === 'failed' && !entry}<div class="ep-missing">
-    <h1>Halaman belum dapat dimuat</h1>
-    <p>Sambungan ke ETNOS terputus. <button type="button" class="ep-inline" onclick={() => reload++}>Coba lagi</button></p>
+    <h1>{m.ep_failed_title()}</h1>
+    <p>{m.ep_disconnected()} <button type="button" class="ep-inline" onclick={() => reload++}>{m.common_retry()}</button></p>
   </div>
 {:else if entry}
   <article class="ep" aria-labelledby={uid + '-title'}>
@@ -260,21 +263,21 @@
 
     {#if hero}<a class="ep-hero" href={viewerLink(hero.record.id)}>
         <img src={hero.photo.src} alt={hero.photo.alt} width={hero.photo.width} height={hero.photo.height} />
-        <span class="ep-hero-open"><Expand size={15} aria-hidden="true" />Buka di Penampil</span>
+        <span class="ep-hero-open"><Expand size={15} aria-hidden="true" />{m.ep_open_viewer()}</span>
       </a>
       <p class="ep-credit">{hero.photo.credit} · {hero.photo.licence.name}</p>
     {:else if art}<div class="ep-cover" aria-hidden="true"><LandscapePrint artwork={art} decorative /></div>{/if}
 
     <div class="ep-chips">
       <button type="button" class="ep-chip ep-chip-main" aria-expanded={railOpen} aria-controls={uid + '-rail'} onclick={() => (railOpen = !railOpen)}>
-        <MapPin size={15} aria-hidden="true" />Letak{#if entry.communities.length}<span>· {entry.communities.length} komunitas</span>{/if}<ChevronDown size={15} aria-hidden="true" />
+        <MapPin size={15} aria-hidden="true" />{m.ep_location()}{#if entry.communities.length}<span>{m.ep_communities_count({ count: entry.communities.length })}</span>{/if}<ChevronDown size={15} aria-hidden="true" />
       </button>
-      {#if entry.managedBy}<a class="ep-chip ep-chip-managed" href={'/groups/' + entry.managedBy.id}><span>Dikelola oleh {entry.managedBy.title}</span></a>{/if}
+      {#if entry.managedBy}<a class="ep-chip ep-chip-managed" href={'/groups/' + entry.managedBy.id}><span>{m.ep_managed_by({ title: entry.managedBy.title })}</span></a>{/if}
       {#each chips as c (c.slug)}<a class="ep-chip" href={c.href}>{c.label}</a>{/each}
     </div>
     {#if railOpen}<div id={uid + '-rail'} class="ep-inline-rail"><EntryRail {entry} inline /></div>{/if}
 
-    <div class="ep-tabs section-tab-scroll" role="tablist" aria-label={'Tentang ' + entry.title} tabindex="-1" onkeydown={keys}>
+    <div class="ep-tabs section-tab-scroll" role="tablist" aria-label={m.ep_about({ title: entry.title })} tabindex="-1" onkeydown={keys}>
       {#each tabs as [value, label] (value)}<button role="tab" id={uid + '-tab-' + value} aria-selected={shownTab === value} aria-controls={uid + '-panel'} tabindex={shownTab === value ? 0 : -1} onclick={() => choose(value)}>{label}{#if counts[value]}<span>{counts[value]}</span>{/if}</button>{/each}
     </div>
 
@@ -284,64 +287,64 @@
       {:else if shownTab === 'tentang'}
         {#if showBlurb}<p class="ep-blurb">{entry.description}</p>{/if}
         {#if entry.facts.length || entry.localNames?.length}<dl class="ep-facts">
-            {#each entry.localNames ?? [] as n (n.community.id + n.name)}<div><dt>Nama lokal</dt><dd><strong>{n.name}</strong> dalam bahasa {n.language}, menurut anggota <a href={'/communities/' + n.community.id}>{n.community.title}</a></dd></div>{/each}
+            {#each entry.localNames ?? [] as n (n.community.id + n.name)}<div><dt>{m.ep_local_name()}</dt><dd><strong>{n.name}</strong> {m.ep_local_name_in({ language: n.language })} <a href={'/communities/' + n.community.id}>{n.community.title}</a></dd></div>{/each}
             {#each entry.facts as f (f.label)}<div><dt>{f.label}</dt><dd>{#if f.href}<a href={f.href} target={f.href.startsWith('http') ? '_blank' : undefined} rel={f.href.startsWith('http') ? 'noreferrer' : undefined}>{f.value}{#if f.href.startsWith('http')}<ArrowUpRight size={13} aria-hidden="true" />{/if}</a>{:else}{f.value}{/if}</dd></div>{/each}
           </dl>{/if}
 
-        {#if entry.article}<section class="ep-article" aria-label={'Halaman ' + entry.article.title}>
+        {#if entry.article}<section class="ep-article" aria-label={m.ep_page_label({ title: entry.article.title })}>
             {#if entry.article.review === 'unreviewed'}
               <div class="ep-review-bar" data-state="unreviewed" role="status">
-                <span class="ep-review-text"><Clock size={15} aria-hidden="true" /><span><strong>Belum ditinjau manusia.</strong> {entry.article.author?.kind === 'agent' ? 'Ditulis oleh Aksara (AI) dari sumber terbuka.' : 'Terbit langsung sebelum ditinjau.'}{entry.article.untranslated ? ' Bagian dari sumber berbahasa Inggris belum diterjemahkan.' : ''}</span></span>
+                <span class="ep-review-text"><Clock size={15} aria-hidden="true" /><span><strong>{m.ep_unreviewed()}</strong> {entry.article.author?.kind === 'agent' ? m.ep_by_aksara() : m.ep_published_unreviewed()}{entry.article.untranslated ? ' ' + m.ep_untranslated() : ''}</span></span>
                 {#if auth.steward}<span class="ep-review-actions">
-                    <button type="button" class="ep-review-ok" disabled={reviewBusy} onclick={() => void reviewArticle(true)}>Tandai sudah ditinjau</button>
-                    <button type="button" class="ep-review-undo" disabled={reviewBusy} onclick={() => void reviewArticle(false)}><RotateCcw size={13} aria-hidden="true" />Kembalikan</button>
+                    <button type="button" class="ep-review-ok" disabled={reviewBusy} onclick={() => void reviewArticle(true)}>{m.ep_mark_reviewed()}</button>
+                    <button type="button" class="ep-review-undo" disabled={reviewBusy} onclick={() => void reviewArticle(false)}><RotateCcw size={13} aria-hidden="true" />{m.ep_revert()}</button>
                   </span>{/if}
               </div>
             {:else}
               <div class="ep-review-bar" data-state="reviewed">
-                <span class="ep-review-text"><CheckCircle2 size={15} aria-hidden="true" /><span><strong>Sudah ditinjau{entry.article.reviewer ? ' oleh ' + entry.article.reviewer.name : ''}.</strong>{entry.article.author?.kind === 'agent' ? ' Draf awal disusun dengan AI.' : ''}</span></span>
+                <span class="ep-review-text"><CheckCircle2 size={15} aria-hidden="true" /><span><strong>{entry.article.reviewer ? m.ep_reviewed_by({ name: entry.article.reviewer.name }) : m.ep_reviewed()}.</strong>{entry.article.author?.kind === 'agent' ? ' ' + m.ep_ai_draft() : ''}</span></span>
               </div>
             {/if}
             <p class="ep-byline">{languageName(entry.article.language)} · {relativeDate(entry.article.created)}{entry.article.author ? ' · ' + entry.article.author.name : ''}</p>
             <div class="wiki-body wiki-serif post-markdown">{@html markdown(entry.article.text, [], 'entri-' + entry.article.pageId)}</div>
             <WikiSourceNotes citations={entry.article.citations} />
             <WikiViewerLinks text={entry.article.text} exclude={entry.media.map((m) => m.id)} />
-            <p class="ep-article-foot"><button type="button" class="ep-inline" onclick={() => choose('riwayat')}><BookOpen size={15} aria-hidden="true" />Riwayat dan usulan perubahan</button></p>
+            <p class="ep-article-foot"><button type="button" class="ep-inline" onclick={() => choose('riwayat')}><BookOpen size={15} aria-hidden="true" />{m.ep_history_link()}</button></p>
           </section>
         {:else}<div class="ep-empty">
-            <p>Belum ada tulisan tentang {entry.title} yang sudah diperiksa.</p>
-            <a class="ep-action" href={auth.actor ? '/wiki/notes/new' : '/login'}><PenLine size={15} aria-hidden="true" />{auth.actor ? 'Mulai tulis' : 'Masuk untuk menulis'}</a>
+            <p>{m.ep_no_article({ title: entry.title })}</p>
+            <a class="ep-action" href={auth.actor ? '/wiki/notes/new' : '/login'}><PenLine size={15} aria-hidden="true" />{auth.actor ? m.ep_start_writing() : m.ep_sign_in_write()}</a>
           </div>{/if}
 
         {#if ctx && (isPlaceCtx || ctx.kind === 'language')}<PlaceLocator thing={{ slug: ctx.slug, title: entry.title, kind: ctx.kind, facet: ctx.facet, children: entry.children }} />{/if}
 
         {#if records.length}<section class="ep-section" aria-labelledby={uid + '-media'}>
-            <h2 id={uid + '-media'}>Di Penampil</h2>
+            <h2 id={uid + '-media'}>{m.ep_in_viewer()}</h2>
             <div class="ep-media">
               {#each records as r (r.id)}<a class="ep-media-card" href={viewerLink(r.id)}>
                   {#if r.thumb}<img src={r.thumb} alt="" loading="lazy" width="76" height="76" />{:else}<span class="ep-media-icon" aria-hidden="true"><Expand size={20} /></span>{/if}
-                  <span><strong>{r.kind === 'landform' ? 'Relief ' + r.title : r.kind === 'species' ? 'Foto dan sebaran' : r.title}</strong><small>{RECORD_KIND[r.kind]}{r.sources[0]?.licence ? ' · ' + r.sources[0].licence.name : ''}</small></span>
+                  <span><strong>{r.kind === 'landform' ? m.ep_relief({ title: r.title }) : r.kind === 'species' ? m.ep_photos_range() : r.title}</strong><small>{RECORD_KIND[r.kind]}{r.sources[0]?.licence ? ' · ' + r.sources[0].licence.name : ''}</small></span>
                 </a>{/each}
             </div>
           </section>{/if}
 
         {#if news.length}<section class="ep-section" aria-labelledby={uid + '-news'}>
-            <div class="ep-section-head"><h2 id={uid + '-news'}>Kabar</h2><a class="ep-more" href={'/news?place=' + encodeURIComponent(entry.newsPlaces[0])}>Semua kabar</a></div>
-            <div class="ep-rows">{#each news as n (n.id)}<a class="ep-row" href={'/news/' + n.id}><span class="ep-row-title">{n.title}</span><span class="ep-row-meta">{[newsDate(n.publishedAt), n.sourceCount ? n.sourceCount + ' sumber' : ''].filter(Boolean).join(' · ')}</span></a>{/each}</div>
+            <div class="ep-section-head"><h2 id={uid + '-news'}>{m.news_title()}</h2><a class="ep-more" href={'/news?place=' + encodeURIComponent(entry.newsPlaces[0])}>{m.ep_all_news()}</a></div>
+            <div class="ep-rows">{#each news as n (n.id)}<a class="ep-row" href={'/news/' + n.id}><span class="ep-row-title">{n.title}</span><span class="ep-row-meta">{[newsDate(n.publishedAt), n.sourceCount ? m.news_sources({ count: n.sourceCount }) : ''].filter(Boolean).join(' · ')}</span></a>{/each}</div>
           </section>{/if}
 
         {#if entry.kios?.length}<div class="ep-section ep-kios"><KiosPlace items={entry.kios} place={entry.title} /></div>{/if}
         {#if entry.events?.length || entry.eventNotes?.length}<div class="ep-section ep-events"><PlaceEvents events={entry.events ?? []} notes={entry.eventNotes ?? []} place={entry.title} /></div>{/if}
 
         {#if (basic && basic.count) || kamusBooks.length}<section class="ep-section" aria-labelledby={uid + '-basic'}>
-            <div class="ep-section-head"><h2 id={uid + '-basic'}>Kamus</h2><button type="button" class="ep-more" onclick={() => { choose('kamus'); document.getElementById(uid + '-tab-kamus')?.scrollIntoView({ block: 'nearest' }) }}>Buka kamus</button></div>
+            <div class="ep-section-head"><h2 id={uid + '-basic'}>{m.bi_kamus()}</h2><button type="button" class="ep-more" onclick={() => { choose('kamus'); document.getElementById(uid + '-tab-kamus')?.scrollIntoView({ block: 'nearest' }) }}>{m.ep_open_kamus()}</button></div>
             {#if basic?.words.length}<dl class="ep-words">{#each basic.words as w (w.concept)}<div><dt class:ep-nc={w.nc}>{w.form.replace(/_/g, ' ')}</dt><dd>{w.concept}</dd></div>{/each}</dl>{/if}
-            <p class="ep-note">{basic?.count ? 'Bahasa ini punya ' + basic.count + ' dari 100 kata dasar dalam daftar kata terbitan, yang belum diperiksa penutur.' : ''}{kamusBooks.length ? ' Kamus komunitas ' + kamusBooks.map((k) => k.title).join(', ') + ' memuat ' + kamusBooks.reduce((n, k) => n + k.entries, 0).toLocaleString('id-ID') + ' kata.' : ''} Semua kata dan sumbernya ada di tab Kamus.</p>
-            {#if basic?.words.some((w) => w.nc)}<p class="ep-note"><span class="ep-nc">Kata miring</span> berasal dari Papuan Voices, CC BY-NC 4.0 · tidak untuk penggunaan komersial.</p>{/if}
+            <p class="ep-note">{basic?.count ? m.ep_basic_count({ count: basic.count }) : ''}{kamusBooks.length ? ' ' + m.ep_books({ list: kamusBooks.map((k) => k.title).join(', '), count: kamusBooks.reduce((n, k) => n + k.entries, 0).toLocaleString(intlLocale()) }) : ''} {m.ep_all_words_tab()}</p>
+            {#if basic?.words.some((w) => w.nc)}<p class="ep-note"><span class="ep-nc">{m.lk_italic()}</span> {m.lk_from_voices({ licence: NC_LABEL })}</p>{/if}
           </section>{/if}
 
         {#if group && group.languages.length > 1}<section class="ep-section ep-specimen" aria-labelledby={uid + '-langs'}>
-            <h2 id={uid + '-langs'}>Bahasa lain dengan titik acuan di {group.title}</h2>
+            <h2 id={uid + '-langs'}>{m.ep_other_langs({ title: group.title })}</h2>
             <LanguageSpecimen groups={[group]} total={group.languages.length} current={ctx?.slug} open={group.languages.findIndex((l) => l.slug === ctx?.slug) >= 8} />
           </section>{/if}
 
@@ -352,48 +355,48 @@
 
 
         {#if entry.basis}<section class="ep-basis" aria-labelledby={uid + '-basis'}>
-            <h2 id={uid + '-basis'}>Dasar label</h2>
+            <h2 id={uid + '-basis'}>{m.ep_basis()}</h2>
             <p>{entry.basis.basis}</p>
             <ul>
               {#each entry.basis.sources as s (s.url)}<li><a href={s.url} target="_blank" rel="noreferrer">{s.title}</a></li>{/each}
-              <li><a href="/tentang#about-basis">Semua dasar label di ETNOS</a></li>
+              <li><a href="/tentang#about-basis">{m.ep_all_basis()}</a></li>
             </ul>
           </section>{/if}
       {:else if shownTab === 'percakapan'}
         {#if total || insideCount}<div class="ep-convo-bar">
-            {#if items.length && auth.actor && onCompose}<button type="button" class="ep-action" onclick={compose}><PenLine size={15} aria-hidden="true" />Tulis tentang {entry.title}</button>
-            {:else if items.length && !auth.actor}<a class="ep-action" href="/login"><PenLine size={15} aria-hidden="true" />Masuk untuk menulis</a>{:else}<span></span>{/if}
-            {#if insideCount}<label class="ep-inside"><Switch bind:checked={inside} aria-describedby={uid + '-inside-note'} />{entry.kind === 'topik' ? 'Termasuk cabangnya' : 'Termasuk tempat di dalamnya'}</label>{/if}
+            {#if items.length && auth.actor && onCompose}<button type="button" class="ep-action" onclick={compose}><PenLine size={15} aria-hidden="true" />{m.ep_write_about({ title: entry.title })}</button>
+            {:else if items.length && !auth.actor}<a class="ep-action" href="/login"><PenLine size={15} aria-hidden="true" />{m.ep_sign_in_write()}</a>{:else}<span></span>{/if}
+            {#if insideCount}<label class="ep-inside"><Switch bind:checked={inside} aria-describedby={uid + '-inside-note'} />{entry.kind === 'topik' ? m.ep_with_branches() : m.ep_with_places()}</label>{/if}
           </div>
-          <p class="ep-convo-note" id={uid + '-inside-note'}>{total.toLocaleString('id-ID')} posting publik tentang {entry.title}{inside ? ' dan ' + insideCount.toLocaleString('id-ID') + (entry.kind === 'topik' ? ' cabangnya' : ' tempat di dalamnya') : ''}. Posting dari komunitas privat tidak pernah tampil di sini.</p>{/if}
+          <p class="ep-convo-note" id={uid + '-inside-note'}>{m.ep_convo_note({ count: total.toLocaleString(intlLocale()), title: entry.title, inside: inside ? ' ' + (entry.kind === 'topik' ? m.ep_and_branches({ count: insideCount.toLocaleString(intlLocale()) }) : m.ep_and_places({ count: insideCount.toLocaleString(intlLocale()) })) : '' })}</p>{/if}
         {#each items as post (post.id)}{@const via = viaLine(post)}<div class="ep-post">
             {#if via}<p class="ep-via"><via.icon size={13} aria-hidden="true" />{#if via.href}<a href={via.href}>{via.text}</a>{:else}<span>{via.text}</span>{/if}</p>{/if}
             <PostCard {post} community={communities.find((c) => c.id === post.community_id)} loggedIn={!!auth.actor} canVote={canVote(post.community_id)} {onError} />
           </div>{/each}
-        {#if cursor && items.length}<div class="ep-more-row"><button type="button" class="ep-more-button" disabled={more} onclick={loadMore}>{more ? 'Memuat…' : 'Tampilkan posting lain'}</button></div>{/if}
-        {#if convoPhase === 'loading' && !items.length}<p class="ep-note ep-pad" role="status">Memuat percakapan…</p>
-        {:else if convoPhase === 'failed'}<p class="ep-note ep-pad">Percakapan belum dapat dimuat. <button type="button" class="ep-inline" onclick={() => convoReload++}>Coba lagi</button></p>
+        {#if cursor && items.length}<div class="ep-more-row"><button type="button" class="ep-more-button" disabled={more} onclick={loadMore}>{more ? m.common_loading() : m.ep_more_posts()}</button></div>{/if}
+        {#if convoPhase === 'loading' && !items.length}<p class="ep-note ep-pad" role="status">{m.ep_convo_loading()}</p>
+        {:else if convoPhase === 'failed'}<p class="ep-note ep-pad">{m.ep_convo_failed()} <button type="button" class="ep-inline" onclick={() => convoReload++}>{m.common_retry()}</button></p>
         {:else if !items.length}<div class="ep-empty ep-convo-empty">
-            <p class="ep-empty-title">Belum ada yang menulis tentang {entry.title}{inside ? ' atau tempat di dalamnya' : ''}.</p>
-            <p>{ctx ? 'Posting publik yang ditandai dengan ' + entry.title + ', atau yang datang dari komunitas tentang ' + entry.title + ', akan tampil di sini.' : 'Posting publik yang ditandai dengan ' + entry.title + ' akan tampil di sini.'}</p>
-            {#if auth.actor && onCompose}<button type="button" class="ep-action" onclick={compose}><PenLine size={15} aria-hidden="true" />Tulis tentang {entry.title}</button>
-            {:else if !auth.actor}<a class="ep-action" href="/login"><PenLine size={15} aria-hidden="true" />Masuk untuk menulis</a>{/if}
+            <p class="ep-empty-title">{m.ep_nobody({ title: entry.title, inside: inside ? ' ' + m.ep_or_inside() : '' })}</p>
+            <p>{ctx ? m.ep_tagged_or_room({ title: entry.title }) : m.ep_tagged({ title: entry.title })}</p>
+            {#if auth.actor && onCompose}<button type="button" class="ep-action" onclick={compose}><PenLine size={15} aria-hidden="true" />{m.ep_write_about({ title: entry.title })}</button>
+            {:else if !auth.actor}<a class="ep-action" href="/login"><PenLine size={15} aria-hidden="true" />{m.ep_sign_in_write()}</a>{/if}
           </div>{/if}
       {:else if shownTab === 'riset'}
         {#if entry.research.literature}<Literature slug={entry.research.literature} title={entry.title} />{/if}
         {#if ctx || entry.source.things.length}<ThingData slug={ctx?.slug ?? ''} thing={ctx ? '' : entry.source.things[0]} title={entry.title} />
-        {:else}<p class="ep-note ep-pad">Belum ada riset atau dataset tentang {entry.title} di katalog. <a href="/wiki/data">Lihat katalog data</a></p>{/if}
+        {:else}<p class="ep-note ep-pad">{m.ep_no_research({ title: entry.title })} <a href="/wiki/data">{m.ep_see_catalogue()}</a></p>{/if}
       {:else}
         {#if entry.history}<section class="ep-section" aria-labelledby={uid + '-revs'}>
-            <div class="ep-section-head"><h2 id={uid + '-revs'}>Revisi halaman</h2><a class="ep-more" href={'/wiki/' + entry.history.pageId + '?view=riwayat'}>Tinjauan dan usulan</a></div>
-            {#if revisions === null}<p class="ep-note" role="status">Memuat riwayat…</p>
+            <div class="ep-section-head"><h2 id={uid + '-revs'}>{m.ep_revisions()}</h2><a class="ep-more" href={'/wiki/' + entry.history.pageId + '?view=riwayat'}>{m.ep_reviews()}</a></div>
+            {#if revisions === null}<p class="ep-note" role="status">{m.ep_history_loading()}</p>
             {:else if revisions.length}<ol class="ep-revs">
-                {#each revisions.slice(0, 12) as r (r.id)}<li><strong>{r.perspective}</strong><span>{[relativeDate(r.created), languageName(r.language), (r.author?.name ?? 'Kontributor') + (r.author?.kind === 'agent' ? ' (AI)' : ''), r.review === 'unreviewed' ? 'belum ditinjau' : r.review === 'reverted' ? 'dikembalikan' : r.reviewer ? 'ditinjau ' + r.reviewer.name : ''].filter(Boolean).join(' · ')}</span></li>{/each}
-              </ol>{:else}<p class="ep-note">Riwayat belum dapat dimuat.</p>{/if}
+                {#each revisions.slice(0, 12) as r (r.id)}<li><strong>{r.perspective}</strong><span>{[relativeDate(r.created), languageName(r.language), (r.author?.name ?? m.ep_contributor()) + (r.author?.kind === 'agent' ? ' (AI)' : ''), r.review === 'unreviewed' ? m.ep_rev_unreviewed() : r.review === 'reverted' ? m.ep_rev_reverted() : r.reviewer ? m.ep_rev_reviewed({ name: r.reviewer.name }) : ''].filter(Boolean).join(' · ')}</span></li>{/each}
+              </ol>{:else}<p class="ep-note">{m.ep_history_failed()}</p>{/if}
           </section>{/if}
         {#if ctx}<CoreSample context={{ id: ctx.id, slug: ctx.slug, title: entry.title, pages: [], newsPlaces: entry.newsPlaces }} posts={items} {works} {auth} {onCompose} embedded />
           {#if auth.steward}<EntryStewardTools context={{ id: ctx.id, aliases: ctx.aliases }} title={entry.title} newsPlaces={entry.newsPlaces} {onError} onChanged={() => reload++} />{/if}
-        {:else if !entry.history}<p class="ep-note ep-pad">Belum ada riwayat untuk {entry.title}. Riwayat mulai tercatat saat tulisan pertama diperiksa.</p>{/if}
+        {:else if !entry.history}<p class="ep-note ep-pad">{m.ep_no_history({ title: entry.title })}</p>{/if}
       {/if}
     </div>
   </article>

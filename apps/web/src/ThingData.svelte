@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   // Datasets under Riset dan data on an entry page: public datasets about this place, language, topic or thing, grouped by kind
   // (docs/observatory/data-observatory-2026-11-20.md §5.2 and §11). The list is read live, so a record that is
   // withdrawn, or that no longer points to a public thing, drops out at once.
@@ -25,15 +26,15 @@
 </script>
 
 <div class="td">
-  {#if rows === null && !failed}<p class="td-note" role="status">Memuat data…</p>
-  {:else if failed}<p class="td-note">Data tentang {title} belum dapat dimuat. <a href="/wiki/data">Buka katalog data</a></p>
+  {#if rows === null && !failed}<p class="td-note" role="status">{m.td_loading()}</p>
+  {:else if failed}<p class="td-note">{m.td_failed({ title })} <a href="/wiki/data">{m.td_open_catalogue()}</a></p>
   {:else if rows?.length}
-    <p class="td-lede">Dataset ini memuat keterangan tentang {title}. Berkasnya tetap di situs penerbit, dan semua catatannya masih usulan yang belum ditinjau pengelola.</p>
+    <p class="td-lede">{m.td_lede({ title })}</p>
     {#each groups as [kind, list] (kind)}<section class="td-group" aria-label={KIND[kind] ?? kind}>
         <h2>{KIND[kind] ?? kind} <span>{list.length}</span></h2>
         <div>{#each list as d (d.id)}<DatasetRow dataset={d} kind={false} />{/each}</div>
       </section>{/each}
-  {:else}<p class="td-note">Belum ada dataset tentang {title} di katalog. <a href="/wiki/data">Lihat semua dataset</a></p>{/if}
+  {:else}<p class="td-note">{m.td_none({ title })} <a href="/wiki/data">{m.td_all()}</a></p>{/if}
 </div>
 
 <style>

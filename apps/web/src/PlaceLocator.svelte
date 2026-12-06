@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   // Where a place or language sits, on a light locator map (terrain image tiles and one SVG, no map library).
   // Kabupaten and kota show their reference point from the simplified BIG outlines; a province shows the points of
   // its kabupaten and kota; a customary region shows its generalised outline, which is a planning reference and not
@@ -30,26 +31,26 @@
       const at = langs?.find((l) => l[0] === thing.slug)
       if (!at) return { points: [], area: '', note: '' }
       const [lat, lon] = unproject(at[1], at[2])
-      return { points: [{ name: thing.title, latitude: lat, longitude: lon }], area: '', note: 'Titik acuan bahasa ini diambil dari Glottolog dan tidak menandai batas wilayah tuturnya.' }
+      return { points: [{ name: thing.title, latitude: lat, longitude: lon }], area: '', note: m.pl_lang() }
     }
     const children = (thing.children ?? []).map((c) => places?.[c.slug]).filter((p): p is PlacePoint => !!p && (p.facet === 'regency' || p.facet === 'city')).map((p) => ({ name: p.title, latitude: p.latitude, longitude: p.longitude, href: '/wiki/' + p.slug }))
     if (thing.facet === 'customary-region') {
       const shape = atlas?.regions[thing.slug]
-      return { points: shape ? [] : children, area: shape?.d ?? '', note: shape ? 'Garis ini adalah wilayah acuan dari RPJMN 2020–2024 yang disederhanakan, dan tidak sama dengan batas tanah adat.' : 'Titik ini adalah kabupaten dan kota di wilayah acuan ini.' }
+      return { points: shape ? [] : children, area: shape?.d ?? '', note: shape ? m.pl_region() : m.pl_region_points() }
     }
-    if (thing.facet === 'province') return { points: children, area: '', note: 'Titik ini adalah kabupaten dan kota di provinsi ini, diambil dari garis batas BIG yang disederhanakan.' }
+    if (thing.facet === 'province') return { points: children, area: '', note: m.pl_province() }
     const own = places?.[thing.slug]
-    if (own) return { points: [{ name: thing.title, latitude: own.latitude, longitude: own.longitude }], area: '', note: 'Titik ini menandai bagian tengah wilayahnya menurut garis batas BIG yang disederhanakan, dan tidak menunjuk lokasi tertentu.' }
+    if (own) return { points: [{ name: thing.title, latitude: own.latitude, longitude: own.longitude }], area: '', note: m.pl_center() }
     return { points: [], area: '', note: '' }
   })
 </script>
 
 {#if view}
-  <section class="pl" aria-label={'Letak ' + thing.title}>
+  <section class="pl" aria-label={m.pl_location({ title: thing.title })}>
     {#if view.points.length || view.area}
-      <LocatorMap places={view.points} area={view.area} label={'Letak ' + thing.title} aspect={16 / 9} />
+      <LocatorMap places={view.points} area={view.area} label={m.pl_location({ title: thing.title })} aspect={16 / 9} />
       <p>{view.note}</p>
-    {:else}<p class="pl-none">Belum ada titik peta untuk {thing.title}. Titik akan ditambahkan setelah ada sumber yang bisa diperiksa.</p>{/if}
+    {:else}<p class="pl-none">{m.pl_none({ title: thing.title })}</p>{/if}
   </section>
 {/if}
 

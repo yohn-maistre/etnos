@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   // Node steward tools at the foot of a context's Riwayat tab: which news places show on the page, and retiring the
   // page. The server checks the steward role on every write; these only show for a node steward.
   import { Button } from '$lib/components/ui/button/index.js'
@@ -40,7 +41,7 @@
       await request('/v1/contexts/' + context.id + '/aliases', { aliases: [...context.aliases.filter((a) => !a.startsWith('kabar:')), ...slugs.map((x) => 'kabar:' + x)] })
       onChanged()
     } catch (error) {
-      onError(error instanceof Error ? error.message : 'Tempat kabar belum tersimpan.')
+      onError(error instanceof Error ? error.message : m.est_save_failed())
     }
   }
   async function retire() {
@@ -48,37 +49,37 @@
       await request('/v1/contexts/' + context.id + '/retire', { retired: true })
       retired = true
     } catch (error) {
-      onError(error instanceof Error ? error.message : 'Halaman belum dapat dipensiunkan.')
+      onError(error instanceof Error ? error.message : m.est_retire_failed())
     }
   }
 </script>
 
 <div class="est">
   <details class="place-news-setup" ontoggle={(e) => { if ((e.currentTarget as HTMLDetailsElement).open) void loadOptions() }}>
-    <summary>Atur tempat kabar</summary>
+    <summary>{m.est_setup()}</summary>
     <form onsubmit={save}>
       {#if options.length}
-        <Label for={uid + '-filter'}>Pilih tempat kabar</Label>
-        <Input id={uid + '-filter'} type="search" bind:value={filter} placeholder="Cari tempat" autocomplete="off" />
-        <div class="place-news-list" role="group" aria-label="Tempat kabar">
+        <Label for={uid + '-filter'}>{m.est_pick()}</Label>
+        <Input id={uid + '-filter'} type="search" bind:value={filter} placeholder={m.est_search()} autocomplete="off" />
+        <div class="place-news-list" role="group" aria-label={m.est_places()}>
           {#each visible as p (p.slug)}<label class="place-news-option"><input type="checkbox" checked={slugs.includes(p.slug)} onchange={(e) => toggle(p.slug, e.currentTarget.checked)} /><span>{p.name}</span></label>
-          {:else}<p class="cx-hint">Tidak ada tempat yang cocok.</p>{/each}
+          {:else}<p class="cx-hint">{m.est_no_match()}</p>{/each}
         </div>
-        <Label for={uid + '-slugs'}>Tempat lain (nama pendek, dipisah koma)</Label>
+        <Label for={uid + '-slugs'}>{m.est_other()}</Label>
         <Input id={uid + '-slugs'} value={extra.join(', ')} onchange={(e) => setExtra(e.currentTarget.value)} placeholder="nabire, paniai" autocomplete="off" />
       {:else}
-        <Label for={uid + '-slugs'}>Nama tempat kabar, dipisah koma</Label>
+        <Label for={uid + '-slugs'}>{m.est_names()}</Label>
         <Input id={uid + '-slugs'} bind:value={draft} placeholder="nabire, paniai, deiyai" autocomplete="off" />
       {/if}
-      <p class="cx-hint">Kabar dari tempat-tempat ini tampil di halaman {title}. Kosongkan untuk memakai nama halaman ini saja.</p>
-      <Button type="submit" size="sm">Simpan</Button>
+      <p class="cx-hint">{m.est_hint({ title })}</p>
+      <Button type="submit" size="sm">{m.common_save()}</Button>
     </form>
   </details>
   <details class="place-news-setup">
-    <summary>Pensiunkan halaman ini</summary>
-    {#if retired}<p class="cx-hint" role="status">Halaman {title} sudah dipensiunkan dan tidak lagi tampil di daftar.</p>
-    {:else}<p class="cx-hint">Halaman {title} tidak lagi tampil di Jelajah, daftar dan pilihan label. Label yang sudah terpasang dan riwayatnya tetap tersimpan, dan halaman bisa dipulihkan.</p>
-      <Button size="sm" variant="outline" onclick={retire}>Pensiunkan {title}</Button>{/if}
+    <summary>{m.est_retire_title()}</summary>
+    {#if retired}<p class="cx-hint" role="status">{m.est_retired({ title })}</p>
+    {:else}<p class="cx-hint">{m.est_retire_hint({ title })}</p>
+      <Button size="sm" variant="outline" onclick={retire}>{m.est_retire({ title })}</Button>{/if}
   </details>
 </div>
 

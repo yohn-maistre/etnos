@@ -1,4 +1,6 @@
 <script lang="ts" module>
+  import { m } from './paraglide/messages.js'
+  import { MAP_NAME } from './observatory-name.ts'
   import type { Lens } from './stage-layouts.ts'
   /**
    * The lens the map opens with. My call (20 November 2026, kept on 21 November): size and pace, as the design of
@@ -143,57 +145,57 @@
   const fullHref = $derived('/wiki/peta' + (() => { const p = new URLSearchParams(); if (lens !== DEFAULT_LENS) p.set('lens', lens); if (selected) p.set('focus', selected); const s = p.toString(); return s ? '?' + s : '' })())
 
   const LEDE: Record<Lens, string> = {
-    skala: 'Setiap titik adalah satu hal yang tercatat. Makin ke kanan makin besar ukurannya, makin ke atas makin lama hal itu berubah, dan makin ke belakang makin tinggi tingkatnya.',
-    tingkat: 'Hal yang tercatat dikelompokkan menurut tingkat dalam Integrative Levels Classification, dari materi sampai pengetahuan. Lingkaran putus-putus menandai tingkat yang belum punya catatan.',
-    bidang: 'Hal yang tercatat dikelompokkan menurut bidang ilmu yang biasa mempelajarinya. Pengelompokan ini masih aturan dari tingkatnya dan belum dicocokkan dengan topik OpenAlex.',
-    kebutuhan: 'Hal dikelompokkan menurut kebutuhan yang dipenuhinya, misalnya pangan, obat atau bahan. Belum ada pernyataan yang diperiksa tentang kegunaan, sehingga semua hal masih menunggu di luar kelompok.',
-    hubungan: 'Hal yang sering disebut bersama dalam sumber berada berdekatan. Garis tebal adalah pernyataan yang sudah diperiksa, dan garis tipis adalah sebutan bersama.',
-    peta: 'Titik kabupaten dan kota diambil dari garis batas BIG, titik bahasa dari Glottolog, dan titik bentang alam dari Wikidata. Hal yang belum punya titik dikumpulkan di samping peta.',
+    skala: m.kx_lede_scale(),
+    tingkat: m.kx_lede_level(),
+    bidang: m.kx_lede_field(),
+    kebutuhan: m.kx_lede_needs(),
+    hubungan: m.kx_lede_relations(),
+    peta: m.kx_lede_map(),
   }
 </script>
 
 <div class="kx" class:kx-full={full}>
   {#if !full}<div class="obs-head">
-      <h2 id="obs-map-title">Peta pengetahuan</h2>
-      <a class="kx-full-link" href={fullHref}><Maximize2 size={15} aria-hidden="true" />Layar penuh</a>
+      <h2 id="obs-map-title">{MAP_NAME}</h2>
+      <a class="kx-full-link" href={fullHref}><Maximize2 size={15} aria-hidden="true" />{m.kx_full()}</a>
     </div>{/if}
 
   <div class="kx-controls">
-    <div class="obs-pills kx-lenses" role="radiogroup" aria-label="Susunan peta" tabindex="-1" onkeydown={lensKeys}>
+    <div class="obs-pills kx-lenses" role="radiogroup" aria-label={m.kx_layout()} tabindex="-1" onkeydown={lensKeys}>
       {#each LENSES as value (value)}<button type="button" role="radio" data-lens={value} aria-checked={lens === value} tabindex={lens === value ? 0 : -1} onclick={() => choose(value)}>{LENS_LABEL[value]}</button>{/each}
     </div>
     <label class="obs-search kx-search">
       <Search size={16} aria-hidden="true" />
-      <input type="search" bind:value={query} onkeydown={searchKey} placeholder="Cari tempat, bahasa atau suku" aria-label="Cari di peta pengetahuan" autocomplete="off" />
-      {#if query}<button type="button" class="kx-clear" onclick={() => (query = '')} aria-label="Hapus pencarian"><X size={15} /></button>{/if}
+      <input type="search" bind:value={query} onkeydown={searchKey} placeholder={m.ef_search()} aria-label={m.kx_search_label()} autocomplete="off" />
+      {#if query}<button type="button" class="kx-clear" onclick={() => (query = '')} aria-label={m.kx_clear()}><X size={15} /></button>{/if}
     </label>
   </div>
 
-  <p class="obs-lede kx-lede">{LEDE[lens]}{' '}Ketuk titik untuk membuka penjelasannya.</p>
-  {#if matches}<p class="kx-found" role="status">{matches.size ? matches.size + ' hal cocok. Tekan Enter untuk membuka yang pertama.' : 'Tidak ada hal yang cocok dengan pencarian ini.'}</p>{/if}
+  <p class="obs-lede kx-lede">{LEDE[lens]}{' '}{m.kx_tap()}</p>
+  {#if matches}<p class="kx-found" role="status">{matches.size ? m.kx_matches({ count: matches.size }) : m.kx_no_match()}</p>{/if}
 
   <div class="kx-tools">
-    {#if lens === 'skala'}<div class="obs-pills" role="radiogroup" aria-label="Rentang sumbu">
-        <button type="button" role="radio" aria-checked={fit === 'full'} onclick={() => (fit = 'full')}>Seluruh skala</button>
-        <button type="button" role="radio" aria-checked={fit === 'data'} onclick={() => (fit = 'data')}>Bagian yang terisi</button>
+    {#if lens === 'skala'}<div class="obs-pills" role="radiogroup" aria-label={m.kx_range()}>
+        <button type="button" role="radio" aria-checked={fit === 'full'} onclick={() => (fit = 'full')}>{m.kx_full_scale()}</button>
+        <button type="button" role="radio" aria-checked={fit === 'data'} onclick={() => (fit = 'data')}>{m.kx_data_part()}</button>
       </div>{/if}
-    {#if lens === 'peta'}<button type="button" class="obs-toggle" aria-pressed={fullMap} disabled={!coordReady} onclick={() => (fullMap = !fullMap)}>{#if fullMap}<Dot size={16} aria-hidden="true" />Kembali ke titik{:else}<MapPinned size={15} aria-hidden="true" />Buka peta lengkap{/if}</button>{/if}
-    <button type="button" class="obs-toggle" aria-pressed={gaps} onclick={() => (gaps = !gaps)}><span class="ring" aria-hidden="true"></span>Tandai yang belum punya halaman</button>
+    {#if lens === 'peta'}<button type="button" class="obs-toggle" aria-pressed={fullMap} disabled={!coordReady} onclick={() => (fullMap = !fullMap)}>{#if fullMap}<Dot size={16} aria-hidden="true" />{m.kx_back_points()}{:else}<MapPinned size={15} aria-hidden="true" />{m.kx_full_map()}{/if}</button>{/if}
+    <button type="button" class="obs-toggle" aria-pressed={gaps} onclick={() => (gaps = !gaps)}><span class="ring" aria-hidden="true"></span>{m.kx_mark_gaps()}</button>
   </div>
 
   <div class="kx-stage">
-    {#if lens === 'peta' && fullMap}{#await import('./TerrainMap.svelte')}<div class="obs-skeleton map" aria-hidden="true"></div>{:then m}<m.default places={mapPlaces} focus={PAPUA} compact height={full ? 640 : 460} label="Peta tempat dan bentang alam di Tanah Papua" />{/await}
-    {:else}<MapStage nodes={graph.nodes} {links} lens={stageLens} bind:selected bind:threeD {hidden} {gaps} {region} {matches} {fit} coordOf={coordOf} {rings} ringOf={(n) => n.regions[0] ?? null} height={full ? 'fill' : 'compact'} label={'Peta pengetahuan dengan ' + graph.counts.entities + ' hal. Daftar semua hal ada di bawah peta.'} />{/if}
-    {#if lens === 'peta' && !coordReady}<p class="kx-wait" role="status">Memuat titik peta</p>{/if}
+    {#if lens === 'peta' && fullMap}{#await import('./TerrainMap.svelte')}<div class="obs-skeleton map" aria-hidden="true"></div>{:then mod}<mod.default places={mapPlaces} focus={PAPUA} compact height={full ? 640 : 460} label={m.kx_terrain_label()} />{/await}
+    {:else}<MapStage nodes={graph.nodes} {links} lens={stageLens} bind:selected bind:threeD {hidden} {gaps} {region} {matches} {fit} coordOf={coordOf} {rings} ringOf={(n) => n.regions[0] ?? null} height={full ? 'fill' : 'compact'} label={m.kx_stage_label({ count: graph.counts.entities })} />{/if}
+    {#if lens === 'peta' && !coordReady}<p class="kx-wait" role="status">{m.kx_loading_points()}</p>{/if}
   </div>
 
-  <ul class="obs-legend" aria-label="Tingkat, menurut warna">
-    {#each BANDS as b (b.key)}{@const n = counts.get(b.key) ?? 0}<li><button type="button" aria-pressed={!hidden.has(b.key)} disabled={!n} onclick={() => toggle(b.key)} title={n ? (hidden.has(b.key) ? 'Tampilkan ' : 'Sembunyikan ') + b.label : 'Belum ada yang tercatat'}><span class="dot" style:background={dark ? b.dark : b.light}></span>{b.label} <small>{n}</small></button></li>{/each}
+  <ul class="obs-legend" aria-label={m.kx_legend()}>
+    {#each BANDS as b (b.key)}{@const n = counts.get(b.key) ?? 0}<li><button type="button" aria-pressed={!hidden.has(b.key)} disabled={!n} onclick={() => toggle(b.key)} title={n ? (hidden.has(b.key) ? m.kx_show({ label: b.label }) : m.kx_hide({ label: b.label })) : m.kx_none_yet()}><span class="dot" style:background={dark ? b.dark : b.light}></span>{b.label} <small>{n}</small></button></li>{/each}
   </ul>
   <p class="obs-foot">
-    {graph.counts.entities} hal tercatat dari {graph.counts.excerpts} kutipan sumber publik.
-    {#if empty.length}Belum ada catatan di {empty.length} dari {BANDS.length} tingkat, yang ditandai dengan garis putus-putus.{/if}
-    Ukuran dan lama berubah masih perkiraan dari aturan umum, sehingga setiap titik diletakkan di dalam rentang perkiraannya.
+    {m.kx_foot_counts({ entities: graph.counts.entities, excerpts: graph.counts.excerpts })}
+    {#if empty.length}{m.kx_foot_empty({ count: empty.length, total: BANDS.length })}{/if}
+    {m.kx_foot_estimate()}
   </p>
 </div>
 

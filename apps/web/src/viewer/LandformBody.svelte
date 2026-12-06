@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { m } from '../paraglide/messages.js'
+  import { intlLocale } from '../i18n.ts'
   // A landform in relief: open elevation tiles under a satellite or terrain basemap, tilted so the shape of a
   // mountain, valley, lake or bay can be seen and turned. Tapping the map reads the height of that point from the
   // same elevation tiles. The point and the facts come from the record's sources.
@@ -53,7 +55,7 @@
       })
       map.on('click', (e: any) => {
         const h = map.queryTerrainElevation(e.lngLat)
-        reading = h === null ? '' : 'Ketinggian titik yang diketuk sekitar ' + Math.round(h / (tall ? 1.8 : 1)).toLocaleString('id-ID') + ' m menurut data ketinggian Terrain Tiles.'
+        reading = h === null ? '' : m.vw_height({ height: Math.round(h / (tall ? 1.8 : 1)).toLocaleString(intlLocale()) })
       })
       map.on('error', (e: any) => { if (phase === 'loading' && e?.error) phase = 'failed' })
     }).catch(() => (phase = 'failed'))
@@ -62,19 +64,19 @@
 </script>
 
 <div class="lf">
-  <div class="lf-map" bind:this={host} role="region" aria-label={'Relief ' + object.title + '. Seret untuk menggeser, klik kanan atau dua jari untuk memutar.'}></div>
-  {#if phase === 'loading'}<div class="lf-wait" role="status">Memuat relief</div>{:else if phase === 'failed'}<div class="lf-wait">Peta relief belum dapat dimuat.</div>{/if}
+  <div class="lf-map" bind:this={host} role="region" aria-label={m.vw_relief_label({ title: object.title })}></div>
+  {#if phase === 'loading'}<div class="lf-wait" role="status">{m.vw_relief_loading()}</div>{:else if phase === 'failed'}<div class="lf-wait">{m.vw_relief_failed()}</div>{/if}
   {#if phase === 'ready'}
     <div class="vw-tools">
-      <button type="button" onclick={() => map?.zoomIn()} aria-label="Perbesar" title="Perbesar"><Plus size={16} /></button>
-      <button type="button" onclick={() => map?.zoomOut()} aria-label="Perkecil" title="Perkecil"><Minus size={16} /></button>
-      <button type="button" onclick={() => home()} aria-label="Atur ulang tampilan" title="Atur ulang tampilan"><RotateCcw size={15} /></button>
-      <button type="button" aria-pressed={tall} onclick={() => relief(!tall)} aria-label="Tinggikan relief" title={tall ? 'Relief ditinggikan 1,8 kali' : 'Relief sesuai aslinya'}><Mountain size={15} /></button>
+      <button type="button" onclick={() => map?.zoomIn()} aria-label={m.vw_zoom_in()} title={m.vw_zoom_in()}><Plus size={16} /></button>
+      <button type="button" onclick={() => map?.zoomOut()} aria-label={m.vw_zoom_out()} title={m.vw_zoom_out()}><Minus size={16} /></button>
+      <button type="button" onclick={() => home()} aria-label={m.vw_reset()} title={m.vw_reset()}><RotateCcw size={15} /></button>
+      <button type="button" aria-pressed={tall} onclick={() => relief(!tall)} aria-label={m.vw_exaggerate()} title={tall ? m.vw_tall() : m.vw_true()}><Mountain size={15} /></button>
     </div>
-    <div class="vw-floating lf-base" role="radiogroup" aria-label="Jenis peta">
+    <div class="vw-floating lf-base" role="radiogroup" aria-label={m.vw_map_kind()}>
       {#each BASEMAPS.filter((b) => b.id !== 'night') as b (b.id)}<button type="button" role="radio" aria-checked={base === b.id} onclick={() => setBase(b.id)}>{b.label}</button>{/each}
     </div>
-    <p class="lf-read" aria-live="polite">{reading || (tall ? 'Relief ditinggikan 1,8 kali supaya bentuknya terlihat. Ketuk peta untuk membaca ketinggian.' : 'Relief sesuai aslinya. Ketuk peta untuk membaca ketinggian.')}</p>
+    <p class="lf-read" aria-live="polite">{reading || (tall ? m.vw_tall_hint() : m.vw_true_hint())}</p>
   {/if}
 </div>
 

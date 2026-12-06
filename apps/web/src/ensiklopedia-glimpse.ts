@@ -1,6 +1,7 @@
 // Real glimpses of what each kind of the Ensiklopedia holds, for the category cards on Jelajah and /wiki.
 // Nothing here is invented: the forms come from Peta Kata's published wordlists, the names and counts from the entry
 // index. These functions take plain data so they can be tested without a network; glimpse-data.ts loads it.
+import { m } from './paraglide/messages.js'
 
 export type GlimpseLang = { code: string; slug: string; name: string; concepts: number }
 export type GlimpseWord = { lang: string; form: string; nc?: true }
@@ -50,5 +51,5 @@ export function sampleNames(entries: { title: string; article: boolean }[], stri
 /** "Burung, Mamalia dan Kupu-kupu": a list in plain words. */
 export function joinWords(words: string[]): string {
   if (words.length < 2) return words[0] ?? ''
-  return words.slice(0, -1).join(', ') + ' dan ' + words[words.length - 1]
+  return words.slice(0, -1).join(', ') + ' ' + m.common_and() + ' ' + words[words.length - 1]
 }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   // The period a page is about. Everyone sees the line; a steward of the page's
   // community can set or clear it. The engine checks reviewer rights on save.
   import { request } from './api'
@@ -31,7 +32,7 @@
     const a = Number(from),
       b = to.trim() === '' ? a : Number(to)
     if (!remove && (from.trim() === '' || !Number.isInteger(a) || !Number.isInteger(b) || a > b)) {
-      status = 'Isi tahun dengan angka bulat. Tahun awal tidak boleh setelah tahun akhir.'
+      status = m.wp_invalid()
       return
     }
     busy = true
@@ -41,7 +42,7 @@
       current = r.time
       editing = false
     } catch {
-      status = 'Masa belum tersimpan. Periksa tahunnya, lalu coba lagi.'
+      status = m.wp_failed()
     } finally {
       busy = false
     }
@@ -49,39 +50,39 @@
 </script>
 
 {#if current || steward}
-  <section class="wiki-period" aria-label="Masa yang dibahas">
+  <section class="wiki-period" aria-label={m.wp_label()}>
     {#if !editing}
       <p>
-        {#if current}Tentang masa <strong>{periodLabel(current)}</strong>{current.note ? ' · ' + current.note : ''}.
-          <a href="/lini-masa">Lihat di lini masa</a>
-        {:else}Halaman ini belum punya masa, jadi belum tampil di lini masa.{/if}
-        {#if steward}<button type="button" onclick={open}>{current ? 'Ubah' : 'Tetapkan masa'}</button>{/if}
+        {#if current}{m.wp_about()} <strong>{periodLabel(current)}</strong>{current.note ? ' · ' + current.note : ''}.
+          <a href="/lini-masa">{m.wp_see_timeline()}</a>
+        {:else}{m.wp_none()}{/if}
+        {#if steward}<button type="button" onclick={open}>{current ? m.mine_edit() : m.wp_set()}</button>{/if}
       </p>
     {:else}
       <form onsubmit={(e) => { e.preventDefault(); void save() }}>
-        <label for={uid + '-from'}>Dari tahun
+        <label for={uid + '-from'}>{m.wp_from()}
           <input id={uid + '-from'} inputmode="numeric" bind:value={from} placeholder="1962" />
         </label>
-        <label for={uid + '-to'}>Sampai tahun
-          <input id={uid + '-to'} inputmode="numeric" bind:value={to} placeholder="sama" />
+        <label for={uid + '-to'}>{m.wp_to()}
+          <input id={uid + '-to'} inputmode="numeric" bind:value={to} placeholder={m.wp_same()} />
         </label>
-        <label for={uid + '-precision'}>Ketelitian
+        <label for={uid + '-precision'}>{m.wp_precision()}
           <select id={uid + '-precision'} bind:value={precision}>
-            <option value="year">Tahun</option>
-            <option value="decade">Dasawarsa</option>
-            <option value="century">Abad</option>
-            <option value="millennium">Ribuan tahun</option>
-            <option value="deep">Masa purba</option>
+            <option value="year">{m.pkp_year()}</option>
+            <option value="decade">{m.wp_decade()}</option>
+            <option value="century">{m.wp_century()}</option>
+            <option value="millennium">{m.wp_millennium()}</option>
+            <option value="deep">{m.wp_deep()}</option>
           </select>
         </label>
-        <label class="wide" for={uid + '-note'}>Catatan singkat
-          <input id={uid + '-note'} bind:value={note} maxlength="200" placeholder="Misalnya menurut arsip gereja" />
+        <label class="wide" for={uid + '-note'}>{m.wp_note()}
+          <input id={uid + '-note'} bind:value={note} maxlength="200" placeholder={m.wp_note_placeholder()} />
         </label>
-        <p class="hint">Tahun sebelum Masehi ditulis dengan tanda minus, misalnya -1500.</p>
+        <p class="hint">{m.wp_bc()}</p>
         <div class="actions">
-          <button type="submit" class="primary" disabled={busy}>Simpan</button>
-          <button type="button" disabled={busy} onclick={() => (editing = false)}>Batal</button>
-          {#if current}<button type="button" disabled={busy} onclick={() => save(true)}>Hapus masa</button>{/if}
+          <button type="submit" class="primary" disabled={busy}>{m.common_save()}</button>
+          <button type="button" disabled={busy} onclick={() => (editing = false)}>{m.common_cancel()}</button>
+          {#if current}<button type="button" disabled={busy} onclick={() => save(true)}>{m.wp_remove()}</button>{/if}
         </div>
         {#if status}<p class="hint" role="status">{status}</p>{/if}
       </form>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   // Steward control card for AT Protocol Spaces (alpha) on a private community.
   import { ShieldAlert, RefreshCw, KeyRound } from '@lucide/svelte'
   import { Button } from '$lib/components/ui/button/index.js'
@@ -38,9 +39,9 @@
     busy = true; note = ''; error = ''
     try {
       space = await request<AtSpaceView>(`/v1/communities/${encodeURIComponent(communityId)}/at-space${path}`, {})
-      note = path === '' ? 'Ruang AT aktif dan anggota tersinkron.' : path === '/sync' ? 'Daftar anggota Ruang AT diperbarui.' : 'Ruang AT dinonaktifkan dan izin akses dicabut.'
+      note = path === '' ? m.asc_enabled() : path === '/sync' ? m.asc_synced() : m.asc_revoked()
     } catch (e) {
-      error = e instanceof Error ? e.message : 'Belum tersimpan.'
+      error = e instanceof Error ? e.message : m.common_not_saved()
     } finally {
       busy = false
     }
@@ -50,23 +51,23 @@
 {#if space}
   <div class="at-space-box">
     <div class="at-space-head">
-      <strong><KeyRound size={15} /> Ruang AT (Uji coba)</strong>
+      <strong><KeyRound size={15} /> {m.asc_title()}</strong>
       <span class="at-space-badge" class:at-on={space.enabled}>
-        {space.enabled ? 'Aktif' : space.state === 'revoked' ? 'Dicabut' : 'Belum aktif'}
+        {space.enabled ? m.asc_on() : space.state === 'revoked' ? m.asc_off_revoked() : m.asc_not_on()}
       </span>
     </div>
     <p class="cx-hint">{space.notice}</p>
     {#if space.spaceUri}
       <p class="at-space-uri"><code>{space.spaceUri}</code></p>
-      <p class="cx-hint">Anggota tersinkron: {space.activeMembers} aktif{#if space.revokedMembers} · {space.revokedMembers} dicabut{/if}.</p>
+      <p class="cx-hint">{m.asc_members({ active: space.activeMembers })}{#if space.revokedMembers} {m.asc_members_revoked({ count: space.revokedMembers })}{/if}.</p>
     {/if}
     {#if space.canManage}
       <div class="at-space-actions">
         {#if !space.enabled}
-          <Button size="sm" variant="outline" disabled={busy} onclick={() => act('')}>Aktifkan Ruang AT</Button>
+          <Button size="sm" variant="outline" disabled={busy} onclick={() => act('')}>{m.asc_enable()}</Button>
         {:else}
-          <Button size="sm" variant="outline" disabled={busy} onclick={() => act('/sync')}><RefreshCw size={13} /> Sinkronkan anggota</Button>
-          <Button size="sm" variant="outline" disabled={busy} onclick={() => act('/revoke')}>Cabut Ruang AT</Button>
+          <Button size="sm" variant="outline" disabled={busy} onclick={() => act('/sync')}><RefreshCw size={13} /> {m.asc_sync()}</Button>
+          <Button size="sm" variant="outline" disabled={busy} onclick={() => act('/revoke')}>{m.asc_revoke()}</Button>
         {/if}
       </div>
     {/if}

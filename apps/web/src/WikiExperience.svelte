@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   // The wiki article reader: one page, its sources, history and proposals. The wiki front is EnsiklopediaFront.
   import {
     BookOpen,
@@ -103,7 +104,7 @@
     {#if pageArt}<div class="wiki-page-cover" aria-hidden="true"><LandscapePrint artwork={pageArt} decorative /></div>{/if}
     <header class="wiki-page-header">
       <h1>{page.title}</h1>
-      {#if pageRegion?.title && !page.title.toLowerCase().includes(pageRegion.title.toLowerCase())}<p class="wiki-page-region">Wilayah adat {#if pageRegion.href}<a href={pageRegion.href}>{pageRegion.title}</a>{:else}{pageRegion.title}{/if}</p>{/if}
+      {#if pageRegion?.title && !page.title.toLowerCase().includes(pageRegion.title.toLowerCase())}<p class="wiki-page-region">{m.er_overlay()} {#if pageRegion.href}<a href={pageRegion.href}>{pageRegion.title}</a>{:else}{pageRegion.title}{/if}</p>{/if}
       {#if page.revision}<WikiVoices
           voices={pageVoices(page.revision.citations, history, page.revision.author, proposals)}
           invite={member ? { onclick: onPropose } : { href: auth.actor ? '/communities/' + page.community_id : '/login' }}
@@ -112,37 +113,37 @@
       <p>
         {page.revision
           ? `${languageName(page.revision.language)} · ${page.revision.perspective}`
-          : 'Draf · Menunggu tinjauan manusia'}
+          : m.we_draft_waiting()}
       </p>
       {#if page.revision}<div class="wiki-provenance">
           <span>
-            Ditulis oleh <strong>
-              {page.revision.author?.name ?? 'Kontributor'}
+            {m.we_written_by()} <strong>
+              {page.revision.author?.name ?? m.ep_contributor()}
             </strong>
             {#if page.revision.author?.kind === 'agent'}
               · AI{/if}
           </span>
           {#if page.revision.review === 'unreviewed'}<span class="wiki-unreviewed">
-              Belum ditinjau. Terbit {relativeLong(page.revision.created)}.
+              {m.we_unreviewed({ when: relativeLong(page.revision.created) })}
             </span>{:else}<span>
-            Ditinjau oleh <strong>
-              {page.revision.reviewer?.name ?? 'Pengelola'}
+            {m.we_reviewed_by()} <strong>
+              {page.revision.reviewer?.name ?? m.we_steward()}
             </strong>
             · {relativeDate(page.revision.created)}
           </span>{/if}
         </div>
         {#if page.revision.review === 'unreviewed' && steward}<div class="wiki-review-live">
-            <Button variant="outline" disabled={busy} onclick={() => onReview(page.revision!.id, true)}>Tandai sudah ditinjau</Button>
-            <Button variant="ghost" disabled={busy} onclick={() => onReview(page.revision!.id, false)}>Kembalikan</Button>
+            <Button variant="outline" disabled={busy} onclick={() => onReview(page.revision!.id, true)}>{m.ep_mark_reviewed()}</Button>
+            <Button variant="ghost" disabled={busy} onclick={() => onReview(page.revision!.id, false)}>{m.ep_revert()}</Button>
           </div>{/if}{/if}
       <div class="wiki-actions">
 
-        <details class="wiki-reading-options"><summary><Type size={15}/>Teks</summary><div class="wiki-history-popover"><p>Ukuran tulisan</p><button aria-pressed={readingSize==='normal'} onclick={()=>resize('normal')}>Nyaman</button><button aria-pressed={readingSize==='large'} onclick={()=>resize('large')}>Lebih besar</button></div></details>
+        <details class="wiki-reading-options"><summary><Type size={15}/>{m.we_text()}</summary><div class="wiki-history-popover"><p>{m.we_text_size()}</p><button aria-pressed={readingSize==='normal'} onclick={()=>resize('normal')}>{m.we_comfortable()}</button><button aria-pressed={readingSize==='large'} onclick={()=>resize('large')}>{m.we_larger()}</button></div></details>
         {#if member}<Button variant="outline" onclick={onPropose}>
-            <GitPullRequest size={15} />Usulkan perubahan
+            <GitPullRequest size={15} />{m.we_propose()}
           </Button>{/if}
         <details>
-          <summary><History size={15} />Riwayat</summary>
+          <summary><History size={15} />{m.ef_history()}</summary>
           <div class="wiki-history-popover">
             {#each history as rev}<p>
                 <strong>{rev.perspective}</strong>
@@ -150,13 +151,13 @@
                   {languageName(rev.language)} · {relativeDate(rev.created)}
                 </small>
                 {#if rev.author || rev.reviewer}<small>
-                    {rev.author?.name ?? 'Kontributor'}{rev.author?.kind ===
+                    {rev.author?.name ?? m.ep_contributor()}{rev.author?.kind ===
                     'agent'
                       ? ' · AI'
-                      : ''} · {rev.review === 'unreviewed' ? 'belum ditinjau' : rev.review === 'reverted' ? 'dikembalikan' : 'ditinjau ' + (rev.reviewer?.name ?? 'pengelola')}
+                      : ''} · {rev.review === 'unreviewed' ? m.ep_rev_unreviewed() : rev.review === 'reverted' ? m.ep_rev_reverted() : m.we_reviewed_rev({ name: rev.reviewer?.name ?? m.we_steward_lower() })}
                   </small>{/if}
               </p>{/each}{#if !history.length}<p>
-                Belum ada revisi diterima.
+                {m.we_no_revisions()}
               </p>{/if}
           </div>
         </details>
@@ -164,19 +165,19 @@
     </header>
     {#if member && proposals.length}<nav
         class="wiki-section-tabs"
-        aria-label="Tampilan halaman"
+        aria-label={m.we_page_view()}
       >
         <button
           aria-current={section === 'read' ? 'page' : undefined}
           onclick={() => (section = 'read')}
         >
-          Halaman
+          {m.we_page()}
         </button>
         <button
           aria-current={section === 'review' ? 'page' : undefined}
           onclick={() => (section = 'review')}
         >
-          Usulan {proposals.filter((p) => p.state === 'pending').length}
+          {m.we_proposals({ count: proposals.filter((p) => p.state === 'pending').length })}
         </button>
       </nav>{/if}
     {#if section === 'read'}
@@ -191,19 +192,19 @@
         <WikiDiscussion pageId={page.id} citations={page.revision.citations} {auth} {communities} {memberships} {onShare} />
       {:else}<div class="wiki-draft-state">
           <FileText size={26} />
-          <h2>Tulisan sedang disiapkan</h2>
-          <p>Draf dan sumber ditinjau sebelum halaman diterbitkan.</p>
+          <h2>{m.we_preparing()}</h2>
+          <p>{m.we_preparing_hint()}</p>
           {#if proposals.length}<Button
               variant="outline"
               onclick={() => (section = 'review')}
             >
-              Lihat usulan
+              {m.we_see_proposals()}
             </Button>{/if}
         </div>{/if}
       {#if pages.some((p) => p.id !== page.id && p.community_id === page.community_id)}<section
           class="wiki-related"
         >
-          <h2>Halaman lain di komunitas ini</h2>
+          <h2>{m.we_other_pages()}</h2>
           {#each pages
             .filter((p) => p.id !== page.id && p.community_id === page.community_id && p.revision_id)
             .slice(0, 5) as p}<a href={'/wiki/' + p.id}>
@@ -219,30 +220,30 @@
             <div class="wiki-review-heading">
               <strong>
                 {proposal.state === 'pending'
-                  ? 'Menunggu tinjauan'
+                  ? m.we_waiting()
                   : proposal.state === 'accepted'
-                    ? 'Diterima'
-                    : 'Ditolak'}
+                    ? m.we_accepted()
+                    : m.we_rejected()}
               </strong>
               <small>{relativeDate(proposal.created)}</small>
             </div>
             <p>
-              {proposal.author?.name ?? 'Kontributor'}{proposal.author?.kind ===
+              {proposal.author?.name ?? m.ep_contributor()}{proposal.author?.kind ===
               'agent'
                 ? ' · AI'
                 : ''} · {languageName(proposal.language)}
             </p>
-            <p class="cx-hint">Atribusi tulisan: {proposal.perspective}</p>
+            <p class="cx-hint">{m.we_attribution()} {proposal.perspective}</p>
             <details open={proposal.state === 'pending'}>
-              <summary>Bandingkan tulisan</summary>
+              <summary>{m.we_compare()}</summary>
               <div class="wiki-change-legend">
-                <span>Ditambahkan</span>
-                <span>Dihapus</span>
+                <span>{m.we_added()}</span>
+                <span>{m.we_removed()}</span>
               </div>
               {#if comparison.abbreviated}<p class="cx-hint">
-                  Perubahan besar ditampilkan sebagai dua blok lengkap.
+                  {m.we_big_change()}
                 </p>{/if}
-              <div class="wiki-change-list" aria-label="Perubahan usulan">
+              <div class="wiki-change-list" aria-label={m.we_changes()}>
                 {#each comparison.changes as change}<div
                     class={'wiki-change ' + change.kind}
                   >
@@ -255,25 +256,25 @@
                     </span>
                     <span class="sr-only">
                       {change.kind === 'added'
-                        ? 'Ditambahkan: '
+                        ? m.we_added_sr() + ' '
                         : change.kind === 'removed'
-                          ? 'Dihapus: '
+                          ? m.we_removed_sr() + ' '
                           : ''}
                     </span>
                     {change.text || ' '}
                   </div>{/each}
               </div>
               <details class="wiki-full-versions">
-                <summary>Baca kedua versi lengkap</summary>
+                <summary>{m.we_both()}</summary>
                 <div class="wiki-compare">
                   {#if page.revision}<div>
-                      <h3>Revisi saat ini</h3>
+                      <h3>{m.we_current()}</h3>
                       <div class="post-markdown">
                         {@html markdown(page.revision.text)}
                       </div>
                     </div>{/if}
                   <div>
-                    <h3>Usulan</h3>
+                    <h3>{m.we_proposal()}</h3>
                     <div class="post-markdown">
                       {@html markdown(proposal.text)}
                     </div>
@@ -290,12 +291,12 @@
                 {url}
               </a>{/each}
             {#if proposal.basis}<details class="wiki-basis">
-                <summary>Dasar · {proposal.basis.quotes.length} kalimat sumber</summary>
+                <summary>{m.we_basis({ count: proposal.basis.quotes.length })}</summary>
                 {#if !proposal.basis.checks.ok}<p class="cx-hint">
-                    {#if proposal.basis.checks.unknown.length}Tidak ditemukan di kalimat sumber: {proposal.basis.checks.unknown.join(', ')}.{/if}
-                    {#if proposal.basis.checks.uncited}{' '}{proposal.basis.checks.uncited} paragraf tanpa rujukan.{/if}
-                    {#if proposal.basis.checks.unsupported.length}{' '}Rujukan tanpa kalimat sumber: {proposal.basis.checks.unsupported.join(', ')}.{/if}
-                  </p>{:else}<p class="cx-hint">Semua nama dan angka ada di kalimat sumber.</p>{/if}
+                    {#if proposal.basis.checks.unknown.length}{m.we_unknown({ list: proposal.basis.checks.unknown.join(', ') })}{/if}
+                    {#if proposal.basis.checks.uncited}{' '}{m.we_uncited({ count: proposal.basis.checks.uncited })}{/if}
+                    {#if proposal.basis.checks.unsupported.length}{' '}{m.we_unsupported({ list: proposal.basis.checks.unsupported.join(', ') })}{/if}
+                  </p>{:else}<p class="cx-hint">{m.we_all_found()}</p>{/if}
                 <ul>
                   {#each proposal.basis.quotes as quote}<li>
                       <span>[{quote.source}]</span>{quote.text}
@@ -309,13 +310,13 @@
                   disabled={busy}
                   onclick={() => onDecide(proposal, true)}
                 >
-                  Terima revisi
+                  {m.we_accept()}
                 </Button><Button
                   variant="outline"
                   disabled={busy}
                   onclick={() => onDecide(proposal, false)}
                 >
-                  Tolak
+                  {m.we_reject()}
                 </Button>
               </div>{/if}
           </article>{/each}

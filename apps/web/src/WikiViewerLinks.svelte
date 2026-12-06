@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   // Under a wiki article: the viewer records whose name the article mentions, so a reader can open a mountain, a lake
   // or a species named in the text full screen. Matching is by the record's whole name in the article text.
   import { onMount } from 'svelte'
@@ -16,7 +17,7 @@
 </script>
 
 {#if named.length}<section class="wvl" aria-labelledby="wvl-title">
-    <h2 id="wvl-title">Disebut di halaman ini, buka di {VIEWER_NAME}</h2>
+    <h2 id="wvl-title">{m.wvl_title({ name: VIEWER_NAME })}</h2>
     <ul>
       {#each named as o (o.id)}<li><a href={viewerHref(o.id)}>
             {#if o.thumb}<img src={o.thumb} alt="" width="44" height="44" loading="lazy" />{/if}

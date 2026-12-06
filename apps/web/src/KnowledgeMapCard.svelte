@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   // The Peta pengetahuan card: every point of the public knowledge graph in its default layout, coloured by its
   // level band as on the map itself, with the count and the lens pills that open /wiki/peta?lens=. Shared by
   // Jelajah's Ensiklopedia section and the /wiki index. It loads graph.json when it is first drawn.
@@ -33,11 +34,11 @@
       </svg>
       <span class="kmc-text">
         <strong>{MAP_NAME}</strong>
-        <small>{graph.counts.entities} hal dan {graph.counts.statements} hubungan yang bersumber</small>
+        <small>{m.kmc_counts({ entities: graph.counts.entities, statements: graph.counts.statements })}</small>
       </span>
       <ArrowUpRight size={18} aria-hidden="true" />
     </a>
-    <div class="kmc-lenses" aria-label="Buka peta dengan lensa">
+    <div class="kmc-lenses" aria-label={m.kmc_lenses()}>
       {#each LENSES as l (l)}<a href={'/wiki/peta?lens=' + l}>{LENS_LABEL[l]}</a>{/each}
     </div>
   </div>

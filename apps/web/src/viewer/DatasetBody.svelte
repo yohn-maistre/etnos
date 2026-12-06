@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { m } from '../paraglide/messages.js'
+  import { intlLocale } from '../i18n.ts'
   // A dataset: the first rows of its table when a preview has been saved, then its licence and the files to download
   // from the publisher. ETNOS keeps only the record and the preview; the files stay on the publisher's site.
   import { onMount } from 'svelte'
@@ -19,22 +21,22 @@
 </script>
 
 <div class="db">
-  {#if phase === 'loading'}<p class="db-note" role="status">Memuat dataset</p>
-  {:else if phase === 'failed'}<p class="db-note">Dataset ini belum dapat dimuat.</p>
+  {#if phase === 'loading'}<p class="db-note" role="status">{m.dsp_loading()}</p>
+  {:else if phase === 'failed'}<p class="db-note">{m.dsp_failed()}</p>
   {:else}
-    {#if preview}<div class="db-table" role="region" aria-label="Pratinjau tabel" tabindex="-1">
+    {#if preview}<div class="db-table" role="region" aria-label={m.vw_preview()} tabindex="-1">
         <table>
-          <caption>{preview.rows.length} baris pertama dari {preview.total.toLocaleString('id-ID')} baris, disalin dari {preview.source} pada {preview.checked}</caption>
+          <caption>{m.vw_preview_caption({ rows: preview.rows.length, total: preview.total.toLocaleString(intlLocale()), source: preview.source, date: preview.checked })}</caption>
           <thead><tr>{#each preview.columns as c (c.key)}<th scope="col">{c.label}</th>{/each}</tr></thead>
           <tbody>{#each preview.rows as r, i (i)}<tr>{#each preview.columns as c (c.key)}<td>{r[c.key] ?? '–'}</td>{/each}</tr>{/each}</tbody>
         </table>
       </div>
-    {:else}<p class="db-note">Pratinjau tabel belum tersedia untuk dataset ini. Berkasnya bisa diunduh dari penerbit.</p>{/if}
+    {:else}<p class="db-note">{m.vw_no_preview()}</p>{/if}
     {#if d}<div class="db-files">
-        <p class="db-lic">Lisensi {#if d.licenceUrl}<a href={d.licenceUrl} target="_blank" rel="noopener noreferrer">{d.licence}</a>{:else}{d.licence}{/if} · {d.publisher}</p>
+        <p class="db-lic">{m.vw_licence()} {#if d.licenceUrl}<a href={d.licenceUrl} target="_blank" rel="noopener noreferrer">{d.licence}</a>{:else}{d.licence}{/if} · {d.publisher}</p>
         <div class="db-links">
           {#each d.distributions.slice(0, 3) as f (f.url)}<a href={f.url} target="_blank" rel="noopener noreferrer"><Download size={15} aria-hidden="true" />{f.title}{f.byteSize ? ' · ' + bytes(f.byteSize) : ''}</a>{/each}
-          <a href={d.landingPage} target="_blank" rel="noopener noreferrer"><ArrowUpRight size={15} aria-hidden="true" />Situs penerbit</a>
+          <a href={d.landingPage} target="_blank" rel="noopener noreferrer"><ArrowUpRight size={15} aria-hidden="true" />{m.vw_publisher_site()}</a>
         </div>
       </div>{/if}
   {/if}

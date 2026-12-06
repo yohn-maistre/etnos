@@ -1,4 +1,5 @@
 <script lang="ts" module>
+  import { m } from './paraglide/messages.js'
   // Languages grouped by the region of their Glottolog reference point, as Grafit pills (DESIGN.md: no serif
   // word specimens). A few names per group show first; the rest open in place. Typed props for reuse.
   export type SpecimenGroup = { slug: string; title: string; languages: { slug: string; title: string }[] }
@@ -17,13 +18,13 @@
       <h3 id={'lang-' + g.slug}><a href={'/wiki/' + g.slug}>{g.title}</a> <span>{g.languages.length}</span></h3>
       <ul class="specimen-names">
         {#each shown as l (l.slug)}<li><a href={'/wiki/' + l.slug} class:here={l.slug === current} aria-current={l.slug === current ? 'page' : undefined}>{l.title}</a></li>{/each}
-        {#if !showAll && g.languages.length > FIRST}<li class="specimen-more">dan {g.languages.length - FIRST} lagi</li>{/if}
+        {#if !showAll && g.languages.length > FIRST}<li class="specimen-more">{m.lsp_more({ count: g.languages.length - FIRST })}</li>{/if}
       </ul>
     </section>{/each}
   {#if !open && groups.some((g) => g.languages.length > FIRST)}<button class="specimen-toggle" aria-expanded={all} onclick={() => (all = !all)}>
-      {all ? 'Tampilkan lebih sedikit' : 'Semua ' + total + ' bahasa'}
+      {all ? m.lk_show_less() : m.lsp_all({ count: total })}
     </button>{/if}
-  {#if credit}<p class="specimen-credit">Nama dan titik acuan dari <a href="https://glottolog.org" rel="noreferrer" target="_blank">Glottolog</a> (CC BY 4.0). Pengelompokan per wilayah mengikuti titik acuan, bukan batas wilayah bahasa.</p>{/if}
+  {#if credit}<p class="specimen-credit">{m.lsp_credit()} <a href="https://glottolog.org" rel="noreferrer" target="_blank">Glottolog</a> {m.lsp_credit_end()}</p>{/if}
 </div>
 
 <style>

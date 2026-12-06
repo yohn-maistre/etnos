@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
+  import { intlLocale } from './i18n.ts'
   import { request } from './api'
 
   type Work = { title: string; year: number | null; authors: string[]; moreAuthors: number; venue: string; url: string; open: boolean; cited: number }
@@ -22,10 +24,9 @@
 
 {#if result?.available && result.items.length}
   <section id="context-literature" class="literature" aria-labelledby="literature-heading">
-    <h2 id="literature-heading">Riset terbit</h2>
+    <h2 id="literature-heading">{m.lit_title()}</h2>
     <p class="lit-note">
-      {result.total.toLocaleString('id-ID')} karya di OpenAlex cocok dengan pencarian untuk {title}. Ini hasil pencarian, belum ditinjau
-      siapa pun di sini.
+      {m.lit_note({ count: result.total.toLocaleString(intlLocale()), title })}
     </p>
     <ol>
       {#each result.items.slice(0, 5) as w (w.url)}
@@ -33,14 +34,14 @@
           <a href={w.url} target="_blank" rel="noreferrer">{w.title}</a>
           <span class="lit-by">{byline(w)}</span>
           <span class="lit-meta">
-            {#if w.open}<span>Akses terbuka</span>{/if}
-            {#if w.cited}<span>Dikutip {w.cited.toLocaleString('id-ID')} kali</span>{/if}
+            {#if w.open}<span>{m.lit_open()}</span>{/if}
+            {#if w.cited}<span>{m.lit_cited({ count: w.cited.toLocaleString(intlLocale()) })}</span>{/if}
           </span>
         </li>
       {/each}
     </ol>
-    <details class="lit-query"><summary>Kata pencarian</summary><code>{result.query}</code></details>
-    <p class="lit-more"><a href={result.more} target="_blank" rel="noreferrer">Lihat semua di OpenAlex</a></p>
+    <details class="lit-query"><summary>{m.lit_query()}</summary><code>{result.query}</code></details>
+    <p class="lit-more"><a href={result.more} target="_blank" rel="noreferrer">{m.lit_all()}</a></p>
   </section>
 {/if}
 
