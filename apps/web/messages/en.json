@@ -1179,5 +1179,153 @@
   "profile_edit_website": "Website",
   "profile_edit_location": "Location (optional)",
   "profile_edit_saving": "Saving…",
-  "profile_edit_save": "Save profile"
+  "profile_edit_save": "Save profile",
+  "activity_load_failed": "Activity could not be loaded.",
+  "activity_not_saved": "Not saved yet.",
+  "activity_title": "Activity",
+  "activity_reload": "Reload activity",
+  "activity_mark_all": "Mark all as read",
+  "activity_signed_out_title": "Your activity in one place",
+  "activity_signed_out": "Sign in to see replies, reviews and membership decisions.",
+  "activity_sign_in": "Sign in",
+  "activity_filter": "Filter activity",
+  "activity_all": "All",
+  "activity_retry": "Try again",
+  "activity_empty_hint": "Replies and things to review will show here.",
+  "activity_mark_read": "Mark as read",
+  "activity_unread": "Unread",
+  "activity_all_read": "All read",
+  "activity_none": "No activity yet",
+  "activity_loading": "Loading activity…",
+  "activity_window": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "Showing the latest {count} item you can see.",
+        "countPlural=*": "Showing the latest {count} items you can see."
+      }
+    }
+  ],
+  "artinya_load_failed": "The translation could not be loaded.",
+  "artinya_save_failed": "The translation was not saved.",
+  "artinya_remove_failed": "The translation was not removed.",
+  "artinya_add": "Add the meaning",
+  "artinya_edit": "Edit",
+  "artinya_remove": "Remove",
+  "artinya_none": "No translation yet.",
+  "artinya_label": "Meaning in Indonesian",
+  "artinya_cancel": "Cancel",
+  "artinya_save": "Save",
+  "artinya_hide": "Hide the meaning",
+  "artinya_show": "Show the meaning",
+  "artinya_by_author": "Written by the post’s author",
+  "artinya_added_by": "Added by {name}",
+  "ktc_send_failed": "The answer was not sent. Try again.",
+  "ktc_label": "Kamus from Aksara",
+  "ktc_prev": "Previous word",
+  "ktc_next": "Next word",
+  "ktc_placeholder": "Write the meaning used today",
+  "ktc_page": ", p. {page}",
+  "ktc_word_role": "word",
+  "ktc_slide": "{n} of {total}: {lemma}",
+  "ktc_written": "written “{form}”",
+  "ktc_non_commercial": " · not for commercial use",
+  "ktc_meaning_for": "The meaning used today for {lemma}",
+  "ktc_send": "Send",
+  "ktc_cancel": "Cancel",
+  "ktc_still_used": "Is this meaning of {lemma} still used?",
+  "ktc_yes": "Yes",
+  "ktc_no": "No",
+  "ktc_dont_know": "Not sure",
+  "kw_load_failed": "This word could not be loaded.",
+  "kw_send_failed": "The answer was not sent. Try again.",
+  "kw_skip_note": "You will not be asked this question again.",
+  "kw_answer_note": "Your answer is recorded.",
+  "kw_class_note": "The word class is recorded.",
+  "kw_meaning_note": "Your meaning is now a proposal. Other members will check it.",
+  "kw_voice_note": "Your pronunciation is saved for this word.",
+  "kw_voice_failed": "The pronunciation recording was not saved.",
+  "kw_saved_note": "Saved to Kata saya.",
+  "kw_unsaved_note": "Removed from Kata saya.",
+  "kw_not_saved": "Not saved yet.",
+  "kw_close": "Close",
+  "kw_loading": "Loading the word…",
+  "kw_not_in_kamus": "This word is not in the Kamus yet.",
+  "kw_proposed_by_me": "You proposed this meaning. Other members check it.",
+  "kw_answers": "Answers",
+  "kw_rejected": "Members answered that this meaning does not fit.",
+  "kw_unchecked": "Not checked by members yet.",
+  "kw_write_if_known_check": "Write its meaning if you know it. Other members will check it.",
+  "kw_word_class": "Word class",
+  "kw_meaning_label": "Meaning in Indonesian",
+  "kw_join": "Join this community to answer and save words.",
+  "kw_class_benda": "Noun",
+  "kw_class_kerja": "Verb",
+  "kw_class_sifat": "Adjective",
+  "kw_class_lainnya": "Other",
+  "kw_long_benda": "noun",
+  "kw_long_kerja": "verb",
+  "kw_long_sifat": "adjective",
+  "kw_long_lainnya": "another class",
+  "kw_language": "{language}",
+  "kw_means": "It means",
+  "kw_form_of_sentence": "A form of {stem}.",
+  "kw_checked": "Checked by members.",
+  "kw_checked_class": "Checked by members, {wordClass}.",
+  "kw_write_if_known": "Write its meaning if you know it.",
+  "kw_form_of": "A form of",
+  "kw_stem_means": "{stem} means {gloss}. Suffix -{suffix}.",
+  "kw_yes": "Yes",
+  "kw_no": "No",
+  "kw_dont_know": "Not sure",
+  "kw_uploading": "Uploading…",
+  "kw_save_voice": "Save pronunciation",
+  "kw_write_meaning": "Write the meaning",
+  "kw_say": "Say it",
+  "kw_saved": "Saved",
+  "kw_save": "Save",
+  "kw_send": "Send",
+  "kw_source_meaning": "From the source, it means",
+  "kw_progress": "{yes} of {quorum} members answered yes",
+  "kw_uses": [
+    {
+      "declarations": [
+        "input uses",
+        "input speakers",
+        "local usesPlural = uses: plural",
+        "local speakersPlural = speakers: plural"
+      ],
+      "selectors": [
+        "usesPlural",
+        "speakersPlural"
+      ],
+      "match": {
+        "usesPlural=one, speakersPlural=one": "Used once by {speakers} person here.",
+        "usesPlural=one, speakersPlural=*": "Used once by {speakers} people here.",
+        "usesPlural=*, speakersPlural=one": "Used {uses} times by {speakers} person here.",
+        "usesPlural=*, speakersPlural=*": "Used {uses} times by {speakers} people here."
+      }
+    }
+  ],
+  "kw_guess_from": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "This guess comes from {count} post that has a translation.",
+        "countPlural=*": "This guess comes from {count} posts that have a translation."
+      }
+    }
+  ]
 }

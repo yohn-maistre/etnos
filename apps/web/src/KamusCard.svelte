@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   // The word card: one solid card in the accent colour that opens on any word of a post in a Kamus community. It asks
   // the open question about the word (Ya, Bukan, Tidak tahu), takes a word class, written meaning, and voice
   // pronunciation, and saves the word to Kata saya. One answer never decides anything.
@@ -25,8 +26,8 @@
     voices?: VoiceAttachment[]
     canAnswer: boolean
   }
-  const CLASS: Record<WordClass, string> = { benda: 'Benda', kerja: 'Kerja', sifat: 'Sifat', lainnya: 'Lainnya' }
-  const CLASS_LONG: Record<string, string> = { benda: 'kata benda', kerja: 'kata kerja', sifat: 'kata sifat', lainnya: 'jenis lainnya' }
+  const CLASS: Record<WordClass, string> = { benda: m.kw_class_benda(), kerja: m.kw_class_kerja(), sifat: m.kw_class_sifat(), lainnya: m.kw_class_lainnya() }
+  const CLASS_LONG: Record<string, string> = { benda: m.kw_long_benda(), kerja: m.kw_long_kerja(), sifat: m.kw_long_sifat(), lainnya: m.kw_long_lainnya() }
 
   let word = $state<Word | null>(null),
     failed = $state(''),
@@ -54,7 +55,7 @@
         // Kata saya keeps what a member tapped; failure here changes nothing on the card.
         if (w.canAnswer) request('/v1/communities/' + encodeURIComponent(c.communityId) + '/kamus/mine', { form: w.form, postId: c.postId }, undefined, true).catch(() => {})
       })
-      .catch((e) => { if (kamus.card === c) failed = e instanceof Error ? e.message : 'Kata ini belum bisa dimuat.' })
+      .catch((e) => { if (kamus.card === c) failed = e instanceof Error ? e.message : m.kw_load_failed() })
   })
 
   const position = $derived.by(() => {
@@ -73,18 +74,18 @@
       word = r.word
       refreshAnnotations()
       return true
-    } catch (e) { note = e instanceof Error ? e.message : 'Jawaban belum terkirim. Coba lagi.'; return false } finally { busy = '' }
+    } catch (e) { note = e instanceof Error ? e.message : m.kw_send_failed(); return false } finally { busy = '' }
   }
   async function answer(a: 'yes' | 'no' | 'skip') {
     if (!word?.question) return
     const ok = await send({ key: word.question.key, answer: a }, a)
-    if (ok) note = a === 'skip' ? 'Pertanyaan ini tidak ditanyakan lagi kepada kamu.' : 'Jawaban kamu tercatat.'
+    if (ok) note = a === 'skip' ? m.kw_skip_note() : m.kw_answer_note()
   }
-  async function setClass(c: WordClass) { if (await send({ wordClass: c }, 'class')) note = 'Jenis kata tercatat.' }
+  async function setClass(c: WordClass) { if (await send({ wordClass: c }, 'class')) note = m.kw_class_note() }
   async function writeMeaning() {
     if (!word || !meaning.trim()) return
     const key = word.question && word.question.kind !== 'frequent' ? word.question.key : 'new:' + word.norm
-    if (await send({ key, answer: 'other', text: meaning.trim() }, 'meaning')) { writing = false; meaning = ''; note = 'Arti kamu menjadi usulan. Anggota lain akan memeriksanya.' }
+    if (await send({ key, answer: 'other', text: meaning.trim() }, 'meaning')) { writing = false; meaning = ''; note = m.kw_meaning_note() }
   }
   async function saveVoice() {
     if (!card || !word || !voiceDraft || busy) return
@@ -96,9 +97,9 @@
       URL.revokeObjectURL(voiceDraft.previewUrl)
       voiceDraft = null
       recordingVoice = false
-      note = 'Pelafalan kamu tersimpan untuk kata ini.'
+      note = m.kw_voice_note()
     } catch (e) {
-      note = e instanceof Error ? e.message : 'Rekaman pelafalan belum tersimpan.'
+      note = e instanceof Error ? e.message : m.kw_voice_failed()
     } finally { busy = '' }
   }
   async function toggleSave() {
@@ -108,14 +109,14 @@
       const saved = !word.mine?.saved
       await request(base + '/mine', { form: word.form, postId: card.postId, saved })
       word.mine = { saved, gloss: word.mine?.gloss ?? '', wordClass: word.mine?.wordClass ?? '' }
-      note = saved ? 'Disimpan ke Kata saya.' : 'Dihapus dari simpanan Kata saya.'
-    } catch (e) { note = e instanceof Error ? e.message : 'Belum tersimpan.' } finally { busy = '' }
+      note = saved ? m.kw_saved_note() : m.kw_unsaved_note()
+    } catch (e) { note = e instanceof Error ? e.message : m.kw_not_saved() } finally { busy = '' }
   }
   async function startWriting() { writing = true; await Promise.resolve(); field?.focus() }
   const sourceLine = (s: { source: string; licence: string; page?: number | null }) => [s.source + (s.page ? ', hlm. ' + s.page : ''), licenceLabel(s.licence)].filter(Boolean).join(', ')
   const checkedSense = $derived(word?.senses.find((s) => s.state === 'checked') ?? word?.stem?.senses.find((s) => s.state === 'checked') ?? null)
   const q = $derived(word?.question ?? null)
-  const progress = $derived(q?.claim ? `${q.claim.yes} dari ${word?.quorum ?? 2} anggota menjawab ya` : '')
+  const progress = $derived(q?.claim ? m.kw_progress({ yes: q.claim.yes, quorum: word?.quorum ?? 2 }) : '')
 </script>
 
 <Dialog.Root open={!!card} onOpenChange={(v) => { if (!v) closeWord() }}>
@@ -125,15 +126,15 @@
       <header class="kw-head">
         <div>
           <Dialog.Title class="kw-word">{word?.form ?? card?.form ?? ''}</Dialog.Title>
-          {#if word?.language}<p class="kw-lang">Bahasa {word.language}</p>{/if}
+          {#if word?.language}<p class="kw-lang">{m.kw_language({ language: word.language })}</p>{/if}
         </div>
-        <Dialog.Close class="kw-close" aria-label="Tutup"><X size={18} /></Dialog.Close>
+        <Dialog.Close class="kw-close" aria-label={m.kw_close()}><X size={18} /></Dialog.Close>
       </header>
 
       {#if failed}
         <p id="kw-question" class="kw-q" role="alert">{failed}</p>
       {:else if !word}
-        <p id="kw-question" class="kw-q kw-loading" role="status">Memuat kata…</p>
+        <p id="kw-question" class="kw-q kw-loading" role="status">{m.kw_loading()}</p>
       {:else}
         {#if word.voices?.length}
           <div class="kw-voices">
@@ -143,65 +144,65 @@
           </div>
         {/if}
         {#if word.state === 'checked' && checkedSense}
-          <p id="kw-question" class="kw-q">Artinya <strong>{checkedSense.gloss}</strong>.</p>
-          <p class="kw-sub">{word.stem && !word.senses.length ? `Bentuk dari ${word.stem.stem}. ` : ''}Sudah diperiksa anggota{word.wordClass ? `, ${CLASS_LONG[word.wordClass]}` : ''}.</p>
+          <p id="kw-question" class="kw-q">{m.kw_means()} <strong>{checkedSense.gloss}</strong>.</p>
+          <p class="kw-sub">{word.stem && !word.senses.length ? m.kw_form_of_sentence({ stem: word.stem.stem }) + ' ' : ''}{word.wordClass ? m.kw_checked_class({ wordClass: CLASS_LONG[word.wordClass] }) : m.kw_checked()}</p>
         {:else if q}
           {#if q.kind === 'frequent'}
-            <p id="kw-question" class="kw-q">Kata ini belum ada di kamus.</p>
-            <p class="kw-sub">{word.uses ? `Dipakai ${word.uses.uses} kali oleh ${word.uses.speakers} orang di sini. ` : ''}Tulis artinya jika kamu tahu.</p>
+            <p id="kw-question" class="kw-q">{m.kw_not_in_kamus()}</p>
+            <p class="kw-sub">{word.uses ? m.kw_uses({ uses: word.uses.uses, speakers: word.uses.speakers }) + ' ' : ''}{m.kw_write_if_known()}</p>
           {:else if q.kind === 'stem'}
-            <p id="kw-question" class="kw-q">Bentuk dari <strong>{q.stem}</strong>?</p>
-            <p class="kw-sub">{q.stem} artinya {q.gloss}. Akhiran -{q.suffix}.</p>
+            <p id="kw-question" class="kw-q">{m.kw_form_of()} <strong>{q.stem}</strong>?</p>
+            <p class="kw-sub">{m.kw_stem_means({ stem: q.stem, gloss: q.gloss, suffix: q.suffix })}</p>
           {:else}
-            <p id="kw-question" class="kw-q">Artinya <strong>{q.gloss}</strong>?{#if q.kind === 'align' && q.wordClass} <span class="kw-guess">({CLASS_LONG[q.wordClass]})</span>{/if}</p>
-            {#if q.kind === 'align'}<p class="kw-sub">Tebakan ini dihitung dari {word.aligned?.together ?? 2} posting yang punya terjemahan.</p>{/if}
+            <p id="kw-question" class="kw-q">{m.kw_means()} <strong>{q.gloss}</strong>?{#if q.kind === 'align' && q.wordClass} <span class="kw-guess">({CLASS_LONG[q.wordClass]})</span>{/if}</p>
+            {#if q.kind === 'align'}<p class="kw-sub">{m.kw_guess_from({ count: word.aligned?.together ?? 2 })}</p>{/if}
           {/if}
           {#if word.canAnswer && q.kind !== 'frequent'}
-            {#if q.claim?.proposedByMe}<p class="kw-sub">Kamu mengusulkan arti ini. Anggota lain yang memeriksanya.</p>
-            {:else}<div class="kw-answers" role="group" aria-label="Jawaban">
-                <button type="button" class="kw-yes" aria-pressed={q.claim?.mine === 'yes'} disabled={!!busy} onclick={() => answer('yes')}><Check size={17} aria-hidden="true" />Ya</button>
-                <button type="button" aria-pressed={q.claim?.mine === 'no'} disabled={!!busy} onclick={() => answer('no')}><X size={17} aria-hidden="true" />Bukan</button>
-                <button type="button" disabled={!!busy} onclick={() => answer('skip')}>Tidak tahu</button>
+            {#if q.claim?.proposedByMe}<p class="kw-sub">{m.kw_proposed_by_me()}</p>
+            {:else}<div class="kw-answers" role="group" aria-label={m.kw_answers()}>
+                <button type="button" class="kw-yes" aria-pressed={q.claim?.mine === 'yes'} disabled={!!busy} onclick={() => answer('yes')}><Check size={17} aria-hidden="true" />{m.kw_yes()}</button>
+                <button type="button" aria-pressed={q.claim?.mine === 'no'} disabled={!!busy} onclick={() => answer('no')}><X size={17} aria-hidden="true" />{m.kw_no()}</button>
+                <button type="button" disabled={!!busy} onclick={() => answer('skip')}>{m.kw_dont_know()}</button>
               </div>{/if}
             {#if progress}<p class="kw-sub">{progress}.</p>{/if}
           {/if}
         {:else if word.senses.length || word.stem}
           {@const s = word.senses[0] ?? word.stem!.senses[0]}
-          <p id="kw-question" class="kw-q">{#if s}Arti dari sumber: <strong>{s.gloss}</strong>.{:else}Kata ini belum ada di kamus.{/if}</p>
-          <p class="kw-sub">{word.senses.some((x) => x.state === 'rejected') ? 'Anggota menjawab bahwa arti ini tidak cocok.' : 'Belum diperiksa anggota.'}</p>
+          <p id="kw-question" class="kw-q">{#if s}{m.kw_source_meaning()} <strong>{s.gloss}</strong>.{:else}{m.kw_not_in_kamus()}{/if}</p>
+          <p class="kw-sub">{word.senses.some((x) => x.state === 'rejected') ? m.kw_rejected() : m.kw_unchecked()}</p>
         {:else}
-          <p id="kw-question" class="kw-q">Kata ini belum ada di kamus.</p>
-          {#if word.canAnswer}<p class="kw-sub">Tulis artinya jika kamu tahu. Anggota lain akan memeriksanya.</p>{/if}
+          <p id="kw-question" class="kw-q">{m.kw_not_in_kamus()}</p>
+          {#if word.canAnswer}<p class="kw-sub">{m.kw_write_if_known_check()}</p>{/if}
         {/if}
 
         {#if word.canAnswer}
           <fieldset class="kw-classes">
-            <legend>Jenis kata</legend>
+            <legend>{m.kw_word_class()}</legend>
             {#each WORD_CLASSES as c (c)}<button type="button" class="kw-chip" aria-pressed={word.myClass === c} disabled={!!busy} onclick={() => setClass(c)}>{CLASS[c]}{#if word.classVotes[c]}<span class="kw-n">{word.classVotes[c]}</span>{/if}</button>{/each}
           </fieldset>
           {#if writing}
             <form class="kw-write" onsubmit={(e) => { e.preventDefault(); void writeMeaning() }}>
-              <label for="kw-meaning">Arti dalam bahasa Indonesia</label>
-              <div><input id="kw-meaning" bind:this={field} bind:value={meaning} maxlength="160" autocomplete="off" /><button type="submit" class="kw-send" disabled={!!busy || !meaning.trim()}>Kirim</button></div>
+              <label for="kw-meaning">{m.kw_meaning_label()}</label>
+              <div><input id="kw-meaning" bind:this={field} bind:value={meaning} maxlength="160" autocomplete="off" /><button type="submit" class="kw-send" disabled={!!busy || !meaning.trim()}>{m.kw_send()}</button></div>
             </form>
           {/if}
           {#if recordingVoice}
             <div class="kw-voice-box">
-              <VoiceRecorder bind:draft={voiceDraft} compact={true} allowProtocol={false} onError={(m) => (note = m)} />
+              <VoiceRecorder bind:draft={voiceDraft} compact={true} allowProtocol={false} onError={(x) => (note = x)} />
               {#if voiceDraft}
                 <button type="button" class="kw-send" disabled={!!busy} onclick={saveVoice}>
-                  {busy === 'voice' ? 'Mengunggah...' : 'Simpan pelafalan'}
+                  {busy === 'voice' ? m.kw_uploading() : m.kw_save_voice()}
                 </button>
               {/if}
             </div>
           {/if}
           <div class="kw-tools">
-            {#if !writing}<button type="button" onclick={startWriting}><PencilLine size={16} aria-hidden="true" />Tulis arti</button>{/if}
-            <button type="button" aria-pressed={recordingVoice} onclick={() => (recordingVoice = !recordingVoice)}><Mic size={16} aria-hidden="true" />Ucapkan</button>
-            <button type="button" aria-pressed={!!word.mine?.saved} disabled={busy === 'save'} onclick={toggleSave}>{#if word.mine?.saved}<BookmarkCheck size={16} aria-hidden="true" />Tersimpan{:else}<Bookmark size={16} aria-hidden="true" />Simpan{/if}</button>
+            {#if !writing}<button type="button" onclick={startWriting}><PencilLine size={16} aria-hidden="true" />{m.kw_write_meaning()}</button>{/if}
+            <button type="button" aria-pressed={recordingVoice} onclick={() => (recordingVoice = !recordingVoice)}><Mic size={16} aria-hidden="true" />{m.kw_say()}</button>
+            <button type="button" aria-pressed={!!word.mine?.saved} disabled={busy === 'save'} onclick={toggleSave}>{#if word.mine?.saved}<BookmarkCheck size={16} aria-hidden="true" />{m.kw_saved()}{:else}<Bookmark size={16} aria-hidden="true" />{m.kw_save()}{/if}</button>
           </div>
         {:else}
-          <p class="kw-sub">Bergabunglah dengan komunitas ini untuk menjawab dan menyimpan kata.</p>
+          <p class="kw-sub">{m.kw_join()}</p>
         {/if}
         {#if note}<p class="kw-note" role="status">{note}</p>{/if}
         {#if (q && q.source) || checkedSense}

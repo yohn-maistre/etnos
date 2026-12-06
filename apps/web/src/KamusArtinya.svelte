@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   // Artinya: the Indonesian translation of a post in a Kamus community, folded under the post. The author writes one
   // in the composer; any member can add one to someone else's post, with their name on it. A translation is edited
   // by its writer and removed by its writer, the post's author or a steward. Translations are also the Kamus's best
@@ -19,19 +20,19 @@
   const mine = $derived(items?.find((i) => i.author.id === viewer) ?? null)
 
   async function load() {
-    try { items = await request<Item[]>('/v1/posts/' + encodeURIComponent(postId) + '/artinya', undefined, undefined, true); error = '' } catch { error = 'Terjemahan belum bisa dimuat.' }
+    try { items = await request<Item[]>('/v1/posts/' + encodeURIComponent(postId) + '/artinya', undefined, undefined, true); error = '' } catch { error = m.artinya_load_failed() }
   }
   async function toggle() { open = !open; if (open && !items) await load() }
   async function startWriting() { if (!items) await load(); open = true; writing = true; draft = mine?.text ?? '' }
   async function save() {
     if (!draft.trim() || busy) return
     busy = true; error = ''
-    try { items = await request<Item[]>('/v1/posts/' + encodeURIComponent(postId) + '/artinya', { text: draft }); writing = false; refreshAnnotations() } catch (e) { error = e instanceof Error ? e.message : 'Terjemahan belum tersimpan.' } finally { busy = false }
+    try { items = await request<Item[]>('/v1/posts/' + encodeURIComponent(postId) + '/artinya', { text: draft }); writing = false; refreshAnnotations() } catch (e) { error = e instanceof Error ? e.message : m.artinya_save_failed() } finally { busy = false }
   }
   async function remove(i: Item) {
     if (busy) return
     busy = true; error = ''
-    try { items = await request<Item[]>('/v1/posts/' + encodeURIComponent(postId) + '/artinya/remove', { authorId: i.author.id }); refreshAnnotations() } catch (e) { error = e instanceof Error ? e.message : 'Terjemahan belum terhapus.' } finally { busy = false }
+    try { items = await request<Item[]>('/v1/posts/' + encodeURIComponent(postId) + '/artinya/remove', { authorId: i.author.id }); refreshAnnotations() } catch (e) { error = e instanceof Error ? e.message : m.artinya_remove_failed() } finally { busy = false }
   }
   const shown = $derived(items?.length ?? count)
 </script>
@@ -39,22 +40,22 @@
 {#if shown || member}
   <div class="artinya">
     <div class="artinya-bar">
-      {#if shown}<button type="button" class="artinya-toggle" aria-expanded={open} aria-controls={id} onclick={toggle}><Languages size={15} aria-hidden="true" />{open ? 'Sembunyikan artinya' : 'Lihat artinya'}<ChevronDown size={14} aria-hidden="true" class={open ? 'artinya-flip' : ''} /></button>{/if}
-      {#if member && !writing && !mine && (!shown || open)}<button type="button" class="artinya-add" onclick={startWriting}>Tambahkan arti</button>{/if}
+      {#if shown}<button type="button" class="artinya-toggle" aria-expanded={open} aria-controls={id} onclick={toggle}><Languages size={15} aria-hidden="true" />{open ? m.artinya_hide() : m.artinya_show()}<ChevronDown size={14} aria-hidden="true" class={open ? 'artinya-flip' : ''} /></button>{/if}
+      {#if member && !writing && !mine && (!shown || open)}<button type="button" class="artinya-add" onclick={startWriting}>{m.artinya_add()}</button>{/if}
     </div>
     {#if open || writing}
       <div class="artinya-body" {id}>
         {#each items ?? [] as i (i.id)}
           <div class="artinya-item">
             <p lang="id">{i.text}</p>
-            <small>{i.byPostAuthor ? 'Ditulis oleh penulis posting' : 'Ditambahkan oleh ' + i.author.name}{#if i.canEdit}{' · '}<button type="button" onclick={() => { writing = true; draft = i.text }}>Ubah</button>{/if}{#if i.canRemove}{' · '}<button type="button" onclick={() => remove(i)} disabled={busy}>Hapus</button>{/if}</small>
+            <small>{i.byPostAuthor ? m.artinya_by_author() : m.artinya_added_by({ name: i.author.name })}{#if i.canEdit}{' · '}<button type="button" onclick={() => { writing = true; draft = i.text }}>{m.artinya_edit()}</button>{/if}{#if i.canRemove}{' · '}<button type="button" onclick={() => remove(i)} disabled={busy}>{m.artinya_remove()}</button>{/if}</small>
           </div>
-        {:else}{#if !writing}<p class="artinya-empty">Belum ada terjemahan.</p>{/if}{/each}
+        {:else}{#if !writing}<p class="artinya-empty">{m.artinya_none()}</p>{/if}{/each}
         {#if writing}
           <form class="artinya-form" onsubmit={(e) => { e.preventDefault(); void save() }}>
-            <label for={id + '-t'}>Artinya dalam bahasa Indonesia</label>
+            <label for={id + '-t'}>{m.artinya_label()}</label>
             <textarea id={id + '-t'} bind:value={draft} rows="3" maxlength="4000"></textarea>
-            <div><button type="button" onclick={() => { writing = false }}>Batal</button><button type="submit" class="artinya-save" disabled={busy || !draft.trim()}>Simpan</button></div>
+            <div><button type="button" onclick={() => { writing = false }}>{m.artinya_cancel()}</button><button type="submit" class="artinya-save" disabled={busy || !draft.trim()}>{m.artinya_save()}</button></div>
           </form>
         {/if}
         {#if error}<p class="artinya-error" role="alert">{error}</p>{/if}

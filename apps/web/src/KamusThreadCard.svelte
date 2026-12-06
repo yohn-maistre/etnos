@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   // The Kamus card under one post of a thread (src/kamus-card.ts). It swipes through the words that a written
   // source holds and asks whether the source's meaning is still used: Ya, Bukan (with today's meaning written here)
   // or Tidak tahu. Answers go to the community's Periksa; the node writes Aksara's lines, no model is involved.
@@ -54,7 +55,7 @@
       const next = words.findIndex((x, i) => i > at && !done[x.key])
       if (answer !== 'no' && next >= 0) setTimeout(() => go(next), reduced() ? 0 : 450)
     } catch (e) {
-      error = e instanceof Error ? e.message : 'Jawaban belum terkirim. Coba lagi.'
+      error = e instanceof Error ? e.message : m.ktc_send_failed()
     } finally {
       busy = ''
     }
@@ -67,10 +68,10 @@
   function focusOnMount(node: HTMLInputElement) {
     node.focus({ preventScroll: true })
   }
-  const cite = (w: KamusCardWord) => w.citation + (w.page ? ', hlm. ' + w.page : '')
+  const cite = (w: KamusCardWord) => w.citation + (w.page ? m.ktc_page({ page: String(w.page) }) : '')
 </script>
 
-<article class="kamus-thread-card" aria-label="Kamus dari Aksara">
+<article class="kamus-thread-card" aria-label={m.ktc_label()}>
   <header class="ktc-head">
     <span class="ktc-mark" aria-hidden="true"><Sparkle size={15} /></span>
     <strong>Aksara</strong>
@@ -78,8 +79,8 @@
     {#if words.length > 1}
       <div class="ktc-nav">
         <span class="ktc-count" aria-live="polite">{at + 1} / {words.length}</span>
-        <button type="button" aria-label="Kata sebelumnya" disabled={at === 0} onclick={() => go(at - 1)}><ChevronLeft size={17} /></button>
-        <button type="button" aria-label="Kata berikutnya" disabled={at === words.length - 1} onclick={() => go(at + 1)}><ChevronRight size={17} /></button>
+        <button type="button" aria-label={m.ktc_prev()} disabled={at === 0} onclick={() => go(at - 1)}><ChevronLeft size={17} /></button>
+        <button type="button" aria-label={m.ktc_next()} disabled={at === words.length - 1} onclick={() => go(at + 1)}><ChevronRight size={17} /></button>
       </div>
     {/if}
   </header>
@@ -88,27 +89,27 @@
   <div class="ktc-rail" use:emblaCarouselSvelte={{ options: { align: 'start', containScroll: 'trimSnaps', watchDrag, duration: 22 }, plugins: [] }} onemblaInit={onRail}>
     <ul class="ktc-slides">
       {#each words as w, i (w.key)}
-        <li class="ktc-slide" aria-roledescription="kata" aria-label={`${i + 1} dari ${words.length}: ${w.lemma}`} inert={i !== at ? true : undefined}><div class="ktc-word">
-          <p class="ktc-lemma">{w.lemma}{#if w.form.toLowerCase() !== w.lemma.toLowerCase()}<span class="ktc-form">ditulis “{w.form}”</span>{/if}</p>
+        <li class="ktc-slide" aria-roledescription={m.ktc_word_role()} aria-label={m.ktc_slide({ n: i + 1, total: words.length, lemma: w.lemma })} inert={i !== at ? true : undefined}><div class="ktc-word">
+          <p class="ktc-lemma">{w.lemma}{#if w.form.toLowerCase() !== w.lemma.toLowerCase()}<span class="ktc-form">{m.ktc_written({ form: w.form })}</span>{/if}</p>
           <p class="ktc-gloss">“{w.gloss}”</p>
-          <p class="ktc-source">{cite(w)}{#if w.licence}{' · ' + w.licence}{/if}{#if w.nonCommercial}{' · tidak untuk penggunaan komersial'}{/if}</p>
+          <p class="ktc-source">{cite(w)}{#if w.licence}{' · ' + w.licence}{/if}{#if w.nonCommercial}{m.ktc_non_commercial()}{/if}</p>
 
           {#if done[w.key]}
             <p class="ktc-done" role="status"><Check size={16} />{done[w.key] === 'yes' ? lines.yes : done[w.key] === 'sent' ? lines.sent : lines.skip}</p>
           {:else if writing === w.key}
             <form class="ktc-write" onsubmit={(e) => { e.preventDefault(); void send(w, 'no') }}>
-              <label class="sr-only" for={'ktc-' + postId + '-' + i}>Arti yang dipakai sekarang untuk {w.lemma}</label>
-              <input id={'ktc-' + postId + '-' + i} class="ktc-input" bind:value={meaning} maxlength={160} placeholder="Tulis arti yang dipakai sekarang" autocomplete="off" use:focusOnMount />
+              <label class="sr-only" for={'ktc-' + postId + '-' + i}>{m.ktc_meaning_for({ lemma: w.lemma })}</label>
+              <input id={'ktc-' + postId + '-' + i} class="ktc-input" bind:value={meaning} maxlength={160} placeholder={m.ktc_placeholder()} autocomplete="off" use:focusOnMount />
               <div class="ktc-write-actions">
-                <Button type="submit" size="sm" disabled={!meaning.trim() || busy === w.key}>{#if busy === w.key}<LoaderCircle size={15} class="animate-spin" />{/if}Kirim</Button>
-                <Button type="button" variant="ghost" size="sm" disabled={busy === w.key} onclick={() => (writing = '')}>Batal</Button>
+                <Button type="submit" size="sm" disabled={!meaning.trim() || busy === w.key}>{#if busy === w.key}<LoaderCircle size={15} class="animate-spin" />{/if}{m.ktc_send()}</Button>
+                <Button type="button" variant="ghost" size="sm" disabled={busy === w.key} onclick={() => (writing = '')}>{m.ktc_cancel()}</Button>
               </div>
             </form>
           {:else}
-            <div class="ktc-answers" role="group" aria-label={`Arti ${w.lemma} masih dipakai?`}>
-              <button type="button" class="ktc-pill yes" disabled={!!busy} onclick={() => send(w, 'yes')}>{#if busy === w.key}<LoaderCircle size={15} class="animate-spin" />{/if}Ya</button>
-              <button type="button" class="ktc-pill" disabled={!!busy} onclick={() => openWriting(w)}>Bukan</button>
-              <button type="button" class="ktc-pill ghost" disabled={!!busy} onclick={() => send(w, 'skip')}>Tidak tahu</button>
+            <div class="ktc-answers" role="group" aria-label={m.ktc_still_used({ lemma: w.lemma })}>
+              <button type="button" class="ktc-pill yes" disabled={!!busy} onclick={() => send(w, 'yes')}>{#if busy === w.key}<LoaderCircle size={15} class="animate-spin" />{/if}{m.ktc_yes()}</button>
+              <button type="button" class="ktc-pill" disabled={!!busy} onclick={() => openWriting(w)}>{m.ktc_no()}</button>
+              <button type="button" class="ktc-pill ghost" disabled={!!busy} onclick={() => send(w, 'skip')}>{m.ktc_dont_know()}</button>
             </div>
           {/if}
         </div></li>

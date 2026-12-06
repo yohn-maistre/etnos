@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   import { untrack } from 'svelte'
   import {
     Bell,
@@ -55,7 +56,7 @@
       onUnread(data.unread)
     } catch (e) {
       if (mine === generation)
-        error = e instanceof Error ? e.message : 'Aktivitas belum dapat dimuat.'
+        error = e instanceof Error ? e.message : m.activity_load_failed()
     } finally {
       if (mine === generation) loading = false
     }
@@ -77,7 +78,7 @@
       inbox = await request<ActivityInbox>('/v1/notifications/read', { ids })
       onUnread(inbox.unread)
     } catch (e) {
-      onError(e instanceof Error ? e.message : 'Belum tersimpan.')
+      onError(e instanceof Error ? e.message : m.activity_not_saved())
       await load()
     } finally {
       busy = false
@@ -90,12 +91,12 @@
 </script>
 
 <div class="cx-page-head">
-  <h1>Aktivitas</h1>
+  <h1>{m.activity_title()}</h1>
   <div class="cx-actions">
     <Button
       variant="ghost"
       size="icon"
-      aria-label="Muat ulang aktivitas"
+      aria-label={m.activity_reload()}
       onclick={load}
       disabled={loading}
     >
@@ -103,7 +104,7 @@
     </Button>{#if inbox.unread}<Button
         variant="ghost"
         size="icon"
-        aria-label="Tandai semua dibaca"
+        aria-label={m.activity_mark_all()}
         disabled={busy}
         onclick={() =>
           mark(inbox.items.filter((i) => !i.read).map((i) => i.id))}
@@ -114,39 +115,39 @@
 </div>
 {#if !auth.actor}<div class="etnos-nodata">
     <Bell size={26} />
-    <h2>Aktivitasmu di satu tempat</h2>
-    <p>Masuk untuk melihat balasan, tinjauan dan keputusan keanggotaan.</p>
-    <Button href="/login">Masuk</Button>
+    <h2>{m.activity_signed_out_title()}</h2>
+    <p>{m.activity_signed_out()}</p>
+    <Button href="/login">{m.activity_sign_in()}</Button>
   </div>
 {:else}
-  <div class="filter-tabs" role="group" aria-label="Filter aktivitas">
+  <div class="filter-tabs" role="group" aria-label={m.activity_filter()}>
     <Button
       variant="ghost"
       aria-pressed={tab === 'all'}
       onclick={() => (tab = 'all')}
     >
-      Semua
+      {m.activity_all()}
     </Button><Button
       variant="ghost"
       aria-pressed={tab === 'unread'}
       onclick={() => (tab = 'unread')}
     >
-      Belum dibaca{#if inbox.unread}<span class="activity-count">
+      {m.activity_unread()}{#if inbox.unread}<span class="activity-count">
           {inbox.unread}
         </span>{/if}
     </Button>
   </div>
   {#if loading}<div class="etnos-card etnos-inline" role="status">
-      <LoaderCircle class="animate-spin" size={18} />Memuat aktivitas…
+      <LoaderCircle class="animate-spin" size={18} />{m.activity_loading()}
     </div>{:else if error}<div class="etnos-card">
       <p role="alert">{error}</p>
-      <Button variant="outline" onclick={load}>Coba lagi</Button>
+      <Button variant="outline" onclick={load}>{m.activity_retry()}</Button>
     </div>{:else if !display.length}<div class="etnos-nodata">
       <CheckCheck size={26} />
       <h2>
-        {tab === 'unread' ? 'Sudah terbaca semua' : 'Belum ada aktivitas'}
+        {tab === 'unread' ? m.activity_all_read() : m.activity_none()}
       </h2>
-      <p>Balasan dan hal yang perlu ditinjau akan muncul di sini.</p>
+      <p>{m.activity_empty_hint()}</p>
     </div>{:else}
     {#each display as item}<Card.Root
         class={'activity-row' + (!item.read ? ' unread' : '')}
@@ -178,7 +179,7 @@
         {#if !item.read}<Button
             variant="ghost"
             size="icon"
-            aria-label="Tandai dibaca"
+            aria-label={m.activity_mark_read()}
             disabled={busy}
             onclick={() => mark([item.id])}
           >
@@ -186,6 +187,6 @@
           </Button>{/if}
       </Card.Root>{/each}
     {#if inbox.items.length === inbox.window}<p class="etnos-card cx-hint">
-        Menampilkan {inbox.window} aktivitas terbaru yang dapat kamu akses.
+        {m.activity_window({ count: inbox.window })}
       </p>{/if}
   {/if}{/if}
