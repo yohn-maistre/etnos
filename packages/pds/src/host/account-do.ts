@@ -19,6 +19,7 @@ import type { RepoFacet } from "../upstream/repo/facet";
 import { AccountStore } from "../upstream/account/store";
 import { SqliteRepoStorage } from "../upstream/repo/storage";
 import {
+	b64url,
 	fromB64url,
 	hashPassword,
 	hex,
@@ -49,6 +50,13 @@ export interface ProvisionResult {
 	signingKey: string;
 	resumed: boolean;
 }
+
+/** App passwords are four groups of four lowercase letters. */
+export const isAppPasswordShape = (password: unknown): password is string => typeof password === "string" && /^[a-z]{4}-[a-z]{4}-[a-z]{4}-[a-z]{4}$/.test(password);
+const appPasswordHash = (did: string, password: string) => sha256Hex(`app-password:v1:${did}:${password}`);
+/** A DID that may receive a service JWT: did:plc or did:web, with an optional #service fragment. */
+const SERVICE_DID = /^did:(plc:[a-z2-7]{24}|web:[a-zA-Z0-9.%-]+(:[a-zA-Z0-9._%-]+)*)(#[a-zA-Z0-9_-]{1,64})?$/;
+const NSID = /^[a-zA-Z]([a-zA-Z0-9-]{0,62})?(\.[a-zA-Z0-9]([a-zA-Z0-9-]{0,62})?)+\.[a-zA-Z][a-zA-Z0-9]{0,62}$/;
 
 export class AccountMismatchError extends Error {
 	constructor() {
@@ -120,6 +128,12 @@ export class HostedAccountDurableObject extends AccountDurableObject {
 		sql.exec(`CREATE TABLE IF NOT EXISTS host_recovery (id INTEGER PRIMARY KEY CHECK (id = 1), code_hash TEXT NOT NULL, created INTEGER NOT NULL)`);
 		sql.exec(`CREATE TABLE IF NOT EXISTS host_recovery_failures (window INTEGER PRIMARY KEY, count INTEGER NOT NULL)`);
 		sql.exec(`CREATE TABLE IF NOT EXISTS host_used_reset_links (id TEXT PRIMARY KEY, used INTEGER NOT NULL)`);
+		// App passwords for Bluesky apps and other clients: only a hash is kept. Sessions made with one are listed so
+		// that revoking it ends them.
+		sql.exec(`CREATE TABLE IF NOT EXISTS host_app_passwords (
+			id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE, hash TEXT NOT NULL UNIQUE,
+			privileged INTEGER NOT NULL, created INTEGER NOT NULL)`);
+		sql.exec(`CREATE TABLE IF NOT EXISTS host_app_sessions (jti TEXT PRIMARY KEY, app_id TEXT NOT NULL)`);
 		this.hostSchemaReady = true;
 	}
 
@@ -373,14 +387,123 @@ export class HostedAccountDurableObject extends AccountDurableObject {
 		return this.account();
 	}
 
-	async saveRefresh(expectedDid: string, jti: string, expires: number): Promise<void> {
+	async saveRefresh(expectedDid: string, jti: string, expires: number, appId?: string): Promise<void> {
 		this.assertAccount(expectedDid);
 		this.saveRefreshSession(jti, expires);
+		if (appId) this.ctx.storage.sql.exec("INSERT OR REPLACE INTO host_app_sessions VALUES (?,?)", jti, appId);
 	}
 
-	async rotateRefresh(expectedDid: string, previous: string, next: string, expires: number): Promise<boolean> {
+	async rotateRefresh(expectedDid: string, previous: string, next: string, expires: number, appId?: string): Promise<boolean> {
 		this.assertAccount(expectedDid);
-		return this.rotateRefreshSession(previous, next, expires);
+		if (appId && !this.appPasswordRow(appId)) return false;
+		const rotated = this.rotateRefreshSession(previous, next, expires);
+		if (rotated && appId) {
+			this.ctx.storage.sql.exec("DELETE FROM host_app_sessions WHERE jti = ?", previous);
+			this.ctx.storage.sql.exec("INSERT OR REPLACE INTO host_app_sessions VALUES (?,?)", next, appId);
+		}
+		return rotated;
+	}
+
+	// ---- App passwords (com.atproto.server.createAppPassword and friends) ----
+
+	private appPasswordRow(id: string): { id: string; name: string; privileged: number } | undefined {
+		return this.ctx.storage.sql
+			.exec<{ id: string; name: string; privileged: number }>("SELECT id, name, privileged FROM host_app_passwords WHERE id = ?", id)
+			.toArray()[0];
+	}
+
+	/**
+	 * Make an app password: 16 random letters as xxxx-xxxx-xxxx-xxxx (about 75 bits), returned once. A fast
+	 * hash is enough at that entropy, which keeps sign-in from Bluesky apps cheap on the Free plan.
+	 */
+	async createAppPassword(expectedDid: string, name: string, privileged: boolean): Promise<{ ok: true; name: string; password: string; createdAt: string; privileged: boolean } | { ok: false; reason: "duplicate" | "limit" | "name" }> {
+		const row = this.assertAccount(expectedDid);
+		const clean = typeof name === "string" ? name.trim() : "";
+		if (!clean || clean.length > 64 || /[\u0000-\u001f]/.test(clean)) return { ok: false, reason: "name" };
+		const sql = this.ctx.storage.sql;
+		if (sql.exec("SELECT 1 FROM host_app_passwords WHERE name = ?", clean).toArray().length) return { ok: false, reason: "duplicate" };
+		if (sql.exec<{ n: number }>("SELECT COUNT(*) AS n FROM host_app_passwords").one().n >= 25) return { ok: false, reason: "limit" };
+		// Rejection sampling (bytes below 234 = 9 × 26) keeps every letter equally likely.
+		const letters: string[] = [];
+		while (letters.length < 16) for (const b of randomBytes(32)) if (b < 234 && letters.length < 16) letters.push("abcdefghijklmnopqrstuvwxyz"[b % 26]!);
+		const password = [0, 4, 8, 12].map((i) => letters.slice(i, i + 4).join("")).join("-");
+		const created = Date.now();
+		sql.exec("INSERT INTO host_app_passwords VALUES (?,?,?,?,?)", crypto.randomUUID(), clean, await appPasswordHash(row.did, password), privileged ? 1 : 0, created);
+		return { ok: true, name: clean, password, createdAt: new Date(created).toISOString(), privileged };
+	}
+
+	async listAppPasswords(expectedDid: string): Promise<{ name: string; createdAt: string; privileged: boolean }[]> {
+		this.assertAccount(expectedDid);
+		return this.ctx.storage.sql
+			.exec<{ name: string; created: number; privileged: number }>("SELECT name, created, privileged FROM host_app_passwords ORDER BY created DESC")
+			.toArray()
+			.map((r) => ({ name: r.name, createdAt: new Date(r.created).toISOString(), privileged: !!r.privileged }));
+	}
+
+	/** Revoke an app password by name. Its refresh sessions end now; its access tokens fail at their next use. */
+	async revokeAppPassword(expectedDid: string, name: string): Promise<boolean> {
+		this.assertAccount(expectedDid);
+		const sql = this.ctx.storage.sql;
+		const row = sql.exec<{ id: string }>("SELECT id FROM host_app_passwords WHERE name = ?", String(name)).toArray()[0];
+		if (!row) return false;
+		this.refreshTable();
+		sql.exec("DELETE FROM strata_refresh_sessions WHERE jti IN (SELECT jti FROM host_app_sessions WHERE app_id = ?)", row.id);
+		sql.exec("DELETE FROM host_app_sessions WHERE app_id = ?", row.id);
+		sql.exec("DELETE FROM host_app_passwords WHERE id = ?", row.id);
+		return true;
+	}
+
+	/**
+	 * Check a password that looks like an app password. Wrong guesses count toward the same per-account lock
+	 * as the account password.
+	 */
+	async checkAppPassword(expectedDid: string, password: string): Promise<{ ok: boolean; locked: boolean; appId?: string; privileged?: boolean }> {
+		const row = this.assertAccount(expectedDid);
+		const sql = this.ctx.storage.sql;
+		const window = Math.floor(Date.now() / FAILURE_WINDOW_MS);
+		sql.exec("DELETE FROM host_password_failures WHERE window < ?", window);
+		const failures = sql.exec<{ count: number }>("SELECT count FROM host_password_failures WHERE window = ?", window).toArray()[0]?.count ?? 0;
+		if (failures >= FAILURES_PER_WINDOW) return { ok: false, locked: true };
+		const found = isAppPasswordShape(password)
+			? sql.exec<{ id: string; privileged: number }>("SELECT id, privileged FROM host_app_passwords WHERE hash = ?", await appPasswordHash(row.did, password)).toArray()[0]
+			: undefined;
+		if (!found) {
+			sql.exec("INSERT INTO host_password_failures VALUES (?,1) ON CONFLICT(window) DO UPDATE SET count = count + 1", window);
+			return { ok: false, locked: false };
+		}
+		return { ok: true, locked: false, appId: found.id, privileged: !!found.privileged };
+	}
+
+	/** Whether an app password still exists, and whether it may reach direct messages. Checked at every use. */
+	async appPasswordStatus(expectedDid: string, appId: string): Promise<{ privileged: boolean } | null> {
+		this.assertAccount(expectedDid);
+		const row = this.appPasswordRow(appId);
+		return row ? { privileged: !!row.privileged } : null;
+	}
+
+	/**
+	 * Sign an inter-service JWT (xrpc spec, service auth) for this account. The token is built here, so this is
+	 * not a signing oracle: the issuer is always this account, the audience a DID (with an optional service
+	 * fragment), the method an NSID or absent, and the lifetime at most an hour. With `appId`, the app password
+	 * must still exist, so a revoked app password cannot reach another service.
+	 */
+	async signServiceJwt(expectedDid: string, input: { aud: string; lxm: string | null; exp: number; appId?: string }): Promise<string | null> {
+		const row = this.assertAccount(expectedDid);
+		if (input.appId && !this.appPasswordRow(input.appId)) return null;
+		const now = Math.floor(Date.now() / 1000);
+		if (typeof input.aud !== "string" || !SERVICE_DID.test(input.aud)) throw new Error("Invalid audience");
+		if (input.lxm !== null && (typeof input.lxm !== "string" || !NSID.test(input.lxm))) throw new Error("Invalid method");
+		if (!Number.isInteger(input.exp) || input.exp <= now || input.exp > now + 3600) throw new Error("Invalid expiry");
+		const enc = (value: object) => b64url(new TextEncoder().encode(JSON.stringify(value)));
+		const payload = { iat: now, iss: row.did, aud: input.aud, exp: input.exp, ...(input.lxm ? { lxm: input.lxm } : {}), jti: hex(randomBytes(16)) };
+		const signingInput = `${enc({ typ: "JWT", alg: "ES256K" })}.${enc(payload)}`;
+		const { signingKey } = await this.loadIdentity();
+		const keypair = await Secp256k1Keypair.import(signingKey);
+		return `${signingInput}.${b64url(await keypair.sign(new TextEncoder().encode(signingInput)))}`;
+	}
+
+	private refreshTable(): void {
+		this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS strata_refresh_sessions (jti TEXT PRIMARY KEY, expires INTEGER NOT NULL)");
 	}
 
 	async revokeRefresh(expectedDid: string, jti: string): Promise<void> {

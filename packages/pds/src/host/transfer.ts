@@ -36,7 +36,7 @@ export const TRANSFER_FORMAT_VERSION = 1;
  * The shape of the host state this release writes and reads. Bump it when a copied table gains,
  * loses or renames a column, or when a table moves between the copy and skip lists below.
  */
-export const HOST_STATE_SCHEMA = 1;
+export const HOST_STATE_SCHEMA = 2;
 
 /** Account object tables that move. account_keys is rewrapped on the way (see below). */
 export const ACCOUNT_COPY = [
@@ -56,6 +56,7 @@ export const ACCOUNT_COPY = [
 	"preferences",
 	"passkeys",
 	"app_passwords",
+	"host_app_passwords",
 ] as const;
 /** Account object tables that stay behind: sessions, OAuth, challenges, throttles and failure counters. */
 export const ACCOUNT_SKIP = [
@@ -63,6 +64,8 @@ export const ACCOUNT_SKIP = [
 	"host_recovery_failures",
 	"host_passkey_challenges",
 	"host_tombstone",
+	"host_app_sessions",
+	"host_firehose_forward",
 	"strata_refresh_sessions",
 	"strata_auth_budget",
 	"passkey_tokens",

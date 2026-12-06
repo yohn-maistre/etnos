@@ -23,6 +23,7 @@ import { READ_ROUTES, SYNC_ROUTES, WRITE_ROUTES, runScoped, scopedStub, type Sco
 import { Host } from "./service.ts";
 import { exportAccounts, importAccounts, listAccountBlobs, readAccountBlob, writeAccountBlob } from "./transfer-routes.ts";
 import { ExpiredTokenError, claimedSubject, issueSession, serviceDid, verifySession } from "./session.ts";
+import { isAppPasswordShape } from "./account-do.ts";
 
 export { HostedAccountDurableObject } from "./account-do.ts";
 export { AuthHubDurableObject } from "./auth-hub.ts";
@@ -41,13 +42,22 @@ const json = (status: number, body: unknown, headers: Record<string, string> = {
 	Response.json(body, { status, headers: { "cache-control": "no-store", ...headers } });
 const xerr = (status: number, error: string, message: string) => json(status, { error, message });
 
-type Authed = { row: AccountRow; did: string; scope: string };
+/**
+ * Who is calling and with what rights. `kind` is "full" for the account password or a passkey, "app" for an
+ * app password (scope com.atproto.appPass or appPassPrivileged), and "oauth" for a DPoP-bound OAuth token,
+ * whose `scope` string decides what it may do. `privileged` means direct messages are allowed.
+ */
+type Authed = { row: AccountRow; did: string; scope: string; kind: "full" | "app" | "oauth"; appId?: string; privileged: boolean };
 
 const usable = (row: AccountRow | null, allowDeactivated: boolean): row is AccountRow =>
 	!!row && !!row.did && (row.status === "active" || (allowDeactivated && row.status === "deactivated"));
 
-/** Who is calling. Never wakes an account object for an unknown or forged subject. */
-async function authenticate(host: Host, request: Request, allowDeactivated = false): Promise<Authed | Response> {
+/**
+ * Who is calling. Never wakes an account object for an unknown or forged subject. An app-password token is
+ * checked against the account object at every request, so revoking the app password ends it at once; a caller
+ * that checks it itself in the same call (the service proxy, when it signs) passes `deferAppCheck`.
+ */
+async function authenticate(host: Host, request: Request, allowDeactivated = false, deferAppCheck = false): Promise<Authed | Response> {
 	const header = request.headers.get("authorization") ?? "";
 	if (header.startsWith("DPoP ")) {
 		using p = await provider(host);
@@ -55,21 +65,34 @@ async function authenticate(host: Host, request: Request, allowDeactivated = fal
 		if (!token) return xerr(401, "AuthenticationRequired", "Invalid OAuth access token");
 		const row = await host.dir.byDid(token.sub);
 		if (!usable(row, false)) return xerr(401, "AuthenticationRequired", "Account is not active");
-		return { row, did: row.did!, scope: token.scope };
+		return { row, did: row.did!, scope: token.scope, kind: "oauth", privileged: token.scope.split(" ").includes("transition:chat.bsky") };
 	}
 	if (!header.startsWith("Bearer ")) return xerr(401, "AuthMissing", "Authorization header required");
 	const token = header.slice(7);
 	const sub = claimedSubject(token);
 	const row = sub ? await host.dir.byDid(sub) : null;
 	if (!usable(row, allowDeactivated)) return xerr(401, "AuthenticationRequired", "Invalid authentication token");
+	let payload;
 	try {
-		const payload = await verifySession(host.env, token, row.did!, row.session_epoch, "access");
-		return { row, did: row.did!, scope: String(payload.scope) };
+		payload = await verifySession(host.env, token, row.did!, row.session_epoch, "any-access");
 	} catch (error) {
 		if (error instanceof ExpiredTokenError) return xerr(400, "ExpiredToken", "Token has expired");
 		return xerr(401, "AuthenticationRequired", "Invalid authentication token");
 	}
+	const scope = String(payload.scope);
+	if (typeof payload.apid !== "string") return { row, did: row.did!, scope, kind: "full", privileged: true };
+	let privileged = scope === "com.atproto.appPassPrivileged";
+	if (!deferAppCheck) {
+		const status = await host.account(row).appPasswordStatus(row.did!, payload.apid);
+		if (!status) return xerr(401, "AuthenticationRequired", "This app password was revoked");
+		privileged = status.privileged;
+	}
+	return { row, did: row.did!, scope, kind: "app", appId: payload.apid, privileged };
 }
+
+/** Account management (app passwords, passkeys, deactivation, deletion) is refused to app-password sessions. */
+const refuseAppPassword = (auth: Authed): Response | null =>
+	auth.kind === "app" ? xerr(403, "InsufficientScope", "This action needs the account password, not an app password") : null;
 
 async function bodyJson(request: Request): Promise<Record<string, unknown>> {
 	try {
@@ -80,10 +103,10 @@ async function bodyJson(request: Request): Promise<Record<string, unknown>> {
 	}
 }
 
-async function sessionResponse(host: Host, row: AccountRow) {
+async function sessionResponse(host: Host, row: AccountRow, app?: { appId: string; privileged: boolean }) {
 	const did = row.did!;
-	const session = await issueSession(host.env, did, row.session_epoch);
-	await host.account(row).saveRefresh(did, session.jti, session.refreshExpires);
+	const session = await issueSession(host.env, did, row.session_epoch, app);
+	await host.account(row).saveRefresh(did, session.jti, session.refreshExpires, app?.appId);
 	return {
 		accessJwt: session.accessJwt,
 		refreshJwt: session.refreshJwt,
@@ -104,7 +127,9 @@ async function scoped(host: Host, request: Request, ctx: ExecutionContext, row: 
 		HANDLE: row.handle,
 		SIGNING_KEY_PUBLIC: (row.signing_key ?? "").replace(/^did:key:/, ""),
 		__stub: scopedStub(host.account(row), row.did!),
-		...(auth ? { __auth: { did: auth.did, scope: auth.scope } } : {}),
+		// Repository writes are allowed to app passwords, as on the reference PDS: their scope reaches the
+		// Cirrus handlers as full access, while OAuth scopes are checked there record by record.
+		...(auth ? { __auth: { did: auth.did, scope: auth.kind === "oauth" ? auth.scope : "com.atproto.access" } } : {}),
 	} as unknown as ScopedEnv;
 	return runScoped(request, env, ctx);
 }
@@ -331,6 +356,33 @@ async function recoverForm(host: Host, request: Request): Promise<Response> {
 	return recoveredPage(name, row.handle, code, signinLink(host, row.handle));
 }
 
+/**
+ * App passwords. Only a full session (the account password or a passkey) may manage them: never an app
+ * password, and never an OAuth token, so an app a person signed in to cannot mint itself a password.
+ */
+async function appPasswords(host: Host, request: Request, path: string): Promise<Response> {
+	const listing = path.endsWith("listAppPasswords");
+	if (request.method !== (listing ? "GET" : "POST")) return xerr(405, "InvalidRequest", listing ? "GET required" : "POST required");
+	const auth = await authenticate(host, request);
+	if (auth instanceof Response) return auth;
+	if (auth.kind !== "full") return xerr(403, "InsufficientScope", "Managing app passwords needs the account password");
+	const account = host.account(auth.row);
+	if (listing) return json(200, { passwords: await account.listAppPasswords(auth.did) });
+	const body = await bodyJson(request);
+	if (path.endsWith("revokeAppPassword")) {
+		if (typeof body.name !== "string") return xerr(400, "InvalidRequest", "name is required");
+		await account.revokeAppPassword(auth.did, body.name);
+		await host.dir.audit(auth.did, "app-password.revoke", null, Date.now());
+		return json(200, {});
+	}
+	if (typeof body.name !== "string") return xerr(400, "InvalidRequest", "name is required");
+	const made = await account.createAppPassword(auth.did, body.name, body.privileged === true);
+	if (!made.ok)
+		return xerr(400, "InvalidRequest", made.reason === "duplicate" ? "An app password with this name already exists" : made.reason === "limit" ? "Too many app passwords" : "Invalid name");
+	await host.dir.audit(auth.did, "app-password.create", null, Date.now());
+	return json(200, { name: made.name, password: made.password, createdAt: made.createdAt, privileged: made.privileged });
+}
+
 async function listRepos(host: Host, url: URL): Promise<Response> {
 	const limit = Math.min(Math.max(Number(url.searchParams.get("limit") ?? 50) || 50, 1), 100);
 	const rows = await host.dir.listActive(limit, url.searchParams.get("cursor") ?? undefined);
@@ -462,7 +514,14 @@ async function service(host: Host, request: Request, ctx: ExecutionContext): Pro
 		const identifier = typeof body.identifier === "string" ? body.identifier.trim().toLowerCase() : "";
 		const row = identifier ? await host.dir.resolve(identifier.startsWith("did:") ? String(body.identifier).trim() : identifier) : null;
 		if (!usable(row, true) || typeof body.password !== "string") return xerr(401, "AuthenticationRequired", "Invalid identifier or password");
-		const check = await host.account(row).checkPassword(row.did!, body.password);
+		const account = host.account(row);
+		// An app password (xxxx-xxxx-xxxx-xxxx), as Bluesky apps send it; otherwise, or if none matches, the account password.
+		if (isAppPasswordShape(body.password)) {
+			const app = await account.checkAppPassword(row.did!, body.password);
+			if (app.locked) return xerr(429, "RateLimitExceeded", "Too many attempts for this account; try again later");
+			if (app.ok) return json(200, await sessionResponse(host, row, { appId: app.appId!, privileged: !!app.privileged }));
+		}
+		const check = await account.checkPassword(row.did!, body.password);
 		if (check.locked) return xerr(429, "RateLimitExceeded", "Too many attempts for this account; try again later");
 		if (!check.ok) return xerr(401, "AuthenticationRequired", "Invalid identifier or password");
 		return json(200, await sessionResponse(host, row));
@@ -475,9 +534,11 @@ async function service(host: Host, request: Request, ctx: ExecutionContext): Pro
 		const sub = claimedSubject(token);
 		const row = sub ? await host.dir.byDid(sub) : null;
 		if (!usable(row, true)) return xerr(401, "AuthenticationRequired", "Invalid refresh token");
-		let jti: string;
+		let jti: string, appId: string | undefined;
 		try {
-			jti = String((await verifySession(host.env, token, row.did!, row.session_epoch, "refresh")).jti);
+			const payload = await verifySession(host.env, token, row.did!, row.session_epoch, "refresh");
+			jti = String(payload.jti);
+			appId = typeof payload.apid === "string" ? payload.apid : undefined;
 		} catch (error) {
 			if (error instanceof ExpiredTokenError) return xerr(400, "ExpiredToken", "Token has expired");
 			return xerr(400, "InvalidToken", "Invalid refresh token");
@@ -487,8 +548,11 @@ async function service(host: Host, request: Request, ctx: ExecutionContext): Pro
 			await account.revokeRefresh(row.did!, jti);
 			return json(200, {});
 		}
-		const next = await issueSession(host.env, row.did!, row.session_epoch);
-		if (!(await account.rotateRefresh(row.did!, jti, next.jti, next.refreshExpires))) return xerr(400, "InvalidToken", "Refresh token was already used");
+		// A session made with an app password lives only as long as the app password, with its current rights.
+		const app = appId ? await account.appPasswordStatus(row.did!, appId) : null;
+		if (appId && !app) return xerr(400, "InvalidToken", "This app password was revoked");
+		const next = await issueSession(host.env, row.did!, row.session_epoch, appId ? { appId, privileged: app!.privileged } : undefined);
+		if (!(await account.rotateRefresh(row.did!, jti, next.jti, next.refreshExpires, appId))) return xerr(400, "InvalidToken", "Refresh token was already used");
 		return json(200, { accessJwt: next.accessJwt, refreshJwt: next.refreshJwt, handle: row.handle, did: row.did, active: row.status === "active" });
 	}
 
@@ -503,12 +567,16 @@ async function service(host: Host, request: Request, ctx: ExecutionContext): Pro
 	if (path === "/xrpc/com.atproto.server.deactivateAccount" && method === "POST") {
 		const auth = await authenticate(host, request);
 		if (auth instanceof Response) return auth;
+		const refused = refuseAppPassword(auth);
+		if (refused) return refused;
 		await host.deactivate(auth.row);
 		return json(200, {});
 	}
 	if (path === "/xrpc/com.atproto.server.activateAccount" && method === "POST") {
 		const auth = await authenticate(host, request, true);
 		if (auth instanceof Response) return auth;
+		const refused = refuseAppPassword(auth);
+		if (refused) return refused;
 		if (auth.row.status === "deactivated") await host.reactivate(auth.row);
 		return json(200, {});
 	}
@@ -522,6 +590,9 @@ async function service(host: Host, request: Request, ctx: ExecutionContext): Pro
 		await host.delete(row, row.did!);
 		return json(200, {});
 	}
+
+	if (path === "/xrpc/com.atproto.server.createAppPassword" || path === "/xrpc/com.atproto.server.listAppPasswords" || path === "/xrpc/com.atproto.server.revokeAppPassword")
+		return appPasswords(host, request, path);
 
 	if (path === "/xrpc/com.atproto.sync.listRepos" && method === "GET") return listRepos(host, url);
 
@@ -546,6 +617,12 @@ async function service(host: Host, request: Request, ctx: ExecutionContext): Pro
 		return handleSpaces(host, request, ctx, (inner) => worker.fetch(inner, host.env, ctx));
 
 	// Passkeys (WebAuthn): <0.5 ms ECDSA sign-in avoiding ~21 ms PBKDF2 on Cloudflare Workers Free.
+	if (path.startsWith("/xrpc/space.etnos.passkey.") && !path.startsWith("/xrpc/space.etnos.passkey.login")) {
+		const auth = await authenticate(host, request);
+		if (auth instanceof Response) return auth;
+		const refused = refuseAppPassword(auth);
+		if (refused) return refused;
+	}
 	if (path.startsWith("/xrpc/space.etnos.passkey.")) {
 		if (path === "/xrpc/space.etnos.passkey.list" && method === "GET") {
 			const auth = await authenticate(host, request);
