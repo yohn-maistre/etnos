@@ -197,7 +197,7 @@ Rounded, soft corners at three sizes: 14px for thumbnails, 16px for cards and ma
 - **Secondary:** shadcn `secondary` and `ghost` variants from `$lib/components/ui/button`.
 
 ### Navigation
-- **Desktop:** shadcn sidebar that stays put (no collapse toggle). The top group is Beranda, Jelajah, Komunitas and *Pustakawan* (the sparkle, with *Aksara* as a 12px muted second line), then the *Posting* button. The reader's own group sits at the foot: Pesan, Aktivitas, Tersimpan, Studio (operators only), Pengaturan, then the account row, or Pengaturan and *Masuk* for visitors. The Ensiklopedia has no item: Jelajah stays lit on `/wiki` and every `/wiki/*` page, and their crumbs read *Jelajah › Ensiklopedia › …* (`JelajahCrumbs.svelte`).
+- **Desktop:** shadcn sidebar that stays put (no collapse toggle). The top group is Beranda, Jelajah, Komunitas and *Pustakawan* (the sparkle, with *Aksara* as a 12px muted second line), then the *Posting* button. The reader's own group sits at the foot: Pesan, Aktivitas, Tersimpan, Dasbor (the operator and community stewards), Pengaturan, then the account row, or Pengaturan and *Masuk* for visitors. The Ensiklopedia has no item: Jelajah stays lit on `/wiki` and every `/wiki/*` page, and their crumbs read *Jelajah › Ensiklopedia › …* (`JelajahCrumbs.svelte`).
 - **Phones:** a floating dock (Beranda, Jelajah, Masuk or the reader's own items, Menu).
 - **Section tabs:** a sticky rail with the current tab in bold and a 4px rounded bar in the accent.
 

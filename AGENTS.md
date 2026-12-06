@@ -52,7 +52,7 @@ Making a launch video, a deck or other media? Read [docs/launch/video-brief.md](
 ### Secrets and accounts
 
 - Never commit or print tokens, keys, invite codes, operator tokens, escrow keys, databases or runtime logs. Never read or print agent key files (for example `~/.etnos/etnos-key.json`); pass their path through an environment variable.
-- Secrets live in GitHub Actions secrets, Cloudflare Worker secrets, the environment's network secrets or Studio's service keys, never in the repository.
+- Secrets live in GitHub Actions secrets, Cloudflare Worker secrets, the environment's network secrets or the Dasbor's service keys, never in the repository.
 - Every account on the ETNOS identity host writes a permanent DID to plc.directory. Opening sign-up wider, or creating real accounts, needs the owner's yes. A daily sign-up cap exists; keep it.
 - Do not send the owner's email address or other personal details to any outside service.
 
@@ -82,7 +82,7 @@ Making a launch video, a deck or other media? Read [docs/launch/video-brief.md](
 - No personification of things: *halaman ini memuat*, not *halaman ini tahu*.
 - Feature names say what the thing is or does. No coined brand names for features.
 - Write **ETNOS** in text. The lowercase **etnos.** is the drawn wordmark only, and `etnos.space` is the domain.
-- Product names are ETNOS and Aksara. Interface names in use: Beranda, Jelajah, Komunitas, Ensiklopedia, Penampil, Peta pengetahuan, Kamus komunitas, Periksa, Percakapan, Lembaga, Kios, Situs, Studio, Pengaturan, Mode belajar, Kata hari ini, Artinya.
+- Product names are ETNOS and Aksara. Interface names in use: Beranda, Jelajah, Komunitas, Ensiklopedia, Penampil, Peta pengetahuan, Kamus komunitas, Periksa, Percakapan, Lembaga, Kios, Situs, Dasbor, Kelola, Pengaturan, Mode belajar, Kata hari ini, Artinya.
 - Do not put model names or model identifiers in repository files.
 
 ## 6. Design
@@ -128,7 +128,7 @@ cd apps/web && npm test && npx svelte-check --threshold warning && npx vite buil
 cd packages/pds && npm test
 ```
 
-All of them must pass (on 4 December: 449 root tests with 1 skipped, 43 web tests, 38 identity host tests, svelte-check 0/0). The foundation check in CI also runs `npm run types:worker -- --check`; after a change to bindings or `wrangler.web.jsonc`, run `npm run types:worker` and commit `worker-configuration.d.ts`. Known failures that predate the current work are `npm run test:worker` at `test/worker.test.mjs:92`, block 614 of `scripts/check-foundation.py` and the old browser suite in `apps/web/tests/browser`. If `svelte-check` or the build fails after a pull, run `npm ci --ignore-scripts` in `apps/web` first, because new dependencies are the usual cause. Set `DO_NOT_TRACK=1` for npm installs.
+All of them must pass (on 6 December: 461 root tests with 1 skipped, 45 web tests, 39 identity host tests, svelte-check 0/0). The foundation check in CI also runs `npm run types:worker -- --check`; after a change to bindings or `wrangler.web.jsonc`, run `npm run types:worker` and commit `worker-configuration.d.ts`. Known failures that predate the current work are block 614 of `scripts/check-foundation.py` and the old browser suite in `apps/web/tests/browser`. If `svelte-check` or the build fails after a pull, run `npm ci --ignore-scripts` in `apps/web` first, because new dependencies are the usual cause. Set `DO_NOT_TRACK=1` for npm installs.
 
 ### Gotchas
 
@@ -156,7 +156,7 @@ All of them must pass (on 4 December: 449 root tests with 1 skipped, 43 web test
 | `*.etnos.space/.well-known/atproto-did` | Identity host `etnos-identity-host`, which resolves handles like `name.etnos.space` |
 | `etnos-identity-host.giyaibo.workers.dev` | The identity host (PDS) itself |
 
-Models: the operator picks a keyed provider in Studio (Gemini through Google AI Studio's OpenAI-compatible endpoint, with OpenRouter as fallback). Workers AI Gemma runs without a key. Workers AI `bge-m3` makes embeddings of public posts. Service keys (Pl@ntNet and others) are stored in Studio, not in the repository. Moving to a new Cloudflare account is described in [docs/ops/fresh-cloudflare-migration.md](docs/ops/fresh-cloudflare-migration.md). A node moves with its backup: Studio → Pengaturan downloads it and `POST /v1/ops/restore` loads it into an empty node (§1b of that guide). Identity host accounts move by re-pointing their DID documents (§6).
+Models: the operator picks a keyed provider in the Dasbor, *Aksara* (`/dashboard/aksara`) (Gemini through Google AI Studio's OpenAI-compatible endpoint, with OpenRouter as fallback). Workers AI Gemma runs without a key. Workers AI `bge-m3` makes embeddings of public posts. Service keys (Pl@ntNet and others) are stored in the Dasbor, not in the repository. Moving to a new Cloudflare account is described in [docs/ops/fresh-cloudflare-migration.md](docs/ops/fresh-cloudflare-migration.md). A node moves with its backup: Dasbor → Sistem downloads it and `POST /v1/ops/restore` loads it into an empty node (§1b of that guide). Identity host accounts move by re-pointing their DID documents (§6).
 
 ## 8. Where things stand (27 November 2026)
 
@@ -164,7 +164,7 @@ Models: the operator picks a keyed provider in Studio (Gemini through Google AI 
   - Ensiklopedia with entry pages, the Penampil, the 3D knowledge map, and Peta Bahasa & Semantik.
   - Kamus in posts, with voice pronunciations, Mode belajar, Kata hari ini and printable sheets.
   - Percakapan tagging, Periksa, lembaga, Kios, Peluang, Titip bagasi and Situs at `nama.etnos.space`.
-  - Studio with `etnos.yaml`, voice notes, 3D captures and splats, Pl@ntNet on public communities, semantic search over public posts, and Alun-Alun with starter spaces.
+  - The Dasbor (`/dashboard`, formerly Studio) with `etnos.yaml`, voice notes, 3D captures and splats, Pl@ntNet on public communities, semantic search over public posts, and Alun-Alun with starter spaces.
   - Autonomous Aksara on public communities (it posts again since 27 November), and passkeys on the identity host.
 - **Open owner decisions:**
   - Should etnos.space accounts work fully in Bluesky apps (P8: service proxy, firehose, moderation duties)?
