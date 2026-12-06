@@ -365,12 +365,17 @@ export class KamusAsk{
  }
  /** A member's own meaning becomes an entry with its own claim. If someone already proposed the same meaning for
   * the same word, this counts as agreeing with it instead. */
- private proposeMeaning(actor:string,communityId:string,form:string,gloss:string,o:{parentId?:string|null;postId?:string;wordClass?:WordClass|'';source?:string;context?:string;kind?:'word'|'name';statement?:string;question?:{kind:'concept'|'picture';subject:string}}){
+ /** For the Kamus card in a thread (src/kamus-card.ts): the claim behind a written source's meaning, made the first
+  * time anyone answers it, and a member's meaning for today with the source's citation beside it. Membership and the
+  * card's own scope are checked by the caller. */
+ claimFor(actor:string,communityId:string,key:string,postId?:string){return this.ensureClaim(actor,communityId,key,postId)}
+ meaningToday(actor:string,communityId:string,form:string,gloss:string,o:{parentId:string;postId?:string;statement:string;evidence:Evidence[]}){return this.proposeMeaning(actor,communityId,form,gloss,o)}
+ private proposeMeaning(actor:string,communityId:string,form:string,gloss:string,o:{parentId?:string|null;postId?:string;wordClass?:WordClass|'';source?:string;context?:string;kind?:'word'|'name';statement?:string;question?:{kind:'concept'|'picture';subject:string};evidence?:Evidence[]}){
   const s=this.s,n=kamusNorm(form)
   if(!n||!/^\p{L}[\p{L}\p{M}'’ -]*$/u.test(n)||n.length>40)throw new Fault(400,'A word is required')
   const same=s.get<{id:string;claim_id:string}>("SELECT e.id,e.claim_id FROM kamus_entries e JOIN claims c ON c.id=e.claim_id WHERE e.community_id=? AND e.norm=? AND lower(e.gloss)=lower(?) AND c.state NOT IN ('withdrawn')",communityId,n,gloss)
   if(same){const c=this.claimSummary(same.claim_id,actor);if(c&&!c.proposedByMe&&c.state!=='withdrawn')this.periksa.answer(actor,same.claim_id,{answer:'yes'});return same.claim_id}
-  const claim=this.periksa.propose(actor,communityId,{kind:o.kind??'word',subject:form,statement:o.statement??`"${form}" artinya "${gloss}".`,evidence:this.evidence(communityId,n,o.postId)},o.parentId??null)
+  const claim=this.periksa.propose(actor,communityId,{kind:o.kind??'word',subject:form,statement:o.statement??`"${form}" artinya "${gloss}".`,evidence:o.evidence??this.evidence(communityId,n,o.postId)},o.parentId??null)
   const id=randomUUID()
   s.run('INSERT INTO kamus_entries(id,community_id,lemma,norm,gloss,pos,context,source,licence,page,state,claim_id,uses,speakers,examples,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',id,communityId,form,n,gloss,o.wordClass?CLASS_LABEL[o.wordClass]:'',o.context??'Lainnya',o.source??'room','',null,'proposed',claim.id,0,0,'[]',s.clock(),s.clock())
   if(o.question)s.run('INSERT INTO kamus_questions(id,community_id,key,kind,form,entry_id,stem,suffix,gloss,word_class,subject,claim_id,created) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',randomUUID(),communityId,o.question.kind+':'+o.question.subject+':'+n,o.question.kind,n,id,'','',gloss,o.wordClass??'',o.question.subject,claim.id,s.clock())

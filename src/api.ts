@@ -27,6 +27,7 @@ import {Periksa} from './periksa.ts'
 import {Kamus,glossPrompt,parseGlosses} from './kamus.ts'
 import {kamusLexicon} from './kamus-data.ts'
 import {KamusAsk,type ConceptList} from './kamus-ask.ts'
+import {KamusCards} from './kamus-card.ts'
 import {kamusCsv,kamusCldf,forSale} from './kamus-export.ts'
 import leipzigJakarta from '../seed/kamus/leipzig-jakarta-100.json' with { type: 'json' }
 import type {Models} from './models.ts'
@@ -92,6 +93,7 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
   const periksa=new Periksa(store),kamus=new Kamus(store,kamusLexicon(),{operator:id=>!!options.stewardDid&&store.actor(id).did===options.stewardDid})
   const localContexts=new LocalContexts(store,{operator:id=>!!options.stewardDid&&store.actor(id).did===options.stewardDid})
   const ask=new KamusAsk(store,kamus,kamusLexicon(),leipzigJakarta as ConceptList,viewerRecords)
+  const kamusCards=new KamusCards(store,kamus,ask,kamusLexicon())
   const decisions=new Decisions(store,options.decisions),desk=new Desk(store)
   const media=new Media(store),voice=new Voice(store,options.voiceBucket),spaces=new AtSpaces(store)
   const captures=new Captures3d(store,{bucket:options.voiceBucket,workerUrl:options.splatWorkerUrl,workerSecret:options.splatSecret})
@@ -145,6 +147,8 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
         // Acara (src/events.ts): lists, a thread's event cards and the calendar file. Each checks access now.
         else if(path==='/v1/events'){const q=url.searchParams,num=(k:string)=>q.has(k)?Number(q.get(k)):undefined;result={items:events.list(actor?.id,{communityId:q.get('community')??undefined,placeId:q.get('place')??undefined,publicOnly:q.get('public')==='1',past:q.get('when')==='past',limit:num('limit')})}}
         else if(parts.length===4&&parts[1]==='posts'&&parts[3]==='events')result=events.thread(actor?.id,parts[2])
+        // The Kamus card in a thread (src/kamus-card.ts): members of a community linked to a language only.
+        else if(parts.length===4&&parts[1]==='posts'&&parts[3]==='kamus-cards')result=kamusCards.thread(actor?.id,parts[2])
         else if(parts.length===4&&parts[1]==='posts'&&parts[3]==='event.ics')return new Response(events.ics(actor?.id,parts[2]),{status:200,headers:{'content-type':'text/calendar; charset=utf-8','content-disposition':`attachment; filename="acara-${parts[2].slice(0,8)}.ics"`,'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}})
         else if(path==='/v1/discovery/posts')result=new Ranking(store).explore({sort:url.searchParams.get('sort')??undefined,limit:url.searchParams.has('limit')?Number(url.searchParams.get('limit')):undefined,communityId:url.searchParams.get('community')??undefined})
         else if(path==='/v1/clustering/snapshot')result=clustering.snapshot(authenticated(),string(url.searchParams.get('community')))
@@ -540,6 +544,7 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
         }
       }
       else if(parts.length===5&&parts[1]==='communities'&&parts[3]==='kamus'&&parts[4]==='answer')result=ask.answer(caller,parts[2],b)
+      else if(parts.length===5&&parts[1]==='communities'&&parts[3]==='kamus'&&parts[4]==='card')result=kamusCards.answer(caller,parts[2],b)
       else if(parts.length===5&&parts[1]==='communities'&&parts[3]==='kamus'&&parts[4]==='mine')result=ask.saveMine(caller,parts[2],b)
       else if(parts.length===5&&parts[1]==='communities'&&parts[3]==='kamus'&&parts[4]==='today')result=ask.answerToday(caller,parts[2],b)
       else if(parts.length===5&&parts[1]==='communities'&&parts[3]==='kamus'&&parts[4]==='suffixes')result=ask.setSuffixes(caller,parts[2],b)
