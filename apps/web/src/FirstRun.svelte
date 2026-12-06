@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   // The first-run screen (src/first-run.ts on the node): after a first sign-in, pick places and languages and join
   // matching communities. Shown once per account; skipping is always one tap away. The choice itself stays on this
   // device (the first place becomes the Beranda place); the node only records that the screen was shown.
@@ -63,7 +64,7 @@
       matched = mark(matched)
       general = mark(general)
     } catch (e) {
-      notify(e instanceof Error ? e.message : 'Belum dapat bergabung.')
+      notify(e instanceof Error ? e.message : m.jf_failed())
     } finally {
       joining = ''
     }
@@ -95,67 +96,67 @@
     <div class="fr-main">
       <a href={'/communities/' + s.id}>{s.title}</a>
       <p>{s.description}</p>
-      {#if s.because.length}<small>Cocok dengan {s.because.join(', ')}</small>{/if}
+      {#if s.because.length}<small>{m.frun_because({ list: s.because.join(', ') })}</small>{/if}
     </div>
     {#if s.joined}
-      <span class="fr-joined"><Check size={15} />Sudah bergabung</span>
+      <span class="fr-joined"><Check size={15} />{m.frun_joined()}</span>
     {:else if s.admission === 'open'}
-      <Button variant="outline" size="sm" disabled={!!joining} onclick={() => join(s)}><Plus size={15} />Gabung</Button>
+      <Button variant="outline" size="sm" disabled={!!joining} onclick={() => join(s)}><Plus size={15} />{m.frun_join()}</Button>
     {:else}
-      <Button variant="ghost" size="sm" href={'/communities/' + s.id}>Lihat</Button>
+      <Button variant="ghost" size="sm" href={'/communities/' + s.id}>{m.frun_see()}</Button>
     {/if}
   </li>
 {/snippet}
 
 <div class="first-run">
   {#if !auth.actor}
-    <section class="etnos-nodata"><h1>Mulai di ETNOS</h1><p>Masuk dulu untuk memilih tempat, bahasa dan komunitas.</p></section>
+    <section class="etnos-nodata"><h1>{m.frun_start()}</h1><p>{m.frun_sign_in()}</p></section>
   {:else if !contexts}
     <ContentSkeleton />
   {:else}
     <header>
-      <h1>Selamat datang{firstName ? ', ' + firstName : ''}</h1>
-      <p>Pilih tempat dan bahasa yang dekat denganmu, lalu gabung ke komunitas yang cocok. Semua ini bisa diubah nanti.</p>
+      <h1>{m.frun_welcome()}{firstName ? ', ' + firstName : ''}</h1>
+      <p>{m.frun_intro()}</p>
     </header>
 
     <section aria-labelledby="fr-places">
-      <h2 id="fr-places">Tempat</h2>
-      <p class="cx-hint">Wilayah adat atau provinsi. Tempat pertama yang kamu pilih menjadi tempat di Beranda.</p>
+      <h2 id="fr-places">{m.frun_places()}</h2>
+      <p class="cx-hint">{m.frun_places_hint()}</p>
       <div class="fr-chips">{#each regions as c (c.id)}{@render chip(c)}{/each}</div>
     </section>
 
     {#if languages.length}
       <section aria-labelledby="fr-languages">
-        <h2 id="fr-languages">Bahasa</h2>
-        <p class="cx-hint">Bahasa yang kamu pakai atau ingin kamu pelajari.</p>
+        <h2 id="fr-languages">{m.frun_languages()}</h2>
+        <p class="cx-hint">{m.frun_languages_hint()}</p>
         <div class="fr-chips">{#each languages as c (c.id)}{@render chip(c)}{/each}</div>
       </section>
     {/if}
 
-    <section aria-label="Cari tempat atau bahasa lain">
-      <label class="fr-search"><Search size={16} /><Input bind:value={query} placeholder="Cari kabupaten, kota atau bahasa lain" autocomplete="off" /></label>
+    <section aria-label={m.frun_search()}>
+      <label class="fr-search"><Search size={16} /><Input bind:value={query} placeholder={m.frun_search_placeholder()} autocomplete="off" /></label>
       {#if found.length}<div class="fr-chips">{#each found as c (c.id)}{@render chip(c)}{/each}</div>{/if}
       {#if chosen.some((c) => !regions.includes(c) && !languages.includes(c))}
-        <div class="fr-chips"><span class="fr-label">Pilihanmu</span>{#each chosen.filter((c) => !regions.includes(c) && !languages.includes(c)) as c (c.id)}{@render chip(c)}{/each}</div>
+        <div class="fr-chips"><span class="fr-label">{m.frun_choices()}</span>{#each chosen.filter((c) => !regions.includes(c) && !languages.includes(c)) as c (c.id)}{@render chip(c)}{/each}</div>
       {/if}
     </section>
 
     <section aria-labelledby="fr-communities">
-      <h2 id="fr-communities">Komunitas untukmu</h2>
+      <h2 id="fr-communities">{m.frun_rooms()}</h2>
       {#if matched.length}
         <ul class="fr-list">{#each matched as s (s.id)}{@render row(s)}{/each}</ul>
-        {#if general.length}<p class="cx-hint">Komunitas umum untuk semua anggota</p>{/if}
+        {#if general.length}<p class="cx-hint">{m.frun_general()}</p>{/if}
       {:else if chosen.length}
-        <p class="cx-hint">Belum ada komunitas khusus untuk pilihanmu. Kamu bisa mulai dari komunitas umum ini, atau membuat komunitas sendiri nanti.</p>
+        <p class="cx-hint">{m.frun_none()}</p>
       {:else}
-        <p class="cx-hint">Komunitas umum untuk semua anggota. Pilih tempat atau bahasa untuk melihat yang lebih dekat.</p>
+        <p class="cx-hint">{m.frun_general_hint()}</p>
       {/if}
       <ul class="fr-list">{#each general as s (s.id)}{@render row(s)}{/each}</ul>
     </section>
 
     <footer class="fr-actions">
-      <Button disabled={finishing} onclick={() => finish(true)}>Selesai</Button>
-      <Button variant="ghost" disabled={finishing} onclick={() => finish(false)}>Lewati</Button>
+      <Button disabled={finishing} onclick={() => finish(true)}>{m.pk_done()}</Button>
+      <Button variant="ghost" disabled={finishing} onclick={() => finish(false)}>{m.pk_skip()}</Button>
     </footer>
   {/if}
 </div>

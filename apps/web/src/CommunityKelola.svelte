@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   // Kelola: a community's own Dasbor, for its owners and moderators (docs/plan/dasbor-2026-12-06.md). Numbers come
   // from the same service as the node's, in this community's scope only; small numbers arrive as "<5". The operator
   // may see the numbers of any community; members, reports and requests stay with the community's stewards.
@@ -43,7 +44,7 @@
         members = more[2].members
       }
     } catch (e) {
-      error = e instanceof Error ? e.message : 'Data komunitas belum dapat dimuat.'
+      error = e instanceof Error ? e.message : m.ck_load_failed()
     }
   }
   $effect(() => {
@@ -58,27 +59,27 @@
       notify(done)
       await load()
     } catch (e) {
-      notify(e instanceof Error ? e.message : 'Permintaan belum berhasil.')
+      notify(e instanceof Error ? e.message : m.ck_request_failed())
     } finally {
       busy = false
     }
   }
   const open = $derived(reports.filter((r) => r.state === 'open'))
   const pending = $derived(joins.filter((r) => r.state === 'pending'))
-  const roleLabel = { owner: 'Pemilik', moderator: 'Moderator', member: 'Anggota' } as const
+  const roleLabel = { owner: m.ck_owner(), moderator: m.ck_moderator(), member: m.cs_member() } as const
   const shownMembers = $derived(showAll ? members : members.slice(0, 12))
 </script>
 
 <div class="kelola studio-page">
   <header class="kelola-head">
     <div>
-      <h2>Kelola komunitas</h2>
-      <p>{steward ? 'Angka, laporan, permintaan bergabung dan anggota komunitas ini. Hanya pemilik dan moderator yang melihat halaman ini.' : 'Kamu melihat angka komunitas ini sebagai pengelola node.'}</p>
+      <h2>{m.modal_manage()}</h2>
+      <p>{steward ? m.ck_intro() : m.ck_operator()}</p>
     </div>
     {#if steward}
       <div class="kelola-actions">
-        <Button variant="outline" onclick={onSettings}><Settings2 size={15} />Pengaturan komunitas</Button>
-        {#if community.visibility === 'public'}<Button variant="ghost" href={'/dashboard/konten?komunitas=' + encodeURIComponent(community.id)}>Sumber dan Aksara<ArrowUpRight size={14} /></Button>{/if}
+        <Button variant="outline" onclick={onSettings}><Settings2 size={15} />{m.ck_settings()}</Button>
+        {#if community.visibility === 'public'}<Button variant="ghost" href={'/dashboard/konten?komunitas=' + encodeURIComponent(community.id)}>{m.ck_sources()}<ArrowUpRight size={14} /></Button>{/if}
       </div>
     {/if}
   </header>
@@ -86,32 +87,32 @@
 
   {#if steward && numbers}
     <section class="kelola-block" aria-labelledby="kelola-reports">
-      <h3 id="kelola-reports">Laporan{open.length ? ' (' + open.length + ')' : ''}</h3>
-      {#if !open.length}<p class="kelola-empty">Tidak ada laporan yang terbuka.</p>{/if}
+      <h3 id="kelola-reports">{m.ck_reports()}{open.length ? ' (' + open.length + ')' : ''}</h3>
+      {#if !open.length}<p class="kelola-empty">{m.ck_no_reports()}</p>{/if}
       {#each open as r (r.id)}
         <article class="kelola-row">
           <div>
-            <a href={'/square/' + r.post_id}><Flag size={14} />Posting yang dilaporkan</a>
+            <a href={'/square/' + r.post_id}><Flag size={14} />{m.ck_reported_post()}</a>
             <p>{r.reason}</p>
             <small>{relativeDate(r.created)}</small>
           </div>
           <div class="kelola-row-actions">
-            <Button size="sm" variant="outline" disabled={busy} onclick={() => act(() => request('/v1/reports/' + r.id + '/decide', { state: 'resolved', decision: '' }), 'Laporan ditandai sudah ditangani.')}>Sudah ditangani</Button>
-            <Button size="sm" variant="ghost" disabled={busy} onclick={() => act(() => request('/v1/reports/' + r.id + '/decide', { state: 'dismissed', decision: '' }), 'Laporan diabaikan.')}>Abaikan</Button>
+            <Button size="sm" variant="outline" disabled={busy} onclick={() => act(() => request('/v1/reports/' + r.id + '/decide', { state: 'resolved', decision: '' }), m.ck_resolved_toast())}>{m.ck_resolve()}</Button>
+            <Button size="sm" variant="ghost" disabled={busy} onclick={() => act(() => request('/v1/reports/' + r.id + '/decide', { state: 'dismissed', decision: '' }), m.ck_dismissed())}>{m.ck_dismiss()}</Button>
           </div>
         </article>
       {/each}
     </section>
 
     <section class="kelola-block" aria-labelledby="kelola-joins">
-      <h3 id="kelola-joins">Permintaan bergabung{pending.length ? ' (' + pending.length + ')' : ''}</h3>
-      {#if !pending.length}<p class="kelola-empty">{community.admission === 'approval' ? 'Tidak ada permintaan yang menunggu.' : community.admission === 'open' ? 'Komunitas ini terbuka. Orang bisa langsung bergabung.' : 'Komunitas ini dengan undangan. Undang orang lewat Pengaturan komunitas.'}</p>{/if}
+      <h3 id="kelola-joins">{m.ck_joins()}{pending.length ? ' (' + pending.length + ')' : ''}</h3>
+      {#if !pending.length}<p class="kelola-empty">{community.admission === 'approval' ? m.ck_no_joins() : community.admission === 'open' ? m.ck_open_room() : m.ck_invite_room()}</p>{/if}
       {#each pending as r (r.actor_id)}
         <article class="kelola-row">
           <div><p>{r.message}</p><small>{relativeDate(r.created)}</small></div>
           <div class="kelola-row-actions">
-            <Button size="sm" variant="outline" disabled={busy} onclick={() => act(() => request('/v1/communities/' + community.id + '/decide', { actorId: r.actor_id, approve: true }), 'Permintaan diterima.')}>Terima</Button>
-            <Button size="sm" variant="ghost" disabled={busy} onclick={() => act(() => request('/v1/communities/' + community.id + '/decide', { actorId: r.actor_id, approve: false }), 'Permintaan ditolak.')}>Tolak</Button>
+            <Button size="sm" variant="outline" disabled={busy} onclick={() => act(() => request('/v1/communities/' + community.id + '/decide', { actorId: r.actor_id, approve: true }), m.ck_accepted())}>{m.dm_accept()}</Button>
+            <Button size="sm" variant="ghost" disabled={busy} onclick={() => act(() => request('/v1/communities/' + community.id + '/decide', { actorId: r.actor_id, approve: false }), m.ck_declined())}>{m.dm_decline()}</Button>
           </div>
         </article>
       {/each}
@@ -126,11 +127,11 @@
 
   {#if steward && members.length}
     <section class="kelola-block" aria-labelledby="kelola-members">
-      <h3 id="kelola-members">Anggota ({members.length})</h3>
+      <h3 id="kelola-members">{m.ck_members({ count: members.length })}</h3>
       <ul class="kelola-members">
-        {#each shownMembers as m (m.id)}<li><a href={'/people/' + m.id}>{m.name}</a><span>{m.kind === 'agent' ? 'Agen' : roleLabel[m.role]}</span></li>{/each}
+        {#each shownMembers as mem (mem.id)}<li><a href={'/people/' + mem.id}>{mem.name}</a><span>{mem.kind === 'agent' ? m.ck_agent() : roleLabel[mem.role]}</span></li>{/each}
       </ul>
-      {#if members.length > 12 && !showAll}<Button variant="ghost" size="sm" onclick={() => (showAll = true)}>Tampilkan semua {members.length} anggota</Button>{/if}
+      {#if members.length > 12 && !showAll}<Button variant="ghost" size="sm" onclick={() => (showAll = true)}>{m.ck_show_all({ count: members.length })}</Button>{/if}
     </section>
   {/if}
 </div>

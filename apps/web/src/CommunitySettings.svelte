@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   import { Button } from '$lib/components/ui/button/index.js'
   import { Input } from '$lib/components/ui/input/index.js'
   import { Textarea } from '$lib/components/ui/textarea/index.js'
@@ -21,9 +22,9 @@
   })
 
   const choices: { value: Community['admission']; label: string; hint: string }[] = [
-    { value: 'open', label: 'Terbuka', hint: 'Siapa pun yang masuk bisa langsung bergabung dan memposting.' },
-    { value: 'approval', label: 'Dengan persetujuan', hint: 'Orang mengajukan diri, pengelola menyetujui.' },
-    { value: 'invite', label: 'Dengan undangan', hint: 'Hanya orang yang diundang pengelola.' },
+    { value: 'open', label: m.cset_open(), hint: m.cset_open_hint() },
+    { value: 'approval', label: m.cset_approval(), hint: m.cset_approval_hint() },
+    { value: 'invite', label: m.cset_invite(), hint: m.cset_invite_hint() },
   ]
   const allowed = $derived(
     choices.filter((c) =>
@@ -42,7 +43,7 @@
       message = 'Tersimpan.'
       onSaved?.(next)
     } catch (err) {
-      error = err instanceof Error ? err.message : 'Belum tersimpan.'
+      error = err instanceof Error ? err.message : m.common_not_saved()
     } finally {
       busy = false
     }
@@ -50,17 +51,17 @@
 </script>
 
 <form class="community-settings" onsubmit={save}>
-  <h3>Pengaturan komunitas</h3>
+  <h3>{m.ck_settings()}</h3>
   <div class="field">
-    <Label for="cs-title">Nama</Label>
+    <Label for="cs-title">{m.pk_kind_name()}</Label>
     <Input id="cs-title" maxlength={100} bind:value={title} required />
   </div>
   <div class="field">
-    <Label for="cs-description">Deskripsi</Label>
+    <Label for="cs-description">{m.cset_description()}</Label>
     <Textarea id="cs-description" maxlength={2000} rows={3} bind:value={description} required />
   </div>
   <fieldset class="field">
-    <legend>Cara bergabung</legend>
+    <legend>{m.cset_admission()}</legend>
     {#each allowed as c}
       <label class="choice">
         <input type="radio" name="cs-admission" value={c.value} bind:group={admission} />
@@ -69,7 +70,7 @@
     {/each}
   </fieldset>
   <div class="actions">
-    <Button type="submit" class="cx-button small" disabled={busy}>Simpan</Button>
+    <Button type="submit" class="cx-button small" disabled={busy}>{m.common_save()}</Button>
     {#if message}<span class="note" role="status">{message}</span>{/if}
     {#if error}<span class="note error" role="alert">{error}</span>{/if}
   </div>

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
+  import { intlLocale } from './i18n.ts'
   // The page a founding link opens. The token rides in the URL fragment, which never reaches the server;
   // it is kept for this tab across signing in, then sent in a request body.
   import { onMount } from 'svelte'
@@ -35,7 +37,7 @@
       })
       .catch(() => (phase = 'invalid'))
   })
-  const until = $derived(preview ? new Date(preview.expires).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '')
+  const until = $derived(preview ? new Date(preview.expires).toLocaleDateString(intlLocale(), { day: 'numeric', month: 'long', year: 'numeric' }) : '')
 
   async function join() {
     if (busy || !preview) return
@@ -46,7 +48,7 @@
       try { sessionStorage.removeItem(KEY) } catch { /* nothing kept */ }
       await onJoined(preview.community.id)
     } catch (e) {
-      error = e instanceof Error ? e.message : 'Belum dapat bergabung.'
+      error = e instanceof Error ? e.message : m.jf_failed()
     } finally {
       busy = false
     }
@@ -55,27 +57,27 @@
 
 <section class="join-founding" aria-labelledby="join-title">
   {#if phase === 'loading'}
-    <p class="join-note" role="status">Memeriksa tautan…</p>
+    <p class="join-note" role="status">{m.jf_checking()}</p>
   {:else if phase === 'invalid' || !preview}
-    <h1 id="join-title">Tautan ini tidak berlaku</h1>
-    <p>Tautan sudah lewat waktunya, sudah diganti, atau dibatalkan oleh pembuatnya. Minta tautan baru kepada orang yang mengirimnya.</p>
-    <Button class="cx-button small" variant="outline" href="/communities">Lihat komunitas lain</Button>
+    <h1 id="join-title">{m.jf_invalid_title()}</h1>
+    <p>{m.jf_invalid()}</p>
+    <Button class="cx-button small" variant="outline" href="/communities">{m.jf_other()}</Button>
   {:else}
     <span class="join-mark" aria-hidden="true"><Users size={20} /></span>
     <h1 id="join-title">{preview.community.title}</h1>
     {#if preview.community.description}<p class="join-description">{preview.community.description}</p>{/if}
     <p class="join-note">
-      {preview.founder.name} mengajak Anda bergabung.
-      {#if preview.forming}Komunitas ini baru terbuka setelah ada satu orang lagi yang bergabung. Setelah terbuka, komunitas ini {preview.community.visibility === 'public' ? 'bisa dibaca semua orang' : 'hanya bisa dibaca anggotanya'}.{/if}
-      Tautan berlaku sampai {until}.
+      {m.jf_invites({ name: preview.founder.name })}
+      {#if preview.forming}{m.jf_forming({ who: preview.community.visibility === 'public' ? m.jf_public() : m.jf_members() })}{/if}
+      {m.jf_until({ until })}
     </p>
     {#if preview.member}
-      <Button class="cx-button primary" href={'/communities/' + preview.community.id}>Buka komunitas</Button>
+      <Button class="cx-button primary" href={'/communities/' + preview.community.id}>{m.jf_open()}</Button>
     {:else if actor}
-      <Button class="cx-button primary" disabled={busy} onclick={join}>Gabung sebagai {actor.name}</Button>
+      <Button class="cx-button primary" disabled={busy} onclick={join}>{m.jf_join_as({ name: actor.name })}</Button>
     {:else}
-      <Button class="cx-button primary" onclick={onSignIn}>Masuk untuk bergabung</Button>
-      <p class="join-note">Tautan ini tetap tersimpan di tab ini selama Anda masuk.</p>
+      <Button class="cx-button primary" onclick={onSignIn}>{m.jf_sign_in()}</Button>
+      <p class="join-note">{m.jf_kept()}</p>
     {/if}
     {#if error}<p class="join-error" role="alert">{error}</p>{/if}
   {/if}

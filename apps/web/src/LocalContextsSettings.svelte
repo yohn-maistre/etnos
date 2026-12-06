@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   // Dasbor, for the node operator: per collection, the ID of a Local Contexts Hub project and the Notices that the
   // operator adds beside the ones ETNOS ships. There is no field for a Label: Labels are applied only by
   // communities on the Hub, and the pages link to the project to show them (docs/decisions/local-contexts-2026-11-28.md).
@@ -25,8 +26,8 @@
       const next = await request<LcCollection>('/v1/local-contexts/' + encodeURIComponent(c.key), { hubProjectId: (ids[c.key] ?? '').trim(), notices })
       rows = (rows ?? []).map((r) => (r.key === c.key ? next : r))
       reloadLocalContexts()
-      note = 'Pengaturan Local Contexts untuk ' + c.title + ' disimpan.'
-    } catch (e) { error = e instanceof Error ? e.message : 'Pengaturan belum tersimpan.' } finally { busy = '' }
+      note = m.lcs_saved({ title: c.title })
+    } catch (e) { error = e instanceof Error ? e.message : m.lcs_failed() } finally { busy = '' }
   }
   function toggle(c: LcCollection, kind: string, on: boolean) {
     const now = operatorNotices(c)
@@ -37,29 +38,29 @@
 
 <section class="lcs" aria-labelledby="lcs-title">
   <h2 id="lcs-title">Local Contexts</h2>
-  <p class="cx-hint">Notice dipasang oleh lembaga atau peneliti, jadi ETNOS memasangnya di sini. Label hanya dipasang oleh komunitas lewat <a href="https://localcontexts.org/labels/about-the-labels/" target="_blank" rel="noopener">Local Contexts Hub</a>. Kalau komunitas sudah membuat proyek di Hub untuk sebuah koleksi, tulis ID proyeknya di sini. Halaman ETNOS lalu menautkan ke proyek itu, dan label komunitas tampil di sana.</p>
-  {#if failed}<p class="commons-alert" role="alert">Daftar koleksi belum dapat dimuat.</p>
-  {:else if !rows}<p class="cx-hint">Memuat…</p>
+  <p class="cx-hint">{m.lcs_intro()} <a href="https://localcontexts.org/labels/about-the-labels/" target="_blank" rel="noopener">Local Contexts Hub</a>{m.lcs_intro_end()}</p>
+  {#if failed}<p class="commons-alert" role="alert">{m.lcs_list_failed()}</p>
+  {:else if !rows}<p class="cx-hint">{m.common_loading()}</p>
   {:else}
     <ul>
       {#each rows as c (c.key)}
         {@const shipped = c.notices.filter((n) => n.by === 'etnos').map((n) => n.kind)}
         <li>
-          <div class="lcs-head"><strong>{c.title}</strong><small>{c.kind === 'service' ? 'Layanan' : 'Dataset'}</small></div>
-          <p class="lcs-notices">{#each c.notices as n (n.kind)}<a href={n.url} target="_blank" rel="noopener">{n.name}<ArrowUpRight size={12} aria-hidden="true" /></a>{:else}<span>Belum ada Notice.</span>{/each}</p>
+          <div class="lcs-head"><strong>{c.title}</strong><small>{c.kind === 'service' ? m.lcs_service() : m.vk_dataset()}</small></div>
+          <p class="lcs-notices">{#each c.notices as n (n.kind)}<a href={n.url} target="_blank" rel="noopener">{n.name}<ArrowUpRight size={12} aria-hidden="true" /></a>{:else}<span>{m.lcs_none()}</span>{/each}</p>
           <fieldset class="lcs-extra" disabled={!!busy}>
-            <legend>Notice tambahan dari pengelola</legend>
+            <legend>{m.lcs_extra()}</legend>
             {#each EXTRA.filter(([k]) => !shipped.includes(k)) as [k, label] (k)}
               <label><input type="checkbox" checked={operatorNotices(c).includes(k)} onchange={(e) => toggle(c, k, e.currentTarget.checked)} />{label}</label>
             {/each}
           </fieldset>
           <form class="lcs-form" onsubmit={(e) => { e.preventDefault(); void save(c) }}>
-            <label for={'lcs-' + c.key}>ID proyek di Local Contexts Hub</label>
+            <label for={'lcs-' + c.key}>{m.lcs_project()}</label>
             <div class="lcs-field">
               <input id={'lcs-' + c.key} bind:value={ids[c.key]} placeholder="misalnya 3fa85f64-5717-…" autocomplete="off" autocapitalize="off" spellcheck="false" />
-              <button type="submit" class="lcs-save" disabled={!!busy || (ids[c.key] ?? '').trim() === (c.hub?.projectId ?? '')}>{busy === c.key ? 'Menyimpan…' : 'Simpan'}</button>
+              <button type="submit" class="lcs-save" disabled={!!busy || (ids[c.key] ?? '').trim() === (c.hub?.projectId ?? '')}>{busy === c.key ? m.lcs_saving() : m.common_save()}</button>
             </div>
-            {#if c.hub}<small><a href={c.hub.url} target="_blank" rel="noopener">Buka proyek di Hub<ArrowUpRight size={12} aria-hidden="true" /></a> Kosongkan kolom lalu simpan untuk melepas tautannya.</small>{/if}
+            {#if c.hub}<small><a href={c.hub.url} target="_blank" rel="noopener">{m.lcs_open()}<ArrowUpRight size={12} aria-hidden="true" /></a> {m.lcs_clear()}</small>{/if}
           </form>
         </li>
       {/each}

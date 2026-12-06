@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
+  import { intlLocale } from './i18n.ts'
   // The founder's waiting room: the community opens when one more person accepts the link, and lapses after
   // 14 days. Until then only the founder sees it, whatever it was set to become.
   import { Copy, Check, MessageCircle, RefreshCw } from '@lucide/svelte'
@@ -17,10 +19,10 @@
     token = knownLink(community.id)
   })
   const lapsed = $derived((community.forming_until ?? 0) <= Date.now())
-  const until = $derived(new Date(community.forming_until ?? 0).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }))
-  const becomes = $derived(community.founding_visibility === 'public' ? 'publik' : 'khusus anggota')
+  const until = $derived(new Date(community.forming_until ?? 0).toLocaleDateString(intlLocale(), { day: 'numeric', month: 'long', year: 'numeric' }))
+  const becomes = $derived(community.founding_visibility === 'public' ? m.fr_public() : m.fr_members_only())
   const url = $derived(token ? linkFor(token) : '')
-  const message = $derived(`Saya membuat komunitas "${community.title}" di ETNOS. Komunitas ini baru terbuka kalau ada satu orang lagi yang bergabung. Bergabunglah lewat tautan ini: ${url}`)
+  const message = $derived(m.fr_share({ title: community.title, url }))
 
   async function renew() {
     if (busy) return
@@ -32,7 +34,7 @@
       token = r.token
       copied = false
     } catch (e) {
-      error = e instanceof Error ? e.message : 'Tautan belum dapat dibuat.'
+      error = e instanceof Error ? e.message : m.fr_link_failed()
     } finally {
       busy = false
     }
@@ -43,7 +45,7 @@
       copied = true
       setTimeout(() => (copied = false), 2400)
     } catch {
-      error = 'Salin tautan secara manual dari kotak di atas.'
+      error = m.fr_copy_manual()
     }
   }
   async function withdraw() {
@@ -55,7 +57,7 @@
       confirmWithdraw = false
       await onChanged()
     } catch (e) {
-      error = e instanceof Error ? e.message : 'Belum dapat dibatalkan.'
+      error = e instanceof Error ? e.message : m.fr_cancel_failed()
     } finally {
       busy = false
     }
@@ -64,33 +66,33 @@
 
 <section class="founding-room" aria-labelledby="founding-title">
   {#if lapsed}
-    <h2 id="founding-title">Komunitas ini tidak jadi dibuka</h2>
-    <p>Belum ada orang kedua yang bergabung dalam 14 hari, atau pembuatannya dibatalkan. Komunitas ini tetap hanya terlihat oleh Anda dan tidak bisa diisi lagi. Anda bisa memulai komunitas baru kapan saja.</p>
+    <h2 id="founding-title">{m.fr_lapsed_title()}</h2>
+    <p>{m.fr_lapsed()}</p>
   {:else}
-    <h2 id="founding-title">Menunggu satu orang lagi</h2>
-    <p>Sekarang hanya Anda yang bisa melihat komunitas ini. Kirim tautan ke satu orang. Setelah ia bergabung, komunitas terbuka dan menjadi {becomes}. Tautan berlaku sampai {until}.</p>
+    <h2 id="founding-title">{m.fr_waiting_title()}</h2>
+    <p>{m.fr_waiting({ becomes, until })}</p>
     {#if token}
       <label class="founding-link">
-        <span class="sr-only">Tautan undangan</span>
+        <span class="sr-only">{m.fr_link()}</span>
         <input readonly value={url} onfocus={(e) => e.currentTarget.select()} />
       </label>
       <div class="founding-actions">
         <Button class="cx-button primary small" href={'https://wa.me/?text=' + encodeURIComponent(message)} target="_blank" rel="noopener">
-          <MessageCircle size={15} />Kirim lewat WhatsApp
+          <MessageCircle size={15} />{m.fr_whatsapp()}
         </Button>
         <Button class="cx-button small" variant="outline" onclick={copy}>
-          {#if copied}<Check size={15} />Tersalin{:else}<Copy size={15} />Salin tautan{/if}
+          {#if copied}<Check size={15} />{m.dsp_copied()}{:else}<Copy size={15} />{m.pkp_copy()}{/if}
         </Button>
       </div>
-      <p class="founding-note">Tautan ini bisa dipakai lebih dari satu orang. Buat tautan baru bila tautan lama sudah tersebar terlalu jauh.
-        <button class="founding-inline" disabled={busy} onclick={renew}><RefreshCw size={13} />Buat tautan baru</button></p>
+      <p class="founding-note">{m.fr_reuse()}
+        <button class="founding-inline" disabled={busy} onclick={renew}><RefreshCw size={13} />{m.fr_new_link()}</button></p>
     {:else}
       <div class="founding-actions">
-        <Button class="cx-button primary small" disabled={busy} onclick={renew}>Buat tautan undangan</Button>
+        <Button class="cx-button primary small" disabled={busy} onclick={renew}>{m.fr_make_link()}</Button>
       </div>
-      <p class="founding-note">Tautan lama, bila ada, berhenti berlaku saat tautan baru dibuat.</p>
+      <p class="founding-note">{m.fr_old_link()}</p>
     {/if}
-    <button class="founding-inline muted" disabled={busy} onclick={() => (confirmWithdraw = true)}>Batalkan komunitas ini</button>
+    <button class="founding-inline muted" disabled={busy} onclick={() => (confirmWithdraw = true)}>{m.fr_cancel()}</button>
   {/if}
   {#if error}<p class="founding-error" role="alert">{error}</p>{/if}
 </section>
@@ -98,12 +100,12 @@
 <AlertDialog.Root bind:open={confirmWithdraw}>
   <AlertDialog.Content>
     <AlertDialog.Header>
-      <AlertDialog.Title>Batalkan komunitas ini?</AlertDialog.Title>
-      <AlertDialog.Description>Tautan berhenti berlaku dan komunitas tidak akan dibuka. Tulisan yang sudah Anda buat di sini tetap hanya terlihat oleh Anda.</AlertDialog.Description>
+      <AlertDialog.Title>{m.fr_cancel_ask()}</AlertDialog.Title>
+      <AlertDialog.Description>{m.fr_cancel_effect()}</AlertDialog.Description>
     </AlertDialog.Header>
     <AlertDialog.Footer>
-      <AlertDialog.Cancel>Kembali</AlertDialog.Cancel>
-      <AlertDialog.Action disabled={busy} onclick={withdraw}>Batalkan komunitas</AlertDialog.Action>
+      <AlertDialog.Cancel>{m.shell_back()}</AlertDialog.Cancel>
+      <AlertDialog.Action disabled={busy} onclick={withdraw}>{m.fr_cancel_confirm()}</AlertDialog.Action>
     </AlertDialog.Footer>
   </AlertDialog.Content>
 </AlertDialog.Root>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   // Local Contexts Notices for the collections a page shows, as plain-text badges that link to localcontexts.org,
   // each with one line in Indonesian. The official icons are not used until Abstraksi is registered on the Hub;
   // they are not redrawn either. Labels are a community's own: when a Hub project is linked, the page links to it
@@ -27,14 +28,14 @@
           {/each}
           {#if c.hub}
             <span class="lcn-row">
-              <a class="lcn-badge" href={c.hub.url} target="_blank" rel="noopener">Proyek di Local Contexts Hub<ArrowUpRight size={13} aria-hidden="true" /></a>
-              <span class="lcn-text">Label dari komunitas untuk koleksi ini dipasang dan ditampilkan di Hub.</span>
+              <a class="lcn-badge" href={c.hub.url} target="_blank" rel="noopener">{m.lcn_project()}<ArrowUpRight size={13} aria-hidden="true" /></a>
+              <span class="lcn-text">{m.lcn_labels()}</span>
             </span>
           {/if}
         </li>
       {/each}
     </ul>
-    <p class="lcn-foot">Notice dipasang oleh lembaga atau peneliti. Label hanya dipasang oleh komunitas sendiri lewat <a href="https://localcontexts.org/labels/about-the-labels/" target="_blank" rel="noopener">Local Contexts</a>, dan ETNOS tidak pernah memasang Label atas nama komunitas.</p>
+    <p class="lcn-foot">{m.lcn_foot()} <a href="https://localcontexts.org/labels/about-the-labels/" target="_blank" rel="noopener">Local Contexts</a>{m.lcn_foot_end()}</p>
   </section>
 {/if}
 

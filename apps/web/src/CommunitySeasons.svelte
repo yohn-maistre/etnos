@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   // Stewards name the seasons their community uses (a wind, a harvest, a fishing time). Posts may then carry one.
   // A season is never deleted: retiring it keeps it on posts that already carry it.
   import { Button } from '$lib/components/ui/button/index.js'
@@ -30,7 +31,7 @@
       await run()
       seasons = await request<Season[]>(`/v1/communities/${communityId}/seasons`)
     } catch (err) {
-      error = err instanceof Error ? err.message : 'Belum tersimpan.'
+      error = err instanceof Error ? err.message : m.common_not_saved()
     } finally {
       busy = false
     }
@@ -48,14 +49,14 @@
 </script>
 
 <section class="community-seasons" aria-labelledby="cs-seasons">
-  <h3 id="cs-seasons">Musim</h3>
-  <p class="hint">Nama musim yang dipakai komunitas ini, misalnya musim angin barat atau musim panen. Anggota bisa memilih satu musim saat memposting. Paling banyak dua belas.</p>
+  <h3 id="cs-seasons">{m.csn_title()}</h3>
+  <p class="hint">{m.csn_hint()}</p>
   {#if active.length}
     <ul>
       {#each active as s (s.id)}
         <li>
           <span><strong>{s.name}</strong>{#if s.note}<small>{s.note}</small>{/if}</span>
-          <Button variant="ghost" class="cx-button small" disabled={busy} onclick={() => setRetired(s, true)}>Hentikan</Button>
+          <Button variant="ghost" class="cx-button small" disabled={busy} onclick={() => setRetired(s, true)}>{m.csn_stop()}</Button>
         </li>
       {/each}
     </ul>
@@ -63,25 +64,25 @@
   {#if active.length < 12}
     <form onsubmit={add}>
       <div class="field">
-        <Label for="cs-season-name">Nama musim</Label>
-        <Input id="cs-season-name" maxlength={60} bind:value={name} placeholder="Musim angin barat" />
+        <Label for="cs-season-name">{m.csn_name()}</Label>
+        <Input id="cs-season-name" maxlength={60} bind:value={name} placeholder={m.csn_name_placeholder()} />
       </div>
       <div class="field">
-        <Label for="cs-season-note">Keterangan (opsional)</Label>
-        <Input id="cs-season-note" maxlength={200} bind:value={note} placeholder="Kira-kira bulan apa, atau tandanya" />
+        <Label for="cs-season-note">{m.csn_note()}</Label>
+        <Input id="cs-season-note" maxlength={200} bind:value={note} placeholder={m.csn_note_placeholder()} />
       </div>
-      <Button type="submit" class="cx-button small" disabled={busy || !name.trim()}>Tambah musim</Button>
+      <Button type="submit" class="cx-button small" disabled={busy || !name.trim()}>{m.csn_add()}</Button>
     </form>
   {/if}
   {#if retired.length}
     <details>
-      <summary>Musim yang dihentikan ({retired.length})</summary>
-      <p class="hint">Tetap tampil di posting lama. Tidak bisa dipilih untuk posting baru.</p>
+      <summary>{m.csn_retired({ count: retired.length })}</summary>
+      <p class="hint">{m.csn_retired_hint()}</p>
       <ul>
         {#each retired as s (s.id)}
           <li>
             <span><strong>{s.name}</strong></span>
-            <Button variant="ghost" class="cx-button small" disabled={busy || active.length >= 12} onclick={() => setRetired(s, false)}>Pakai lagi</Button>
+            <Button variant="ghost" class="cx-button small" disabled={busy || active.length >= 12} onclick={() => setRetired(s, false)}>{m.csn_reuse()}</Button>
           </li>
         {/each}
       </ul>

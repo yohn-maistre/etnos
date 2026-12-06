@@ -1,13 +1,14 @@
 <script lang="ts" module>
+  import { m } from './paraglide/messages.js'
   export type LabelCtx = { id: string; slug: string; title: string; kind: string; facet?: string; role?: 'about' | 'language' }
 </script>
 
 <script lang="ts">
   // The three optional fields of a community (docs/plan/one-page-system-2026-11-21.md §6), in one place: at creation
   // (no communityId: the choices are bound and sent with the founding request) and in the community settings (with a
-  // communityId: each change is saved at once). "Tentang apa atau di mana" picks places, topics and peoples;
-  // "Bahasa yang dipakai" picks the languages people write in, and a Papuan language switches the Kamus on;
-  // "Dikelola oleh" shows only to a steward of a lembaga. A hidden community carries no public labels.
+  // communityId: each change is saved at once). m.cl_about() picks places, topics and peoples;
+  // m.cl_languages() picks the languages people write in, and a Papuan language switches the Kamus on;
+  // m.ep_managed_label() shows only to a steward of a lembaga. A hidden community carries no public labels.
   import { X, MapPin, Hash, Languages, Building2 } from '@lucide/svelte'
   import Choice from './Choice.svelte'
   import { request } from './api'
@@ -36,7 +37,7 @@
     const id = communityId,
       abort = new AbortController()
     problem = ''
-    request<(LabelCtx & { aliases?: string[] })[]>('/v1/contexts', undefined, abort.signal, true).then((c) => (all = c)).catch(() => (problem = 'Daftar label belum dapat dimuat.'))
+    request<(LabelCtx & { aliases?: string[] })[]>('/v1/contexts', undefined, abort.signal, true).then((c) => (all = c)).catch(() => (problem = m.cl_failed()))
     request<Lembaga[]>('/v1/my-lembaga', undefined, abort.signal, true).then((g) => (mine = g)).catch(() => (mine = []))
     if (id)
       request<{ contexts?: LabelCtx[]; group?: { id: string; title: string } | null }>('/v1/communities/' + id, undefined, abort.signal, true)
@@ -61,7 +62,7 @@
   const languagePool = $derived(all.filter((c) => c.kind === 'language'))
   const aboutMatches = $derived(search(aboutQuery, aboutPool, [...about, ...languages]))
   const languageMatches = $derived(search(languageQuery, languagePool, languages))
-  const kindName = (c: LabelCtx) => (c.kind === 'place' ? 'Kabupaten atau kota' : c.kind === 'region' ? 'Wilayah' : c.kind === 'language' ? 'Bahasa sebagai topik' : 'Topik')
+  const kindName = (c: LabelCtx) => (c.kind === 'place' ? m.cl_regency() : c.kind === 'region' ? m.dsp_region() : c.kind === 'language' ? m.cl_language_topic() : m.cl_topic())
 
   async function change(c: LabelCtx, role: 'about' | 'language', remove: boolean) {
     problem = ''
@@ -84,7 +85,7 @@
       else languageQuery = ''
       onSaved?.()
     } catch (e) {
-      problem = e instanceof Error ? e.message : 'Belum tersimpan.'
+      problem = e instanceof Error ? e.message : m.common_not_saved()
     } finally {
       busy = false
     }
@@ -98,56 +99,56 @@
       current = await request<{ id: string; title: string } | null>('/v1/communities/' + communityId + '/group', { groupId: value || null }).then((r) => (value ? (r as { id: string; title: string }) : null))
       onSaved?.()
     } catch (e) {
-      problem = e instanceof Error ? e.message : 'Belum tersimpan.'
+      problem = e instanceof Error ? e.message : m.common_not_saved()
       groupId = current?.id ?? ''
     } finally {
       busy = false
     }
   }
   const groupChoices = $derived([
-    { value: '', label: 'Tidak dikelola lembaga' },
+    { value: '', label: m.cl_no_org() },
     ...mine.map((g) => ({ value: g.id, label: g.title })),
     ...(current && !mine.some((g) => g.id === current!.id) ? [{ value: current.id, label: current.title }] : []),
   ])
 </script>
 
 {#snippet picker(role: 'about' | 'language', held: LabelCtx[], matches: LabelCtx[])}
-  {#if held.length}<ul class="cl-held" aria-label={role === 'about' ? 'Tentang apa atau di mana' : 'Bahasa yang dipakai'}>
+  {#if held.length}<ul class="cl-held" aria-label={role === 'about' ? m.cl_about() : m.cl_languages()}>
       {#each held as c (c.id)}<li>
           {#if c.kind === 'place' || c.kind === 'region'}<MapPin size={13} aria-hidden="true" />{:else if c.kind === 'language'}<Languages size={13} aria-hidden="true" />{:else}<Hash size={13} aria-hidden="true" />{/if}
           <span>{c.title}</span>
-          <button type="button" disabled={busy} aria-label={'Lepas ' + c.title} onclick={() => change(c, role, true)}><X size={14} /></button>
+          <button type="button" disabled={busy} aria-label={m.cl_remove({ title: c.title })} onclick={() => change(c, role, true)}><X size={14} /></button>
         </li>{/each}
     </ul>{/if}
   {#if matches.length}<ul class="cl-matches">
-      {#each matches as c (c.id)}<li><button type="button" disabled={busy} onclick={() => change(c, role, false)}><span>{c.title}</span><small>{role === 'language' ? 'Bahasa' : kindName(c)}</small></button></li>{/each}
+      {#each matches as c (c.id)}<li><button type="button" disabled={busy} onclick={() => change(c, role, false)}><span>{c.title}</span><small>{role === 'language' ? m.ent_language() : kindName(c)}</small></button></li>{/each}
     </ul>{/if}
 {/snippet}
 
 <div class="cl" class:draft={!live}>
   {#if hidden}
-    <p class="cl-note">Komunitas tersembunyi tidak memakai label publik, jadi tidak tampil di halaman tempat atau bahasa. Pengelola situs dapat menyalakan Kamus untuk komunitas ini.</p>
+    <p class="cl-note">{m.cl_hidden()}</p>
   {:else}
     <div class="cl-field">
-      <label for={uid + '-about'}>Tentang apa atau di mana</label>
-      <p class="cl-hint">Pilih tempat, topik atau suku. Komunitas ini akan tampil di halaman itu dan wilayah di atasnya.</p>
+      <label for={uid + '-about'}>{m.cl_about()}</label>
+      <p class="cl-hint">{m.cl_about_hint()}</p>
       <input id={uid + '-about'} type="search" bind:value={aboutQuery} placeholder="Dogiyai, kopi, Mee…" autocomplete="off" />
       {@render picker('about', about, aboutMatches)}
-      {#if aboutQuery.trim().length >= 2 && all.length && !aboutMatches.length}<p class="cl-hint">Tidak ada yang cocok di katalog.</p>{/if}
+      {#if aboutQuery.trim().length >= 2 && all.length && !aboutMatches.length}<p class="cl-hint">{m.cl_no_match()}</p>{/if}
     </div>
     <div class="cl-field">
-      <label for={uid + '-lang'}>Bahasa yang dipakai</label>
-      <p class="cl-hint">Bahasa Indonesia tidak perlu dipilih. Pilih bahasa daerah yang dipakai orang untuk menulis di sini.</p>
+      <label for={uid + '-lang'}>{m.cl_languages()}</label>
+      <p class="cl-hint">{m.cl_languages_hint()}</p>
       <input id={uid + '-lang'} type="search" bind:value={languageQuery} placeholder="Ekari, Biak, Dani…" autocomplete="off" />
       {@render picker('language', languages, languageMatches)}
-      {#if kamusOn}<p class="cl-kamus">{live ? 'Kamus komunitas menyala untuk bahasa ini.' : 'Kamus komunitas akan menyala.'} Anggota dapat menanyakan dan mencatat arti kata dari percakapan.</p>{/if}
+      {#if kamusOn}<p class="cl-kamus">{live ? m.cl_kamus_on() : m.cl_kamus_will()} {m.cl_kamus_hint()}</p>{/if}
     </div>
   {/if}
   {#if mine.length || current}
     <div class="cl-field">
-      <label for={uid + '-group'}><Building2 size={14} aria-hidden="true" />Dikelola oleh</label>
+      <label for={uid + '-group'}><Building2 size={14} aria-hidden="true" />{m.ep_managed_label()}</label>
       <Choice id={uid + '-group'} value={groupId} items={groupChoices} onchange={(v: string) => setGroup(v)} />
-      <p class="cl-hint">Komunitas ini akan tampil di halaman lembaga itu.</p>
+      <p class="cl-hint">{m.cl_org_hint()}</p>
     </div>
   {/if}
   {#if problem}<p class="cl-problem" role="alert">{problem}</p>{/if}

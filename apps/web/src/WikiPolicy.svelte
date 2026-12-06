@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   import { notify } from './notifications.svelte'
   import { request } from './api'
   import Choice from './Choice.svelte'
@@ -54,9 +55,9 @@
     try {
       await request('/v1/communities/' + communityId + '/wiki-live', { live: next })
       live = next
-      notify(next ? 'Halaman terbit sebelum ditinjau.' : 'Halaman menunggu tinjauan sebelum terbit.')
+      notify(next ? m.wpol_live() : m.wpol_wait())
     } catch (e) {
-      message = e instanceof Error ? e.message : 'Belum tersimpan.'
+      message = e instanceof Error ? e.message : m.common_not_saved()
     } finally {
       busy = false
     }
@@ -69,9 +70,9 @@
         contributorGroupId: contributor || null,
         reviewerGroupId: reviewer || null,
       })
-      notify('Aturan disimpan.')
+      notify(m.wpol_saved())
     } catch (e) {
-      message = e instanceof Error ? e.message : 'Belum tersimpan.'
+      message = e instanceof Error ? e.message : m.common_not_saved()
     } finally {
       busy = false
     }
@@ -79,37 +80,36 @@
 </script>
 
 <details class="wiki-policy" open>
-  <summary>Aturan wiki komunitas ini</summary>
+  <summary>{m.wpol_title()}</summary>
   {#if ready}<p>
-      Keanggotaan komunitas tetap diperlukan. Lembaga tambahan dapat membatasi
-      pengusul dan peninjau.
+      {m.wpol_intro()}
     </p>
     <div class="wiki-live-setting">
       <span>
-        <strong>Terbit sebelum ditinjau</strong>
-        <small>Perubahan langsung tampil, ditandai belum ditinjau sampai pengelola memeriksanya.</small>
+        <strong>{m.wpol_publish_first()}</strong>
+        <small>{m.wpol_publish_hint()}</small>
       </span>
-      <Switch checked={live} disabled={busy} aria-label="Terbit sebelum ditinjau" onCheckedChange={(v) => setLive(v)} />
+      <Switch checked={live} disabled={busy} aria-label={m.wpol_publish_first()} onCheckedChange={(v) => setLive(v)} />
     </div>
     <label>
-      Lembaga pengusul<Choice
+      {m.wpol_proposers()}<Choice
         bind:value={contributor}
         items={[
-          { value: '', label: 'Semua anggota komunitas' },
+          { value: '', label: m.wpol_all_members() },
           ...groups.map((g) => ({ value: g.id, label: g.title })),
         ]}
       />
     </label>
     <label>
-      Lembaga peninjau<Choice
+      {m.wpol_reviewers()}<Choice
         bind:value={reviewer}
         items={[
-          { value: '', label: 'Pengelola komunitas' },
+          { value: '', label: m.wpol_stewards() },
           ...groups.map((g) => ({ value: g.id, label: g.title })),
         ]}
       />
     </label>
     <Button variant="outline" disabled={busy} onclick={save}>
-      Simpan aturan
+      {m.wpol_save()}
     </Button>{/if}{#if message}<p role="alert">{message}</p>{/if}
 </details>
