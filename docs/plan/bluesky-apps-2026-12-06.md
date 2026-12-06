@@ -85,3 +85,45 @@ Video upload through `video.bsky.app` (service-auth callbacks and blobs over 5 M
 AppView responses, email and two-factor sign-in, handle changes, account migration out, `listReposByCollection`,
 and labeller duties beyond Bluesky's own moderation service. Without the relay switch, posts made in Bluesky apps
 are stored on the host but do not appear on the Bluesky network, and the AppView does not know the account.
+
+## Built (6 December 2026)
+
+All five parts are built in `packages/pds` and run in the identity host Worker. Differences from the design and
+things found on the way:
+
+- **App passwords** are hashed with SHA-256 over a fixed prefix, the DID and the password, as the design said.
+  The reference PDS uses scrypt; a random 16-letter password (about 75 bits) does not need a slow hash, and a
+  Worker request has little CPU to spare. A wrong app password counts toward the account's password lockout.
+  A refresh token made with an app password stays an app-password session, and revoking the app password
+  deletes its refresh tokens.
+- **Account page.** `/akun` signs in with the account password only (an app password is refused), keeps a
+  15-minute signed `__Host-` cookie bound to the session epoch, checks `Origin` on every form, and uses no
+  scripts. It shows a new app password once and says plainly that posts do not yet appear on the Bluesky
+  network while the relay switch is off.
+- **Proxy.** `getFeed` signs its token for the feed generator's DID, read from the generator record on its
+  creator's PDS, and still sends the request to the AppView, as the reference PDS does. Two public reads go to
+  the AppView without any credential: `resolveHandle` for a handle outside this host's domains (mentions in a
+  post) and `repo.getRecord` for a repository not hosted here (thread gates, lists). Names under `etnos.space`
+  and the host's own name never leave the host. Response headers from a service are filtered, so a service
+  cannot set cookies on the host.
+- **Firehose.** Each account object keeps its own sequencer and forwards new events in order to the hub
+  (`HostFirehoseDurableObject`), at most 50 per call and with an alarm retry after 30 seconds if the hub is
+  unreachable. A refused future cursor is answered on a plain (not hibernated) socket so it can be closed at
+  once; every accepted subscriber uses hibernation. At most 25 subscribers at a time.
+- **Relay switch** runs from a Cron Trigger (`41 */6 * * *`), which uses one of the account's cron slots. With
+  the var unset the scheduled handler returns at once and makes no request.
+- **Uploads.** EXIF, XMP and text chunks are removed from JPEG, PNG and WebP before the CID is computed, so the
+  blob the network fetches is the cleaned one. Other types are stored as sent.
+- **Transfers.** The account object's state schema is now 2 (`host_app_passwords` moves with an account;
+  app-password sessions and the forward marker do not). A transfer needs both hosts on this release.
+- **Local proof.** `packages/pds/scripts/bluesky-local-proof.mjs` runs the built bundle on workerd with a fake
+  PLC, a stub AppView that checks the service JWT signature, and a stub relay. It walks through what a Bluesky
+  app and a relay do: describeServer, sign-in with an app password, timeline through the proxy, preferences, a
+  post reaching a firehose subscriber, cursor resume after a disconnect, `FutureCursor`, and the operator crawl
+  request (to the stub relay only). No real Bluesky service, PLC or relay was contacted.
+- **Cost.** Each proxied request is one Worker request, one directory call and one account-object call (for
+  the signature), so a person scrolling a Bluesky app uses the free plan's daily Durable Object requests faster
+  than the ETNOS site does. Worth watching after the relay switch is on.
+
+Still unbuilt, as listed above. In addition, the account page cannot change the account password or show active
+sessions, and the host keeps no record of which app password made which post.

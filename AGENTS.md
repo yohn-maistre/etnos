@@ -137,7 +137,7 @@ All of them must pass (on 6 December: 474 root tests with 1 skipped, 45 web test
 - Settings are read as `ETNOS_*` first, falling back to `STRATA_*`; headers are `x-etnos-*` with `x-strata-*` accepted. These live names stay as they are, because changing them would break data or sessions: the Worker `strata-preview`, the Durable Object class `StrataNode`, the binding `STRATA`, the cookies `__Host-strata*`, the NSID `org.example.strata.post`, the OAuth key id and the DM vault strings.
 - The shell intercepts link clicks for client routing. A component that handles a click itself calls `preventDefault()`.
 - Screenshots: run `npx vite --port 5191` in `apps/web` and, in Playwright, route `**/v1/**` and `**/auth/**` to `https://etnos.space`. Without the `/auth/` route every page shows "Halaman ini tidak ditemukan".
-- The identity host answers XRPC with `access-control-allow-origin: *` and handles CORS preflight. It does not yet proxy `atproto-proxy` calls or publish a firehose, so etnos.space accounts sign in to Bluesky apps but cannot use them (task P8).
+- The identity host answers XRPC with `access-control-allow-origin: *` and handles CORS preflight. Since 6 December 2026 it proxies Bluesky app calls (signed service JWTs from the account object), takes app passwords, and publishes a firehose (`HostFirehoseDurableObject`). Relays are told about the host only when the var `ETNOS_RELAY_CRAWL` is set, and it is unset; until then posts made in Bluesky apps stay on the host (`docs/plan/bluesky-apps-2026-12-06.md`).
 
 ### Git, commits and deploys
 
