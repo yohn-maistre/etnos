@@ -174,8 +174,9 @@ export class StrataNode extends DurableObject<Cloudflare.Env> {
       if(!nodeIsEmpty(this.nodeCore))return json(409,{error:'Node ini sudah berisi. Pemulihan hanya untuk node yang masih kosong.'})
       try{
         const result=importNode(this.nodeCore,await decodeBackup(new Uint8Array(await request.arrayBuffer())))
-        // Start again from the restored rows: in-memory state built from the empty node is dropped.
-        setTimeout(()=>this.ctx.abort('restored from backup'),50)
+        // Start again from the restored rows: in-memory state built from the empty node is dropped. The restart waits
+        // long enough for this answer to reach the caller (at 50 ms it was cut off on 5 December).
+        setTimeout(()=>this.ctx.abort('restored from backup'),2000)
         return json(200,{restored:true,...result})
       }catch(error){return json(error instanceof Fault?error.status:400,{error:error instanceof Fault?error.message:'Pemulihan belum berhasil.'})}
     }

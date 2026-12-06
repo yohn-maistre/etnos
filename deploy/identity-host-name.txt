@@ -1,2 +1,2 @@
 # The identity host name (docs/ops/fresh-cloudflare-migration.md §6). Empty: the workers.dev name.
-# Empty during the move to the new account (cutover step 3); akun.etnos.space comes back after the nameserver change.
+akun.etnos.space
