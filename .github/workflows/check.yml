@@ -1,13 +1,20 @@
 name: Foundation checks
-on: [push, pull_request]
+# Runs on every push and pull request, and as the first job of the deploy workflow (workflow_call). A push that only
+# moves the deploy marker skips this run: the deploy workflow runs these same jobs before it deploys, so the root
+# test suite runs once for that push.
+on:
+  push:
+    paths-ignore: [deploy/etnos.txt]
+  pull_request:
+  workflow_call:
 permissions:
   contents: read
 jobs:
   foundation:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: '24.19.0'
           cache: npm
@@ -27,8 +34,8 @@ jobs:
   resident:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: '24.19.0'
           cache: npm
@@ -44,8 +51,8 @@ jobs:
   pds:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: '24.19.0'
           cache: npm

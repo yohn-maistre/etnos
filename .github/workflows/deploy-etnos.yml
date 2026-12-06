@@ -1,5 +1,5 @@
 name: Deploy ETNOS
-# Runs the same checks as a local release, then deploys the web profile.
+# Runs the foundation checks (check.yml) first, then deploys the web profile.
 # Deploys on manual dispatch, or when deploy/etnos.txt changes on main.
 on:
   workflow_dispatch:
@@ -12,19 +12,22 @@ concurrency:
   group: deploy-etnos
   cancel-in-progress: false
 jobs:
+  # The foundation checks (check.yml) gate the deploy: types, root and web tests, the web build, the Worker types and
+  # build, and the identity host and resident checks. They run here once; check.yml skips a push that only moves the
+  # deploy marker, so the root test suite does not run twice.
+  checks:
+    uses: ./.github/workflows/check.yml
   deploy:
+    needs: checks
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       - run: npm ci --ignore-scripts
       - run: npm ci --prefix apps/web --ignore-scripts
-      - run: npm run check
-      - run: npm test
-      - run: npm run check:worker
       - run: npm run build:ui
       # Model settings come from repository variables (Settings → Secrets and variables → Actions → Variables):
       # STRATA_MODEL_FAST is the model name, e.g. a Gemini model from Google AI Studio. Without it the node stays on
@@ -165,8 +168,8 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       - run: npm ci --ignore-scripts
