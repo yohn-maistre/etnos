@@ -5,6 +5,7 @@
   import * as Dialog from '$lib/components/ui/dialog/index.js'
   import AtlasMap from './AtlasMap.svelte'
   import { request } from './api'
+  import { m } from './paraglide/messages.js'
   import { placeScope, setPlaceScope } from './place-scope.svelte'
   import { scopeRegions } from './scope-region.svelte'
   import { homeFilter, setHomeFilter, type HomeKind, type HomeSort } from './home-filter.svelte'
@@ -17,18 +18,18 @@
   const scoped = scopeRegions()
   type Ctx = { id: string; slug: string; title: string; kind: string; facet?: string; parents?: string[]; active?: number }
   const feeds: [Feed, string, string][] = [
-    ['new', 'Terbaru', 'Posting terbaru dari semua orang.'],
-    ['mine', 'Komunitasku', 'Posting dari komunitas yang saya ikuti.'],
-    ['following', 'Mengikuti', 'Posting dari orang yang saya ikuti.'],
+    ['new', m.scope_feed_new(), m.scope_feed_new_hint()],
+    ['mine', m.scope_feed_mine(), m.scope_feed_mine_hint()],
+    ['following', m.scope_feed_following(), m.scope_feed_following_hint()],
   ]
   const kinds: [HomeKind, string][] = [
-    ['all', 'Semua'],
+    ['all', m.scope_kind_all()],
     ['aksara', 'Aksara'],
-    ['kerja', 'Kerja'],
+    ['kerja', m.scope_kind_work()],
   ]
   const sorts: [HomeSort, string][] = [
-    ['new', 'Terbaru'],
-    ['discussed', 'Paling dibahas'],
+    ['new', m.scope_feed_new()],
+    ['discussed', m.scope_sort_discussed()],
   ]
   let programs = $state<{ id: string; label: string }[]>([])
   $effect(() => {
@@ -45,7 +46,7 @@
     homeFilter.kind === 'aksara'
       ? (programs.find((p) => p.id === homeFilter.program)?.label ?? 'Aksara')
       : homeFilter.kind === 'kerja'
-        ? 'Kerja'
+        ? m.scope_kind_work()
         : '',
   )
   let open = $state(false),
@@ -74,7 +75,7 @@
     if (!q) return []
     return all.filter((c) => (c.kind === 'place' || c.kind === 'region') && c.title.toLowerCase().includes(q)).slice(0, 30)
   })
-  const feedLabel = $derived((feeds.find(([m]) => m === feed)?.[1] ?? 'Terbaru') + (filterLabel ? ' · ' + filterLabel : ''))
+  const feedLabel = $derived((feeds.find(([m]) => m === feed)?.[1] ?? m.scope_feed_new()) + (filterLabel ? ' · ' + filterLabel : ''))
   const feedHint = $derived(feeds.find(([m]) => m === feed)?.[2] ?? '')
   function choose(c: { slug: string; title: string }) {
     setPlaceScope({ slug: c.slug, title: name(c.title) })
@@ -90,7 +91,7 @@
 <button
   class="surface-switch view-switch"
   onclick={() => (open = true)}
-  aria-label={(feed ? feedLabel + ', ' : '') + name(placeScope.title) + '. Ganti tampilan'}
+  aria-label={m.scope_change_view({ label: (feed ? feedLabel + ', ' : '') + name(placeScope.title) })}
 >
   <span class="vs-text">{#if feed}<small>{feedLabel}<span aria-hidden="true"> · </span></small>{/if}<strong>{name(placeScope.title)}</strong></span><ChevronDown size={14} />
 </button>
@@ -98,12 +99,12 @@
 <Dialog.Root bind:open>
   <Dialog.Content class="place-scope-dialog">
     <Dialog.Header>
-      <Dialog.Title>{feed ? 'Tampilan Beranda' : 'Pilih tempat'}</Dialog.Title>
-      <Dialog.Description>Tempat yang dipilih ikut menampilkan isi dari tempat di bawahnya. Pilihan disimpan di perangkat ini.</Dialog.Description>
+      <Dialog.Title>{feed ? m.scope_title_home() : m.scope_title_place()}</Dialog.Title>
+      <Dialog.Description>{m.scope_description()}</Dialog.Description>
     </Dialog.Header>
     {#if feed}<div class="view-options">
         <div class="view-feed" role="radiogroup" aria-labelledby="view-feed-label">
-          <span id="view-feed-label" class="view-label">Isi Beranda</span>
+          <span id="view-feed-label" class="view-label">{m.scope_feed_label()}</span>
           <div class="view-choices">
             {#each feeds as [mode, label] (mode)}<button type="button" role="radio" aria-checked={feed === mode} onclick={() => pickFeed(mode)}><i aria-hidden="true"></i>{label}</button>{/each}
           </div>
@@ -111,20 +112,20 @@
         </div>
       <div class="view-filter">
         <div role="radiogroup" aria-labelledby="view-kind-label">
-          <span id="view-kind-label" class="view-label">Jenis posting</span>
+          <span id="view-kind-label" class="view-label">{m.scope_kind_label()}</span>
           <div class="view-choices">
             {#each kinds as [kind, label] (kind)}<button type="button" role="radio" aria-checked={homeFilter.kind === kind} onclick={() => pick({ kind })}><i aria-hidden="true"></i>{label}</button>{/each}
           </div>
         </div>
         {#if homeFilter.kind === 'aksara' && programs.length}<div role="radiogroup" aria-labelledby="view-program-label">
-            <span id="view-program-label" class="view-label">Program Aksara</span>
+            <span id="view-program-label" class="view-label">{m.scope_program_label()}</span>
             <div class="view-choices">
-              <button type="button" role="radio" aria-checked={!homeFilter.program} onclick={() => pick({ program: '' })}><i aria-hidden="true"></i>Semua</button>
+              <button type="button" role="radio" aria-checked={!homeFilter.program} onclick={() => pick({ program: '' })}><i aria-hidden="true"></i>{m.scope_kind_all()}</button>
               {#each programs as p (p.id)}<button type="button" role="radio" aria-checked={homeFilter.program === p.id} onclick={() => pick({ program: p.id })}><i aria-hidden="true"></i>{p.label}</button>{/each}
             </div>
           </div>{/if}
         <div role="radiogroup" aria-labelledby="view-sort-label">
-          <span id="view-sort-label" class="view-label">Urutan</span>
+          <span id="view-sort-label" class="view-label">{m.scope_sort_label()}</span>
           <div class="view-choices">
             {#each sorts as [sort, label] (sort)}<button type="button" role="radio" aria-checked={homeFilter.sort === sort} onclick={() => pick({ sort })}><i aria-hidden="true"></i>{label}</button>{/each}
           </div>
@@ -132,18 +133,18 @@
       </div>
     </div>{/if}
     <div class="place-pick">
-      <span class="view-label">Tempat</span>
-      <label class="place-scope-search"><Search size={16} /><input bind:value={query} placeholder="Cari kabupaten, kota atau kampung" aria-label="Cari tempat" /></label>
+      <span class="view-label">{m.scope_place_label()}</span>
+      <label class="place-scope-search"><Search size={16} /><input bind:value={query} placeholder={m.scope_search_placeholder()} aria-label={m.scope_search_label()} /></label>
       <div class="place-body" class:searching={!!query.trim()}>
         {#if !query.trim() && regions.length}<div class="place-map"><AtlasMap {regions} selected={placeScope.slug} within={scoped.list} labels={false} onpick={choose} /></div>{/if}
         <ul class="place-scope-list">
           {#if !query.trim()}
             <li><button onclick={() => choose({ slug: '', title: 'Tanah Papua' })} aria-pressed={!placeScope.slug}>Tanah Papua{#if !placeScope.slug}<Check size={15} />{/if}</button></li>
-            {#each regions as r (r.id)}<li><button onclick={() => choose(r)} aria-pressed={placeScope.slug === r.slug}>Wilayah adat {r.title}{#if placeScope.slug === r.slug}<Check size={15} />{/if}</button></li>{/each}
-            {#if !loaded}<li class="place-scope-note">Memuat tempat…</li>{/if}
+            {#each regions as r (r.id)}<li><button onclick={() => choose(r)} aria-pressed={placeScope.slug === r.slug}>{m.scope_region({ name: r.title })}{#if placeScope.slug === r.slug}<Check size={15} />{/if}</button></li>{/each}
+            {#if !loaded}<li class="place-scope-note">{m.scope_loading()}</li>{/if}
           {:else}
             {#each matches as c (c.id)}<li><button onclick={() => choose(c)} aria-pressed={placeScope.slug === c.slug}>{c.title}{#if placeScope.slug === c.slug}<Check size={15} />{/if}</button></li>{/each}
-            {#if loaded && !matches.length}<li class="place-scope-note">Tempat itu belum ada di katalog.</li>{/if}
+            {#if loaded && !matches.length}<li class="place-scope-note">{m.scope_not_found()}</li>{/if}
           {/if}
         </ul>
       </div>

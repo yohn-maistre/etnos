@@ -28,6 +28,8 @@
   } from '@lucide/svelte'
   import { appearance } from './appearance.svelte'
   import { initials, type Auth } from './api'
+  import { m } from './paraglide/messages.js'
+  import LanguageChoice from './LanguageChoice.svelte'
   let {
     children,
     rail,
@@ -68,23 +70,23 @@
   // The Ensiklopedia has no item of its own: it is a section of Jelajah, and Jelajah stays lit on every /wiki page.
   type NavItem = { href: string; label: string; icon: typeof Home; note?: string }
   const places: NavItem[] = [
-    { href: '/', label: 'Beranda', icon: Home },
-    { href: '/explore', label: 'Jelajah', icon: Compass },
-    { href: '/communities', label: 'Komunitas', icon: Users },
-    { href: '/aksara', label: 'Pustakawan', icon: Sparkle, note: 'Aksara' },
+    { href: '/', label: m.shell_nav_home(), icon: Home },
+    { href: '/explore', label: m.shell_nav_explore(), icon: Compass },
+    { href: '/communities', label: m.shell_nav_communities(), icon: Users },
+    { href: '/aksara', label: m.shell_nav_librarian(), icon: Sparkle, note: 'Aksara' },
   ]
   const personal = $derived<NavItem[]>([
     ...(auth.actor
       ? [
-          { href: '/messages', label: 'Pesan', icon: MessagesSquare },
-          { href: '/notifications', label: 'Aktivitas', icon: Bell },
-          { href: '/saved', label: 'Tersimpan', icon: Bookmark },
+          { href: '/messages', label: m.shell_nav_messages(), icon: MessagesSquare },
+          { href: '/notifications', label: m.shell_nav_activity(), icon: Bell },
+          { href: '/saved', label: m.shell_nav_saved(), icon: Bookmark },
         ]
       : []),
-    ...(auth.steward || (auth.actor && stewards) ? [{ href: '/dashboard', label: 'Dasbor', icon: LayoutDashboard }] : []),
+    ...(auth.steward || (auth.actor && stewards) ? [{ href: '/dashboard', label: m.shell_nav_dashboard(), icon: LayoutDashboard }] : []),
     // Visitors get the page that says what ETNOS is, so the foot of the menu is not only a button.
-    ...(auth.actor ? [] : [{ href: '/tentang', label: 'Tentang ETNOS', icon: Info }]),
-    { href: '/preferences', label: 'Pengaturan', icon: Settings2 },
+    ...(auth.actor ? [] : [{ href: '/tentang', label: m.shell_nav_about(), icon: Info }]),
+    { href: '/preferences', label: m.shell_nav_settings(), icon: Settings2 },
   ])
   function active(href: string) {
     return href === '/'
@@ -112,7 +114,7 @@
       {#snippet child({ props })}<a
           {...props}
           href={item.href}
-          aria-label={item.href === '/notifications' && unread ? `${item.label}, ${unread} belum dibaca` : item.note ? item.label + ' ' + item.note : item.label}
+          aria-label={item.href === '/notifications' && unread ? m.shell_unread({ label: item.label, count: unread }) : item.note ? item.label + ' ' + item.note : item.label}
           title={item.note ? item.label + ' ' + item.note : item.label}
           aria-current={active(item.href) ? 'page' : undefined}
         >
@@ -123,7 +125,7 @@
     </Sidebar.MenuButton>
   </Sidebar.MenuItem>{/snippet}
 
-<a class="cx-skip" href="#commons-main">Lewati navigasi</a>
+<a class="cx-skip" href="#commons-main">{m.shell_skip_nav()}</a>
 <Sidebar.Root class="etnos-sidebar">
   <Sidebar.Header class="p-5 pb-3">
     <div class="cx-between">
@@ -136,7 +138,7 @@
         variant="ghost"
         size="icon"
         class="md:hidden"
-        aria-label="Tutup menu"
+        aria-label={m.shell_close_menu()}
         onclick={() => sidebar.setOpenMobile(false)}
       >
         <X size={19} />
@@ -150,9 +152,9 @@
       </Sidebar.Menu>
     </Sidebar.Group>
     {#if auth.actor}<div class="px-4 pt-2">
-        <Button class="w-full sidebar-compose" aria-label="Posting" title="Posting" onclick={compose}>
+        <Button class="w-full sidebar-compose" aria-label={m.shell_post()} title={m.shell_post()} onclick={compose}>
           <Plus size={18} />
-          <span>Posting</span>
+          <span>{m.shell_post()}</span>
         </Button>
       </div>{/if}
   </Sidebar.Content>
@@ -163,8 +165,8 @@
     {#if auth.actor}<a
         href={'/people/' + auth.actor.id}
         class="account-link"
-        aria-label={'Profil ' + auth.actor.name}
-        title={'Profil ' + auth.actor.name}
+        aria-label={m.shell_profile_of({ name: auth.actor.name })}
+        title={m.shell_profile_of({ name: auth.actor.name })}
         onclick={() => sidebar.setOpenMobile(false)}
       >
         <Avatar.Root>
@@ -172,18 +174,19 @@
         </Avatar.Root>
         <span>
           <strong>{auth.actor.name}</strong>
-          <small>Akun AT terhubung</small>
+          <small>{m.shell_account_connected()}</small>
         </span>
-      </a>{:else}<p class="sidebar-login-hint">Masuk untuk menulis, bergabung dengan komunitas dan menyimpan.</p><Button
+      </a>{:else}<p class="sidebar-login-hint">{m.shell_login_hint()}</p><Button
         href="/login"
         variant="outline"
         class="sidebar-login"
         onclick={() => sidebar.setOpenMobile(false)}
       >
-        Masuk
+        {m.shell_login()}
       </Button>{/if}
-    <nav class="preview-label" aria-label="Tentang ETNOS">
-      <span aria-hidden="true"></span><a href="/tentang" onclick={() => sidebar.setOpenMobile(false)}>Alpha privat</a>·<a href="/privasi" onclick={() => sidebar.setOpenMobile(false)}>Privasi</a>
+    {#if !auth.actor}<LanguageChoice variant="menu" onchoose={() => sidebar.setOpenMobile(false)} />{/if}
+    <nav class="preview-label" aria-label={m.shell_nav_about()}>
+      <span aria-hidden="true"></span><a href="/tentang" onclick={() => sidebar.setOpenMobile(false)}>{m.shell_private_alpha()}</a>·<a href="/privasi" onclick={() => sidebar.setOpenMobile(false)}>{m.shell_privacy()}</a>
     </nav>
   </Sidebar.Footer>
 </Sidebar.Root>
@@ -202,7 +205,7 @@
         variant="ghost"
         size="icon"
         class="thread-back"
-        aria-label="Kembali"
+        aria-label={m.shell_back()}
       >
         <ArrowLeft size={22} />
       </Button>
@@ -225,18 +228,18 @@
     <Button
       variant="ghost"
       class="cx-global-search search-launcher"
-      aria-label="Buka pencarian"
+      aria-label={m.shell_open_search()}
       onclick={() => onSearch('')}
     >
       <Search size={18} />
-      <span>Cari ETNOS</span>
+      <span>{m.shell_search_etnos()}</span>
       <kbd>⌘ K</kbd>
     </Button>
     {#if path === '/'}<Button
         variant="ghost"
         size="icon"
         class="header-refresh"
-        aria-label="Muat ulang"
+        aria-label={m.shell_reload()}
         onclick={onRefresh}
       >
         <RefreshCw size={18} />
@@ -246,7 +249,7 @@
       variant="ghost"
       size="icon"
       class="activity-bell"
-      aria-label={unread ? `Aktivitas, ${unread} belum dibaca` : 'Aktivitas'}
+      aria-label={unread ? m.shell_unread({ label: m.shell_nav_activity(), count: unread }) : m.shell_nav_activity()}
     >
       <Bell size={18} />{#if unread}<span class="notification-count" aria-hidden="true">{unread>99?'99+':unread}</span>{/if}
     </Button>{/if}
@@ -255,9 +258,9 @@
       size="icon"
       class="theme-toggle"
       title={appearance.themeMode === 'clock'
-        ? 'Tema otomatis, ketuk untuk mengubah'
-        : 'Ubah tema'}
-      aria-label={appearance.theme === 'dark' ? 'Tema terang' : 'Tema gelap'}
+        ? m.shell_theme_auto_hint()
+        : m.shell_theme_change()}
+      aria-label={appearance.theme === 'dark' ? m.shell_theme_light() : m.shell_theme_dark()}
       onclick={() =>
         (appearance.themeMode = appearance.theme === 'dark' ? 'light' : 'dark')}
     >
@@ -279,7 +282,7 @@
     </main>
     <aside
       class="cx-context"
-      aria-label="Konteks terkait"
+      aria-label={m.shell_related()}
       hidden={[
         'preferences',
         'messages',
@@ -290,7 +293,7 @@
       ].includes(path.split('/')[1])}
     >
       <!-- svelte-ignore a11y_no_noninteractive_tabindex (A named overflow region needs keyboard scrolling; focus can leave normally.) -->
-      <div class="context-scroll" bind:this={contextScroll} tabindex="0" role="region" aria-label="Gulir konteks terkait">{@render rail()}</div>
+      <div class="context-scroll" bind:this={contextScroll} tabindex="0" role="region" aria-label={m.shell_related_scroll()}>{@render rail()}</div>
     </aside>
   </div>
 </Sidebar.Inset>
@@ -299,47 +302,47 @@
   class="cx-mobile-dock"
   class:thread-dock={path.startsWith('/square/')}
   class:visitor-dock={!auth.actor}
-  aria-label="Navigasi ponsel"
+  aria-label={m.shell_phone_nav()}
 >
   <Button
     href="/"
     variant="ghost"
     size="icon"
-    aria-label="Beranda"
+    aria-label={m.shell_nav_home()}
     aria-current={active('/') ? 'page' : undefined}
   >
     <Home size={21} />
-    <span aria-hidden="true">Beranda</span>
+    <span aria-hidden="true">{m.shell_nav_home()}</span>
   </Button>
-  <Button href="/explore" variant="ghost" size="icon" aria-label="Jelajah" aria-current={active('/explore') ? 'page' : undefined}>
+  <Button href="/explore" variant="ghost" size="icon" aria-label={m.shell_nav_explore()} aria-current={active('/explore') ? 'page' : undefined}>
     <Compass size={21} />
-    <span aria-hidden="true">Jelajah</span>
+    <span aria-hidden="true">{m.shell_nav_explore()}</span>
   </Button>
   <!-- Visitors get three places: Beranda, Jelajah, Menu. Masuk lives in the Menu and in the bar on Beranda;
        Posting and Aktivitas need an account. -->
-  {#if auth.actor}<Button size="icon" aria-label="Posting baru" onclick={onCompose}>
+  {#if auth.actor}<Button size="icon" aria-label={m.shell_new_post()} onclick={onCompose}>
     <Plus size={23} />
-    <span aria-hidden="true">Posting</span>
+    <span aria-hidden="true">{m.shell_post()}</span>
   </Button>{/if}
   {#if auth.actor}<Button
     href="/notifications"
     variant="ghost"
     size="icon"
-    aria-label={unread ? `Aktivitas, ${unread} belum dibaca` : 'Aktivitas'}
+    aria-label={unread ? m.shell_unread({ label: m.shell_nav_activity(), count: unread }) : m.shell_nav_activity()}
     aria-current={active('/notifications') ? 'page' : undefined}
     class="mobile-activity"
   >
     <span class="mobile-activity-icon"><Bell size={21} />{#if unread}<span class="notification-count" aria-hidden="true">{unread>99?'99+':unread}</span>{/if}</span>
-    <span aria-hidden="true">Aktivitas</span>
+    <span aria-hidden="true">{m.shell_nav_activity()}</span>
   </Button>{/if}
   <Button
     variant="ghost"
     size="icon"
-    aria-label="Buka menu"
-    title="Menu"
+    aria-label={m.shell_open_menu()}
+    title={m.shell_menu()}
     onclick={() => sidebar.toggle()}
   >
     <Menu size={21} />
-    <span aria-hidden="true">Menu</span>
+    <span aria-hidden="true">{m.shell_menu()}</span>
   </Button>
 </nav>

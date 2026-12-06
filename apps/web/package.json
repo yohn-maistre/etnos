@@ -7,12 +7,13 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
-    "check": "svelte-check --tsconfig ./tsconfig.json",
+    "i18n": "paraglide-js compile --project ./project.inlang --silent",
+    "check": "npm run i18n && svelte-check --tsconfig ./tsconfig.json",
     "preview": "vite preview --host 0.0.0.0",
     "test:crypto": "node --test tests/crypto.test.ts",
     "test:browser": "node tests/browser/forum.mjs && node tests/browser/governance.mjs && node tests/browser/messaging.mjs && node tests/browser/rich-forum.mjs && node tests/browser/discovery.mjs && node tests/browser/dialogs.mjs && node tests/browser/polish.mjs && node tests/browser/november.mjs && node tests/browser/commons-next.mjs && node tests/browser/mobile-refinement.mjs && node tests/browser/friends-pass.mjs && node tests/browser/agents.mjs && node tests/browser/refinement.mjs && node tests/browser/navigation.mjs && node tests/browser/taxonomy.mjs && node tests/browser/signup.mjs",
     "prebuild": "node scripts/notices.mjs",
-    "test": "node --test tests/*.test.ts",
+    "test": "npm run i18n && node --test tests/*.test.ts",
     "test:browser:commons": "node tests/browser/living-commons.mjs && node tests/browser/commons-design.mjs",
     "test:browser:reading": "node tests/browser/reading-pass.mjs",
     "test:browser:welcome": "node tests/browser/welcome.mjs",
@@ -60,6 +61,8 @@
     "zod": "4.2.0"
   },
   "devDependencies": {
+    "@inlang/paraglide-js": "^3.5.0",
+    "@inlang/plugin-message-format": "^4.6.3",
     "@internationalized/date": "3.12.0",
     "@sveltejs/vite-plugin-svelte": "6.2.4",
     "@tailwindcss/vite": "4.3.3",

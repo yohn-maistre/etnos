@@ -2,8 +2,9 @@ import { defineConfig } from 'vite'
 import { fileURLToPath, URL } from 'node:url'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import tailwindcss from '@tailwindcss/vite'
+import { paraglideVitePlugin } from '@inlang/paraglide-js'
 export default defineConfig({
-  plugins: [tailwindcss(), svelte({
+  plugins: [paraglideVitePlugin({ project: './project.inlang' }), tailwindcss(), svelte({
       // LayerChart's component styles are injected by the component itself; the dev server cannot serve them as virtual CSS.
       dynamicCompileOptions: ({ filename }) => (filename.includes('node_modules/layerchart/') ? { css: 'injected' } : undefined),
     })],

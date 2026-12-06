@@ -10,60 +10,57 @@
   import { fontPairs } from './font-pairs'
   import Choice from './Choice.svelte'
   import NotificationPreferences from './NotificationPreferences.svelte'
+  import LanguageChoice from './LanguageChoice.svelte'
+  import { m } from './paraglide/messages.js'
   let custom = $state(appearance.accent),
     invalid = $state(false)
 </script>
 
 <Card.Root class="appearance-card">
-  <Card.Header><Card.Title>Tampilan</Card.Title></Card.Header>
+  <Card.Header><Card.Title>{m.appearance_title()}</Card.Title></Card.Header>
   <Card.Content class="etnos-stack">
+    <LanguageChoice />
     <section class="font-settings">
-      <Label for="font-pair">Pasangan huruf</Label>
+      <Label for="font-pair">{m.appearance_font_pair()}</Label>
       <Choice
         id="font-pair"
-        aria-label="Pasangan huruf"
+        aria-label={m.appearance_font_pair()}
         bind:value={appearance.fontPair}
         items={fontPairs.map((p) => ({ value: p.id, label: p.name }))}
       />
       <div class="font-specimen">
-        <h2>Tempat kita bertemu.</h2>
-        <p>
-          Cerita sehari-hari, kabar dari sekitar, dan pengetahuan yang dirawat
-          bersama.
-        </p>
+        <h2>{m.appearance_specimen_title()}</h2>
+        <p>{m.appearance_specimen_text()}</p>
         <small>
           {fontPairs.find((p) => p.id === appearance.fontPair)?.note}
         </small>
       </div>
     </section>
-    <div role="group" aria-label="Tema" class="appearance-theme">
+    <div role="group" aria-label={m.appearance_theme()} class="appearance-theme">
       <Button
         variant="ghost"
         aria-pressed={appearance.themeMode === 'light'}
         onclick={() => (appearance.themeMode = 'light')}
       >
-        <Sun size={16} />Terang
+        <Sun size={16} />{m.appearance_light()}
       </Button><Button
         variant="ghost"
         aria-pressed={appearance.themeMode === 'dark'}
         onclick={() => (appearance.themeMode = 'dark')}
       >
-        <Moon size={16} />Gelap
+        <Moon size={16} />{m.appearance_dark()}
       </Button><Button
         variant="ghost"
         aria-pressed={appearance.themeMode === 'clock'}
         onclick={() => (appearance.themeMode = 'clock')}
       >
-        Otomatis
+        {m.appearance_auto()}
       </Button>
     </div>
-    <p class="cx-hint">
-      Otomatis: mengikuti matahari di atas {sitePlace.label}. Saat senja dan
-      fajar, warnanya berubah perlahan.
-    </p>
+    <p class="cx-hint">{m.appearance_auto_hint({ place: sitePlace.label })}</p>
     <div>
-      <Label>Warna dasar</Label>
-      <div class="base-options" role="group" aria-label="Warna dasar">
+      <Label>{m.appearance_base()}</Label>
+      <div class="base-options" role="group" aria-label={m.appearance_base()}>
         {#each bases as base}<button
             class="base-choice"
             aria-pressed={appearance.base === base.id}
@@ -88,9 +85,9 @@
       </div>
     </div>
     <div>
-      <Label>Tekstur</Label>
-      <div class="texture-options" role="group" aria-label="Tekstur">
-        {#each [['none', 'Polos'], ['grain', 'Serat'], ['dither', 'Dither']] as [id, name]}<Button
+      <Label>{m.appearance_texture()}</Label>
+      <div class="texture-options" role="group" aria-label={m.appearance_texture()}>
+        {#each [['none', m.appearance_texture_none()], ['grain', m.appearance_texture_grain()], ['dither', m.appearance_texture_dither()]] as [id, name]}<Button
             variant="outline"
             aria-pressed={appearance.texture === id}
             onclick={() => (appearance.texture = id)}
@@ -101,26 +98,26 @@
       {#if appearance.texture !== 'none'}<div
           class="texture-options"
           role="group"
-          aria-label="Intensitas tekstur"
+          aria-label={m.appearance_texture_strength()}
         >
           <Button
             variant="outline"
             aria-pressed={appearance.textureStrength === 'soft'}
             onclick={() => (appearance.textureStrength = 'soft')}
           >
-            Halus
+            {m.appearance_texture_soft()}
           </Button>
           <Button
             variant="outline"
             aria-pressed={appearance.textureStrength === 'full'}
             onclick={() => (appearance.textureStrength = 'full')}
           >
-            Penuh
+            {m.appearance_texture_full()}
           </Button>
         </div>{/if}
     </div>
     <div>
-      <Label>Warna aksen</Label>
+      <Label>{m.appearance_accent()}</Label>
       <div class="accent-options">
         {#each palettes as palette}<Button
             variant="outline"
@@ -151,7 +148,7 @@
       }}
     >
       <div>
-        <Label for="custom-accent">Warna sendiri</Label><Input
+        <Label for="custom-accent">{m.appearance_custom()}</Label><Input
           id="custom-accent"
           bind:value={custom}
           placeholder="#c5b0e2"
@@ -160,29 +157,25 @@
           aria-invalid={invalid}
         />
       </div>
-      <Button type="submit" variant="outline">Terapkan</Button>
+      <Button type="submit" variant="outline">{m.appearance_apply()}</Button>
     </form>
     {#if invalid}<p role="alert" class="cx-form-error">
-        Gunakan kode warna seperti #c5b0e2.
+        {m.appearance_custom_invalid()}
       </p>{/if}
     <div class="media-preference">
       <div>
-        <Label>Sampul video</Label>
-        <p class="cx-hint">
-          Sampul dan judul saja. Pemutar dimuat setelah diketuk.
-        </p>
+        <Label>{m.appearance_video()}</Label>
+        <p class="cx-hint">{m.appearance_video_hint()}</p>
       </div>
       <Button
         variant="outline"
         aria-pressed={appearance.externalMedia}
         onclick={() => (appearance.externalMedia = !appearance.externalMedia)}
       >
-        {appearance.externalMedia ? 'Otomatis' : 'Saat diketuk'}
+        {appearance.externalMedia ? m.appearance_auto() : m.appearance_video_tap()}
       </Button>
     </div>
     <NotificationPreferences />
-    <p class="cx-hint">
-      Disimpan di perangkat ini. Kontras teks menyesuaikan tema.
-    </p>
+    <p class="cx-hint">{m.appearance_saved_hint()}</p>
   </Card.Content>
 </Card.Root>

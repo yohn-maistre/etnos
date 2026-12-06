@@ -24,10 +24,12 @@ import './styles/knowledge-layers.css'
 import './styles/cover-wash.css'
 import './styles/context-hierarchy.css'
 import './styles/main-pages.css'
+import { startLocale } from './i18n.ts'
 import { restoreAppearance } from './appearance.svelte'
 import { observeScrollbarActivity } from './scrollbar-activity'
 import { enableSidewaysScroll } from './horizontal-scroll'
 import { restoreNotificationPreferences } from './notifications.svelte'
+startLocale()
 restoreAppearance()
 enableSidewaysScroll()
 restoreNotificationPreferences()
