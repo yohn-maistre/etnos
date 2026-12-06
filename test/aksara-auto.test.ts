@@ -69,8 +69,8 @@ function setupFixture(options: { liveWiki?: boolean; withModel?: boolean; badMod
         async chat(req: { messages: { role: string; content: string | null }[] }) {
           modelCalls++
           prompts.push(req.messages[0]?.content ?? '')
-          if (req.messages[0]?.content?.includes('cepat mengetik')) {
-            return { text: options.voiceText ?? 'Ternyata ibu kota Kabupaten Jayapura ada di Sentani, di tepi Danau Sentani. Kalau ko tahu cerita lain dari sana, tolong tambah atau betulkan ya.', model: 'mock-fast', route: 'key' as const, inputTokens: 20, outputTokens: 20 }
+          if (req.messages[0]?.content?.includes('pustakawan AI')) {
+            return { text: options.voiceText ?? 'Ternyata ibu kota Kabupaten Jayapura ada di Sentani, di tepi Danau Sentani. Kalau ada yang tahu cerita lain dari sana, silakan tambah atau betulkan.', model: 'mock-fast', route: 'key' as const, inputTokens: 20, outputTokens: 20 }
           }
           if (options.badModelFirst && modelCalls === 1) {
             return { text: 'Kabupaten Jayapura didirikan oleh Kerajaan Atlantis pada tahun 9999.', model: 'mock-model', route: 'key' as const, inputTokens: 10, outputTokens: 10 }
@@ -166,7 +166,8 @@ test('riset-ensiklopedia fetches Wikipedia, verifies via checkPage (with repair)
     assert.equal(posts.length, 1)
     assert.equal(JSON.parse(posts[0].content).url, 'https://etnos.example.org/wiki/kabupaten-jayapura', 'the entry is a card, not a pasted link')
     assert.ok(!/https?:\/\//.test(posts[0].text))
-    assert.match(posts[0].text, /\bko\b/)
+    assert.doesNotMatch(posts[0].text, /\b(sa|ko|kam|tong)\b/, 'an Ensiklopedia announcement is written in the calm register')
+    assert.match(f.prompts.find((p) => p.includes('pustakawan AI')) ?? '', /Gaya: tenang/)
     assert.equal(JSON.parse(posts[0].content).sources[0].title, 'Wikipedia bahasa Indonesia')
 
     const claims = new Periksa(f.s).list(f.owner.actor.id, f.room.id, 'open')

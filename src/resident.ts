@@ -14,6 +14,7 @@ import {JadwalRunner,defaultJadwal,localTime,slotRequestKey,jadwalSkills,type Ja
 import {text,key,transition,expected,emit,hash,publicSteward,contextEpoch} from './commons.ts'
 import {isAutonomousSkill,legacySkillOf,runAutonomousSkill,type AutoDeps} from './aksara-auto.ts'
 import type {ResidentSkill,ResidentEvidence,ResidentWork,ResidentInput,ResidentOutput} from './resident-contract.ts'
+import {registerFor} from './aksara-register.ts'
 export type {ResidentSkill,ResidentEvidence,ResidentWork,ResidentInput,ResidentOutput} from './resident-contract.ts'
 export type ResidentConfig={community_id:string;agent_id:string;operator_id:string;posting_mandate_id:string|null;editorial_mandate_id:string|null;enabled:number;revision:number;daily_limit:number;interval_minutes:number;next_run:number|null;updated:number;mentions_enabled:number;announce_knowledge:number}
 export type ResidentJob={work_kind?:'editorial'|'thread-reply';program?:string|null;id:string;community_id:string;agent_id:string;operator_id:string;config_revision:number;skill:ResidentSkill;request_key:string;state:'queued'|'running'|'succeeded'|'abstained'|'failed'|'cancelled';generation:number;lease_until:number|null;checkpoint:string;evidence:string;result_kind:string|null;result_id:string|null;error:string|null;created:number;updated:number;model:string|null;input_tokens:number;output_tokens:number;runtime_ticket_hash:string|null;context_epoch:number;trigger_post_id:string|null;requester_id:string|null}
@@ -271,7 +272,7 @@ export class Resident{
    let result:ResidentOutput
    if(this.provider){
     s.tx(()=>{this.recheck(job);if(s.get<{n:number}>('SELECT count(*) n FROM resident_jobs WHERE inference_started_at>?',s.clock()-86400000)!.n>=this.budget.modelCalls)throw new Fault(429,'Daily model-call budget reached');s.run("UPDATE resident_jobs SET checkpoint='model-started',inference_started=1,inference_started_at=?,model=? WHERE id=?",s.clock(),this.provider!.label,id)})
-    result=await this.provider.draft({skill,community:community.title,language:'id',evidence,...(thread?{question:thread.question}:{}),work:{jobId:id,generation:job.generation,ticket,communityId:job.community_id,agentId:job.agent_id,contextEpoch:job.context_epoch,sessionKey:job.trigger_post_id??job.skill}},AbortSignal.timeout(65000))
+    result=await this.provider.draft({skill,community:community.title,language:'id',register:this.register(job,skill),evidence,...(thread?{question:thread.question}:{}),work:{jobId:id,generation:job.generation,ticket,communityId:job.community_id,agentId:job.agent_id,contextEpoch:job.context_epoch,sessionKey:job.trigger_post_id??job.skill}},AbortSignal.timeout(65000))
    }else{
     const body=evidence.map((e,i)=>`${i+1}. ${e.title}${e.summary?' — '+e.summary:''}`).join('\n')
     result={model:'model-free:source-index',text:thread?`Catatan sumber otomatis · tanpa model. Belum ada kesimpulan untuk pertanyaan ini.
@@ -350,7 +351,9 @@ ${body}`:job.skill==='research-question'?`Dari kabar berikut, apa yang perlu kit
   if(j.generation!==work.generation||j.community_id!==work.communityId||j.agent_id!==work.agentId||j.context_epoch!==work.contextEpoch||work.sessionKey!==(j.trigger_post_id??j.skill))throw new Fault(409,'Stale runtime work capability')
   this.recheck(j);return j
  }
- runtimeContext(work:ResidentWork){const j=this.validateRuntime(work),thread=this.thread(j);return {skill:this.effectiveSkill(j),community:this.store.community(j.community_id).title,evidence:JSON.parse(j.evidence) as ResidentEvidence[],...(thread?{question:thread.question}:{})}}
+ /** The register is chosen here, from the community and the thread, never by a model (src/aksara-register.ts). */
+ private register(job:ResidentJob,skill:ResidentSkill){return registerFor(this.store,{communityId:job.community_id,postId:job.trigger_post_id??undefined,ensiklopedia:skill==='knowledge-draft'||skill==='riset-ensiklopedia'}).register}
+ runtimeContext(work:ResidentWork){const j=this.validateRuntime(work),thread=this.thread(j),skill=this.effectiveSkill(j);return {skill,register:this.register(j,skill),community:this.store.community(j.community_id).title,evidence:JSON.parse(j.evidence) as ResidentEvidence[],...(thread?{question:thread.question}:{})}}
  authorizeInference(work:ResidentWork,requestKey:string){return this.store.tx(()=>{
   const s=this.store,j=this.validateRuntime(work);key(requestKey)
   if(s.get('SELECT 1 FROM resident_inference_calls WHERE job_id=? AND generation=? AND request_key=?',j.id,j.generation,requestKey))throw new Fault(409,'Inference outcome may be uncertain; do not replay this request')

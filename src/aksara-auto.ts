@@ -19,7 +19,8 @@ import { publicNews, type NewsFeed, type NewsItem } from './news.ts'
 import { redactPublicModelText } from './redaction.ts'
 import type { Models } from './models.ts'
 import type { AutonomousSkill } from './resident-contract.ts'
-import { AKSARA_VOICE, SENSITIVE_RULE, DAILY_POSTS, gateAksaraPost, indonesianOnly, isSensitive, looksEnglish, sourceLabel, tidyPost } from './aksara-voice.ts'
+import { voiceFor, SENSITIVE_RULE, DAILY_POSTS, gateAksaraPost, indonesianOnly, isSensitive, looksEnglish, sourceLabel, tidyPost } from './aksara-voice.ts'
+import { registerFor, REGISTER_RULE, type Register } from './aksara-register.ts'
 import concepts from '../seed/kamus/leipzig-jakarta-100.json' with { type: 'json' }
 
 export const AUTONOMOUS_SKILLS: readonly AutonomousSkill[] = [
@@ -253,7 +254,7 @@ function checkDailyPosts(store: EtnosCore, communityId: string, agentId: string)
 async function writeVoiced(
   models: Models | undefined,
   reserveModel: () => void,
-  o: { task: string; data: unknown; basis: string; recent: string[]; sensitive?: boolean; fallback: string; maxChars?: number },
+  o: { task: string; data: unknown; basis: string; recent: string[]; sensitive?: boolean; fallback: string; maxChars?: number; register: Register },
 ): Promise<Voiced> {
   let model = 'model-free'
   let inputTokens = 0
@@ -267,7 +268,7 @@ async function writeVoiced(
         maxTokens: 300,
         temperature: 0.5,
         messages: [
-          { role: 'system', content: AKSARA_VOICE + ' ' + o.task + (o.sensitive ? ' ' + SENSITIVE_RULE : '') },
+          { role: 'system', content: voiceFor(o.register) + ' ' + REGISTER_RULE[o.register] + ' ' + o.task + (o.sensitive ? ' ' + SENSITIVE_RULE : '') },
           { role: 'user', content: JSON.stringify(o.data) + (reasons.length ? '\n\nTulisan sebelumnya ditolak karena ' + reasons.join('; ') + '. Tulis ulang.' : '') },
         ],
       })
@@ -275,14 +276,14 @@ async function writeVoiced(
       inputTokens += reply.inputTokens
       outputTokens += reply.outputTokens
       const text = tidyPost(cleanProse(reply.text))
-      const gate = gateAksaraPost(text, o.basis, o.recent, o.maxChars)
+      const gate = gateAksaraPost(text, o.basis, o.recent, o.maxChars, o.register)
       if (gate.ok) return { text, model, inputTokens, outputTokens }
       reasons = gate.reasons
     }
     model += ':fallback'
   }
   const fallback = tidyPost(o.fallback)
-  const ok = gateAksaraPost(fallback, o.basis, o.recent, o.maxChars).ok
+  const ok = gateAksaraPost(fallback, o.basis, o.recent, o.maxChars, o.register).ok
   return { text: ok ? fallback : '', model: models ? model : 'model-free', inputTokens, outputTokens }
 }
 
@@ -321,7 +322,10 @@ async function runKabarHarian(
   const places = story.places.map((p) => p.name).slice(0, 4)
   const basis = [story.title, story.summary, ...places, target.communityTitle].join(' ')
 
+  // The register comes from the community (src/aksara-register.ts); heavy news keeps its own calm rule as well.
+  const register = registerFor(store, { communityId: target.communityId }).register
   const voiced = await writeVoiced(await deps.models?.(), reserveModel, {
+    register,
     task: sensitive
       ? 'Tulis tentang satu berita di bawah.'
       : 'Tulis tentang satu berita di bawah. Ceritakan intinya dengan kata-katamu sendiri, lalu kalau cocok tutup dengan satu pertanyaan ringan untuk orang yang tinggal di tempat itu. Tautan berita akan tampil sebagai kartu di bawah postingan, jadi jangan menulis "baca selengkapnya".',
@@ -329,7 +333,9 @@ async function runKabarHarian(
     basis,
     recent,
     sensitive,
-    fallback: sensitive ? `${story.title}. Sa taruh laporannya di bawah.` : `${story.title}. Ko tahu perkembangannya di sana?`,
+    fallback: register === 'tenang'
+      ? (sensitive ? `${story.title}. Laporannya ada di bawah.` : `${story.title}. Laporannya ada di bawah. Kalau ada yang tahu perkembangannya di sana, silakan tambahkan.`)
+      : sensitive ? `${story.title}. Sa taruh laporannya di bawah.` : `${story.title}. Ko tahu perkembangannya di sana?`,
   })
   if (!voiced.text) throw new Fault(422, 'Tulisan kabar belum lolos pemeriksaan mutu')
 
@@ -536,15 +542,17 @@ async function runRisetEnsiklopedia(
   try { checkDailyPosts(store, target.communityId, target.agentId) } catch { underCap = false }
   if (target.postingMandateId && !announcedToday && underCap) {
     const facts = basis.slice(0, 4).map((b) => b.text)
+    // An Ensiklopedia page is always written about in the calm register.
     const voiced = await writeVoiced(models, reserveModel, {
+      register: 'tenang',
       task:
-        'Sa baru menulis catatan awal Ensiklopedia dari sumber terbuka, dan belum ada orang yang memeriksanya. ' +
+        'Aksara baru menulis catatan awal Ensiklopedia dari sumber terbuka, dan belum ada orang yang memeriksanya. ' +
         'Tulis posting singkat yang menyebut satu hal menarik dari fakta di bawah dengan kata-katamu sendiri (jangan menyalin kalimat sumber), ' +
         'lalu minta orang yang tahu dari tempat itu untuk menambah atau membetulkan. Kartu entri akan tampil di bawah postingan.',
       data: { entri: ctx.title, jenis: ctx.kind, fakta: facts },
       basis: [ctx.title, ...facts].join(' '),
       recent: recentAgentPosts(store, target.communityId, target.agentId, SEVEN_DAYS),
-      fallback: `Sa baru tulis catatan awal tentang ${ctx.title} dari sumber terbuka, dan belum ada yang periksa. Kalau ko tahu dari tempat itu, tolong tambah atau betulkan.`,
+      fallback: `${ctx.title} sekarang punya catatan awal di Ensiklopedia dari sumber terbuka, dan catatan itu belum diperiksa. Kalau ada yang tahu dari tempat itu, silakan tambah atau betulkan.`,
     })
     inputTokens += voiced.inputTokens
     outputTokens += voiced.outputTokens
@@ -777,7 +785,10 @@ async function runPertanyaanHarian(
         .map((url) => ({ title: sourceLabel(url), url }))
     : []
 
+  // A question about a thin Ensiklopedia entry is calm; a question about the news follows the community.
+  const register: Register = topNews ? registerFor(store, { communityId: target.communityId }).register : 'tenang'
   const voiced = await writeVoiced(await deps.models?.(), reserveModel, {
+    register,
     task: topNews
       ? 'Tulis satu pertanyaan ringan tentang berita di bawah untuk orang yang tinggal di tempat itu. Sebut dulu intinya dalam satu kalimat, lalu tanya satu hal yang bisa dijawab dari pengalaman sehari-hari.'
       : 'Catatan Ensiklopedia di bawah masih tipis. Cari satu hal yang belum ada di catatan itu (misalnya nama lokal, cara orang memakainya, cerita asal-usulnya, musim, atau siapa yang paling tahu), ' +
@@ -786,8 +797,8 @@ async function runPertanyaanHarian(
     basis: [topicTitle, contextSnippet, target.communityTitle].join(' '),
     recent,
     fallback: topNews
-      ? `${topicTitle}. Ko tahu perkembangannya di sana?`
-      : `Catatan tentang ${topicTitle} di Ensiklopedia masih tipis. Kalau ko tahu nama lokalnya atau ceritanya dari tempat itu, tulis di sini.`,
+      ? (register === 'tenang' ? `${topicTitle}. Kalau ada yang tahu perkembangannya di sana, silakan tambahkan.` : `${topicTitle}. Ko tahu perkembangannya di sana?`)
+      : `Catatan tentang ${topicTitle} di Ensiklopedia masih tipis. Kalau ada yang tahu nama lokalnya atau ceritanya dari tempat itu, silakan tulis di sini.`,
   })
   if (!voiced.text) throw new Fault(422, 'Pertanyaan hari ini belum lolos pemeriksaan mutu')
 

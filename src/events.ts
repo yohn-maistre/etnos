@@ -12,6 +12,7 @@ import { EtnosCore, Fault, type Post, type Community } from './core.ts'
 import { Forum } from './forum.ts'
 import { Groups } from './groups.ts'
 import { contentOf } from './post-content.ts'
+import { registerFor, type Register } from './aksara-register.ts'
 import {
   eventIntent, readThread, witDate, witInstant, addDays, parseYmd, parseHm, ymdText, hmText,
   type DraftField, type Ymd,
@@ -164,26 +165,28 @@ export class Events {
   thread(viewer: string | undefined, postId: string) {
     const s = this.store, seen = s.getPost(viewer, postId), root = seen.rootId === seen.id ? seen : s.getPost(viewer, seen.rootId)
     const asks = s.all<AskRow>('SELECT * FROM event_asks WHERE root_post_id=? ORDER BY created,post_id', root.id)
+    // The fixed lines follow the thread's register (src/aksara-register.ts): casual talk, or a calm civic thread.
+    const register = registerFor(s, { communityId: root.community_id, postId: root.id }).register, line = EVENT_LINES[register]
     const visible = (id: string) => { try { const p = s.getPost(viewer, id); return p.deleted ? null : p } catch { return null } }
     const lists = asks.filter(a => a.kind === 'list' && visible(a.post_id)).map(a => {
       const scope = JSON.parse(a.scope) as { label: string }, ids = JSON.parse(a.items) as string[]
       const rows = ids.length ? s.all<Post>(`SELECT p.* FROM posts p JOIN communities c ON c.id=p.community_id WHERE p.id IN (SELECT value FROM json_each(?)) AND p.hidden=0 AND p.deleted=0 AND ${READABLE} ORDER BY ${START},p.id`, JSON.stringify(ids), viewer ?? null) : []
       const items = this.items(rows, viewer)
-      return { postId: a.post_id, kind: 'list' as const, created: a.created, text: listText(items.length, scope.label), items }
+      return { postId: a.post_id, kind: 'list' as const, created: a.created, text: listText(items.length, scope.label, register), items }
     })
     const row = s.get<DraftRow>('SELECT * FROM event_drafts WHERE root_post_id=?', root.id)
     const ask = asks.filter(a => a.kind === 'draft' && visible(a.post_id)).at(-1)
-    const draft = ask && row && row.state !== 'dismissed' ? this.draftView(viewer, row, root.author.name) : null
-    const drafted = ask && (draft || root.event) ? [{ postId: ask.post_id, kind: 'draft' as const, created: ask.created, text: draft ? draft.text : 'Percakapan ini su jadi acara. Tekan Ikut kalau ko mau datang.', items: [] as EventItem[] }] : []
+    const draft = ask && row && row.state !== 'dismissed' ? this.draftView(viewer, row, root.author.name, register) : null
+    const drafted = ask && (draft || root.event) ? [{ postId: ask.post_id, kind: 'draft' as const, created: ask.created, text: draft ? draft.text : line.became, items: [] as EventItem[] }] : []
     const f = root.event ? s.get<{ state: string; asked: number; note_post_id: string | null }>('SELECT state,asked,note_post_id FROM event_followups WHERE post_id=?', root.id) : undefined
     const note = f?.note_post_id ? visible(f.note_post_id) : null
     const followup = f?.state === 'asked' ? {
-      asked: f.asked, text: note ? `Terima kasih, ${root.author.name}. Balasan ini sa simpan sebagai catatan acara.` : `Acaranya su selesai. ${root.author.name}, ko bisa kirim satu foto atau catatan pendek di sini? Balasan pertama dari ko jadi catatan acara.`,
+      asked: f.asked, text: note ? line.noted(root.author.name) : line.followup(root.author.name),
       canNote: !!viewer && viewer === root.author.id && !note, note: note ? { id: note.id, text: note.text.slice(0, 280) } : null,
     } : null
-    return { rootId: root.id, answers: [...lists, ...drafted].sort((a, b) => a.created - b.created), draft, followup }
+    return { rootId: root.id, register, answers: [...lists, ...drafted].sort((a, b) => a.created - b.created), draft, followup }
   }
-  private draftView(viewer: string | undefined, row: DraftRow, authorName: string) {
+  private draftView(viewer: string | undefined, row: DraftRow, authorName: string, register: Register = registerFor(this.store, { communityId: row.community_id, postId: row.root_post_id }).register) {
     const s = this.store, f = JSON.parse(row.fields) as Fields
     const root = s.get<{ author_id: string }>('SELECT author_id FROM posts WHERE id=?', row.root_post_id)!
     const canEdit = !!viewer && viewer === root.author_id && s.actor(viewer).kind === 'human' && !!s.membership(viewer, row.community_id)
@@ -198,7 +201,7 @@ export class Events {
       id: row.id, state: row.state, revision: row.revision, updated: row.updated,
       title: field(f.title), date: field(f.date), start: field(f.start), end: field(f.end), place: { ...field(f.place), link: place },
       canEdit, canShareSquare: community.visibility === 'public' && !!square, postId: row.post_id, squarePostId: row.square_post_id,
-      text: draftText(row.state, open, authorName),
+      text: draftText(row.state, open, authorName, register),
     }
   }
 
@@ -342,20 +345,45 @@ export class Events {
   }
 }
 
-function listText(n: number, label: string) {
+/** Aksara's fixed lines for Acara, one set per register. The casual set keeps the texting voice with a light,
+ * friendly tease; the calm set is plain and factual. */
+export const EVENT_LINES = {
+  santai: {
+    none: (when: string) => `Sa su cek, belum ada acara${when} yang tercatat. Sepi e. Kalau tong ada rencana, tulis di sini lalu minta sa bikin drafnya.`,
+    some: (n: number, when: string) => `Sa su cek acara${when || ' yang akan datang'}. Ada ${n} yang ko bisa lihat di bawah.`,
+    intro: (author: string) => `Sa su siapkan draf acara dari percakapan ini. ${author} yang periksa dan terbitkan.`,
+    ask: (said: string, asks: string) => `${said} belum jelas. Kam bisa balas di sini, ${asks}?`,
+    published: 'Acara ini su terbit. Jangan lupa datang e.',
+    became: 'Percakapan ini su jadi acara. Tekan Ikut kalau ko mau datang.',
+    followup: (author: string) => `Acaranya su selesai. ${author}, ko bisa kirim satu foto atau catatan pendek di sini? Balasan pertama dari ko jadi catatan acara.`,
+    noted: (author: string) => `Terima kasih, ${author}. Balasan ini sa simpan sebagai catatan acara.`,
+  },
+  tenang: {
+    none: (when: string) => `Belum ada acara${when} yang tercatat. Rencana acara dapat ditulis di sini, lalu Aksara dapat diminta menyiapkan drafnya.`,
+    some: (n: number, when: string) => `Ada ${n} acara${when || ' yang akan datang'} yang tercatat. Daftarnya ada di bawah.`,
+    intro: (author: string) => `Draf acara sudah disiapkan dari percakapan ini. ${author} yang memeriksa dan menerbitkannya.`,
+    ask: (said: string, asks: string) => `${said} belum jelas. Silakan balas di sini, ${asks}?`,
+    published: 'Acara ini sudah terbit.',
+    became: 'Percakapan ini sudah menjadi acara. Tekan Ikut untuk hadir.',
+    followup: (author: string) => `Acara ini sudah selesai. ${author} dapat mengirim satu foto atau catatan pendek di sini. Balasan pertama dari penulis menjadi catatan acara.`,
+    noted: (author: string) => `Terima kasih, ${author}. Balasan ini disimpan sebagai catatan acara.`,
+  },
+} satisfies Record<Register, unknown>
+
+function listText(n: number, label: string, register: Register = 'santai') {
   const when = label ? ' ' + label : ''
-  if (!n) return `Sa su cek, belum ada acara${when} yang tercatat. Kalau tong ada rencana, tulis di sini lalu minta sa bikin drafnya.`
-  return `Sa su cek acara${when || ' yang akan datang'}. Ada ${n} yang ko bisa lihat di bawah.`
+  return n ? EVENT_LINES[register].some(n, when) : EVENT_LINES[register].none(when)
 }
 const FIELD_NAMES: Record<string, [string, string]> = { title: ['nama acara', 'acaranya apa'], date: ['tanggal', 'hari apa'], start: ['jam mulai', 'jam berapa'], place: ['tempat', 'di mana'] }
-function draftText(state: string, open: string[], author: string) {
-  if (state === 'published') return 'Acara ini su terbit.'
-  const intro = `Sa su siapkan draf acara dari percakapan ini. ${author} yang periksa dan terbitkan.`
+function draftText(state: string, open: string[], author: string, register: Register = 'santai') {
+  const line = EVENT_LINES[register]
+  if (state === 'published') return line.published
+  const intro = line.intro(author)
   if (!open.length) return intro
   const names = open.map(k => FIELD_NAMES[k][0]), asks = open.map(k => FIELD_NAMES[k][1])
   const join = (x: string[]) => x.length > 1 ? x.slice(0, -1).join(', ') + ' dan ' + x.at(-1) : x[0]
   const said = join(names)
-  return `${intro} ${said.charAt(0).toUpperCase() + said.slice(1)} belum jelas. Kam bisa balas di sini, ${join(asks)}?`
+  return `${intro} ${line.ask(said.charAt(0).toUpperCase() + said.slice(1), join(asks))}`
 }
 /** RFC 5545 date-time in UTC. */
 function utc(ms: number) { return new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z') }
