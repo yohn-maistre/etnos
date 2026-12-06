@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
+  import { intlLocale } from './i18n.ts'
  import {ShoppingBag,MapPin,MessageCircle,Settings2,QrCode,Printer,X} from '@lucide/svelte'
  import {Portal} from 'bits-ui'
  import {request,type Post,type Community} from './api'
@@ -8,43 +10,43 @@
  let {post,community,loggedIn=false,onUpdated,onError}:{post:Post;community?:Community;loggedIn?:boolean;onUpdated:(post:Post)=>void;onError:(message:string)=>void}=$props()
  let editing=$state(false),busy=$state(false),price=$state(''),unit=$state(''),status=$state('open'),expiry=$state(''),error=$state(''),showTag=$state(false)
  const o=$derived(post.offering)
- const labels:Record<string,string>={open:'Terbuka',paused:'Dijeda',fulfilled:'Terpenuhi',expired:'Berakhir',withdrawn:'Ditarik'}
+ const labels:Record<string,string>={open:m.oc_open(),paused:m.oc_paused(),fulfilled:m.oc_fulfilled(),expired:m.oc_ended(),withdrawn:m.oc_withdrawn()}
  const tagUrl=$derived((typeof location!=='undefined'?location.origin:'https://etnos.space')+'/square/'+post.id)
  const tagQr=$derived(showTag?qrSvg(tagUrl,148):'')
- const priceText=$derived(!o?'':o.price===null?(o.kind==='request'?'Anggaran terbuka':'Harga dibicarakan'):o.price===0?'Gratis':new Intl.NumberFormat('id-ID',{style:'currency',currency:o.currency,maximumFractionDigits:0}).format(o.price))
+ const priceText=$derived(!o?'':o.price===null?(o.kind==='request'?m.oc_open_budget():m.oc_negotiable()):o.price===0?m.oc_free():new Intl.NumberFormat(intlLocale(),{style:'currency',currency:o.currency,maximumFractionDigits:0}).format(o.price))
  function open(){if(!o)return;price=o.price===null?'':String(o.price);unit=o.unit;status=o.status==='expired'?'open':o.status;expiry=o.expiresAt?new Date(o.expiresAt).toLocaleDateString('en-CA'):'';editing=true;error=''}
- async function save(){if(!o||busy)return;busy=true;error='';try{const result=await request<Post>('/v1/offerings/'+post.id+'/edit',{revision:o.revision,price:String(price??'').trim()?Number(price):null,unit,status,expiresAt:expiry?new Date(expiry+'T23:59:00').getTime():null,requestKey:crypto.randomUUID()});onUpdated(result);editing=false}catch(e){error=e instanceof Error?e.message:'Penawaran belum tersimpan.';onError(error)}finally{busy=false}}
+ async function save(){if(!o||busy)return;busy=true;error='';try{const result=await request<Post>('/v1/offerings/'+post.id+'/edit',{revision:o.revision,price:String(price??'').trim()?Number(price):null,unit,status,expiresAt:expiry?new Date(expiry+'T23:59:00').getTime():null,requestKey:crypto.randomUUID()});onUpdated(result);editing=false}catch(e){error=e instanceof Error?e.message:m.oc_save_failed();onError(error)}finally{busy=false}}
 </script>
-{#if o}<aside class="offering-card" aria-label={o.kind==='offer'?'Penawaran':'Kebutuhan'}>
- <div class="offering-caption"><span><ShoppingBag size={14}/>{o.kind==='offer'?'Menawarkan':'Mencari'}</span><span class:offering-closed={o.status!=='open'}>{labels[o.status]}</span></div>
+{#if o}<aside class="offering-card" aria-label={o.kind==='offer'?m.oc_offer():m.oc_need()}>
+ <div class="offering-caption"><span><ShoppingBag size={14}/>{o.kind==='offer'?m.oc_offering():m.oc_seeking()}</span><span class:offering-closed={o.status!=='open'}>{labels[o.status]}</span></div>
  <div class="offering-terms"><strong>{priceText}</strong>{#if o.unit}<span>· {o.unit}</span>{/if}</div>
  {#if o.place}<a class="offering-place" href={'/wiki/'+o.place.id}><MapPin size={13}/>{o.place.title}</a>{/if}
- {#if o.expiresAt}<small>Berlaku hingga {new Date(o.expiresAt).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})}</small>{/if}
- <div class="offering-actions">{#if o.canContact}<Button variant="outline" href={community?.visibility==='public'?'/messages?to='+post.author_id:'/square/'+post.id+'#reply'}><MessageCircle size={15}/>{community?.visibility==='public'?'Hubungi':'Diskusikan'}</Button>{:else if !loggedIn&&o.status==='open'}<Button variant="outline" href={'/login?returnTo='+encodeURIComponent(community?.visibility==='public'?'/messages?to='+post.author_id:'/square/'+post.id)}>Masuk untuk menghubungi</Button>{/if}{#if o.kind==='offer'&&community?.visibility==='public'}<Button variant="ghost" onclick={()=>showTag=true}><QrCode size={15}/>Kartu Asal</Button>{/if}{#if o.canManage}<Button variant="ghost" onclick={open}><Settings2 size={15}/>Kelola penawaran</Button>{/if}</div>
+ {#if o.expiresAt}<small>{m.oc_valid_until({ date: new Date(o.expiresAt).toLocaleDateString(intlLocale(),{day:'numeric',month:'short',year:'numeric'}) })}</small>{/if}
+ <div class="offering-actions">{#if o.canContact}<Button variant="outline" href={community?.visibility==='public'?'/messages?to='+post.author_id:'/square/'+post.id+'#reply'}><MessageCircle size={15}/>{community?.visibility==='public'?m.oc_contact():m.oc_discuss()}</Button>{:else if !loggedIn&&o.status==='open'}<Button variant="outline" href={'/login?returnTo='+encodeURIComponent(community?.visibility==='public'?'/messages?to='+post.author_id:'/square/'+post.id)}>{m.oc_login()}</Button>{/if}{#if o.kind==='offer'&&community?.visibility==='public'}<Button variant="ghost" onclick={()=>showTag=true}><QrCode size={15}/>{m.oc_tag()}</Button>{/if}{#if o.canManage}<Button variant="ghost" onclick={open}><Settings2 size={15}/>{m.oc_manage()}</Button>{/if}</div>
  {#if editing}<form class="offering-editor" onsubmit={e=>{e.preventDefault();void save()}}>
-  <label for={'offering-price-'+post.id}>{o.kind==='request'?'Anggaran (Rp)':'Harga (Rp)'}</label><Input id={'offering-price-'+post.id} type="number" min="0" step="1" bind:value={price} placeholder="Boleh dikosongkan" disabled={busy}/>
-  <label for={'offering-unit-'+post.id}>Satuan / keterangan harga</label><Input id={'offering-unit-'+post.id} bind:value={unit} maxlength={60} placeholder="Misalnya per ikat atau per jam" disabled={busy}/>
-  <label for={'offering-status-'+post.id}>Status</label><select id={'offering-status-'+post.id} bind:value={status} disabled={busy}><option value="open">Terbuka</option><option value="paused">Dijeda</option><option value="fulfilled">Terpenuhi</option></select>
-  <label for={'offering-expiry-'+post.id}>Berlaku hingga</label><Input id={'offering-expiry-'+post.id} type="date" bind:value={expiry} disabled={busy}/>
-  {#if error}<p role="alert">{error}</p>{/if}<div class="offering-actions"><Button type="submit" disabled={busy}>Simpan penawaran</Button><Button variant="ghost" disabled={busy} onclick={()=>editing=false}>Batal</Button></div>
+  <label for={'offering-price-'+post.id}>{o.kind==='request'?m.oc_budget():m.oc_price()}</label><Input id={'offering-price-'+post.id} type="number" min="0" step="1" bind:value={price} placeholder={m.oc_optional()} disabled={busy}/>
+  <label for={'offering-unit-'+post.id}>{m.oc_unit()}</label><Input id={'offering-unit-'+post.id} bind:value={unit} maxlength={60} placeholder={m.oc_unit_placeholder()} disabled={busy}/>
+  <label for={'offering-status-'+post.id}>Status</label><select id={'offering-status-'+post.id} bind:value={status} disabled={busy}><option value="open">{m.oc_open()}</option><option value="paused">{m.oc_paused()}</option><option value="fulfilled">{m.oc_fulfilled()}</option></select>
+  <label for={'offering-expiry-'+post.id}>{m.oc_valid_until_label()}</label><Input id={'offering-expiry-'+post.id} type="date" bind:value={expiry} disabled={busy}/>
+  {#if error}<p role="alert">{error}</p>{/if}<div class="offering-actions"><Button type="submit" disabled={busy}>{m.oc_save()}</Button><Button variant="ghost" disabled={busy} onclick={()=>editing=false}>{m.common_cancel()}</Button></div>
  </form>{/if}
 </aside>{/if}
 {#if showTag&&o}
 <Portal>
 <div class="kartu-asal-backdrop" role="dialog" aria-modal="true" aria-labelledby={'ka-title-'+post.id}>
  <div class="ka-bar">
-  <button type="button" onclick={()=>showTag=false}><X size={16}/>Tutup</button>
-  <button type="button" class="ka-print" onclick={()=>print()}><Printer size={16}/>Cetak Kartu Asal</button>
+  <button type="button" onclick={()=>showTag=false}><X size={16}/>{m.common_close()}</button>
+  <button type="button" class="ka-print" onclick={()=>print()}><Printer size={16}/>{m.oc_print()}</button>
  </div>
  <article class="ka-sheet">
   <div class="ka-card">
    <div class="ka-meta">
-    <small class="ka-kicker">KARTU ASAL · ETNOS</small>
+    <small class="ka-kicker">{m.oc_kicker()}</small>
     <h2 id={'ka-title-'+post.id}>{post.content?.title || post.text.slice(0, 72)}</h2>
-    <p class="ka-maker">Pembuat: <strong>{post.author.name}</strong>{#if community} · {community.title}{/if}</p>
-    {#if o.place}<p class="ka-place">Asal: {o.place.title}</p>{/if}
+    <p class="ka-maker">{m.oc_maker()} <strong>{post.author.name}</strong>{#if community} · {community.title}{/if}</p>
+    {#if o.place}<p class="ka-place">{m.oc_origin({ place: o.place.title })}</p>{/if}
     <p class="ka-price">{priceText}{#if o.unit} · {o.unit}{/if}</p>
-    <p class="ka-hint">Pindai kode QR untuk membaca cerita pembuat dan menghubungi langsung di ETNOS.</p>
+    <p class="ka-hint">{m.oc_scan()}</p>
     <small class="ka-url">{tagUrl}</small>
    </div>
    <div class="ka-qr">{@html tagQr}</div>

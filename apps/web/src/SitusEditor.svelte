@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
+  import { intlLocale } from './i18n.ts'
   // The Situs editor (docs/plan/one-page-system-2026-11-21.md §8) at /groups/:id/situs. Stewards choose a
   // template and colours, order the blocks and fill them from what the lembaga already shows in public, preview
   // the saved draft, publish versions and download situs.yaml and lembaga.yaml. The node operator switches
@@ -60,7 +62,7 @@
   const missingTypes = $derived(st ? st.choices.blocks.filter((b) => !blocks.some((x) => x.type === b.type)) : [])
   const address = $derived(st?.name ? '/situs/' + st.name : '')
   const previewSrc = $derived(address ? address + (view === 'draft' ? '?versi=draf' : '') + '#k' + frameKey : '')
-  const status = $derived(!st ? '' : st.published ? 'Terbit, versi ' + st.published : st.active ? 'Aktif, belum terbit' : st.saved ? 'Draf, belum diaktifkan' : 'Belum dibuat')
+  const status = $derived(!st ? '' : st.published ? m.se_published({ n: st.published }) : st.active ? m.se_active() : st.saved ? m.se_draft() : m.se_none())
 
   function fill(s: State) {
     st = s
@@ -83,7 +85,7 @@
     try {
       fill(await request<State>('/v1/groups/' + groupId + '/situs/state'))
     } catch (e) {
-      error = e instanceof Error ? e.message : 'Situs belum dapat dimuat.'
+      error = e instanceof Error ? e.message : m.se_load_failed()
     }
   }
   $effect(() => {
@@ -119,7 +121,7 @@
     try {
       await fn()
     } catch (e) {
-      problem = e instanceof Error ? e.message : 'Belum berhasil.'
+      problem = e instanceof Error ? e.message : m.se_failed()
     } finally {
       busy = false
     }
@@ -130,33 +132,33 @@
     fill(await request<State>('/v1/groups/' + groupId + '/situs', body))
     frameKey++
   }
-  const save = () => run(async () => { await saveNow(); notify('Draf disimpan.') })
+  const save = () => run(async () => { await saveNow(); notify(m.se_saved()) })
   const publish = () =>
     run(async () => {
       if (dirty || !st?.saved) await saveNow()
       fill(await request<State>('/v1/groups/' + groupId + '/situs/publish', {}))
       view = 'published'
       frameKey++
-      notify('Situs diterbitkan.')
+      notify(m.se_published_toast())
     })
   const unpublish = () =>
     run(async () => {
       fill(await request<State>('/v1/groups/' + groupId + '/situs/unpublish', {}))
       view = 'draft'
       frameKey++
-      notify('Situs ditarik. Alamatnya tidak menampilkan apa-apa lagi.')
+      notify(m.se_unpublished())
     })
   const setActive = (active: boolean) =>
     run(async () => {
       fill(await request<State>('/v1/groups/' + groupId + '/situs/active', { active }))
-      notify(active ? 'Situs diaktifkan. Pengelola lembaga bisa menerbitkannya.' : 'Situs dinonaktifkan. Versi yang terbit tetap tampil.')
+      notify(active ? m.se_activated() : m.se_deactivated())
     })
   const restore = (version: number) =>
     run(async () => {
       fill(await request<State>('/v1/groups/' + groupId + '/situs/restore', { version }))
       view = 'draft'
       frameKey++
-      notify('Versi ' + version + ' menjadi draf.')
+      notify(m.se_restored({ n: version }))
     })
   const download = (file: string, text: string) => {
     const url = URL.createObjectURL(new Blob([text], { type: 'application/yaml' }))
@@ -196,28 +198,28 @@
     touch()
   }
   const hint: Record<string, string> = {
-    hero: 'Nama lembaga, kalimat pendek dan foto sampul atau logo.',
-    tentang: 'Tulisan dari Ubah profil, dengan jenis, tempat dan bahasa.',
-    kegiatan: 'Posting terbaru anggota di komunitas publik lembaga.',
-    galeri: 'Foto pilihan dari posting publik lembaga.',
-    publikasi: 'Entri ensiklopedia yang dikelola lembaga dan halaman dari komunitasnya.',
-    komunitas: 'Komunitas publik lembaga.',
-    kios: 'Penawaran di Kios lembaga, bila Kios dibuka.',
-    kontak: 'Kontak dan situs web dari Ubah profil.',
+    hero: m.se_hint_hero(),
+    tentang: m.se_hint_about(),
+    kegiatan: m.se_hint_activity(),
+    galeri: m.se_hint_gallery(),
+    publikasi: m.se_hint_publications(),
+    komunitas: m.se_hint_communities(),
+    kios: m.se_hint_kios(),
+    kontak: m.se_hint_contact(),
   }
 </script>
 
-{#if error}<div class="etnos-card"><h1>Situs belum tersedia</h1><p role="alert" class="cx-hint">{error}</p><Button variant="outline" href={'/groups/' + groupId}>Kembali ke lembaga</Button></div>
+{#if error}<div class="etnos-card"><h1>{m.se_unavailable()}</h1><p role="alert" class="cx-hint">{error}</p><Button variant="outline" href={'/groups/' + groupId}>{m.se_back()}</Button></div>
 {:else if !st}<ContentSkeleton />
 {:else}
   <div class="se">
     <header class="se-head">
       <a class="se-back" href={'/groups/' + st.group.id}><ArrowLeft size={16} aria-hidden="true" />{st.group.title}</a>
       <div class="se-title">
-        <h1>Situs</h1>
+        <h1>{m.se_title()}</h1>
         <span class="se-status" class:live={!!st.published}>{status}</span>
       </div>
-      <p class="se-lede">Situs adalah halaman web lembaga dengan alamat sendiri. Isinya diambil dari data publik lembaga di ETNOS, jadi tidak perlu ditulis dua kali.</p>
+      <p class="se-lede">{m.se_lede()}</p>
       {#if st.published && st.name}<a class="se-address" href={'/situs/' + st.name} target="_blank" rel="noreferrer"><Globe size={15} aria-hidden="true" />{host}/situs/{st.name}<ExternalLink size={13} aria-hidden="true" /></a>{/if}
     </header>
 
@@ -225,33 +227,33 @@
       <section class="se-operator" aria-labelledby={uid + '-op'}>
         <label class="se-switch">
           <Switch checked={st.active} disabled={busy || !st.saved} onCheckedChange={(v) => setActive(v)} aria-labelledby={uid + '-op'} />
-          <span><strong id={uid + '-op'}>Situs aktif</strong><small>{st.saved ? 'Hanya pengelola ETNOS yang bisa mengubah ini. Pembayaran, bila ada, diatur di luar ETNOS. Bila dimatikan, versi yang sudah terbit tetap tampil.' : 'Lembaga ini belum menyimpan draf situs.'}</small></span>
+          <span><strong id={uid + '-op'}>{m.se_switch()}</strong><small>{st.saved ? m.se_switch_hint() : m.se_no_draft()}</small></span>
         </label>
-        {#if st.published}<Button variant="ghost" size="sm" disabled={busy} onclick={unpublish}>Tarik situs</Button>{/if}
+        {#if st.published}<Button variant="ghost" size="sm" disabled={busy} onclick={unpublish}>{m.se_unpublish()}</Button>{/if}
       </section>
     {/if}
-    {#if !st.active && st.canManage}<p class="se-note" role="status">Situs ini belum diaktifkan. Draf dan pratinjau bisa dipakai sekarang. Untuk menerbitkan, situs perlu diaktifkan oleh pengelola {host}.</p>{/if}
+    {#if !st.active && st.canManage}<p class="se-note" role="status">{m.se_not_active({ host })}</p>{/if}
 
-    <div class="se-panes" role="tablist" aria-label="Situs">
-      <button role="tab" aria-selected={pane === 'edit'} onclick={() => (pane = 'edit')}>Atur</button>
-      <button role="tab" aria-selected={pane === 'preview'} onclick={() => (pane = 'preview')}>Pratinjau</button>
+    <div class="se-panes" role="tablist" aria-label={m.se_title()}>
+      <button role="tab" aria-selected={pane === 'edit'} onclick={() => (pane = 'edit')}>{m.se_edit()}</button>
+      <button role="tab" aria-selected={pane === 'preview'} onclick={() => (pane = 'preview')}>{m.se_preview()}</button>
     </div>
 
     <div class="se-grid">
       <div class="se-form" class:hide={pane !== 'edit'}>
         {#if st.canManage}
           <section class="se-sec" aria-labelledby={uid + '-addr'}>
-            <h2 id={uid + '-addr'}>Alamat</h2>
+            <h2 id={uid + '-addr'}>{m.se_address()}</h2>
             <div class="se-name">
               <span class="se-prefix" aria-hidden="true">{host}/situs/</span>
-              <Input id={uid + '-name'} aria-label="Nama alamat" bind:value={name} oninput={touch} maxlength={20} disabled={st.active} autocomplete="off" spellcheck="false" />
+              <Input id={uid + '-name'} aria-label={m.se_name()} bind:value={name} oninput={touch} maxlength={20} disabled={st.active} autocomplete="off" spellcheck="false" />
             </div>
-            <p class="se-hint">{st.active ? 'Nama alamat tidak bisa diubah setelah situs diaktifkan.' : '3 sampai 20 huruf kecil, angka atau tanda hubung. Nama yang sama bisa menjadi alamat ' + name + '.' + host.replace(/^www\./, '') + ' setelah fitur itu dinyalakan.'}</p>
+            <p class="se-hint">{st.active ? m.se_name_locked() : m.se_name_hint({ address: name + '.' + host.replace(/^www\./, '') })}</p>
           </section>
 
           <section class="se-sec" aria-labelledby={uid + '-look'}>
-            <h2 id={uid + '-look'}>Tampilan</h2>
-            <div class="se-templates" role="radiogroup" aria-label="Templat">
+            <h2 id={uid + '-look'}>{m.se_look()}</h2>
+            <div class="se-templates" role="radiogroup" aria-label={m.se_template()}>
               {#each st.choices.templates as t (t.id)}
                 <button type="button" role="radio" aria-checked={template === t.id} class="se-template" onclick={() => { template = t.id; touch() }}>
                   <span class="se-mini" data-t={t.id} aria-hidden="true"><i></i><i></i><i></i></span>
@@ -260,7 +262,7 @@
                 </button>
               {/each}
             </div>
-            {#each [{ key: 'primary', title: 'Warna utama' }, { key: 'accent', title: 'Warna aksen' }] as row (row.key)}
+            {#each [{ key: 'primary', title: m.se_primary() }, { key: 'accent', title: m.se_accent() }] as row (row.key)}
               <div class="se-field">
                 <span class="se-label" id={uid + '-' + row.key}>{row.title}</span>
                 <div class="se-swatches" role="radiogroup" aria-labelledby={uid + '-' + row.key}>
@@ -272,14 +274,14 @@
               </div>
             {/each}
             <div class="se-field">
-              <Label for={uid + '-fonts'}>Huruf</Label>
+              <Label for={uid + '-fonts'}>{m.se_fonts()}</Label>
               <Choice id={uid + '-fonts'} bind:value={fonts} onchange={touch} items={st.choices.fonts.map((f) => ({ value: f.id, label: f.label }))} />
             </div>
           </section>
 
           <section class="se-sec" aria-labelledby={uid + '-blocks'}>
-            <h2 id={uid + '-blocks'}>Blok</h2>
-            <p class="se-hint">Urutan blok adalah urutan di situs. Blok tanpa isi tidak tampil.</p>
+            <h2 id={uid + '-blocks'}>{m.se_blocks()}</h2>
+            <p class="se-hint">{m.se_blocks_hint()}</p>
             <ol class="se-blocks">
               {#each blocks as b, i (b.id)}
                 <li class="se-block" class:open={open === b.id}>
@@ -288,97 +290,97 @@
                       <strong>{b.title?.trim() || label(b.type)}</strong><small>{hint[b.type]}</small>
                     </button>
                     <div class="se-block-tools">
-                      <Button variant="ghost" size="icon" aria-label={'Naikkan ' + label(b.type)} disabled={i === 0} onclick={() => move(i, -1)}><ArrowUp size={16} /></Button>
-                      <Button variant="ghost" size="icon" aria-label={'Turunkan ' + label(b.type)} disabled={i === blocks.length - 1} onclick={() => move(i, 1)}><ArrowDown size={16} /></Button>
-                      <Button variant="ghost" size="icon" aria-label={'Hapus ' + label(b.type)} disabled={blocks.length === 1} onclick={() => { blocks = blocks.filter((x) => x.id !== b.id); touch() }}><X size={16} /></Button>
+                      <Button variant="ghost" size="icon" aria-label={m.se_up({ name: label(b.type) })} disabled={i === 0} onclick={() => move(i, -1)}><ArrowUp size={16} /></Button>
+                      <Button variant="ghost" size="icon" aria-label={m.se_down({ name: label(b.type) })} disabled={i === blocks.length - 1} onclick={() => move(i, 1)}><ArrowDown size={16} /></Button>
+                      <Button variant="ghost" size="icon" aria-label={m.se_remove({ name: label(b.type) })} disabled={blocks.length === 1} onclick={() => { blocks = blocks.filter((x) => x.id !== b.id); touch() }}><X size={16} /></Button>
                     </div>
                   </div>
                   {#if open === b.id}
                     <div class="se-block-body">
-                      <Label for={uid + b.id + '-t'}>Judul blok</Label>
+                      <Label for={uid + b.id + '-t'}>{m.se_block_title()}</Label>
                       <Input id={uid + b.id + '-t'} bind:value={b.title} oninput={touch} maxlength={80} placeholder={b.type === 'hero' ? st.group.title : label(b.type)} />
                       {#if b.type === 'hero'}
-                        <Label for={uid + b.id + '-x'}>Kalimat pendek</Label>
-                        <Textarea id={uid + b.id + '-x'} bind:value={b.text} oninput={touch} rows={2} maxlength={300} placeholder="Bila kosong, keterangan singkat lembaga yang dipakai." />
-                        <Label for={uid + b.id + '-i'}>Gambar</Label>
-                        <Choice id={uid + b.id + '-i'} value={b.image ?? 'cover'} onchange={(v) => { b.image = v as Block['image']; touch() }} items={[{ value: 'cover', label: 'Foto sampul' }, { value: 'logo', label: 'Logo' }, { value: 'none', label: 'Tanpa gambar' }]} />
+                        <Label for={uid + b.id + '-x'}>{m.se_line()}</Label>
+                        <Textarea id={uid + b.id + '-x'} bind:value={b.text} oninput={touch} rows={2} maxlength={300} placeholder={m.se_line_placeholder()} />
+                        <Label for={uid + b.id + '-i'}>{m.se_image()}</Label>
+                        <Choice id={uid + b.id + '-i'} value={b.image ?? 'cover'} onchange={(v) => { b.image = v as Block['image']; touch() }} items={[{ value: 'cover', label: m.se_cover() }, { value: 'logo', label: 'Logo' }, { value: 'none', label: m.se_no_image() }]} />
                         {#if (b.image ?? 'cover') === 'cover'}
-                          <span class="se-label">Foto sampul</span>
-                          {#if st.sources.pictures.length}<div class="se-pics" role="radiogroup" aria-label="Foto sampul">
+                          <span class="se-label">{m.se_cover()}</span>
+                          {#if st.sources.pictures.length}<div class="se-pics" role="radiogroup" aria-label={m.se_cover()}>
                               {#each st.sources.pictures as p (p.id)}<button type="button" role="radio" aria-checked={cover === p.id} class="se-pic" onclick={() => { cover = cover === p.id ? null : p.id; touch() }}><img src={p.url} alt={p.alt} loading="lazy" />{#if cover === p.id}<span class="se-tick"><Check size={14} /></span>{/if}</button>{/each}
-                            </div>{:else}<p class="se-hint">Belum ada foto di posting publik lembaga. Foto sampul diambil dari foto yang dibagikan anggota di komunitas publik lembaga.</p>{/if}
+                            </div>{:else}<p class="se-hint">{m.se_no_photos_cover()}</p>{/if}
                         {/if}
                       {:else if b.type === 'kegiatan'}
-                        <Label for={uid + b.id + '-n'}>Jumlah posting</Label>
-                        <Choice id={uid + b.id + '-n'} value={String(b.limit ?? 6)} onchange={(v) => { b.limit = Number(v); touch() }} items={[3, 6, 9, 12].map((n) => ({ value: String(n), label: n + ' posting terbaru' }))} />
-                        <p class="se-hint">{st.sources.posts ? 'Posting yang disembunyikan, dihapus, atau diberi peringatan isi tidak pernah tampil.' : 'Belum ada posting publik dari anggota lembaga.'}</p>
+                        <Label for={uid + b.id + '-n'}>{m.se_post_count()}</Label>
+                        <Choice id={uid + b.id + '-n'} value={String(b.limit ?? 6)} onchange={(v) => { b.limit = Number(v); touch() }} items={[3, 6, 9, 12].map((n) => ({ value: String(n), label: m.se_latest({ n }) }))} />
+                        <p class="se-hint">{st.sources.posts ? m.se_posts_hint() : m.se_no_posts()}</p>
                       {:else if b.type === 'galeri'}
-                        <span class="se-label">Pilih foto ({b.images?.length ?? 0} dipilih)</span>
-                        {#if st.sources.pictures.length}<div class="se-pics" role="group" aria-label="Foto galeri">
+                        <span class="se-label">{m.se_pick_photos({ count: b.images?.length ?? 0 })}</span>
+                        {#if st.sources.pictures.length}<div class="se-pics" role="group" aria-label={m.se_gallery()}>
                             {#each st.sources.pictures as p (p.id)}{@const on = b.images?.includes('media:' + p.id)}<button type="button" aria-pressed={on} class="se-pic" onclick={() => toggleImage(b, p.id)}><img src={p.url} alt={p.alt} loading="lazy" />{#if on}<span class="se-tick"><Check size={14} /></span>{/if}</button>{/each}
-                          </div>{:else}<p class="se-hint">Belum ada foto di posting publik lembaga.</p>{/if}
+                          </div>{:else}<p class="se-hint">{m.se_no_photos()}</p>{/if}
                       {:else if b.type === 'komunitas'}
-                        <span class="se-label">Komunitas yang ditampilkan</span>
+                        <span class="se-label">{m.se_communities()}</span>
                         {#if st.sources.communities.length}<div class="se-checks">
                             {#each st.sources.communities as c (c.id)}<label class="se-check"><input type="checkbox" checked={(shown ?? st.sources.communities.map((x) => x.id)).includes(c.id)} onchange={() => toggleCommunity(c.id)} /><span>{c.title}</span></label>{/each}
                           </div>
-                          <p class="se-hint">Komunitas khusus anggota dan komunitas tertutup tidak pernah tampil di situs.</p>
-                        {:else}<p class="se-hint">Lembaga ini belum punya komunitas publik.</p>{/if}
+                          <p class="se-hint">{m.se_communities_hint()}</p>
+                        {:else}<p class="se-hint">{m.se_no_communities()}</p>{/if}
                       {:else if b.type === 'kios'}
-                        <p class="se-hint">{st.sources.kios ? 'Kios lembaga terbuka. Penawaran yang masih berlaku tampil di sini.' : 'Kios lembaga belum dibuka, jadi blok ini belum tampil.'}</p>
+                        <p class="se-hint">{st.sources.kios ? m.se_kios_open() : m.se_kios_closed()}</p>
                       {/if}
-                      {#if b.type !== 'hero'}<label class="se-check"><input type="checkbox" bind:checked={b.nav} onchange={touch} /><span>Tampilkan di navigasi</span></label>
-                        {#if b.nav}<Input aria-label="Label navigasi" bind:value={b.navLabel} oninput={touch} maxlength={30} />{/if}{/if}
+                      {#if b.type !== 'hero'}<label class="se-check"><input type="checkbox" bind:checked={b.nav} onchange={touch} /><span>{m.se_nav()}</span></label>
+                        {#if b.nav}<Input aria-label={m.se_nav_label()} bind:value={b.navLabel} oninput={touch} maxlength={30} />{/if}{/if}
                     </div>
                   {/if}
                 </li>
               {/each}
             </ol>
             {#if missingTypes.length}<div class="se-add">
-                <span class="se-label">Tambah blok</span>
+                <span class="se-label">{m.se_add_block()}</span>
                 <div class="se-add-row">{#each missingTypes as t (t.type)}<button type="button" class="se-chip" onclick={() => add(t.type)}><Plus size={14} aria-hidden="true" />{t.label}</button>{/each}</div>
               </div>{/if}
           </section>
 
           {#if problem}<p class="se-problem" role="alert">{problem}</p>{/if}
           <div class="se-actions">
-            <span class="se-dirty" aria-live="polite">{dirty ? 'Ada perubahan yang belum disimpan.' : st.saved ? 'Draf tersimpan.' : ''}</span>
-            <Button variant="outline" disabled={busy} onclick={save}>Simpan draf</Button>
-            <Button disabled={busy || !st.active} onclick={publish}>{st.published ? 'Terbitkan versi baru' : 'Terbitkan'}</Button>
+            <span class="se-dirty" aria-live="polite">{dirty ? m.se_dirty() : st.saved ? m.se_draft_saved() : ''}</span>
+            <Button variant="outline" disabled={busy} onclick={save}>{m.se_save()}</Button>
+            <Button disabled={busy || !st.active} onclick={publish}>{st.published ? m.se_publish_new() : m.se_publish()}</Button>
           </div>
 
           <section class="se-sec" aria-labelledby={uid + '-ver'}>
-            <h2 id={uid + '-ver'}>Versi</h2>
+            <h2 id={uid + '-ver'}>{m.se_versions()}</h2>
             {#if st.versions.length}<ul class="se-versions">
                 {#each st.versions as v (v.version)}<li>
-                    <span><strong>Versi {v.version}</strong>{#if st.published === v.version}<span class="se-tag">Sedang tampil</span>{/if}<small>{new Date(v.created).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}{v.by ? ' oleh ' + v.by : ''}</small></span>
-                    <Button variant="ghost" size="sm" disabled={busy} onclick={() => restore(v.version)}><RotateCcw size={14} />Jadikan draf</Button>
+                    <span><strong>{m.se_version({ n: v.version })}</strong>{#if st.published === v.version}<span class="se-tag">{m.se_live()}</span>{/if}<small>{new Date(v.created).toLocaleDateString(intlLocale(), { day: 'numeric', month: 'long', year: 'numeric' })}{v.by ? ' ' + m.se_by({ name: v.by }) : ''}</small></span>
+                    <Button variant="ghost" size="sm" disabled={busy} onclick={() => restore(v.version)}><RotateCcw size={14} />{m.se_restore()}</Button>
                   </li>{/each}
               </ul>
-              {#if st.published}<div class="se-row-end"><Button variant="ghost" size="sm" disabled={busy} onclick={unpublish}>Tarik situs</Button></div>{/if}
-            {:else}<p class="se-hint">Setiap kali situs diterbitkan, versi baru tersimpan di sini. Versi lama bisa dijadikan draf lagi.</p>{/if}
+              {#if st.published}<div class="se-row-end"><Button variant="ghost" size="sm" disabled={busy} onclick={unpublish}>{m.se_unpublish()}</Button></div>{/if}
+            {:else}<p class="se-hint">{m.se_versions_hint()}</p>{/if}
           </section>
 
           <section class="se-sec" aria-labelledby={uid + '-exp'}>
-            <h2 id={uid + '-exp'}>Unduh berkas</h2>
-            <p class="se-hint">situs.yaml berisi pengaturan situs, dan lembaga.yaml berisi data publik lembaga dengan alamat fotonya. Keduanya bisa dibawa ke tempat lain.</p>
-            <Button variant="outline" disabled={busy} onclick={exportFiles}><Download size={15} />Unduh situs.yaml dan lembaga.yaml</Button>
+            <h2 id={uid + '-exp'}>{m.se_download_title()}</h2>
+            <p class="se-hint">{m.se_download_hint()}</p>
+            <Button variant="outline" disabled={busy} onclick={exportFiles}><Download size={15} />{m.se_download()}</Button>
           </section>
-        {:else}<p class="se-hint">Hanya pengelola lembaga yang bisa mengubah situs ini.</p>{/if}
+        {:else}<p class="se-hint">{m.se_stewards_only()}</p>{/if}
       </div>
 
       <div class="se-preview" class:hide={pane !== 'preview'}>
         <div class="se-preview-bar">
-          <div class="se-seg" role="radiogroup" aria-label="Yang ditampilkan">
-            <button type="button" role="radio" aria-checked={view === 'draft'} onclick={() => (view = 'draft')}>Draf</button>
-            <button type="button" role="radio" aria-checked={view === 'published'} disabled={!st.published} onclick={() => (view = 'published')}>Terbit</button>
+          <div class="se-seg" role="radiogroup" aria-label={m.se_showing()}>
+            <button type="button" role="radio" aria-checked={view === 'draft'} onclick={() => (view = 'draft')}>{m.se_draft_tab()}</button>
+            <button type="button" role="radio" aria-checked={view === 'published'} disabled={!st.published} onclick={() => (view = 'published')}>{m.se_live_tab()}</button>
           </div>
-          <span class="se-hint">{view === 'draft' ? (dirty ? 'Simpan draf untuk melihat perubahan.' : 'Draf yang terakhir disimpan.') : 'Yang dilihat pengunjung.'}</span>
-          {#if address}<a class="se-open" href={address + (view === 'draft' ? '?versi=draf' : '')} target="_blank" rel="noreferrer" aria-label="Buka di tab baru"><Eye size={16} /></a>{/if}
+          <span class="se-hint">{view === 'draft' ? (dirty ? m.se_save_to_see() : m.se_last_saved()) : m.se_visitors()}</span>
+          {#if address}<a class="se-open" href={address + (view === 'draft' ? '?versi=draf' : '')} target="_blank" rel="noreferrer" aria-label={m.se_new_tab()}><Eye size={16} /></a>{/if}
         </div>
         {#if previewSrc && (st.saved || view === 'published')}
-          {#key previewSrc}<iframe title={view === 'draft' ? 'Pratinjau draf situs' : 'Situs yang terbit'} src={previewSrc} loading="lazy"></iframe>{/key}
-        {:else}<div class="se-empty"><p>Simpan draf pertama untuk melihat pratinjau.</p></div>{/if}
+          {#key previewSrc}<iframe title={view === 'draft' ? m.se_preview_draft() : m.se_preview_live()} src={previewSrc} loading="lazy"></iframe>{/key}
+        {:else}<div class="se-empty"><p>{m.se_save_first()}</p></div>{/if}
       </div>
     </div>
   </div>
