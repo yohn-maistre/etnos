@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Studio, for the node operator: per collection, the ID of a Local Contexts Hub project and the Notices that the
+  // Dasbor, for the node operator: per collection, the ID of a Local Contexts Hub project and the Notices that the
   // operator adds beside the ones ETNOS ships. There is no field for a Label: Labels are applied only by
   // communities on the Hub, and the pages link to the project to show them (docs/decisions/local-contexts-2026-11-28.md).
   import { onMount } from 'svelte'

@@ -12,5 +12,5 @@ export function loadLocalContexts(): Promise<LcCollection[]> {
     .catch(() => { loading = null; return [] })
   return loading
 }
-/** Drop the cached list after the operator changed it in Studio. */
+/** Drop the cached list after the operator changed it in the Dasbor. */
 export function reloadLocalContexts() { loading = null }

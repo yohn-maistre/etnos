@@ -1,5 +1,4 @@
 <script lang="ts">
- import StudioTabs from './StudioTabs.svelte'
  import WikiPolicy from './WikiPolicy.svelte'
  import {notify} from './notifications.svelte'
  import {untrack} from 'svelte'
@@ -40,7 +39,7 @@
  async function applySeedLabels(){if(seedBusy)return;seedBusy=true;catalogueError='';try{seedResult=await request<SeedResult>('/v1/contexts/seed-labels',{});notify(seedResult.added?'Label awal dipasang.':'Label awal sudah lengkap. Tidak ada yang diubah.')}catch(e){catalogueError=e instanceof Error?e.message:'Label belum dapat dipasang.'}finally{seedBusy=false}}
  async function loadCatalogue(){if(catalogueBusy)return;catalogueBusy=true;catalogueError='';try{catalogueResult=await request<CatalogueResult>('/v1/contexts/catalogue',{});notify(catalogueResult.created||catalogueResult.linked||catalogueResult.updated?'Katalog dimuat.':'Katalog sudah lengkap. Tidak ada yang diubah.')}catch(e){catalogueError=e instanceof Error?e.message:'Katalog belum dapat dimuat.'}finally{catalogueBusy=false}}
  async function load(){const mine=++generation;loading=true;error=''
-  try{const info=await request<{communities:Room[];residentProvider:string;acquisitionConfigured:boolean}>('/v1/studio');if(mine!==generation)return;rooms=info.communities;provider=info.residentProvider;acquisition=info.acquisitionConfigured;scope=rooms.some(r=>r.id===scope)?scope:rooms.find(r=>r.visibility==='public')?.id??'';await loadScope(scope,mine)}catch(e){error=e instanceof Error?e.message:'Studio belum dapat dimuat.'}finally{if(mine===generation)loading=false}}
+  try{const info=await request<{communities:Room[];residentProvider:string;acquisitionConfigured:boolean}>('/v1/studio');if(mine!==generation)return;rooms=info.communities;provider=info.residentProvider;acquisition=info.acquisitionConfigured;const wanted=new URLSearchParams(location.search).get('komunitas')??'';scope=rooms.some(r=>r.id===scope)?scope:rooms.some(r=>r.id===wanted&&r.visibility==='public')?wanted:rooms.find(r=>r.visibility==='public')?.id??'';await loadScope(scope,mine)}catch(e){error=e instanceof Error?e.message:'Konten belum dapat dimuat.'}finally{if(mine===generation)loading=false}}
  async function loadScope(id:string,mine=++generation){error='';resident=null;sources=[];items=[];jobs=[];entries=[]
   if(!id)return
   try{const [ss,is,rs,js,as]=await Promise.all([request<Source[]>('/v1/discovery/sources?community='+id),request<Item[]>('/v1/discovery/items?review=true&community='+id),request<ResidentState>('/v1/resident/config?community='+id),request<Job[]>('/v1/resident/jobs?community='+id),request<Entry[]>('/v1/agents')]);if(mine!==generation)return;sources=ss;items=is;resident=rs;jobs=js;entries=as;agentId=rs?.config?.agent_id??as.find(a=>a.community.id===id&&a.family==='aksara')?.agent_id??'';postingId=rs?.config?.posting_mandate_id??'';editorialId=rs?.config?.editorial_mandate_id??'';dailyLimit=String(rs?.config?.daily_limit??3);intervalMinutes=String(rs?.config?.interval_minutes??360);announceKnowledge=!!rs?.config?.announce_knowledge;mentionsEnabled=!!rs?.config?.mentions_enabled}catch(e){if(mine===generation)error=e instanceof Error?e.message:'Data komunitas belum tersedia.'}}
@@ -62,10 +61,9 @@
 </script>
 
 <div class="studio-page">
-<StudioTabs current="community" operator={auth.steward}/>
-{#if !auth.actor}<section class="etnos-nodata"><Radio size={28}/><h1>Studio komunitas</h1><Button href="/login">Masuk</Button></section>
+{#if !auth.actor}<section class="etnos-nodata"><Radio size={28}/><h1>Konten</h1><Button href="/login">Masuk</Button></section>
 {:else if loading}<ContentSkeleton/>{:else}
- <div class="commons-page-head"><div><h1>Studio</h1><p class="cx-hint">Sumber, pengetahuan & penghuni komunitas.</p></div><a class="commons-quiet-link" href="/wiki"><BookOpen size={16}/>Catatan bersama</a></div>
+ <div class="commons-page-head"><div><h1>Konten</h1><p class="cx-hint">Sumber, Ensiklopedia dan Aksara di komunitas yang kamu kelola.</p></div><a class="commons-quiet-link" href="/wiki"><BookOpen size={16}/>Catatan bersama</a></div>
  {#if error}<p class="commons-alert" role="alert">{error}</p>{/if}
  {#if auth.steward}<section class="studio-catalogue" aria-labelledby="studio-catalogue-heading"><div class="commons-section-heading"><h2 id="studio-catalogue-heading">Katalog tempat</h2><a class="commons-quiet-link" href="/contexts">Lihat tempat<ArrowUpRight size={14}/></a></div><div class="studio-catalogue-body">
   <p class="cx-hint">{catalogueInfo?catalogueInfo.entries+' konteks: wilayah, provinsi, kabupaten dan kota, bahasa, serta topik. ':''}Yang belum ada akan dibuat. Judul dan keterangan yang sudah disunting tidak diubah, dan tidak ada yang dihapus.</p>
@@ -76,7 +74,7 @@
   {#if seedResult}<p class="studio-catalogue-result" role="status"><span><strong>{seedResult.added}</strong> dipasang</span><span><strong>{seedResult.present}</strong> sudah ada</span>{#if seedResult.missingPages.length}<span><strong>{seedResult.missingPages.length}</strong> halaman belum terbit</span>{/if}{#if seedResult.missingContexts.length}<span><strong>{seedResult.missingContexts.length}</strong> label belum ada di katalog</span>{/if}</p>{/if}
   {#if catalogueError}<p class="commons-inline-error" role="alert">{catalogueError}</p>{/if}
  </div></section>{/if}
- {#if !rooms.length}<div class="etnos-nodata"><h2>Kamu belum mengelola komunitas</h2><p>Studio tersedia setelah kamu menjadi pengelola sebuah komunitas.</p><Button variant="outline" href="/communities">Lihat komunitas</Button></div>{:else}
+ {#if !rooms.length}<div class="etnos-nodata"><h2>Kamu belum mengelola komunitas</h2><p>Bagian ini tersedia setelah kamu menjadi pengelola sebuah komunitas.</p><Button variant="outline" href="/communities">Lihat komunitas</Button></div>{:else}
  <div class="commons-scope"><label for="studio-scope">Komunitas</label><select id="studio-scope" disabled={busy} bind:value={scope} onchange={()=>void loadScope(scope)}><option value="">Pilih komunitas publik</option>{#each rooms.filter(r=>r.visibility==='public') as room}<option value={room.id}>{room.title}</option>{/each}</select></div>
  {#if scope}
  <nav class="commons-tabs" aria-label="Studio"><button class:active={section==='sources'} onclick={()=>section='sources'}><Rss size={16}/>Sumber</button><button class:active={section==='resident'} onclick={()=>section='resident'}><Bot size={16}/>Penghuni</button><button class:active={section==='activity'} onclick={()=>section='activity'}>Aktivitas</button><button class:active={section==='wiki'} onclick={()=>section='wiki'}><BookOpen size={16}/>Ensiklopedia</button></nav>

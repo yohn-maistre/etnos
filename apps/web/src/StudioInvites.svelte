@@ -1,16 +1,18 @@
 <script lang="ts">
-  // Studio, Undangan: the operator makes invitation links and works through the request queue (src/oauth.ts).
-  // A link's code is shown once, right after it is made; the node keeps only its hash.
-  import { Copy, Link2, Plus, Check, X } from '@lucide/svelte'
+  // Dasbor, Undangan: the operator makes invitation links and works through the request queue (src/oauth.ts).
+  // A link made here is shown once, right after it is made; the node keeps only its hash. An approved request keeps
+  // its link sealed on the node, so its ready message can be copied or sent by WhatsApp until the link is used.
+  import { Copy, Link2, Plus, Check, X, MessageCircle } from '@lucide/svelte'
+  import { Checkbox } from '$lib/components/ui/checkbox/index.js'
+  import { phoneNumber, readyMessage, whatsappLink } from './dasbor'
   import { Button } from '$lib/components/ui/button/index.js'
   import { Input } from '$lib/components/ui/input/index.js'
-  import StudioTabs from './StudioTabs.svelte'
   import ContentSkeleton from './ContentSkeleton.svelte'
   import { request, relativeDate, type Auth } from './api'
   import { notify } from './notifications.svelte'
 
   type Invitation = { id: string; created: number; expires: number; revoked: number; used_at: number | null; uses: number; maxUses: number }
-  type InviteRequest = { id: string; name: string; contact: string; reason: string; created: number; state: 'pending' | 'approved'; decided: number | null }
+  type InviteRequest = { id: string; name: string; contact: string; reason: string; created: number; state: 'pending' | 'approved'; decided: number | null; url: string | null; used: boolean }
   type Made = { id: string; url: string; expires: number; maxUses: number }
 
   let { auth }: { auth: Auth } = $props()
@@ -21,7 +23,7 @@
     days = $state('7'),
     uses = $state('1'),
     made = $state<Made | null>(null),
-    approved = $state<Record<string, string>>({}),
+    selected = $state<string[]>([]),
     hostLinks = $state(false),
     resetHandle = $state(''),
     resetUrl = $state('')
@@ -77,19 +79,35 @@
   const revoke = (i: Invitation) => act(async () => { await request('/auth/enrollment-invites/' + i.id + '/revoke', {}) })
   const approve = (r: InviteRequest) =>
     act(async () => {
-      const link = await request<Made>('/auth/invite-requests/' + r.id + '/approve', {})
-      approved = { ...approved, [r.id]: link.url }
+      await request<Made>('/auth/invite-requests/' + r.id + '/approve', {})
+      selected = selected.filter((x) => x !== r.id)
     })
+  const approveSelected = () =>
+    act(async () => {
+      const ids = selected.filter((id) => pending.some((r) => r.id === id))
+      const result = await request<{ approved: unknown[] }>('/auth/invite-requests/approve', { ids })
+      selected = []
+      notify(result.approved.length === 1 ? '1 permintaan disetujui.' : result.approved.length + ' permintaan disetujui.')
+    })
+  async function copyMessage(r: InviteRequest) {
+    try {
+      await navigator.clipboard.writeText(readyMessage(r.name, r.url!))
+      notify('Pesan disalin.')
+    } catch {
+      notify('Pesan belum dapat disalin. Pilih teksnya lalu salin sendiri.')
+    }
+  }
+  const toggle = (id: string, on: boolean) => (selected = on ? [...new Set([...selected, id])] : selected.filter((x) => x !== id))
   const decline = (r: InviteRequest) => act(async () => { await request('/auth/invite-requests/' + r.id + '/decline', {}) })
   const makeReset = () =>
     act(async () => {
       resetUrl = (await request<{ url: string }>('/auth/host-reset-links', { handle: resetHandle.trim() })).url
     })
   const pending = $derived(requests.filter((r) => r.state === 'pending'))
+  const allSelected = $derived(pending.length > 0 && pending.every((r) => selected.includes(r.id)))
 </script>
 
 <div class="studio-page studio-invites">
-  <StudioTabs current="invites" operator={auth.steward} />
   {#if !auth.steward}
     <section class="etnos-nodata"><h1>Undangan</h1><p>Halaman ini hanya untuk pengelola ETNOS.</p></section>
   {:else if error}
@@ -121,17 +139,37 @@
     </section>
 
     <section class="si-section" aria-labelledby="si-requests">
-      <h2 id="si-requests">Permintaan undangan{pending.length ? ' (' + pending.length + ')' : ''}</h2>
-      <p class="cx-hint">Hanya pengelola yang dapat membaca permintaan ini. Menyetujui membuat tautan untuk satu orang yang berlaku 14 hari. Menolak menghapus permintaan.</p>
+      <h2 id="si-requests">Permintaan undangan{pending.length ? ' (' + pending.length + ' menunggu)' : ''}</h2>
+      <p class="cx-hint">Hanya pengelola yang dapat membaca permintaan ini. Menyetujui membuat tautan untuk satu orang yang berlaku 14 hari. Setelah itu salin pesannya atau kirim lewat WhatsApp dari ponselmu sendiri. ETNOS tidak mengirim apa pun. Menolak menghapus permintaan.</p>
       {#if !requests.length}<p class="si-empty">Belum ada permintaan.</p>{/if}
+      {#if pending.length > 1}
+        <div class="si-batch">
+          <label class="si-check"><Checkbox checked={allSelected} onCheckedChange={(on) => (selected = on ? pending.map((r) => r.id) : [])} aria-label="Pilih semua permintaan yang menunggu" />Pilih semua</label>
+          <Button disabled={busy || !selected.length} onclick={approveSelected}><Check size={15} />Setujui {selected.length ? selected.length + ' ' : ''}yang dipilih</Button>
+        </div>
+      {/if}
       {#each requests as r (r.id)}
-        <article class="si-row">
+        <article class="si-row" class:si-approved={r.state === 'approved'} class:si-selectable={r.state === 'pending' && pending.length > 1}>
+          {#if r.state === 'pending' && pending.length > 1}<Checkbox class="si-row-check" checked={selected.includes(r.id)} onCheckedChange={(on) => toggle(r.id, on === true)} aria-label={'Pilih ' + r.name} />{/if}
           <div class="si-main">
             <h3>{r.name}</h3>
             <p class="si-contact">{r.contact}</p>
             {#if r.reason}<p>{r.reason}</p>{/if}
             <small>{relativeDate(r.created)}{r.state === 'approved' && r.decided ? ' · disetujui ' + relativeDate(r.decided) : ''}</small>
-            {#if approved[r.id]}<div class="si-url"><code>{approved[r.id]}</code><Button variant="outline" onclick={() => copy(approved[r.id])}><Copy size={15} />Salin</Button></div>{/if}
+            {#if r.state === 'approved'}
+              {#if r.url}
+                {@const phone = phoneNumber(r.contact)}
+                <div class="si-ready">
+                  <p class="si-message">{readyMessage(r.name, r.url)}</p>
+                  <div class="si-ready-actions">
+                    <Button variant="outline" size="sm" onclick={() => copyMessage(r)}><Copy size={14} />Salin pesan</Button>
+                    {#if phone}<Button variant="outline" size="sm" href={whatsappLink(phone, readyMessage(r.name, r.url))} target="_blank" rel="noopener noreferrer"><MessageCircle size={14} />Kirim lewat WhatsApp</Button>{/if}
+                  </div>
+                </div>
+              {:else}
+                <p class="si-state">{r.used ? 'Tautan sudah dipakai.' : 'Tautan tidak lagi berlaku.'}</p>
+              {/if}
+            {/if}
           </div>
           <div class="si-actions">
             {#if r.state === 'pending'}
@@ -179,7 +217,7 @@
   .si-section h2 { font-size: 1.05rem; font-weight: 650; margin: 0; }
   .si-form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 16px; }
   .si-form label { display: grid; gap: 6px; font-size: 14px; font-weight: 500; min-width: 140px; }
-  .si-form select { min-height: 36px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--background); color: var(--foreground); font: inherit; }
+  .si-form select { height: 42px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--background); color: var(--foreground); font: inherit; }
   .si-made { display: grid; gap: 8px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--muted); }
   .si-made p { margin: 0; font-size: 14.5px; }
   .si-url { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
@@ -192,5 +230,16 @@
   .si-main small { color: var(--muted-foreground); font-size: 13px; }
   .si-actions { display: flex; gap: 8px; align-items: start; }
   .si-empty { margin: 0; color: var(--muted-foreground); font-size: 14.5px; }
-  @media (max-width: 767px) { .si-section { padding-inline: 16px; } }
+  .si-batch { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .si-check { display: inline-flex; align-items: center; gap: 10px; font-size: 14.5px; font-weight: 500; min-height: 44px; cursor: pointer; }
+  .si-row { align-items: flex-start; }
+  .si-row :global(.si-row-check) { margin-top: 3px; }
+  .si-ready { display: grid; gap: 10px; margin-top: 8px; padding: 12px 14px; border-radius: 12px; background: color-mix(in oklab, var(--foreground) 4%, transparent); }
+  .si-message { font-size: 14.5px; overflow-wrap: anywhere; }
+  .si-ready-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .si-state { color: var(--muted-foreground); font-size: 14px; }
+  @media (max-width: 767px) {
+    .si-section { padding-inline: 16px; }
+    .si-selectable .si-actions { padding-left: 28px; }
+  }
 </style>

@@ -9,6 +9,7 @@
     path,
     heading,
     auth,
+    stewards = false,
     unread = 0,
     onBack,
     onCompose,
@@ -22,6 +23,7 @@
     path: string
     heading: string
     auth: Auth
+    stewards?: boolean
     unread?: number
     onBack: () => void
     onCompose: () => void
@@ -37,6 +39,7 @@
     {path}
     {heading}
     {auth}
+    {stewards}
     {unread}
     {onBack}
     {onCompose}

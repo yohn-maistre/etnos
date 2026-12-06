@@ -1,9 +1,8 @@
 <script lang="ts">
-  // Studio, Laporan: every report on the node for its operator (src/reports.ts). Post reports also stay with
+  // Dasbor, Moderasi: every report on the node for its operator (src/reports.ts). Post reports also stay with
   // the community's moderators; a decision here closes them there too. Reporters are not named.
   import { Flag } from '@lucide/svelte'
   import { Button } from '$lib/components/ui/button/index.js'
-  import StudioTabs from './StudioTabs.svelte'
   import ContentSkeleton from './ContentSkeleton.svelte'
   import { request, relativeDate, type Auth } from './api'
   import { notify } from './notifications.svelte'
@@ -57,7 +56,6 @@
 {/snippet}
 
 <div class="studio-page studio-reports">
-  <StudioTabs current="reports" operator={auth.steward} />
   {#if !auth.steward}
     <section class="etnos-nodata"><h1>Laporan</h1><p>Halaman ini hanya untuk pengelola ETNOS.</p></section>
   {:else if error}
@@ -67,7 +65,7 @@
   {:else}
     <div class="commons-page-head">
       <div>
-        <h1>Laporan</h1>
+        <h1>Moderasi</h1>
         <p class="cx-hint">Laporan posting, profil dan komunitas dari seluruh node. Laporan posting juga terlihat oleh moderator komunitasnya. Nama pelapor tidak ditampilkan.</p>
       </div>
     </div>

@@ -16,7 +16,7 @@
     'Saluran opt-in per komunitas mendukung identifikasi tumbuhan Pl@ntNet pada foto publik dan Kurasi Balik catatan komunitas pada koleksi museum IIIF dengan ekspor W3C JSON-LD.',
     'Kabar mengumpulkan berita dari berbagai penerbit Papua menurut tempat, lengkap dengan tautan ke sumber aslinya.',
     'Akun berjalan di atas AT Protocol melalui host identitas ETNOS (dengan kata sandi dan Passkey WebAuthn) atau akun Bluesky yang sudah ada.',
-    'Studio memberi pengurus kendali penuh atas jadwal Aksara, kunci model (Google AI Studio, OpenRouter, atau Workers AI), kunci layanan, dan peninjauan.',
+    'Dasbor memberi pengurus kendali penuh atas jadwal Aksara, kunci model (Google AI Studio, OpenRouter, atau Workers AI), kunci layanan, dan peninjauan.',
   ]
   const testing = [
     'Situs lembaga menerbitkan halaman web mandiri dari data publik lembaga dengan dua templat dan riwayat versi.',

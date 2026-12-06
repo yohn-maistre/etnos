@@ -20,7 +20,7 @@
     Menu,
     X,
     Sparkle,
-    SlidersHorizontal,
+    LayoutDashboard,
     ArrowLeft,
     ChevronDown,
     RefreshCw,
@@ -34,6 +34,7 @@
     path,
     heading,
     auth,
+    stewards = false,
     unread = 0,
     onBack,
     onCompose,
@@ -47,6 +48,8 @@
     path: string
     heading: string
     auth: Auth
+    /** The reader looks after at least one community: the Dasbor is their home for it. */
+    stewards?: boolean
     unread?: number
     onBack: () => void
     onCompose: () => void
@@ -61,7 +64,7 @@
   let contextScroll=$state<HTMLDivElement|null>(null)
   $effect(()=>{void path;if(contextScroll)contextScroll.scrollTop=0})
   // The top group holds the places to go and the librarian; the bottom group belongs to the reader. Pesan,
-  // Aktivitas and Tersimpan need an account and Studio is for operators, so visitors see Pengaturan and Masuk there.
+  // Aktivitas and Tersimpan need an account and the Dasbor is for the operator and community stewards, so visitors see Pengaturan and Masuk there.
   // The Ensiklopedia has no item of its own: it is a section of Jelajah, and Jelajah stays lit on every /wiki page.
   type NavItem = { href: string; label: string; icon: typeof Home; note?: string }
   const places: NavItem[] = [
@@ -78,7 +81,7 @@
           { href: '/saved', label: 'Tersimpan', icon: Bookmark },
         ]
       : []),
-    ...(auth.steward ? [{ href: '/studio', label: 'Studio', icon: SlidersHorizontal }] : []),
+    ...(auth.steward || (auth.actor && stewards) ? [{ href: '/dashboard', label: 'Dasbor', icon: LayoutDashboard }] : []),
     // Visitors get the page that says what ETNOS is, so the foot of the menu is not only a button.
     ...(auth.actor ? [] : [{ href: '/tentang', label: 'Tentang ETNOS', icon: Info }]),
     { href: '/preferences', label: 'Pengaturan', icon: Settings2 },

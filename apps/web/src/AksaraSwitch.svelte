@@ -66,7 +66,7 @@
     } catch (e) { error = e instanceof Error ? e.message : 'Kunci belum tersimpan.' } finally { busy = false }
   }
   async function removeKey() {
-    if (busy || !confirm('Hapus kunci model dari Studio? Aksara kembali ke kunci GitHub atau ke Workers AI tanpa kunci.')) return
+    if (busy || !confirm('Hapus kunci model dari Dasbor? Aksara kembali ke kunci GitHub atau ke Workers AI tanpa kunci.')) return
     busy = true
     try { await request('/v1/ops/model-key', { remove: true }); await load(); keyNote = 'Kunci dihapus.' } catch (e) { error = e instanceof Error ? e.message : 'Kunci belum terhapus.' } finally { busy = false }
   }

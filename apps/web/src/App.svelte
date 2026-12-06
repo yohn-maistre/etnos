@@ -125,7 +125,10 @@
     profile = $state<Actor | null>(null)
   // The old place and topic directories now live as sections of Jelajah.
   function directoryTarget(p:string,q:string){return p==='/topics'?'topik':p==='/contexts'&&!q.includes('create=true')?'tempat':''}
-  function commonsPath(value:string){return value==='/knowledge'?'/wiki':value.startsWith('/knowledge/')?'/wiki/notes/'+value.slice('/knowledge/'.length):value}
+  // Studio became the Dasbor (docs/plan/dasbor-2026-12-06.md); its old addresses open the matching section.
+  const STUDIO:Record<string,string>={'/studio':'/dashboard','/studio/undangan':'/dashboard/undangan','/studio/laporan':'/dashboard/moderasi','/studio/pengaturan':'/dashboard/sistem'}
+  const DASBOR=['angka','undangan','moderasi','aksara','konten','sistem']
+  function commonsPath(value:string){return STUDIO[value]??(value==='/knowledge'?'/wiki':value.startsWith('/knowledge/')?'/wiki/notes/'+value.slice('/knowledge/'.length):value)}
   const firstWelcome = location.pathname === '/' && !hasSeenWelcome()
   const initialBoot = location.pathname === '/' && (firstWelcome || !hasBootedThisSession())
   let bootExitTimer: ReturnType<typeof setTimeout> | undefined
@@ -329,8 +332,8 @@
         : posts,
   )
   const heading = $derived(
-    parts[0] === 'studio'
-      ? 'Studio'
+    parts[0] === 'dashboard'
+      ? 'Dasbor'
       : parts[0] === 'offers'
         ? 'Penawaran'
       : parts[0] === 'knowledge'
@@ -400,7 +403,7 @@
   function linkedTab(pathname: string, query: string) {
     if (!pathname.startsWith('/communities/')) return null
     const t = new URLSearchParams(query).get('tab')
-    return t && ['discussion', 'events', 'wiki', 'kamus', 'media', 'voices', 'offers', 'about'].includes(t) ? t : null
+    return t && ['discussion', 'events', 'wiki', 'kamus', 'media', 'voices', 'offers', 'about', 'kelola'].includes(t) ? t : null
   }
   function saveScroll() {
     window.history.replaceState(
@@ -1076,6 +1079,7 @@
   {path}
   {heading}
   {auth}
+  stewards={memberships.some((m) => ['owner', 'moderator'].includes(m.role))}
   {unread}
   onBack={goBack}
   onCompose={() => open('compose')}
@@ -1157,16 +1161,10 @@
     {#await import('./KnowledgePage.svelte') then module}<module.default {auth} {path} {navigate}/>{/await}
   {:else if path === '/offers'}
     {#await import('./OfferingCatalog.svelte') then module}<module.default {auth} {communities} {memberships} onCreate={()=>startOffering()}/>{/await}
-  {:else if path === '/studio'}
-    {#await import('./StudioPage.svelte') then module}<module.default {auth}/>{/await}
+  {:else if parts[0] === 'dashboard' && (!parts[1] || DASBOR.includes(parts[1])) && !parts[2]}
+    {#await import('./DashboardPage.svelte')}<ContentSkeleton />{:then module}<module.default {auth} section={(parts[1] ?? 'ringkasan') as import('./dasbor').DasborSection} />{/await}
   {:else if path === '/mulai'}
     {#await import('./FirstRun.svelte')}<ContentSkeleton />{:then module}<module.default {auth} {navigate} onDone={() => (auth = { ...auth, firstRun: false })} />{/await}
-  {:else if path === '/studio/undangan'}
-    {#await import('./StudioInvites.svelte')}<ContentSkeleton />{:then module}<module.default {auth}/>{/await}
-  {:else if path === '/studio/laporan'}
-    {#await import('./StudioReports.svelte')}<ContentSkeleton />{:then module}<module.default {auth}/>{/await}
-  {:else if path === '/studio/pengaturan'}
-    {#await import('./DeploymentSettings.svelte')}<ContentSkeleton />{:then module}<module.default {auth}/>{/await}
   {:else if path === '/agents'}
     {#await import('./AgentConnections.svelte') then module}<module.default
         {auth}
@@ -1176,7 +1174,7 @@
     <Card.Root class="etnos-card etnos-preferences">
       {#if auth.actor}<PushPreference />{/if}
       <AppearancePanel />
-      <a class="cx-list-row" href="/studio">Studio: komunitas, agen & koneksi <ChevronRight size={16}/></a>
+      {#if auth.steward || memberships.some((m) => ['owner', 'moderator'].includes(m.role))}<a class="cx-list-row" href="/dashboard">Dasbor <ChevronRight size={16}/></a>{/if}
       <VaultTransfer actorId={auth.actor?.id} />
       <a class="cx-list-row" href="/tentang">
         Tentang ETNOS <ChevronRight size={16} />
@@ -1378,7 +1376,7 @@
               <Plus size={14} />Posting
             </Button>{/if}{#if isSteward(community.id)}<Button
               class="cx-button small"
-              onclick={() => open('manage', community.id)}
+              onclick={() => (tab = 'kelola')}
               type="button"
               variant="outline"
             >
@@ -1404,11 +1402,11 @@
               Media
             </Tabs.Trigger><Tabs.Trigger value="voices">
               Suara
-            </Tabs.Trigger><Tabs.Trigger value="offers">Penawaran</Tabs.Trigger><Tabs.Trigger value="about">Tentang</Tabs.Trigger>
+            </Tabs.Trigger><Tabs.Trigger value="offers">Penawaran</Tabs.Trigger><Tabs.Trigger value="about">Tentang</Tabs.Trigger>{#if isSteward(community.id) || auth.steward}<Tabs.Trigger value="kelola">Kelola</Tabs.Trigger>{/if}
           </Tabs.List>
         </div>
         <Tabs.Content value={tab}>
-          {#if tab==='events'}{#await import('./CommunityEvents.svelte') then module}<module.default communityId={community.id} member={isMember(community.id)} onCreate={() => { open('compose', community!.id); composeKind = 'event' }}/>{/await}{:else if tab==='kamus'}{#await import('./KamusTab.svelte') then module}<module.default communityId={community.id} title={community.title} steward={isSteward(community.id)} operator={auth.steward} member={isMember(community.id)} visibility={community.visibility} onChanged={() => { kamusStarted[community.id] = true; periksaTick++ }}/>{/await}{:else if tab==='offers'}{#await import('./OfferingCatalog.svelte') then module}<module.default {auth} {communities} {memberships} communityId={community.id} compact onCreate={()=>startOffering(community.id)}/>{/await}{:else if tab === 'voices'}{#await import('./EngagementPage.svelte') then module}<module.default
+          {#if tab==='kelola' && (isSteward(community.id) || auth.steward)}{#await import('./CommunityKelola.svelte')}<ContentSkeleton />{:then module}<module.default {community} steward={isSteward(community.id)} onSettings={() => open('manage', community!.id)} />{/await}{:else if tab==='events'}{#await import('./CommunityEvents.svelte') then module}<module.default communityId={community.id} member={isMember(community.id)} onCreate={() => { open('compose', community!.id); composeKind = 'event' }}/>{/await}{:else if tab==='kamus'}{#await import('./KamusTab.svelte') then module}<module.default communityId={community.id} title={community.title} steward={isSteward(community.id)} operator={auth.steward} member={isMember(community.id)} visibility={community.visibility} onChanged={() => { kamusStarted[community.id] = true; periksaTick++ }}/>{/await}{:else if tab==='offers'}{#await import('./OfferingCatalog.svelte') then module}<module.default {auth} {communities} {memberships} communityId={community.id} compact onCreate={()=>startOffering(community.id)}/>{/await}{:else if tab === 'voices'}{#await import('./EngagementPage.svelte') then module}<module.default
                 {auth}
                 communityId={community.id}
                 onAsk={() => {

@@ -1,10 +1,9 @@
 <script lang="ts">
-  // Studio, Pengaturan: the deployment as etnos.yaml (src/deployment.ts). The operator reads and downloads the
+  // Dasbor, Sistem: the deployment as etnos.yaml (src/deployment.ts). The operator reads and downloads the
   // current file, pastes or chooses an edited copy, checks it and applies the settings this page can change.
-  import { Download, FileUp, Check, CircleAlert, ArrowRight } from '@lucide/svelte'
+  import { Download, FileUp, Check, CircleAlert, ArrowRight, ChevronRight } from '@lucide/svelte'
   import { Button } from '$lib/components/ui/button/index.js'
   import { Textarea } from '$lib/components/ui/textarea/index.js'
-  import StudioTabs from './StudioTabs.svelte'
   import ContentSkeleton from './ContentSkeleton.svelte'
   import NodeBackups from './NodeBackups.svelte'
   import LocalContextsSettings from './LocalContextsSettings.svelte'
@@ -15,7 +14,9 @@
   type Change = { path: string; from: unknown; to: unknown; how: How }
   type Checked = { ok: boolean; errors: { path: string; message: string }[]; secret: string | null; changes: Change[] }
 
-  let { auth }: { auth: Auth } = $props()
+  import type { Snippet } from 'svelte'
+  // status: the Dasbor's health block (src/DashboardPage.svelte), shown under the heading.
+  let { auth, status }: { auth: Auth; status?: Snippet } = $props()
   let current = $state<{ text: string } | null>(null)
   let error = $state('')
   let draft = $state('')
@@ -98,25 +99,28 @@
 </script>
 
 <div class="studio-page deployment-settings">
-  <StudioTabs current="settings" operator={auth.steward} />
   {#if !auth.steward}
-    <section class="etnos-nodata"><h1>Pengaturan ETNOS</h1><p>Halaman ini hanya untuk pengelola ETNOS.</p></section>
+    <section class="etnos-nodata"><h1>Sistem</h1><p>Halaman ini hanya untuk pengelola ETNOS.</p></section>
   {:else if error}
-    <section class="etnos-nodata"><h1>Pengaturan ETNOS</h1><p>{error}</p><Button variant="outline" onclick={load}>Coba lagi</Button></section>
+    <section class="etnos-nodata"><h1>Sistem</h1><p>{error}</p><Button variant="outline" onclick={load}>Coba lagi</Button></section>
   {:else if !current}
     <ContentSkeleton />
   {:else}
     <div class="commons-page-head">
       <div>
-        <h1>Pengaturan ETNOS</h1>
-        <p class="cx-hint">Seluruh pengaturan ETNOS ini dalam satu berkas etnos.yaml. Berkas ini tidak memuat kunci atau kata sandi.</p>
+        <h1>Sistem</h1>
+        <p class="cx-hint">Keadaan node, cadangan, dan seluruh pengaturan dalam satu berkas etnos.yaml. Berkas itu tidak memuat kunci atau kata sandi.</p>
       </div>
       <Button variant="outline" onclick={download}><Download size={16} />Unduh etnos.yaml</Button>
     </div>
 
+    {@render status?.()}
     <section class="ds-section" aria-labelledby="ds-current">
-      <h2 id="ds-current">Berkas saat ini</h2>
-      <pre class="ds-file" aria-label="Isi etnos.yaml saat ini">{current.text}</pre>
+      <h2 id="ds-current">etnos.yaml saat ini</h2>
+      <details class="ds-show">
+        <summary><ChevronRight size={15} aria-hidden="true" />Lihat isi berkas ({current.text.split('\n').length} baris)</summary>
+        <pre class="ds-file" aria-label="Isi etnos.yaml saat ini">{current.text}</pre>
+      </details>
     </section>
 
     <section class="ds-section" aria-labelledby="ds-edit">
@@ -174,6 +178,12 @@
   .deployment-settings { padding-bottom: 48px; }
   .ds-section { padding: 20px var(--studio-gutter, 24px) 8px; display: grid; gap: 12px; max-width: 880px; }
   .ds-section h2 { font-size: 1.05rem; font-weight: 650; margin: 0; }
+  .ds-show summary { cursor: pointer; width: fit-content; min-height: 32px; display: flex; align-items: center; gap: 4px; list-style: none; font-size: 14px; color: var(--muted-foreground); }
+  .ds-show summary::-webkit-details-marker { display: none; }
+  .ds-show summary:hover { color: var(--foreground); }
+  .ds-show summary :global(svg) { transition: transform 120ms ease-out; }
+  .ds-show[open] summary :global(svg) { transform: rotate(90deg); }
+  .ds-show[open] summary { margin-bottom: 8px; }
   .ds-file {
     margin: 0; padding: 16px; border-radius: 12px;
     background: var(--muted); border: 1px solid var(--border);

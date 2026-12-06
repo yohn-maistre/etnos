@@ -24,7 +24,7 @@
   {#if loading}<p class="cx-hint" role="status">Memeriksa izin partisipasi…</p>{:else}
     {#if error}<p class="commons-alert" role="alert">{error}</p>{/if}
     {#if auth.steward}
-      {#if binding?.enabled&&binding.home_community_id!==scope}<p class="cx-hint">Aksara ETNOS sudah memiliki rumah di komunitas lain. Pilih komunitas itu di Studio untuk mengubah cakupan sumbernya.</p>
+      {#if binding?.enabled&&binding.home_community_id!==scope}<p class="cx-hint">Aksara ETNOS sudah memiliki rumah di komunitas lain. Pilih komunitas itu di Dasbor untuk mengubah cakupan sumbernya.</p>
       {:else if ready&&agentId}<form class="commons-editor" onsubmit={e=>{e.preventDefault();void designate(true)}}>
         <p class="cx-hint">Gunakan identitas Aksara komunitas ini sebagai steward ETNOS. Setiap komunitas tujuan tetap memerlukan keanggotaan dan izin balasan tersendiri.</p>
         <fieldset disabled={busy}><legend>Cakupan sumber publik</legend>{#each rooms.filter(r=>r.visibility==='public') as room}<label class="commons-check"><input type="checkbox" checked={room.id===scope||coverage.includes(room.id)} disabled={room.id===scope} onchange={e=>coverage=e.currentTarget.checked?[...new Set([...coverage,room.id])]:coverage.filter(id=>id!==room.id)}/>{room.title}</label>{/each}</fieldset>

@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Studio, Pengaturan: backups of the whole node (src/node-backup.ts). Operator only; the files hold private data,
+  // Dasbor, Sistem: backups of the whole node (src/node-backup.ts). Operator only; the files hold private data,
   // so they are downloaded straight from the node and never get a public address.
   import { Download, DatabaseBackup, CircleAlert } from '@lucide/svelte'
   import { Button } from '$lib/components/ui/button/index.js'

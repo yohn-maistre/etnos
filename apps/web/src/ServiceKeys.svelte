@@ -29,7 +29,7 @@
     } catch (e) { error = e instanceof Error ? e.message : 'Kunci belum tersimpan.' } finally { busy = false }
   }
   async function remove(row: Row) {
-    if (busy || !confirm('Hapus kunci ' + row.label + ' dari Studio?')) return
+    if (busy || !confirm('Hapus kunci ' + row.label + ' dari Dasbor?')) return
     busy = true; error = ''
     try { await request('/v1/ops/service-keys', { service: row.id, remove: true }); note = 'Kunci ' + row.label + ' dihapus.'; await load() } catch (e) { error = e instanceof Error ? e.message : 'Kunci belum terhapus.' } finally { busy = false }
   }
