@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   import {avatarTone} from './avatar-tone'
   import { onMount, onDestroy, untrack, tick } from 'svelte'
   import { SvelteURLSearchParams } from 'svelte/reactivity'
@@ -77,7 +78,7 @@
     try {
       await fn()
     } catch (e) {
-      error = e instanceof Error ? e.message : 'Pesan belum dapat diproses.'
+      error = e instanceof Error ? e.message : m.dm_process_failed()
     } finally {
       busy = false
     }
@@ -109,7 +110,7 @@
       if (unlocked && selected) await sync()
     } catch (e) {
       if (mine === generation)
-        error = e instanceof Error ? e.message : 'Pesan belum dapat dimuat.'
+        error = e instanceof Error ? e.message : m.dm_load_failed()
     } finally {
       if (mine === generation) loading = false
     }
@@ -149,7 +150,7 @@
         const v = await vault.unlock(auth.actor.id, passphrase)
         if (device?.device && v.deviceId !== device.device.id) {
           vault.lock()
-          throw Error('Kunci perangkat tidak cocok.')
+          throw Error(m.dm_device_key_mismatch())
         }
         unlocked = true
         passphrase = ''
@@ -159,11 +160,11 @@
       }
       if (device?.device)
         throw Error(
-          'Kunci berada di browser yang digunakan saat menyiapkan pesan. Tidak ada pemulihan atau penggantian kunci otomatis.',
+          m.dm_key_other_browser(),
         )
       if (!consent || passphrase !== confirmation)
         throw Error(
-          'Konfirmasi frasa sandi dan batas pemulihan terlebih dahulu.',
+          m.dm_confirm_first(),
         )
       const pair = await crypto.signingKeys(),
         deviceId = globalThis.crypto.randomUUID(),
@@ -262,7 +263,7 @@
         local = v.threads[selected.id]
       if (!local?.welcome)
         throw Error(
-          'Permintaan ini tidak dapat dilanjutkan dari perangkat ini. Tutup lalu mulai lagi.',
+          m.dm_request_device(),
         )
       await request('/v1/dm/threads/' + selected.id + '/start', {
         deviceId: v.deviceId,
@@ -279,7 +280,7 @@
       let local = v.threads[t.id]
       if (!local) {
         const p = v.packages[t.package_id]
-        if (!p) throw Error('Kunci undangan tidak ada di perangkat ini.')
+        if (!p) throw Error(m.dm_invite_key_missing())
         const state = await crypto.accept(t.id, t.welcome, p, t.participants)
         local = v.threads[t.id] = {
           state,
@@ -303,7 +304,7 @@
       local = v.threads[t.id]
     if (!local) {
       if (t.state === 'active' || t.state === 'closed')
-        throw Error('Kunci percakapan tidak ada di perangkat ini.')
+        throw Error(m.dm_thread_key_missing())
       return
     }
     if (
@@ -314,7 +315,7 @@
         t.participants.map((p) => [p.id, p.deviceId, p.signatureKey]),
       )
     )
-      throw Error('Kunci peserta berubah. Percakapan dihentikan.')
+      throw Error(m.dm_peer_key_changed())
     let after = local.seen,
       more = true
     while (more) {
@@ -324,7 +325,7 @@
       for (const envelope of page.items) {
         if (envelope.sender_id === v.actorId) {
           if (!(envelope.client_id in local.texts))
-            throw Error('Riwayat pengirim tidak cocok dengan kunci lokal.')
+            throw Error(m.dm_history_mismatch())
         } else {
           const decoded = await crypto.decrypt(
             local.state,
@@ -333,7 +334,7 @@
             t.participants.find((p) => p.id !== v.actorId)!.id,
             envelope.ciphertext,
           )
-          if (vault.current() !== v) throw Error('Kunci pesan telah ditutup.')
+          if (vault.current() !== v) throw Error(m.dm_vault_closed())
           local.state = decoded.state
           local.texts[envelope.client_id] = decoded.text
         }
@@ -388,7 +389,7 @@
       }
       await sync(t)
       if (selected?.id !== t.id || vault.current() !== v)
-        throw Error('Percakapan berubah. Pesan belum dikirim.')
+        throw Error(m.dm_thread_changed())
       const result = await crypto.encrypt(
           local.state,
           local.pins,
@@ -398,7 +399,7 @@
         ),
         clientId = globalThis.crypto.randomUUID()
       if (selected?.id !== t.id || vault.current() !== v)
-        throw Error('Percakapan berubah. Pesan belum dikirim.')
+        throw Error(m.dm_thread_changed())
       local.state = result.state
       local.texts[clientId] = body
       local.pending = { clientId, ciphertext: result.ciphertext, text: body }
@@ -434,19 +435,19 @@
   }}
 />
 <div class="cx-page-head">
-  <h1>Pesan</h1>
+  <h1>{m.dm_title()}</h1>
   <div class="cx-actions">
     {#if unlocked}<Button
         variant="ghost"
         size="icon"
-        aria-label="Kunci pesan"
+        aria-label={m.dm_lock()}
         onclick={() => vault.lock()}
       >
         <LockKeyhole size={18} />
       </Button><Button
         variant="ghost"
         size="icon"
-        aria-label="Pesan baru"
+        aria-label={m.dm_new()}
         onclick={() => {
           showNew = true
           contacts = []
@@ -457,7 +458,7 @@
       </Button>{/if}<Button
       variant="ghost"
       size="icon"
-      aria-label="Perbarui pesan"
+      aria-label={m.dm_refresh()}
       disabled={busy || loading}
       onclick={() => guarded(load)}
     >
@@ -467,32 +468,31 @@
 </div>
 {#if !auth.actor}<div class="etnos-nodata">
     <MessageSquare size={26} />
-    <h2>Pesan antar pengguna</h2>
-    <p>Masuk untuk membuka percakapan privat.</p>
-    <Button href="/login">Masuk</Button>
+    <h2>{m.dm_signed_out_title()}</h2>
+    <p>{m.dm_signed_out()}</p>
+    <Button href="/login">{m.dm_sign_in()}</Button>
   </div>
 {:else if loading && !device}<div
     class="etnos-card etnos-inline"
     role="status"
   >
-    <LoaderCircle size={18} class="animate-spin" />Memuat pesan…
+    <LoaderCircle size={18} class="animate-spin" />{m.dm_loading()}
   </div>
 {:else if !unlocked}
   <div class="etnos-narrow">
     <Card.Root>
       <Card.Header>
         <KeyRound size={24} class="text-primary mb-2" /><Card.Title>
-          {localExists ? 'Buka kunci pesan' : 'Siapkan pesan'}
+          {localExists ? m.dm_unlock_title() : m.dm_setup_title()}
         </Card.Title><Card.Description>
-          DM terenkripsi · Eksperimental
+          {m.dm_experimental()}
         </Card.Description>
       </Card.Header><Card.Content>
         {#if device?.device && !localExists}<p class="cx-hint">
-            Kunci pesan ada di browser yang digunakan saat aktivasi. Untuk
-            perpindahan domain, pulihkan cadangan terenkripsi di Pengaturan.
+            {m.dm_key_elsewhere()}
           </p>
           <Button href="/preferences" variant="outline">
-            Pulihkan kunci pesan
+            {m.dm_restore_key()}
           </Button>{:else}<form
             class="cx-form"
             onsubmit={(e) => {
@@ -500,7 +500,7 @@
               setup()
             }}
           >
-            <Label for="dm-passphrase">Frasa kunci pesan</Label><Input
+            <Label for="dm-passphrase">{m.dm_passphrase()}</Label><Input
               id="dm-passphrase"
               type="password"
               bind:value={passphrase}
@@ -508,7 +508,7 @@
               autocomplete={localExists ? 'current-password' : 'new-password'}
               required
             />{#if !localExists}<Label for="dm-passphrase-confirm">
-                Ulangi frasa kunci
+                {m.dm_passphrase_repeat()}
               </Label><Input
                 id="dm-passphrase-confirm"
                 type="password"
@@ -518,17 +518,14 @@
                 required
               />
               <p class="cx-hint">
-                Gunakan minimal 16 karakter. Frasa ini hanya membuka kunci di
-                browser ini dan tidak dikirim ke server.
+                {m.dm_passphrase_hint()}
               </p>
               <div class="etnos-inline items-start">
                 <Checkbox id="dm-consent" bind:checked={consent} /><Label
                   for="dm-consent"
                   class="flex-1 text-sm leading-relaxed"
                 >
-                  Saya paham: kehilangan frasa atau data browser berarti
-                  kehilangan akses pesan. Fitur ini belum diaudit; jangan
-                  gunakan untuk informasi sensitif.
+                  {m.dm_risk_consent()}
                 </Label>
               </div>{/if}<Button
               type="submit"
@@ -537,7 +534,7 @@
               {#if busy}<LoaderCircle
                   size={16}
                   class="animate-spin"
-                />{/if}{localExists ? 'Buka pesan' : 'Aktifkan pesan'}
+                />{/if}{localExists ? m.dm_open() : m.dm_activate()}
             </Button>
           </form>{/if}
       </Card.Content>
@@ -549,7 +546,7 @@
       href="/messages"
       variant="ghost"
       size="icon"
-      aria-label="Kembali ke pesan"
+      aria-label={m.dm_back()}
     >
       <ArrowLeft size={18} />
     </Button><Avatar.Root>
@@ -557,10 +554,10 @@
     </Avatar.Root>
     <div class="dm-peer">
       <h2>{peer?.name}</h2>
-      <small>DM terenkripsi · eksperimental</small>
+      <small>{m.dm_experimental_lower()}</small>
     </div>
     <Dropdown.Root>
-      <Dropdown.Trigger class="dm-more" aria-label="Opsi percakapan">
+      <Dropdown.Trigger class="dm-more" aria-label={m.dm_thread_options()}>
         <Ellipsis size={18} />
       </Dropdown.Trigger><Dropdown.Content align="end">
         <Dropdown.Item
@@ -570,51 +567,51 @@
               showKeys = true
             })}
         >
-          <ShieldCheck size={16} />Kode keamanan
+          <ShieldCheck size={16} />{m.dm_safety_code()}
         </Dropdown.Item><Dropdown.Separator /><Dropdown.Item
           onSelect={() => (closeKind = 'close')}
         >
-          Tutup percakapan
+          {m.dm_close_thread()}
         </Dropdown.Item><Dropdown.Item onSelect={() => (closeKind = 'block')}>
-          <UserRoundX size={16} />Blokir pengguna
+          <UserRoundX size={16} />{m.dm_block_user()}
         </Dropdown.Item>
       </Dropdown.Content>
     </Dropdown.Root>
   </div>
   {#if selected.state === 'preparing'}<div class="etnos-card">
-      <p>Permintaan belum selesai dikirim.</p>
+      <p>{m.dm_request_unfinished()}</p>
       {#if !selected.incoming}<Button disabled={busy} onclick={resume}>
-          Lanjutkan permintaan
+          {m.dm_request_continue()}
         </Button>{/if}
     </div>
   {:else if selected.state === 'pending'}<div class="etnos-card">
-      {#if selected.incoming}<h2>Permintaan pesan</h2>
+      {#if selected.incoming}<h2>{m.dm_request_title()}</h2>
         <p class="cx-hint">
-          Terima untuk membuka percakapan dengan {peer?.name}.
+          {m.dm_accept_hint({ name: peer?.name ?? '' })}
         </p>
         <div class="cx-actions">
           <Button disabled={busy} onclick={acceptRequest}>
-            <Check size={16} />Terima
+            <Check size={16} />{m.dm_accept()}
           </Button><Button
             variant="outline"
             onclick={() => (closeKind = 'close')}
           >
-            <X size={16} />Tolak
+            <X size={16} />{m.dm_decline()}
           </Button>
         </div>{:else}<p class="cx-hint">
-          Menunggu {peer?.name} menerima permintaan.
+          {m.dm_waiting_for({ name: peer?.name ?? '' })}
         </p>{/if}
     </div>
   {:else}
     {#if selected.state === 'closed'}<p class="dm-closed">
-        Percakapan ditutup. Pesan baru tidak dapat dikirim.
+        {m.dm_closed_notice()}
       </p>{/if}
-    <div bind:this={scroller} class="dm-messages" aria-label="Percakapan">
+    <div bind:this={scroller} class="dm-messages" aria-label={m.dm_conversation()}>
       {#if messages.length > messageLimit}<Button
           variant="ghost"
           onclick={() => (messageLimit += 100)}
         >
-          Pesan sebelumnya
+          {m.dm_earlier()}
         </Button>{/if}{#each messages.slice(-messageLimit) as message}<article
           class:own={message.sender_id === auth.actor.id}
           class="dm-bubble"
@@ -623,7 +620,7 @@
           <small>{relativeDate(message.created)}</small>
         </article>{/each}{#if !messages.length}<div class="etnos-nodata">
           <MessageSquare size={24} />
-          <h2>Mulai percakapan</h2>
+          <h2>{m.dm_start()}</h2>
         </div>{/if}
     </div>
     {#if selected.state === 'active'}<form
@@ -633,10 +630,10 @@
           send()
         }}
       >
-        <Label for="dm-draft" class="sr-only">Tulis pesan</Label><Textarea
+        <Label for="dm-draft" class="sr-only">{m.dm_write()}</Label><Textarea
           id="dm-draft"
           bind:value={draft}
-          placeholder="Tulis pesan…"
+          placeholder={m.dm_write_placeholder()}
           rows={3}
           maxlength={6000}
           disabled={pending}
@@ -645,33 +642,33 @@
         <div class="cx-between">
           <span class="cx-hint">
             {pending
-              ? 'Belum dikonfirmasi server'
-              : 'Hanya peserta yang memiliki kunci pesan'}
+              ? m.dm_unconfirmed()
+              : m.dm_only_participants()}
           </span>
           <Button type="submit" disabled={busy || (!pending && !draft.trim())}>
             {#if busy}<LoaderCircle
                 size={16}
                 class="animate-spin"
               />{:else}<Send size={16} />{/if}{pending
-              ? 'Kirim ulang'
-              : 'Kirim'}
+              ? m.dm_resend()
+              : m.dm_send()}
           </Button>
         </div>
       </form>{/if}
   {/if}
 {:else}
   {#if recipient}<div class="etnos-card">
-      <p>Mulai percakapan dengan pengguna ini?</p>
+      <p>{m.dm_start_ask()}</p>
       <Button disabled={busy} onclick={() => begin(recipient)}>
-        Kirim permintaan pesan
+        {m.dm_send_request()}
       </Button>
     </div>{/if}
   {#if device && device.availablePackages < 4}<div class="dm-refill">
       <p class="cx-hint">
-        Isi ulang kunci agar orang lain dapat memulai percakapan.
+        {m.dm_refill_hint()}
       </p>
       <Button variant="outline" disabled={busy} onclick={replenish}>
-        Isi ulang kunci
+        {m.dm_refill()}
       </Button>
     </div>{/if}
   {#each threads as thread}{@const other = thread.participants.find(
@@ -686,31 +683,30 @@
           <small>
             {thread.state === 'pending'
               ? thread.incoming
-                ? 'Permintaan pesan'
-                : 'Menunggu diterima'
+                ? m.dm_request_title()
+                : m.dm_state_waiting()
               : thread.state === 'preparing'
-                ? 'Permintaan belum selesai'
+                ? m.dm_state_unfinished()
                 : thread.state === 'closed'
-                  ? 'Percakapan ditutup'
-                  : 'Pesan terenkripsi'}
+                  ? m.dm_state_closed()
+                  : m.dm_state_encrypted()}
           </small>
         </span>
         {#if thread.version > thread.readVersion}<span
             class="unread-dot"
-            aria-label="Belum dibaca"
+            aria-label={m.dm_unread()}
           ></span>{/if}
         <small>{relativeDate(thread.updated)}</small>
       </a>
     </Card.Root>{/each}
   {#if !threads.length && !loading}<div class="etnos-nodata">
       <MessageSquare size={26} />
-      <h2>Belum ada pesan</h2>
+      <h2>{m.dm_empty_title()}</h2>
       <p>
-        Mulai dari profil pengguna atau cari pengguna yang sudah mengaktifkan
-        pesan.
+        {m.dm_empty()}
       </p>
       <Button onclick={() => (showNew = true)}>
-        <Plus size={16} />Pesan baru
+        <Plus size={16} />{m.dm_new()}
       </Button>
     </div>{/if}
 {/if}
@@ -720,8 +716,8 @@
 <Dialog.Root bind:open={showNew}>
   <Dialog.Content class="platform-dialog">
     <Dialog.Header>
-      <Dialog.Title>Pesan baru</Dialog.Title><Dialog.Description>
-        Cari peserta lain yang sudah mengaktifkan pesan.
+      <Dialog.Title>{m.dm_new()}</Dialog.Title><Dialog.Description>
+        {m.dm_new_hint()}
       </Dialog.Description>
     </Dialog.Header>
     <form
@@ -731,18 +727,18 @@
         searchContacts()
       }}
     >
-      <Label for="dm-contact">Nama pengguna</Label><Input
+      <Label for="dm-contact">{m.dm_username()}</Label><Input
         id="dm-contact"
         bind:value={contactQuery}
         minlength={2}
         maxlength={100}
         required
-      /><Button type="submit" variant="outline" disabled={busy}>Cari</Button>
+      /><Button type="submit" variant="outline" disabled={busy}>{m.dm_search()}</Button>
     </form>
     {#each contacts as contact}<Button
         variant="ghost"
         class="dm-contact"
-        aria-label={'Kirim pesan ke ' + contact.name}
+        aria-label={m.dm_send_to({ name: contact.name })}
         disabled={busy}
         onclick={() => begin(contact.id)}
       >
@@ -753,23 +749,20 @@
       </Button>{/each}{#if contactSearched && !contacts.length}<p
         class="cx-hint"
       >
-        Tidak ada peserta lain yang cocok. Peserta harus mengaktifkan pesan dan
-        memiliki percakapan yang dapat kamu lihat. Akun sendiri tidak muncul di
-        sini.
+        {m.dm_no_match()}
       </p>{/if}{#if error}<p role="alert" class="cx-form-error">{error}</p>{/if}
   </Dialog.Content>
 </Dialog.Root>
 <Dialog.Root bind:open={showKeys}>
   <Dialog.Content class="platform-dialog">
     <Dialog.Header>
-      <Dialog.Title>Kode keamanan</Dialog.Title><Dialog.Description>
-        Bandingkan kode yang sama dengan {peer?.name} melalui saluran lain.
+      <Dialog.Title>{m.dm_safety_code()}</Dialog.Title><Dialog.Description>
+        {m.dm_compare_code({ name: peer?.name ?? '' })}
       </Dialog.Description>
     </Dialog.Header>
     <code class="dm-safety-code">{safetyCode}</code>
     <p class="cx-hint">
-      Kode ini mengikat kunci kedua peserta di perangkat ini. Ini tidak
-      memverifikasi identitas hukum seseorang.
+      {m.dm_code_hint()}
     </p>
   </Dialog.Content>
 </Dialog.Root>
@@ -782,18 +775,18 @@
   <AlertDialog.Content>
     <AlertDialog.Header>
       <AlertDialog.Title>
-        {closeKind === 'block' ? 'Blokir pengguna?' : 'Tutup percakapan?'}
+        {closeKind === 'block' ? m.dm_block_ask() : m.dm_close_ask()}
       </AlertDialog.Title><AlertDialog.Description>
-        Pesan lama tetap dapat dibaca oleh peserta. {closeKind === 'block'
-          ? 'Pengguna ini tidak dapat memulai percakapan baru denganmu.'
-          : 'Tidak ada pesan baru yang dapat dikirim di percakapan ini.'}
+        {m.dm_old_readable()} {closeKind === 'block'
+          ? m.dm_block_effect()
+          : m.dm_close_effect()}
       </AlertDialog.Description>
     </AlertDialog.Header><AlertDialog.Footer>
-      <AlertDialog.Cancel>Batal</AlertDialog.Cancel><Button
+      <AlertDialog.Cancel>{m.dm_cancel()}</AlertDialog.Cancel><Button
         disabled={busy}
         onclick={closeThread}
       >
-        {closeKind === 'block' ? 'Blokir' : 'Tutup percakapan'}
+        {closeKind === 'block' ? m.dm_block() : m.dm_close_thread()}
       </Button>
     </AlertDialog.Footer>
   </AlertDialog.Content>

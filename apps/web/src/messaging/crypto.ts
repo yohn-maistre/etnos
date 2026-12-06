@@ -1,3 +1,4 @@
+import { m as t } from '../paraglide/messages.js'
 import {
   createGroup,
   joinGroup,
@@ -69,13 +70,13 @@ function message(encoded: string) {
   const data = bytes(encoded),
     parsed = decodeMlsMessage(data, 0)
   if (!parsed || parsed[1] !== data.length)
-    throw Error('Format pesan tidak valid.')
+    throw Error(t.dmc_bad_format())
   return parsed[0]
 }
 function kp(value: Package | string): KeyPackage {
   const m = message(typeof value === 'string' ? value : value.data)
   if (m.wireformat !== 'mls_key_package' || m.keyPackage.cipherSuite !== suite)
-    throw Error('Paket kunci tidak didukung.')
+    throw Error(t.dmc_bad_package())
   return m.keyPackage
 }
 const privateKeys = (p: Package): PrivateKeyPackage => ({
@@ -88,7 +89,7 @@ function validate(state: ClientState, id: string, pins: Pin[]) {
     str.decode(state.groupContext.groupId) !== id ||
     state.groupContext.cipherSuite !== suite
   )
-    throw Error('Identitas percakapan tidak cocok.')
+    throw Error(t.dmc_identity())
   const members = getGroupMembers(state)
   if (
     members.length !== 2 ||
@@ -103,7 +104,7 @@ function validate(state: ClientState, id: string, pins: Pin[]) {
         ),
     )
   )
-    throw Error('Kunci peserta berubah. Pesan tidak dibuka.')
+    throw Error(t.dmc_peer_changed())
 }
 export async function signingKeys() {
   const p = await (await implementation).signature.keygen()
@@ -150,7 +151,7 @@ export function restore(encoded: string, pins: Pin[], id: string) {
   const data = bytes(encoded),
     parsed = decodeGroupState(data, 0)
   if (!parsed || parsed[1] !== data.length)
-    throw Error('Keadaan percakapan rusak.')
+    throw Error(t.dmc_state())
   const state = { ...parsed[0], clientConfig: config(pins) }
   validate(state, id, pins)
   return state
@@ -179,7 +180,7 @@ export async function initiate(
         ratchetTreeExtension: true,
       },
     )
-  if (!commit.welcome) throw Error('Sesi belum dapat dibuat.')
+  if (!commit.welcome) throw Error(t.dmc_session())
   validate(commit.newState, id, pins)
   const encoded = serialize(commit.newState),
     welcome = b64(
@@ -199,7 +200,7 @@ export async function accept(
   pins: Pin[],
 ) {
   const m = message(welcome)
-  if (m.wireformat !== 'mls_welcome') throw Error('Undangan tidak valid.')
+  if (m.wireformat !== 'mls_welcome') throw Error(t.dmc_invite())
   const state = await joinGroup(
     m.welcome,
     kp(own),
@@ -221,7 +222,7 @@ export async function encrypt(
   body: string,
 ) {
   if (!body.trim() || body.length > 6000)
-    throw Error('Pesan harus berisi 1–6000 karakter.')
+    throw Error(t.dmc_length())
   const result = await createApplicationMessage(
     restore(state, pins, threadId),
     text.encode(JSON.stringify({ threadId, from, body })),
@@ -247,7 +248,7 @@ export async function decrypt(
 ) {
   const m = message(ciphertext)
   if (m.wireformat !== 'mls_private_message')
-    throw Error('Pesan terenkripsi diperlukan.')
+    throw Error(t.dmc_required())
   const result = await processPrivateMessage(
     restore(state, pins, threadId),
     m.privateMessage,
@@ -256,7 +257,7 @@ export async function decrypt(
     () => 'reject',
   )
   if (result.kind !== 'applicationMessage')
-    throw Error('Perubahan peserta tidak didukung.')
+    throw Error(t.dmc_members())
   const body = JSON.parse(str.decode(result.message))
   if (
     body.threadId !== threadId ||
@@ -264,7 +265,7 @@ export async function decrypt(
     typeof body.body !== 'string' ||
     body.body.length > 6000
   )
-    throw Error('Identitas pesan tidak cocok.')
+    throw Error(t.dmc_msg_identity())
   validate(result.newState, threadId, pins)
   const next = serialize(result.newState)
   result.consumed.forEach(zeroOutUint8Array)

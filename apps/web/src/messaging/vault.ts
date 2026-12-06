@@ -1,3 +1,4 @@
+import { m } from '../paraglide/messages.js'
 import { b64, bytes, type Package, type Pin } from './crypto'
 export type LocalMessage = {
   id: string
@@ -40,7 +41,7 @@ async function db() {
     const r = indexedDB.open('honai-dm-v1', 1)
     r.onupgradeneeded = () => r.result.createObjectStore('vaults')
     r.onsuccess = () => resolve(r.result)
-    r.onerror = () => reject(Error('Penyimpanan perangkat tidak tersedia.'))
+    r.onerror = () => reject(Error(m.vault_err_storage()))
   })
 }
 async function read(id: string) {
@@ -63,7 +64,7 @@ async function write(id: string, value: Sealed) {
       t.objectStore('vaults').put(value, id)
       t.oncomplete = () => resolve()
       t.onerror = () =>
-        reject(Error('Kunci belum tersimpan. Tidak ada pesan yang dikirim.'))
+        reject(Error(m.vault_err_not_saved()))
       t.onabort = t.onerror
     })
   } finally {
@@ -90,16 +91,16 @@ export async function exists(id: string) {
   return !!(await read(id))
 }
 async function acquire(id: string) {
-  if (release) throw Error('Pesan sudah terbuka.')
+  if (release) throw Error(m.vault_err_open())
   if (!navigator.locks)
     throw Error(
-      'Browser ini belum mendukung penguncian pesan. Gunakan browser terbaru.',
+      m.vault_err_browser(),
     )
   await new Promise<void>((resolve, reject) => {
     void navigator.locks
       .request('strata-dm-v1:' + id, { ifAvailable: true }, async (lock) => {
         if (!lock) {
-          reject(Error('Pesan sedang terbuka di tab lain.'))
+          reject(Error(m.vault_err_other_tab()))
           return
         }
         await new Promise<void>((done) => {
@@ -125,7 +126,7 @@ function touch() {
   timer = setTimeout(lock, 10 * 60000)
 }
 export function current() {
-  if (!data || !key) throw Error('Buka kunci pesan terlebih dahulu.')
+  if (!data || !key) throw Error(m.vault_err_unlock_first())
   touch()
   return data
 }
@@ -134,7 +135,7 @@ export async function unlock(id: string, passphrase: string) {
   try {
     const sealed = await read(id)
     if (!sealed || sealed.version !== 1)
-      throw Error('Kunci tidak ada di browser ini.')
+      throw Error(m.vault_err_no_key())
     const derived = await derive(passphrase, sealed.salt)
     let raw: ArrayBuffer
     try {
@@ -144,10 +145,10 @@ export async function unlock(id: string, passphrase: string) {
         bytes(sealed.ciphertext),
       )
     } catch {
-      throw Error('Frasa sandi tidak cocok atau penyimpanan rusak.')
+      throw Error(m.vault_err_bad_passphrase())
     }
     const value = JSON.parse(decoder.decode(raw)) as VaultData
-    if (value.actorId !== id) throw Error('Kunci akun tidak cocok.')
+    if (value.actorId !== id) throw Error(m.vault_err_account())
     actor = id
     data = value
     key = derived
@@ -161,11 +162,11 @@ export async function unlock(id: string, passphrase: string) {
 }
 export async function create(id: string, passphrase: string, value: VaultData) {
   if (passphrase.length < 16)
-    throw Error('Gunakan frasa sandi minimal 16 karakter.')
+    throw Error(m.vault_err_short())
   await acquire(id)
   try {
     if (await read(id))
-      throw Error('Kunci sudah ada; buka dengan frasa sandimu.')
+      throw Error(m.vault_err_exists())
     actor = id
     salt = b64(crypto.getRandomValues(new Uint8Array(16)))
     key = await derive(passphrase, salt)
@@ -218,7 +219,7 @@ export async function exportVault(id: string): Promise<string> {
   await acquire(id)
   try {
     const sealed = await read(id)
-    if (!sealed) throw Error('Tidak ada kunci di browser ini.')
+    if (!sealed) throw Error(m.vault_err_none())
     return JSON.stringify({
       format: 'etnos-encrypted-vault',
       version: 1,
@@ -235,7 +236,7 @@ export async function importVault(
   text: string,
   passphrase: string,
 ) {
-  if (text.length > 8 * 1024 * 1024) throw Error('Berkas terlalu besar.')
+  if (text.length > 8 * 1024 * 1024) throw Error(m.vault_file_too_big())
   const value = JSON.parse(text)
   if (
     value?.format !== 'etnos-encrypted-vault' ||
@@ -245,7 +246,7 @@ export async function importVault(
       value.origin,
     )
   )
-    throw Error('Cadangan bukan milik akun atau asal ini.')
+    throw Error(m.vault_err_other_origin())
   const sealed = value.sealed as Sealed
   const valid = (s: unknown, length?: number): s is string =>
     typeof s === 'string' &&
@@ -259,7 +260,7 @@ export async function importVault(
     !valid(sealed.iv, 12) ||
     !valid(sealed.ciphertext)
   )
-    throw Error('Format cadangan tidak cocok.')
+    throw Error(m.vault_err_format())
   const derived = await derive(passphrase, sealed.salt)
   let clear: ArrayBuffer
   try {
@@ -275,7 +276,7 @@ export async function importVault(
       bytes(sealed.ciphertext),
     )
   } catch {
-    throw Error('Frasa sandi tidak cocok atau cadangan rusak.')
+    throw Error(m.vault_err_bad_backup())
   }
   const recovered = JSON.parse(decoder.decode(clear)) as VaultData
   if (
@@ -286,7 +287,7 @@ export async function importVault(
     !recovered.threads ||
     !recovered.packages
   )
-    throw Error('Kunci akun tidak cocok.')
+    throw Error(m.vault_err_account())
   // create() takes the actor lock, rejects overwrites and seals afresh to this
   // origin. Imported ratchet state must not be used on two active devices.
   await create(id, passphrase, recovered)
