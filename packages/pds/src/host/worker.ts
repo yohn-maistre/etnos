@@ -434,6 +434,25 @@ function blobResponse(response: Response, cid: string): Response {
 	return new Response(response.body, { status: response.status, headers });
 }
 
+/** A handle or DID that may be looked up at the AppView: well formed, and not under this host's own names. */
+function publicReadElsewhere(host: Host, actor: string): boolean {
+	if (/^did:(plc:[a-z2-7]{24}|web:[a-z0-9.-]+)$/.test(actor)) return actor !== `did:web:${host.env.PDS_HOSTNAME}`;
+	if (!/^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$/.test(actor) || actor.length > 253) return false;
+	return ![host.env.HANDLE_DOMAIN, host.env.PDS_HOSTNAME].some((own) => actor === own || actor.endsWith("." + own));
+}
+
+/** A public read (no credentials, no caller headers) answered by the AppView. */
+async function appviewRead(host: Host, url: URL): Promise<Response> {
+	const target = new URL(url.pathname + url.search, services(host.env).appview.url);
+	try {
+		const upstream = await fetch(target, { headers: { accept: "application/json" }, redirect: "manual", signal: AbortSignal.timeout(10_000) });
+		const headers = new Headers({ "content-type": upstream.headers.get("content-type") ?? "application/json", "cache-control": "no-store" });
+		return new Response(upstream.body, { status: upstream.status, headers });
+	} catch {
+		return xerr(502, "UpstreamFailure", "The AppView did not answer");
+	}
+}
+
 /** Rewrite ?repo= or ?did= from a handle to a DID after resolving it in the directory. */
 async function publicTarget(host: Host, url: URL, param: "repo" | "did"): Promise<AccountRow | Response> {
 	const actor = url.searchParams.get(param);
@@ -519,7 +538,11 @@ async function service(host: Host, request: Request, ctx: ExecutionContext): Pro
 	if (path === "/xrpc/com.atproto.identity.resolveHandle") {
 		const handle = (url.searchParams.get("handle") ?? "").toLowerCase();
 		const row = handle && !handle.startsWith("did:") ? await host.dir.byHandle(handle) : null;
-		return row?.did && row.status === "active" ? json(200, { did: row.did }) : xerr(400, "InvalidRequest", "Unable to resolve handle");
+		if (row?.did && row.status === "active") return json(200, { did: row.did });
+		// Other people's handles (a mention typed in a Bluesky app) are asked of the AppView, as the reference PDS
+		// does. Names under this host's own domains are answered here only.
+		if (publicReadElsewhere(host, handle)) return appviewRead(host, url);
+		return xerr(400, "InvalidRequest", "Unable to resolve handle");
 	}
 
 	if (path === "/xrpc/com.atproto.server.createAccount" && method === "POST") {
@@ -631,6 +654,12 @@ async function service(host: Host, request: Request, ctx: ExecutionContext): Pro
 		// otherwise "staged/…" or "space/…" would reach unreferenced uploads or private space blobs.
 		if (path === "/xrpc/com.atproto.sync.getBlob" && !isPlainCid(url.searchParams.get("cid") ?? ""))
 			return xerr(400, "InvalidRequest", "Invalid cid");
+		// A record of an account hosted elsewhere (a thread gate, a list) is read from the AppView, as the reference
+		// PDS does for repo.getRecord.
+		if (path === "/xrpc/com.atproto.repo.getRecord" && method === "GET") {
+			const repo = (url.searchParams.get("repo") ?? "").toLowerCase();
+			if (!(await host.dir.resolve(url.searchParams.get("repo") ?? "")) && publicReadElsewhere(host, repo)) return appviewRead(host, url);
+		}
 		const target = await publicTarget(host, url, READ_ROUTES.has(path) ? "repo" : "did");
 		if (target instanceof Response) return target;
 		const response = await scoped(host, new Request(url, request), ctx, target);

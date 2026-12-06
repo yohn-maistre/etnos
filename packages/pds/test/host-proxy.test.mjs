@@ -108,6 +108,28 @@ test("service proxy: Bluesky calls reach the AppView with a signed service JWT, 
 		assert.equal(feedClaims.aud, "did:web:gen.test");
 		assert.equal(feedClaims.lxm, "app.bsky.feed.getFeedSkeleton");
 
+		// Someone else's handle (a mention) and someone else's record (a thread gate) are public reads at the
+		// AppView, sent with no credentials. This host's own names are answered here only.
+		assert.deepEqual(await (await call(mf, `/xrpc/com.atproto.identity.resolveHandle?handle=alice.${domain}`)).json(), { did: alice.did });
+		const mention = await call(mf, "/xrpc/com.atproto.identity.resolveHandle?handle=Orang-Lain.Example.Org", { token: alice.accessJwt, headers: { cookie: "session=secret" } });
+		assert.equal(mention.status, 200);
+		const asked = seen.pop();
+		assert.deepEqual([asked.host, asked.path, asked.search], ["appview.test", "/xrpc/com.atproto.identity.resolveHandle", "?handle=Orang-Lain.Example.Org"]);
+		assert.equal(asked.headers.authorization, undefined, "no token goes with a public read");
+		assert.equal(asked.headers.cookie, undefined);
+		assert.equal(mention.headers.get("set-cookie"), null);
+		const gate = `/xrpc/com.atproto.repo.getRecord?repo=did:plc:${"z".repeat(24)}&collection=app.bsky.feed.threadgate&rkey=3kabc`;
+		assert.equal((await call(mf, gate, { token: alice.accessJwt })).status, 200);
+		const read = seen.pop();
+		assert.equal(read.host, "appview.test");
+		assert.equal(read.headers.authorization, undefined);
+		const quiet = seen.length;
+		assert.equal((await call(mf, `/xrpc/com.atproto.identity.resolveHandle?handle=belum-ada.${domain}`)).status, 400);
+		assert.equal((await call(mf, `/xrpc/com.atproto.repo.getRecord?repo=belum-ada.${domain}&collection=app.bsky.feed.post&rkey=3kabc`)).status, 404);
+		assert.equal((await call(mf, "/xrpc/com.atproto.identity.resolveHandle?handle=bukan_nama")).status, 400);
+		assert.equal((await call(mf, "/xrpc/com.atproto.repo.getRecord?repo=did:web:pds.test&collection=app.bsky.feed.post&rkey=3kabc")).status, 404);
+		assert.equal(seen.length, quiet, "names under this host never leave it");
+
 		// Refusals: nothing leaves the host for these.
 		const before = seen.length;
 		const refused = [
