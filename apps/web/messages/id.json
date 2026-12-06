@@ -1070,5 +1070,21 @@
   "kw_source_meaning": "Arti dari sumber:",
   "kw_progress": "{yes} dari {quorum} anggota menjawab ya",
   "kw_uses": "Dipakai {uses} kali oleh {speakers} orang di sini.",
-  "kw_guess_from": "Tebakan ini dihitung dari {count} posting yang punya terjemahan."
+  "kw_guess_from": "Tebakan ini dihitung dari {count} posting yang punya terjemahan.",
+  "common_loading_page": "Memuat halaman",
+  "common_close": "Tutup",
+  "shell_nav_sheet": "Navigasi",
+  "shell_nav_sheet_hint": "Menu navigasi ETNOS.",
+  "kios_budget_open": "Anggaran terbuka",
+  "kios_price_open": "Harga dibicarakan",
+  "kios_free": "Gratis",
+  "kios_place_rail_foot": "Pembayaran tidak lewat ETNOS.",
+  "kios_place_foot": "Hubungi penjual lewat Pesan atau WhatsApp. Pembayaran tidak lewat ETNOS.",
+  "kios_place_title": "Kios di {place}",
+  "place_events_here": "Acara di sini",
+  "place_events_notes": "Catatan acara di {place}",
+  "kind_question": "Komunitas seperti apa?",
+  "kind_label": "Jenis komunitas",
+  "kind_examples": "Misalnya {examples}.",
+  "kind_hint": "Pilih yang paling dekat, atau lewati. Jenis bisa diubah nanti dari halaman komunitas."
 }

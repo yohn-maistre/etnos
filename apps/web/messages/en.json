@@ -1327,5 +1327,21 @@
         "countPlural=*": "This guess comes from {count} posts that have a translation."
       }
     }
-  ]
+  ],
+  "common_loading_page": "Loading the page",
+  "common_close": "Close",
+  "shell_nav_sheet": "Navigation",
+  "shell_nav_sheet_hint": "ETNOS navigation menu.",
+  "kios_budget_open": "Open budget",
+  "kios_price_open": "Price to agree",
+  "kios_free": "Free",
+  "kios_place_rail_foot": "Payment does not go through ETNOS.",
+  "kios_place_foot": "Contact the seller by message or WhatsApp. Payment does not go through ETNOS.",
+  "kios_place_title": "Kios in {place}",
+  "place_events_here": "Events here",
+  "place_events_notes": "Event notes in {place}",
+  "kind_question": "What kind of community?",
+  "kind_label": "Community kind",
+  "kind_examples": "For example {examples}.",
+  "kind_hint": "Choose the closest, or skip. You can change the kind later from the community page."
 }

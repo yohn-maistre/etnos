@@ -1,6 +1,7 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   let {
-    label = 'Memuat…',
+    label = m.common_loading(),
     active = true,
   }: { label?: string; active?: boolean } = $props()
 </script>

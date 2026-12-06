@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   // "Kios di …" on a place entry (docs/plan/one-page-system-2026-11-21.md §7): open offers placed here or anywhere
   // below, from people and lembaga that opened a Kios. Only offers from public communities reach this list.
   import { ShoppingBag } from '@lucide/svelte'
@@ -12,14 +13,14 @@
 
 {#if items.length}
   <section class="kp" class:rail aria-labelledby={uid + '-kios'}>
-    <h2 id={uid + '-kios'}>{#if !rail}<ShoppingBag size={18} aria-hidden="true" />{/if}Kios di {place}</h2>
+    <h2 id={uid + '-kios'}>{#if !rail}<ShoppingBag size={18} aria-hidden="true" />{/if}{m.kios_place_title({ place })}</h2>
     <ul>
       {#each shown as k (k.post.id)}{#if k.post.offering}<li>
           <a href={'/square/' + k.post.id}><strong>{offerTitle(k.post)}</strong><span>{offerPrice(k.post.offering)}{#if k.post.offering.unit}{' · '}{k.post.offering.unit}{/if}{#if k.post.offering.place && !rail && k.post.offering.place.title !== place}{' · '}{k.post.offering.place.title}{/if}</span></a>
           <a class="kp-seller" href={k.seller.href}>{k.seller.title}</a>
         </li>{/if}{/each}
     </ul>
-    <p class="kp-foot">{rail ? 'Pembayaran tidak lewat ETNOS.' : 'Hubungi penjual lewat Pesan atau WhatsApp. Pembayaran tidak lewat ETNOS.'}</p>
+    <p class="kp-foot">{rail ? m.kios_place_rail_foot() : m.kios_place_foot()}</p>
   </section>
 {/if}
 

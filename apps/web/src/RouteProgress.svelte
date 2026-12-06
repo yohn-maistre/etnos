@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   import { untrack } from 'svelte'
   import { network } from './network.svelte'
   import { palettes } from './appearance.svelte'
@@ -29,7 +30,7 @@
 
 {#if visible}<div
     class="app-load-line" class:complete={completing}
-    role="progressbar" aria-label="Memuat halaman"
+    role="progressbar" aria-label={m.common_loading_page()}
     aria-valuemin={0} aria-valuemax={100}
     aria-valuenow={completing ? 100 : undefined}
     style={'--activity-progress:' + progress + '%;--activity-colors:' + gradient}

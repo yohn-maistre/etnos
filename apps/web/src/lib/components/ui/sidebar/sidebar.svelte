@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from '../../../../paraglide/messages.js'
   import * as Sheet from '$lib/components/ui/sheet/index.js'
   import { cn, type WithElementRef } from '$lib/utils.js'
   import { SIDEBAR_WIDTH_MOBILE } from './constants.js'
@@ -52,8 +53,8 @@
       {side}
     >
       <Sheet.Header class="sr-only">
-        <Sheet.Title>Navigasi</Sheet.Title>
-        <Sheet.Description>Menu navigasi ETNOS.</Sheet.Description>
+        <Sheet.Title>{m.shell_nav_sheet()}</Sheet.Title>
+        <Sheet.Description>{m.shell_nav_sheet_hint()}</Sheet.Description>
       </Sheet.Header>
       <div
         class="flex h-full w-full flex-col touch-pan-y"

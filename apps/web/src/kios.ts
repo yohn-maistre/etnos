@@ -1,5 +1,7 @@
 // Kios (docs/plan/one-page-system-2026-11-21.md §7): shared helpers for the profile, lembaga and place blocks.
 import type { Post } from './api'
+import { m } from './paraglide/messages.js'
+import { intlLocale } from './i18n.ts'
 
 export type KiosOwner = { kind: 'actor' | 'group'; id: string }
 export type KiosView = {
@@ -20,9 +22,9 @@ export function offerTitle(post: Pick<Post, 'text' | 'content'>) {
 
 /** Price as people read it: Rp15.000, Gratis, or Harga dibicarakan. */
 export function offerPrice(o: { price: number | null; kind: string }) {
-  if (o.price === null) return o.kind === 'request' ? 'Anggaran terbuka' : 'Harga dibicarakan'
-  if (o.price === 0) return 'Gratis'
-  return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(o.price)
+  if (o.price === null) return o.kind === 'request' ? m.kios_budget_open() : m.kios_price_open()
+  if (o.price === 0) return m.kios_free()
+  return new Intl.NumberFormat(intlLocale(), { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(o.price)
 }
 
 /** A wa.me link with a short greeting about the Kios. */

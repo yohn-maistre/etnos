@@ -10,6 +10,7 @@
 </script>
 
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   // Jenis komunitas: the forms of association this deployment's catalogue offers.
   // Choosing one only fills in defaults; every field below stays editable.
   import { request } from './api'
@@ -31,8 +32,8 @@
 
 {#if kinds.length}
   <fieldset class="kind-picker">
-    <legend>Komunitas seperti apa?</legend>
-    <div class="kind-options" role="radiogroup" aria-label="Jenis komunitas">
+    <legend>{m.kind_question()}</legend>
+    <div class="kind-options" role="radiogroup" aria-label={m.kind_label()}>
       {#each kinds as k (k.slug)}
         <button type="button" role="radio" aria-checked={value === k.slug} class:on={value === k.slug} onclick={() => pick(value === k.slug ? null : k)}>
           {k.title}
@@ -40,8 +41,8 @@
       {/each}
     </div>
     <p aria-live="polite">
-      {#if chosen}{chosen.description} <span>Misalnya {chosen.examples.join(', ')}.</span>
-      {:else}Pilih yang paling dekat, atau lewati. Jenis bisa diubah nanti dari halaman komunitas.{/if}
+      {#if chosen}{chosen.description} <span>{m.kind_examples({ examples: chosen.examples.join(', ') })}</span>
+      {:else}{m.kind_hint()}{/if}
     </p>
   </fieldset>
 {/if}

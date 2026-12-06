@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from './paraglide/messages.js'
   // "Acara di sini" and "Catatan acara" on a place entry (src/events.ts). Both come from public communities
   // only: upcoming events linked to this place or a place below it, and the notes their authors wrote after.
   import EventList from './EventList.svelte'
@@ -10,13 +11,13 @@
 
 {#if events.length}
   <section class="pe" aria-labelledby={uid + '-events'}>
-    <h2 id={uid + '-events'}>Acara di sini</h2>
+    <h2 id={uid + '-events'}>{m.place_events_here()}</h2>
     <EventList items={events} showPlace={false} />
   </section>
 {/if}
 {#if notes.length}
   <section class="pe" aria-labelledby={uid + '-notes'}>
-    <h2 id={uid + '-notes'}>Catatan acara di {place}</h2>
+    <h2 id={uid + '-notes'}>{m.place_events_notes({ place })}</h2>
     <ul class="pe-notes">
       {#each notes as n (n.id)}<li>
           <a href={'/square/' + n.event.id + '#post-' + n.id} class:img={!!n.image}>
