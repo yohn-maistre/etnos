@@ -9,11 +9,12 @@
   import DecisionSuggestions from './DecisionSuggestions.svelte'
   import ResidentRequests from './ResidentRequests.svelte'
   import ThreadEvents from './ThreadEvents.svelte'
+  import KamusThreadCard from './KamusThreadCard.svelte'
   import * as Dialog from '$lib/components/ui/dialog/index.js'
   import { Button } from '$lib/components/ui/button/index.js'
   import { LoaderCircle, ArrowUpLeft } from '@lucide/svelte'
   import { replyTree } from './thread'
-  import { request, type Post, type Community, type Actor } from './api'
+  import { request, type Post, type Community, type Actor, type KamusThreadCards } from './api'
   let {
     post,
     replies,
@@ -61,6 +62,20 @@
     void post.id
   })
   const nodes = $derived(replyTree([...replies, ...extra], post.id, sort))
+  // Kamus cards (src/kamus-card.ts) for members: one under each post that holds words from a written source.
+  let kamusCards = $state<KamusThreadCards | null>(null)
+  $effect(() => {
+    const id = post.id
+    void post.replies
+    kamusCards = null
+    if (!actor || !member) return
+    const abort = new AbortController()
+    request<KamusThreadCards>(`/v1/posts/${id}/kamus-cards`, undefined, abort.signal, true)
+      .then((next) => { if (!abort.signal.aborted) kamusCards = next.cards.length ? next : null })
+      .catch(() => {})
+    return () => abort.abort()
+  })
+  const rootCard = $derived(kamusCards?.cards.find((c) => c.postId === post.id))
   async function replyTo(reply: Post) {
     target = reply
     await tick()
@@ -106,6 +121,7 @@
     onAnswered={() => void onRefresh()}
     {onError}
   />
+  {#if rootCard && kamusCards?.lines}<KamusThreadCard communityId={post.community_id} postId={rootCard.postId} text={rootCard.text} words={rootCard.words} lines={kamusCards.lines} />{/if}
   <div class="thread-reply-dock" id="reply">
     {#if post.locked}<p class="thread-empty">
         Percakapan dikunci oleh moderator.
@@ -157,6 +173,7 @@
         loggedIn={!!actor}
         canVote={member}
         rootAuthor={post.author.id}
+        {kamusCards}
         onReply={replyTo}
         {onError}
       />{/each}

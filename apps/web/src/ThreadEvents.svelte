@@ -69,7 +69,7 @@
   async function publish(square: boolean) {
     const result = await act('/publish', { square }) as { postId: string } | undefined
     if (!result || !data?.draft) return
-    data = { ...data, draft: { ...data.draft, state: 'published', postId: result.postId, text: 'Acara ini su terbit.' } }
+    data = { ...data, draft: { ...data.draft, state: 'published', postId: result.postId, text: data.register === 'tenang' ? 'Acara ini sudah terbit.' : 'Acara ini su terbit. Jangan lupa datang e.' } }
     onPublished?.(result.postId)
   }
   async function dismiss() {

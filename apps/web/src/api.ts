@@ -397,9 +397,20 @@ export type EventDraft = {
 /** Aksara's event cards in one thread: GET /v1/posts/<id>/events. */
 export type EventThread = {
   rootId: string
+  /** Aksara's register in this thread, chosen by the node (src/aksara-register.ts). */
+  register?: 'santai' | 'tenang'
   answers: { postId: string; kind: 'list' | 'draft'; created: number; text: string; items: EventItem[] }[]
   draft: EventDraft | null
   followup: { asked: number; text: string; canNote: boolean; note: { id: string; text: string } | null } | null
+}
+/** The Kamus card in a thread (src/kamus-card.ts): one card per post, for members of a community linked to a language. */
+export type KamusCardWord = { key: string; form: string; lemma: string; gloss: string; source: string; citation: string; page: number | null; licence: string; nonCommercial: boolean }
+export type KamusThreadCards = {
+  rootId: string
+  register: 'santai' | 'tenang'
+  lines: { yes: string; sent: string; skip: string } | null
+  language: { code: string; name: string } | null
+  cards: { postId: string; text: string; words: KamusCardWord[] }[]
 }
 /** A note written after an event, shown on its place page. */
 export type EventNote = { id: string; text: string; created: number; author: string; event: { id: string; title: string; startsAt: number }; image: { url: string; alt: string } | null }
