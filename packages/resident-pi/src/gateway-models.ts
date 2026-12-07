@@ -9,6 +9,7 @@ export type UsageReceipt={model:string;input:number;output:number}
 /** Each provider closure is bound to one immutable work capability. Old tasks,
  * helper conversations and compactions cannot borrow a newer job's authority. */
 export function jobProvider(work:ResidentWork,ports:{authority:ServicePort;gateway:ServicePort},record:(usage:UsageReceipt)=>void,replay?:ProtocolReplay,onFailure?:(code:ResidentFailureCode)=>void){
+ // 'strata-' is a historical prefix: sessions stored in the Durable Object carry provider ids made with it.
  const providerId='strata-'+work.jobId+'-'+work.generation
  const models:Model<'openai-completions'>[]=['fast','synthesis'].map(id=>({id,name:'ETNOS node model ('+id+')',api:'openai-completions',provider:providerId,baseUrl:'https://commons-model.internal/v1',reasoning:false,input:['text'],cost:{input:0,output:0,cacheRead:0,cacheWrite:0},contextWindow:8192,maxTokens:600}))
  const transport:typeof fetch=async(input,init)=>{

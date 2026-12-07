@@ -4,7 +4,7 @@
 
 ## Current separation
 
-ETNOS (`yohn-maistre/strata`) owns policy, storage, transactional posts/outbox, API, OAuth/session and deployment adapters. Honai (`yohn-maistre/honai-metro`, `apps/strata`) owns the Svelte client. The selected preview builds Honai's static assets and bundles them with the Worker for a convenient same-origin application. The engine does not depend on Svelte, shadcn or Honai component code.
+ETNOS (`yohn-maistre/etnos`) owns policy, storage, transactional posts/outbox, API, OAuth/session and deployment adapters. Honai (`yohn-maistre/honai-metro`, `apps/strata`) owns the Svelte client. The selected preview builds Honai's static assets and bundles them with the Worker for a convenient same-origin application. The engine does not depend on Svelte, shadcn or Honai component code.
 
 There are already two Worker entry points:
 

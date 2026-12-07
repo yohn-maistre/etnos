@@ -40,6 +40,7 @@ export function webExtension(workFor:WorkLookup,port:ServicePort,web:WebResearch
  const search=web.search?webSearchTool({source:web.search,limit:webLimits.results,maxDescriptionChars:webLimits.descriptionChars,timeoutMs:webLimits.timeoutMs}):web.binding?webSearchTool({binding:web.binding,limit:webLimits.results,maxDescriptionChars:webLimits.descriptionChars,timeoutMs:webLimits.timeoutMs}):undefined
  const fetch=web.fetch?webFetchTool({source:web.fetch,pageChars:webLimits.pageChars,timeoutMs:webLimits.timeoutMs}):web.binding?webFetchTool({binding:web.binding,pageChars:webLimits.pageChars,timeoutMs:webLimits.timeoutMs,maxBytes:webLimits.maxBytes,maxRedirects:webLimits.maxRedirects}):undefined
  if(!search||!fetch)return undefined
+ // Extension names keep the historical strata. prefix that stored sessions already record.
  return defineExtension({name:'strata.thread-web',tools:[gated(search,'web_search',workFor,port),gated(fetch,'web_fetch',workFor,port)],sections:[section('resident-web-policy',()=>webPolicy,{tag:false})]})
 }
 /** Policy for the two-tool runtime, used while research tools are switched off. */

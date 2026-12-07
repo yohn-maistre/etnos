@@ -30,4 +30,4 @@ Nearly all page text rests on Wikipedia (Indonesian and English), which counts a
 
 ## Cite
 
-ETNOS (2026). ETNOS seed dataset: Mee Pago, Saireri and La Pago, version 0.1. https://github.com/yohn-maistre/strata/tree/main/seed
+ETNOS (2026). ETNOS seed dataset: Mee Pago, Saireri and La Pago, version 0.1. https://github.com/yohn-maistre/etnos/tree/main/seed

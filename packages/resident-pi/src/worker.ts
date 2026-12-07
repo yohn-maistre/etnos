@@ -40,6 +40,7 @@ export class PiResidentSession extends DurableObject<RuntimeEnv>{
   * name includes its thread key, so one object never mixes work kinds. */
  private web=this.research&&this.env.AI?webExtension(this.lookup,this.env.AUTHORITY,{binding:this.env.AI}):undefined
  harness=new PiHarness({harness:async({storage,context,onWake})=>{
+  // The strata_pi_* tables keep the project's first name: renaming them would need a migration in every stored session.
   this.ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS strata_pi_work(id TEXT PRIMARY KEY,work TEXT NOT NULL,digest TEXT NOT NULL,model TEXT NOT NULL,input_tokens INTEGER NOT NULL,output_tokens INTEGER NOT NULL)')
   this.ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS strata_pi_tool_replay(job_id TEXT NOT NULL,tool_call_id TEXT NOT NULL,name TEXT NOT NULL,arguments_hash TEXT NOT NULL,model TEXT NOT NULL,signature TEXT NOT NULL,PRIMARY KEY(job_id,tool_call_id))')
   this.ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS strata_pi_failures(job_id TEXT PRIMARY KEY,code TEXT NOT NULL)')
