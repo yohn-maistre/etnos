@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Etnos} from '../src/core/store.ts'
-import {Groups} from '../src/groups.ts'
+import {Groups} from '../src/community/groups.ts'
 import {KnowledgeModel,type KnowledgeSeed} from '../src/knowledge-model.ts'
 import {worldByRule,depthByRule,bandOf,bands,placeOf} from '../src/world-model.ts'
 import {api} from '../src/core/api.ts'

@@ -17,7 +17,7 @@ import {PushCenter,type BrokeKind} from './accounts/push.ts'
 import {Angka,requestCommunity} from './angka.ts'
 import {dasborRoute,type NodeSystem,type Broken} from './dasbor.ts'
 import {ModelError,type Models} from './aksara/models.ts'
-import {Events} from './events.ts'
+import {Events} from './events/events.ts'
 import {vapidKeys} from './accounts/web-push.ts'
 import {BACKUP_EVERY_MS,BACKUP_KEEP_DAYS,backupFileName,backupId,backupKey,backupRows,decodeBackup,encodeBackup,exportNode,importNode,nodeIsEmpty,moveTokenMatches} from './node-backup.ts'
 
@@ -378,7 +378,7 @@ export class StrataNode extends DurableObject<Cloudflare.Env> {
         // A failed backup is reported in Studio and tried again an hour later; it never blocks the rest of the alarm.
         try{await this.backup()}catch(error){this.ctx.storage.kv.put('backup-error',error instanceof Fault?error.message:'Cadangan harian belum berhasil.');this.ctx.storage.kv.put('backup-next',Date.now()+3600000);this.broke('backup')}
       }
-      // Event reminders and follow-ups queue their notifications before the queue is sent (src/events.ts).
+      // Event reminders and follow-ups queue their notifications before the queue is sent (src/events/events.ts).
       try{this.events?.tick()}catch{/* Each row is marked before it is queued; a failure here never blocks the rest. */}
       // Notifications go first: they are small and waiting for them is what people notice.
       try{await this.push?.flush()}catch{/* The queue is at-most-once; a failure here never blocks the rest. */}

@@ -4,14 +4,14 @@
  * the public part of the knowledge model, open datasets, and the Kamus of public communities.
  */
 import type { EtnosCore } from './core/core.ts'
-import type { Groups } from './groups.ts'
+import type { Groups } from './community/groups.ts'
 import type { Wiki } from './wiki.ts'
 import type { KnowledgeModel, KnowledgeSeed } from './knowledge-model.ts'
 import type { Datasets } from './datasets.ts'
 import type { Kamus } from './kamus.ts'
-import type { Lembaga } from './lembaga.ts'
-import type { Kios } from './kios.ts'
-import type { Events } from './events.ts'
+import type { Lembaga } from './community/lembaga.ts'
+import type { Kios } from './community/kios.ts'
+import type { Events } from './events/events.ts'
 import { contextFamily } from './catalogue.ts'
 import { sukuPlace, SUKU } from './suku.ts'
 import { viewerRecords, type Commons, type EntrySource, type ViewerRecord, type LocalName } from './entri.ts'
@@ -60,7 +60,7 @@ export function storeSource(o: { store: EtnosCore; groups: Groups; wiki: Wiki; m
     revisions: async (id) => (s.get(publicPage + ' AND w.id=?', id) ? o.wiki.history(id).length : 0),
     commons: async () => {
       const stored = s.get<{ n: number }>('SELECT count(*) n FROM km_entities')!.n
-      // Lembaga listings (src/lembaga.ts) are entries of kind lembaga beside the model, never rows of it.
+      // Lembaga listings (src/community/lembaga.ts) are entries of kind lembaga beside the model, never rows of it.
       const listings = (o.lembaga?.listings() ?? []).map((l) => ({ slug: l.slug, class: 'lembaga', title: l.title, description: l.description, aliases: [], context: null, place: l.place_slug, sub: l.jenis_slug ? { key: l.jenis_slug, label: l.jenis_title! } : null }))
       // Peoples from the Wikipedia list (src/suku.ts) carry the place that the list gives.
       const placed = <T extends { slug: string; class: string }>(e: T) => (e.class === 'kelompok' && SUKU.has(e.slug) ? { ...e, place: sukuPlace(e.slug) } : e)

@@ -13,7 +13,7 @@ import {guessLanguage,postBody,type PostLanguage} from '../apps/web/src/post-lan
  * - Only between Indonesian (Papuan Malay counts) and English, by the same word guess the web uses. A post mostly in
  *   Mee or another language of the land is never sent.
  * - One translation per post, text and target language, kept in the node and shared by everyone. An edit changes the
- *   text hash, so the old row is dropped; deleting the post drops its rows (src/forum.ts).
+ *   text hash, so the old row is dropped; deleting the post drops its rows (src/community/forum.ts).
  * - A signed-in person may make up to `perPerson` new translations a day and the node `perNode`; reading a kept one
  *   is free and open to visitors. The node's model wrapper counts each call in Angka (src/worker.ts). */
 
@@ -131,5 +131,5 @@ export class PostTranslations{
  }
 }
 
-/** Called by src/forum.ts when a post is edited or deleted. */
+/** Called by src/community/forum.ts when a post is edited or deleted. */
 export function dropTranslations(s:EtnosCore,postId:string){s.run('DELETE FROM post_translations WHERE post_id=?',postId)}

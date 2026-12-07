@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { EtnosCore, Fault } from "../core/core.ts";
-import { Groups, text } from "../groups.ts";
-import { Forum } from "../forum.ts";
+import { Groups, text } from "../community/groups.ts";
+import { Forum } from "../community/forum.ts";
 
 export type RequestState = "pending" | "approved" | "declined" | "withdrawn";
 export type WorkStatus = "diusulkan" | "dikerjakan" | "selesai" | "ditarik";

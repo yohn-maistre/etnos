@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Etnos} from '../src/core/store.ts'
-import {Groups} from '../src/groups.ts'
+import {Groups} from '../src/community/groups.ts'
 
 test('a public lembaga page counts hidden private communities without naming them',()=>{
  const s=new Etnos(':memory:','https://etnos.example'),admin=s.provision('did:web:admin.example','Admin'),groups=new Groups(s,{stewardDid:admin.actor.did})

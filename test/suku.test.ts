@@ -69,7 +69,7 @@ test('peoples show as suku entries before and after the seed import, and the imp
     const fixed = withSuku(seed)
     for (const e of fixed.entities) { if (e.slug === 'suku-berik' || e.slug === 'suku-borai') { e.previous = [shipped]; e.description = 'Perbaikan data (fixture).' } }
     const { KnowledgeModel } = await import('../src/knowledge-model.ts')
-    const { Groups } = await import('../src/groups.ts')
+    const { Groups } = await import('../src/community/groups.ts')
     new KnowledgeModel(s, new Groups(s, { stewardDid: steward.actor.did })).importSeed(steward.actor.id, fixed)
     assert.equal(s.get<{ description: string }>("SELECT description FROM km_entities WHERE slug='suku-berik'")!.description, 'Ditulis steward (fixture).')
     assert.equal(s.get<{ description: string }>("SELECT description FROM km_entities WHERE slug='suku-borai'")!.description, 'Perbaikan data (fixture).')

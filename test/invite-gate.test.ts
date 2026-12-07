@@ -206,7 +206,7 @@ test('a request may ask to hear back by notification: one generic message on app
 })
 
 test('joining needs the age confirmed; the age comes from etnos.yaml (signup.minimumAge) and is 18 by default',async()=>{
- const {Deployment}=await import('../src/deployment.ts'),{Groups}=await import('../src/groups.ts')
+ const {Deployment}=await import('../src/deployment.ts'),{Groups}=await import('../src/community/groups.ts')
  const f=await setup({enrollmentMode:'open'})
  try{
   const options=async()=>(await(await f.auth.route(req('/auth/options')))!.json() as {minimumAge:number}).minimumAge

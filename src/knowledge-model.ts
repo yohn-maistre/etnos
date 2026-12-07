@@ -17,7 +17,7 @@
  */
 import {randomUUID} from 'node:crypto'
 import {EtnosCore,Fault,type Community} from './core/core.ts'
-import {Groups} from './groups.ts'
+import {Groups} from './community/groups.ts'
 import {Wiki} from './wiki.ts'
 import {hash,text,expected,transition} from './core/commons.ts'
 import {hill} from './knowledge-graph.ts'

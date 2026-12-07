@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {readDate,readTimes,readPlace,readPeriod,readThread,eventIntent,titleFrom,witDate,witInstant,ymdText,hmText,type Read,type Ymd,type Hm} from '../src/event-parse.ts'
+import {readDate,readTimes,readPlace,readPeriod,readThread,eventIntent,titleFrom,witDate,witInstant,ymdText,hmText,type Read,type Ymd,type Hm} from '../src/events/event-parse.ts'
 
 // Friday 4 December 2026, 10:00 WIT (01:00 UTC).
 const FRI=Date.parse('2026-12-04T01:00:00Z')

@@ -4,26 +4,26 @@ import { EtnosCore, Fault, type Community, type Actor } from './core.ts'
 import { Social } from '../accounts/social.ts'
 import { Search } from '../search.ts'
 import { Wiki } from '../wiki.ts'
-import {Seasons} from '../seasons.ts'
-import {Founding} from '../founding.ts'
-import {Lembaga} from '../lembaga.ts'
-import {Kios,type KiosOwner} from '../kios.ts'
-import {activeRules,kiosRules} from '../kios-rules.ts'
+import {Seasons} from '../events/seasons.ts'
+import {Founding} from '../community/founding.ts'
+import {Lembaga} from '../community/lembaga.ts'
+import {Kios,type KiosOwner} from '../community/kios.ts'
+import {activeRules,kiosRules} from '../community/kios-rules.ts'
 import {Situs} from '../situs.ts'
 import {Deployment} from '../deployment.ts'
 import {renderSitus} from '../situs-render.ts'
 import {SITUS_STYLE_VERSION} from '../situs-style.ts'
 import {updateProfile} from '../accounts/profile.ts'
-import {Groups,strings,type Group,type Context,type SeedLabels} from '../groups.ts'
-import {suggestCommunities} from '../first-run.ts'
-import {OperatorReports} from '../reports.ts'
+import {Groups,strings,type Group,type Context,type SeedLabels} from '../community/groups.ts'
+import {suggestCommunities} from '../community/first-run.ts'
+import {OperatorReports} from '../community/reports.ts'
 import {DirectMessages} from '../accounts/dm.ts'
 import {Activity} from '../accounts/activity.ts'
-import {PublicWork} from '../public-work.ts'
+import {PublicWork} from '../community/public-work.ts'
 import {AksaraRequests} from '../aksara/aksara-requests.ts'
-import {Forum} from '../forum.ts'
-import {Events} from '../events.ts'
-import {eventIntent} from '../event-parse.ts'
+import {Forum} from '../community/forum.ts'
+import {Events} from '../events/events.ts'
+import {eventIntent} from '../events/event-parse.ts'
 import {Periksa} from '../periksa.ts'
 import {Kamus,glossPrompt,parseGlosses} from '../kamus.ts'
 import {kamusLexicon} from '../kamus-data.ts'
@@ -34,7 +34,7 @@ import leipzigJakarta from '../../seed/kamus/leipzig-jakarta-100.json' with { ty
 import type {Models} from '../aksara/models.ts'
 import { Media } from '../media.ts'
 import { Voice, type VoiceBucket } from '../voice.ts'
-import { AtSpaces } from '../spaces.ts'
+import { AtSpaces } from '../community/spaces.ts'
 import { Captures3d } from '../captures.ts'
 import { Saluran } from '../saluran.ts'
 import { PetaKata, seedSource } from '../peta-kata.ts'
@@ -47,7 +47,7 @@ import {Desk} from '../desk.ts'
 import {AgentAccess} from '../agents/agent-access.ts'
 import { capabilities } from './capabilities.ts'
 import {Discovery,type SourceFetcher} from '../discovery.ts'
-import {Offerings} from '../offerings.ts'
+import {Offerings} from '../community/offerings.ts'
 import {Ranking} from '../ranking.ts'
 import {Clustering} from '../clustering.ts'
 import {Knowledge} from '../knowledge.ts'
@@ -146,7 +146,7 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
         else if(parts.length===4&&parts[1]==='discovery'&&parts[2]==='items')result=discovery.item(parts[3],actor?.id,url.searchParams.get('review')==='true')
         else if(path==='/v1/offerings')result=new Offerings(store).list(actor?.id,{communityId:url.searchParams.get('community')??undefined,authorId:url.searchParams.get('author')??undefined,kind:url.searchParams.get('kind')??undefined,includeClosed:url.searchParams.get('closed')==='true'})
         else if(parts.length===3&&parts[1]==='offerings')result=new Offerings(store).read(parts[2],actor?.id)
-        // Acara (src/events.ts): lists, a thread's event cards and the calendar file. Each checks access now.
+        // Acara (src/events/events.ts): lists, a thread's event cards and the calendar file. Each checks access now.
         else if(path==='/v1/events'){const q=url.searchParams,num=(k:string)=>q.has(k)?Number(q.get(k)):undefined;result={items:events.list(actor?.id,{communityId:q.get('community')??undefined,placeId:q.get('place')??undefined,publicOnly:q.get('public')==='1',past:q.get('when')==='past',limit:num('limit')})}}
         else if(parts.length===4&&parts[1]==='posts'&&parts[3]==='events')result=events.thread(actor?.id,parts[2])
         else if(path==='/v1/translate')result=translations.status(actor?.id,!!(await options.models?.()))
@@ -217,7 +217,7 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
         else if(path==='/v1/deployment/etnos-yaml')result=deployment.view(authenticated())
         // The privacy page (/privasi): the operator contact the operator chose to publish in etnos.yaml.
         else if(path==='/v1/privasi')result=deployment.publicInfo()
-        // The node operator's report queue (src/reports.ts).
+        // The node operator's report queue (src/community/reports.ts).
         else if(path==='/v1/operator/reports')result={reports:operatorReports.queue(authenticated())}
         // Situs (the internal note "one page system" §8). The page itself is HTML; the web Worker serves it at /situs/<name>.
         else if(parts.length===4&&parts[1]==='groups'&&parts[3]==='situs')result=situs.info(actor?.id,parts[2])
@@ -344,7 +344,7 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
       const send=(x:Record<string,unknown>):{id:string}=>x.requestOf!==undefined?(()=>{throw new Fault(400,'Tag this post after sending it')})():x.agentMention===undefined&&typeof x.artinya==='string'&&x.artinya.trim()?store.tx(()=>{const {artinya,...rest}=x;const post=forum.create(caller,rest,groups);ask.setArtinya(caller,post.id,artinya);return post}):x.agentMention===undefined?forum.create(caller,x,groups):resident.createMentionPost(caller,x,groups)
       const current=principal() // Recheck after awaiting an untrusted body.
       if(current?.id!==caller)throw new Fault(401,'Authentication required')
-      // A post that asks Aksara about events is answered by node code (src/events.ts), never by the resident runtime.
+      // A post that asks Aksara about events is answered by node code (src/events/events.ts), never by the resident runtime.
       const eventAsk=path==='/v1/posts'&&typeof b.text==='string'&&eventIntent(b.text,store.clock())!==null
       if(eventAsk)delete b.agentMention
       if(parts.length===4&&parts[1]==='posts'&&parts[3]==='translation')result=await translations.translate(caller,parts[2],b.to,options.models)

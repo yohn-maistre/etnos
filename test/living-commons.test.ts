@@ -86,7 +86,7 @@ test('resident rechecks source changes and operator revocation after model work,
 })
 
 test('post corrections, removal, moderation and accepted Wiki revisions fence retained resident context before publication',async()=>{
- const {Forum}=await import('../src/forum.ts')
+ const {Forum}=await import('../src/community/forum.ts')
  for(const action of ['edit','delete','hide','restore','lock','wiki'] as const){
   let resolve!:(v:{text:string;model:string})=>void,work!:Parameters<ResidentProvider['draft']>[0]['work']
   const f=fixture({label:'test:context',draft:async input=>{work=input.work;return new Promise(r=>resolve=r)}})
@@ -112,7 +112,7 @@ test('post corrections, removal, moderation and accepted Wiki revisions fence re
  }
 })
 test('context invalidation shares mutation rollback and does not affect an unrelated scope',async()=>{
- const {Forum}=await import('../src/forum.ts'),{contextEpoch}=await import('../src/core/commons.ts'),f=fixture()
+ const {Forum}=await import('../src/community/forum.ts'),{contextEpoch}=await import('../src/core/commons.ts'),f=fixture()
  try{
   const forum=new Forum(f.s),other=f.s.createCommunity(f.owner.actor.id,'Separate scope','Public','public'),p=f.s.createPost(f.owner.actor.id,f.c.id,'Original')
   assert.throws(()=>f.s.tx(()=>{forum.edit(f.owner.actor.id,p.id,{revision:p.revision,text:'Rolled back'});throw Error('Rollback')}),/Rollback/)

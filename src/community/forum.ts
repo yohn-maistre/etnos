@@ -1,9 +1,9 @@
 import {createHash,randomUUID} from 'node:crypto'
 import {activeRules,brokenRule} from './kios-rules.ts'
-import {EtnosCore,Fault,type Post} from './core/core.ts'
-import {contentInput,contentOf,checkInlineMedia} from './post-content.ts'
-import {checkSeason} from './seasons.ts'
-import {dropTranslations} from './post-translation.ts'
+import {EtnosCore,Fault,type Post} from '../core/core.ts'
+import {contentInput,contentOf,checkInlineMedia} from '../post-content.ts'
+import {checkSeason} from '../events/seasons.ts'
+import {dropTranslations} from '../post-translation.ts'
 import {Groups,strings} from './groups.ts'
 
 /** Local forum lifecycle. Public PDS mutation requires its own qualified workflow. */
@@ -61,7 +61,7 @@ export class Forum {
    const c={...contentInput(patch,s.clock()),...(old.answer?{answer:old.answer}:{}),...(old.poll?{poll:old.poll}:{}),...(old.event?{event:old.event}:{}),...(season?{season}:{})}
    checkInlineMedia(c,s.all<{id:string}>('SELECT id FROM media WHERE post_id=?',id).map(m=>m.id))
    if(!b.text.trim()&&!c.title&&!c.url&&!c.poll&&!c.event&&!s.get('SELECT 1 FROM media WHERE post_id=?',id)&&!s.get('SELECT 1 FROM voice_clips WHERE post_id=?',id))throw new Fault(400,'Add text, a link or media')
-   // An offer or request keeps to the Kios house rules after an edit too (src/kios-rules.ts).
+   // An offer or request keeps to the Kios house rules after an edit too (src/community/kios-rules.ts).
    if(s.get('SELECT 1 FROM offerings WHERE post_id=?',id)&&brokenRule(activeRules(s),b.text,c.title))throw new Fault(422,'This listing breaks a Kios house rule')
    s.run('UPDATE posts SET text=?,content=?,revision=revision+1,updated=? WHERE id=?',b.text.trim(),JSON.stringify(c),s.clock(),id)
    dropTranslations(s,id)

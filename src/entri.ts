@@ -68,7 +68,7 @@ function withoutEnglishDraft<R extends { text: string; review: string; author: {
 }
 
 export type PageFull = { id: string; title: string; community_id: string; revision: { id: string; text: string; citations: string[]; created: number; review: string; language: string; perspective: string; author: { id: string; name: string; kind: string } | null; reviewer: { id: string; name: string; kind: string } | null } | null }
-/** `place` and `sub` are set only by lembaga listings (src/lembaga.ts): the context slug it sits in, and its jenis. */
+/** `place` and `sub` are set only by lembaga listings (src/community/lembaga.ts): the context slug it sits in, and its jenis. */
 export type CommonsEntity = { slug: string; class: string; title: string; description: string; aliases: string[]; context: string | null; place?: string | null; sub?: { key: string; label: string } | null }
 export type Commons = { entities: CommonsEntity[]; statements: { subject: string; predicate: string; object: string }[]; comentions: { a: string; b: string; weight: number }[] }
 export type DatasetRef = { id: string; title: string; kind: string; publisher: string; licence: string }
@@ -92,11 +92,11 @@ export interface EntrySource {
   records: ViewerRecord[]
   /** Checked local names of a species from public communities' Kamus (P2, src/kamus-ask.ts). */
   localNames?(recordId: string): Promise<LocalName[]>
-  /** The public lembaga that claimed one of these addresses (P3, src/lembaga.ts). */
+  /** The public lembaga that claimed one of these addresses (P3, src/community/lembaga.ts). */
   managedBy?(slugs: string[]): Promise<{ id: string; title: string } | null>
-  /** Open Kios offers in a place and below it (P3, src/kios.ts). */
+  /** Open Kios offers in a place and below it (P3, src/community/kios.ts). */
   kios?(contextId: string): Promise<KiosItem[]>
-  /** Upcoming events and notes after events at a place and below it, from public communities (src/events.ts). */
+  /** Upcoming events and notes after events at a place and below it, from public communities (src/events/events.ts). */
   events?(contextId: string): Promise<{ upcoming: unknown[]; notes: unknown[] }>
 }
 export type KiosItem = { post: { id: string; text: string; content?: unknown; offering: unknown; community_id: string; author_id: string }; seller: { kind: 'actor' | 'group'; id: string; title: string; href: string } }

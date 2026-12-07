@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Etnos} from '../src/core/store.ts'
-import {Groups} from '../src/groups.ts'
+import {Groups} from '../src/community/groups.ts'
 import {Kamus,type KamusLexicon} from '../src/kamus.ts'
 import {KamusAsk,type ConceptList} from '../src/kamus-ask.ts'
 import {KamusCards,CARD_LINES,unstretched,shownGloss} from '../src/kamus-card.ts'

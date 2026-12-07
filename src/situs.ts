@@ -15,9 +15,9 @@
  *   `<name>.etnos.space` can serve the Situs once the owner switches the subdomains on (src/situs-dispatch.ts).
  */
 import { Fault, type EtnosCore } from './core/core.ts'
-import type { Groups } from './groups.ts'
-import type { Lembaga, Contact } from './lembaga.ts'
-import type { Kios } from './kios.ts'
+import type { Groups } from './community/groups.ts'
+import type { Lembaga, Contact } from './community/lembaga.ts'
+import type { Kios } from './community/kios.ts'
 import { contentOf } from './post-content.ts'
 import { check } from './core/schema-check.ts'
 import { stringify } from './core/yaml.ts'

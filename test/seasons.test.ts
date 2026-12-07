@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Etnos} from '../src/core/store.ts'
-import {Seasons} from '../src/seasons.ts'
-import {Forum} from '../src/forum.ts'
+import {Seasons} from '../src/events/seasons.ts'
+import {Forum} from '../src/community/forum.ts'
 import {api} from '../src/core/api.ts'
 
 function world(){

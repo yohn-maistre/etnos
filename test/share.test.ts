@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {Etnos} from '../src/core/store.ts'
 import {api} from '../src/core/api.ts'
 import {Wiki} from '../src/wiki.ts'
-import {Groups} from '../src/groups.ts'
+import {Groups} from '../src/community/groups.ts'
 import {resolveShare,shareTags,articleHTML,articleLD} from '../src/share.ts'
 test('sharing reads only anonymous public views; protected identities, groups and wiki drafts stay generic',async()=>{
  const s=new Etnos(':memory:','https://etnos.space'),owner=s.provision('did:web:sharing-owner.example','Public author'),secret=s.provision('did:web:sharing-secret.example','Secret person'),publicRoom=s.createCommunity(owner.actor.id,'Public room','Public description','public'),hidden=s.createCommunity(secret.actor.id,'Secret room','Secret description','hidden-private'),listed=s.createCommunity(secret.actor.id,'Listed private','Private description','listed-private'),g=new Groups(s),w=new Wiki(s),handler=api(s)

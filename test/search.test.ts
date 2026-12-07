@@ -2,9 +2,9 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Etnos} from '../src/core/store.ts'
 import {Search} from '../src/search.ts'
-import {Groups} from '../src/groups.ts'
+import {Groups} from '../src/community/groups.ts'
 import {Wiki} from '../src/wiki.ts'
-import {Forum} from '../src/forum.ts'
+import {Forum} from '../src/community/forum.ts'
 import {api} from '../src/core/api.ts'
 function fixture() {
  const s=new Etnos(':memory:','https://search.example'),a=s.provision('did:web:giyaibo.example','giyaibo.bsky.social'),b=s.provision('did:web:protected.example','Protected participant'),o=s.provision('did:web:outside.example','Outside'),q=new Search(s),g=new Groups(s,{stewardDid:a.actor.did}),w=new Wiki(s)

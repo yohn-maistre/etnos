@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { Etnos } from '../src/core/store.ts'
-import { Groups } from '../src/groups.ts'
+import { Groups } from '../src/community/groups.ts'
 import { Periksa } from '../src/periksa.ts'
 import { api } from '../src/core/api.ts'
 

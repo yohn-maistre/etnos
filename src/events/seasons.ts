@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto'
-import {Fault,type EtnosCore} from './core/core.ts'
-import {readScope} from './core/commons.ts'
+import {Fault,type EtnosCore} from '../core/core.ts'
+import {readScope} from '../core/commons.ts'
 
 /** A season a community names for itself (a wind, a harvest, a fishing time). Posts may carry one.
  * Seasons are the community's own words, not a calendar ETNOS imposes, so they have no dates.

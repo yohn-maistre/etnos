@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Etnos} from '../src/core/store.ts'
-import {Founding,FORMING_DAYS} from '../src/founding.ts'
-import {Groups} from '../src/groups.ts'
+import {Founding,FORMING_DAYS} from '../src/community/founding.ts'
+import {Groups} from '../src/community/groups.ts'
 import {api} from '../src/core/api.ts'
 
 function world(){

@@ -3,7 +3,7 @@
  * public communities labelled with them (community_contexts, a region also covering its regencies). Nothing is
  * stored about the choice on the node; only that the screen was shown (first_run_done).
  */
-import type { EtnosCore } from './core/core.ts'
+import type { EtnosCore } from '../core/core.ts'
 import type { Groups } from './groups.ts'
 
 type Suggestion = { id: string; title: string; description: string; admission: string; because: string[] }

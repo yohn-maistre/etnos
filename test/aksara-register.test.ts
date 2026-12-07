@@ -1,10 +1,10 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Etnos} from '../src/core/store.ts'
-import {Groups} from '../src/groups.ts'
+import {Groups} from '../src/community/groups.ts'
 import {registerFor,usesCasualPronouns,playfulMarkers,REGISTER_RULE} from '../src/aksara/aksara-register.ts'
 import {gateAksaraPost,voiceFor} from '../src/aksara/aksara-voice.ts'
-import {EVENT_LINES} from '../src/events.ts'
+import {EVENT_LINES} from '../src/events/events.ts'
 import {CARD_LINES} from '../src/kamus-card.ts'
 import {residentPromptContext} from '../src/aksara/resident-prompt.ts'
 

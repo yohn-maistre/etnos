@@ -1,7 +1,7 @@
-import {EtnosCore,Fault} from './core/core.ts'
+import {EtnosCore,Fault} from '../core/core.ts'
 import {Forum} from './forum.ts'
 import {Groups} from './groups.ts'
-import {transition,text,expected,readScope,emit} from './core/commons.ts'
+import {transition,text,expected,readScope,emit} from '../core/commons.ts'
 import type {OfferingRow} from './offering-contract.ts'
 import {activeRules,brokenRule} from './kios-rules.ts'
 

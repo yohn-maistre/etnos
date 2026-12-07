@@ -5,7 +5,7 @@ import {Etnos} from '../src/core/store.ts'
 import {Resident,residentAbstentionText,type ResidentInput,type ResidentProvider} from '../src/aksara/resident.ts'
 import {ResidentFailure} from '../src/aksara/resident-failure.ts'
 import {AgentAccess} from '../src/agents/agent-access.ts'
-import {Forum} from '../src/forum.ts'
+import {Forum} from '../src/community/forum.ts'
 import {api} from '../src/core/api.ts'
 
 const asked='@Aksara Bisa ceritakan soal salib merah di Merauke? Kalau tidak tau, bikin pantun tentang hubungan manusia Papua dengan tanah, laut, langit, api.'

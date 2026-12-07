@@ -4,11 +4,11 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { Etnos } from '../src/core/store.ts'
-import { Offerings } from '../src/offerings.ts'
+import { Offerings } from '../src/community/offerings.ts'
 import { api } from '../src/core/api.ts'
 import { parse, stringify } from '../src/core/yaml.ts'
 import { check } from '../src/core/schema-check.ts'
-import { DEFAULT_KIOS_RULES } from '../src/kios-rules.ts'
+import { DEFAULT_KIOS_RULES } from '../src/community/kios-rules.ts'
 import etnosSchema from '../schemas/etnos.schema.json' with { type: 'json' }
 
 function world() {
