@@ -7,6 +7,7 @@
  * the reader's reach is never announced.
  */
 import type { EtnosCore } from '../core/core.ts'
+import { postState } from '../posts/visibility.ts'
 import { Fault } from '../core/core.ts'
 import { json } from '../core/api.ts'
 import { pushEndpointAllowed, sendPush, unb64u, type PushMessage, type VapidKeys } from './web-push.ts'
@@ -156,13 +157,13 @@ export class PushCenter {
       return r?.state === 'approved' ? { title: 'ETNOS', body: 'Permintaan undanganmu disetujui. Pengelola akan mengirim tautan undangan lewat kontak yang kamu berikan.', url: '/gabung', tag: 'invite' } : null
     }
     if (!row.actor_id) return null
-    const post = s.get<{ root_id: string | null; id: string; community_id: string }>('SELECT id,root_id,community_id FROM posts WHERE id=? AND deleted=0 AND hidden=0', row.target)
+    const post = s.get<{ root_id: string | null; id: string; community_id: string }>(`SELECT id,root_id,community_id FROM posts WHERE id=? AND ${postState('live', '')}`, row.target)
     if (!post) return null
     const community = s.get<{ id: string; visibility: string }>('SELECT id,visibility FROM communities WHERE id=?', post.community_id)
     if (!community || !s.canRead(row.actor_id, community as never)) return null
     // A reply also needs the post it answers to still be there.
     const root = post.root_id ?? post.id
-    if (!s.get('SELECT 1 FROM posts WHERE id=? AND deleted=0 AND hidden=0', root)) return null
+    if (!s.get(`SELECT 1 FROM posts WHERE id=? AND ${postState('live', '')}`, root)) return null
     const url = '/square/' + root
     if (row.kind === 'reply') return { title: 'ETNOS', body: 'Ada balasan baru untuk postinganmu.', url, tag: 'reply:' + root }
     if (row.kind === 'mention') return { title: 'ETNOS', body: 'Kamu disebut dalam sebuah postingan.', url, tag: 'mention:' + root }

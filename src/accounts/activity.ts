@@ -1,4 +1,5 @@
 import { Fault, EtnosCore } from "../core/core.ts";
+import { personOf, postState, visiblePosts } from "../posts/visibility.ts";
 
 type ActivityRow = {
   id: string;
@@ -33,8 +34,8 @@ export class Activity {
       `
       SELECT 'reply:'||p.id AS id,'reply' AS kind,p.root_id AS target_id,c.title AS title,'Balasan baru' AS detail,p.created AS created
       FROM posts parent CROSS JOIN posts p ON p.parent_id=parent.id JOIN communities c ON c.id=p.community_id
-      WHERE parent.author_id=?1 AND p.author_id!=?1 AND parent.hidden=0 AND p.hidden=0 AND parent.deleted=0 AND p.deleted=0 AND
-        (c.visibility='public' OR EXISTS(SELECT 1 FROM memberships m WHERE m.community_id=c.id AND m.actor_id=?1 AND m.active=1))
+      WHERE parent.author_id=?1 AND p.author_id!=?1 AND ${postState("live", "parent")} AND
+        ${visiblePosts(personOf(actorId), { param: "?1" }).sql}
       UNION ALL
       SELECT 'wiki-review:'||p.id,'wiki-review',w.id,w.title,'Usulan menunggu tinjauan',p.created
       FROM wiki_proposals p JOIN wiki_pages w ON w.id=p.page_id JOIN communities c ON c.id=w.community_id JOIN memberships m ON m.community_id=c.id

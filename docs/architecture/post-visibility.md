@@ -2,7 +2,7 @@
 
 ETNOS keeps private communities (a family, a language group, a lembaga) on the same node as public conversation. Every place that reads posts has to answer the same question: may this reader see this post, here, now? This page lists every such place, the condition each one applies, and where they differ. It is for contributors: read it before you add a feature that reads posts.
 
-The inventory below was taken on 7 December 2026 from `main` at `d202b72`. Line numbers are as of that commit.
+The inventory below was taken on 7 December 2026 from `main` at `d202b72`, before the helper below existed. Line numbers are as of that commit; each read now takes its condition from the helper or is one of the steward, operator, own or internal reads the guard test lists.
 
 ## The rule in words
 
@@ -14,6 +14,23 @@ A post can be seen when all of these hold at the moment of reading:
 4. **For a hosted model, only public.** Anything that sends post text to an outside service (a hosted model, embeddings, Pl@ntNet, translation) reads public communities only, whoever triggered it. This is the standing rule "no hosted model reads a private community" (owner decision, 21 November 2026).
 
 ETNOS has no drafts of posts and no blocking or muting between people (direct messages have their own block list, `dm_blocks`, which does not touch posts). When either arrives it becomes part of this rule.
+
+## The helper
+
+Since 7 December 2026 the rule is written once, in [`src/posts/visibility.ts`](../../src/posts/visibility.ts). Use it for any new read of posts:
+
+| Function | Gives |
+| --- | --- |
+| `visiblePosts(reader, {state, p, c, archived})` | The SQL condition and its bound values for posts this reader may see. `c` is `communities` joined on `c.id=p.community_id`. |
+| `reach(reader, c)` | The community part alone. |
+| `postState(state, p)` | The hidden and deleted part alone, for a read inside one community the caller already checked. |
+| `canSeePost(store, reader, post, state)` | The same answer in code, for a row read by its id. |
+| `mayReach(store, reader, community)` | May this reader reach this community; `EtnosCore.canRead` calls it. |
+| `modelMayRead(community)` | May a hosted model or outside service read this community. Public only. |
+
+Readers are `VISITOR`, `readerOf(actorId)` (a visitor when nobody is signed in), `personOf(actorId)`, `roomOf(communityId)` and `MODEL`. A `MODEL` read is always live and public, whatever the caller passes, so a model never sees a private community because of who triggered it. Anything kept in the edge cache is asked without a cookie or `Authorization` header, so it is always the `VISITOR` answer.
+
+`test/post-visibility.test.ts` asks every surface as every kind of reader and checks the answer against the rule. `test/post-visibility-guard.test.ts` counts the reads of `posts` in each file and fails when a new one appears, so a new read is either routed through the helper or explained there.
 
 ## Names used below
 
@@ -39,7 +56,7 @@ Deletion state, where it matters:
 
 ## Inventory
 
-115 statements in `src/` read the `posts` table (130 with the 15 in `src/core/schema.ts`). They are in 32 files.
+115 statements in `src/` read the `posts` table (130 with the 15 in `src/core/schema.ts`). They are in 32 files. The guard test counts each `FROM posts` and `JOIN posts`, so a statement that reads the table twice counts twice there.
 
 | File | Reads | Reader-facing | Model | Steward, operator, own or internal |
 | --- | ---: | ---: | ---: | ---: |

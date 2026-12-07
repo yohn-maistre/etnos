@@ -1,5 +1,6 @@
 import {randomUUID} from 'node:crypto'
 import {EtnosCore,Fault,type Post} from '../core/core.ts'
+import { personOf, visiblePosts } from '../posts/visibility.ts'
 import {Search} from '../posts/search.ts'
 
 function text(value:string,max:number) { if(typeof value!=='string' || !value.trim() || value.length>max) throw new Fault(400,'Invalid input');return value.trim() }
@@ -27,7 +28,7 @@ export class Social {
   people(actorId:string,query:string){
     this.store.actor(actorId)
     if(typeof query!=='string'||query.trim().length<2||query.length>100)return[]
-    return this.store.all<{id:string;name:string;did:string;kind:string}>(`SELECT a.id,a.name,a.did,a.kind FROM actors a WHERE a.id!=? AND instr(lower(a.name),lower(?))>0 AND (EXISTS(SELECT 1 FROM posts p JOIN communities c ON c.id=p.community_id WHERE p.author_id=a.id AND p.hidden=0 AND (c.visibility='public' OR EXISTS(SELECT 1 FROM memberships m WHERE m.community_id=c.id AND m.actor_id=? AND m.active=1))) OR EXISTS(SELECT 1 FROM wiki_pages w JOIN wiki_revisions r ON r.id=w.revision_id JOIN communities c ON c.id=w.community_id WHERE r.author_id=a.id AND c.visibility='public')) ORDER BY a.name,a.id LIMIT 20`,actorId,query.trim(),actorId)
+    return this.store.all<{id:string;name:string;did:string;kind:string}>(`SELECT a.id,a.name,a.did,a.kind FROM actors a WHERE a.id!=? AND instr(lower(a.name),lower(?))>0 AND (EXISTS(SELECT 1 FROM posts p JOIN communities c ON c.id=p.community_id WHERE p.author_id=a.id AND ${visiblePosts(personOf(actorId),{state:'shown'}).sql}) OR EXISTS(SELECT 1 FROM wiki_pages w JOIN wiki_revisions r ON r.id=w.revision_id JOIN communities c ON c.id=w.community_id WHERE r.author_id=a.id AND c.visibility='public')) ORDER BY a.name,a.id LIMIT 20`,actorId,query.trim(),...visiblePosts(personOf(actorId),{state:'shown'}).args)
   }
   vote(actorId:string,postId:string,value:number) {
     const s=this.store
@@ -54,8 +55,8 @@ export class Social {
   bookmarks(actorId:string) {
     const s=this.store;s.actor(actorId)
     const rows=s.all<{id:string}>(`SELECT p.id FROM bookmarks b JOIN posts p ON p.id=b.post_id JOIN communities c ON c.id=p.community_id
-      WHERE b.actor_id=? AND p.hidden=0 AND (c.visibility='public' OR EXISTS(SELECT 1 FROM memberships m WHERE m.community_id=c.id AND m.actor_id=? AND m.active=1))
-      ORDER BY b.created DESC,p.id DESC LIMIT 100`,actorId,actorId)
+      WHERE b.actor_id=? AND ${visiblePosts(personOf(actorId),{state:'shown'}).sql}
+      ORDER BY b.created DESC,p.id DESC LIMIT 100`,actorId,...visiblePosts(personOf(actorId),{state:'shown'}).args)
     return rows.map(p=>s.getPost(actorId,p.id))
   }
   report(actorId:string,postId:string,reason:string) {
