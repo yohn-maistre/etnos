@@ -149,7 +149,7 @@ cd apps/web && npm test && npx svelte-check --threshold warning && npx vite buil
 cd packages/pds && npm test
 ```
 
-All of them must pass (on 6 December: 474 root tests with 1 skipped, 45 web tests, 39 identity host tests, svelte-check 0/0). The foundation check in CI also runs `npm run types:worker -- --check`; after a change to bindings or `wrangler.web.jsonc`, run `npm run types:worker` and commit `worker-configuration.d.ts`. Known failures that predate the current work are block 614 of `scripts/check-foundation.py` and the old browser suite in `apps/web/tests/browser`. If `svelte-check` or the build fails after a pull, run `npm ci --ignore-scripts` in `apps/web` first, because new dependencies are the usual cause. Set `DO_NOT_TRACK=1` for npm installs.
+All of them must pass (on 6 December: 474 root tests with 1 skipped, 45 web tests, 39 identity host tests, svelte-check 0/0). The foundation check in CI also runs `npm run types:worker -- --check`; after a change to bindings or `wrangler.web.jsonc`, run `npm run types:worker` and commit `worker-configuration.d.ts`. Known failures that predate the current work are block 614 of `scripts/check-foundation.py` and the old browser suite in `apps/web/tests/browser`. If `svelte-check` or the build fails after a pull, run `npm ci --ignore-scripts` in `apps/web` first, because new dependencies are the usual cause. Set `DO_NOT_TRACK=1` for npm installs. `npm run build` in `apps/web` also runs the first-load budget (`apps/web/scripts/budget.mjs`), which fails the build when the script or style that a visitor must download first grows past its limit; see [docs/performance.md](docs/performance.md) before you raise it.
 
 ### Gotchas
 

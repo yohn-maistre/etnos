@@ -15,6 +15,7 @@ This folder holds the documentation that someone who installs, deploys or contri
 | --- | --- |
 | [ops/fresh-cloudflare-migration.md](ops/fresh-cloudflare-migration.md) | Runbook for moving both Workers to a dedicated Cloudflare Free account. |
 | [accounts-and-hosting/engineering.md](accounts-and-hosting/engineering.md) | Developer and operator notes: running, building and testing the code. |
+| [performance.md](performance.md) | How the cost of a first visit is measured, the script and style budgets that the build enforces, and what was cut on 7 December 2026. |
 | [accounts-and-hosting/architecture.md](accounts-and-hosting/architecture.md) | Custodial nodes and the AT commons: the three kinds of data. |
 | [accounts-and-hosting/client-deployment-contract.md](accounts-and-hosting/client-deployment-contract.md) | The engine, clients and deployment profiles. |
 | [accounts-and-hosting/cloudflare-profile.md](accounts-and-hosting/cloudflare-profile.md) | The Cloudflare API profile. |

@@ -13,7 +13,8 @@
     "test/worker-harness.ts",
     "src/web-worker.ts",
     "test/web-harness.ts",
-    "src/aksara/worker-decisions.ts"
+    "src/aksara/worker-decisions.ts",
+    "scripts/perf/harness.ts"
   ],
   "exclude": []
 }
