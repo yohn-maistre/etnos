@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from '../paraglide/messages.js'
   import type { ComponentRenderProps } from '@openuidev/svelte-lang'
   import { Progress } from '$lib/components/ui/progress/index.js'
   import Frame from './Frame.svelte'
@@ -9,7 +10,7 @@
   const value = $derived(Math.min(Math.max(props.value, 0), max))
 </script>
 
-<Frame kind="Kemajuan" sources={props.sources}>
+<Frame kind={m.cd_progress()} sources={props.sources}>
   <div class="row"><span class="label">{props.label}</span><strong>{fmt(value)} / {fmt(max)}</strong></div>
   <Progress {value} {max} aria-label={props.label} class="h-2 [&>div]:bg-[var(--brand)]" />
   {#if props.note}<p>{props.note}</p>{/if}

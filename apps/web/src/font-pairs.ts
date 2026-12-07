@@ -1,3 +1,4 @@
+import { m } from './paraglide/messages.js'
 /** Self-hosted, presentation-only choices. Optional faces load when selected. */
 export const fontPairs = [
   {
@@ -5,21 +6,21 @@ export const fontPairs = [
     name: 'Geist + Geist Serif',
     sans: 'Geist Variable',
     serif: 'Geist Serif',
-    note: 'Rapi dan tenang, dengan kontras serif yang tegas.',
+    note: m.fp_note_geist(),
   },
   {
     id: 'jakarta',
     name: 'Plus Jakarta Sans + Geist Serif',
     sans: 'Plus Jakarta Sans Variable',
     serif: 'Geist Serif',
-    note: 'Terbuka dan bersahabat, dengan serif untuk membaca.',
+    note: m.fp_note_jakarta(),
   },
   {
     id: 'gabarito',
     name: 'Gabarito + Geist Serif',
     sans: 'Gabarito Variable',
     serif: 'Geist Serif',
-    note: 'Akrab, dengan suara editorial yang hangat.',
+    note: m.fp_note_gabarito(),
   },
 
   {
@@ -27,21 +28,21 @@ export const fontPairs = [
     name: 'Instrument Sans + Instrument Serif',
     sans: 'Instrument Sans Variable',
     serif: 'Instrument Serif',
-    note: 'Ringan dan luwes untuk percakapan sehari-hari.',
+    note: m.fp_note_instrument(),
   },
   {
     id: 'newsreader',
     name: 'Geist + Newsreader',
     sans: 'Geist Variable',
     serif: 'Newsreader Variable',
-    note: 'Untuk membaca berita dan tulisan panjang.',
+    note: m.fp_note_newsreader(),
   },
   {
     id: 'source',
     name: 'Source Sans 3 + Source Serif 4',
     sans: 'Source Sans 3 Variable',
     serif: 'Source Serif 4 Variable',
-    note: 'Jelas dan nyaman untuk pengetahuan bersama.',
+    note: m.fp_note_source(),
   },
 ] as const
 export function loadFontPair(id: string) {

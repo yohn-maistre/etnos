@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from '../../../../paraglide/messages.js'
   import emblaCarouselSvelte from 'embla-carousel-svelte'
   import type { EmblaCarouselType, EmblaOptionsType } from 'embla-carousel'
   import { ArrowUpRight, Box, ChevronLeft, ChevronRight, Languages } from '@lucide/svelte'
@@ -17,7 +18,7 @@
 
   let {
     slides = [],
-    label = 'Sorotan visual Ensiklopedia',
+    label = m.sc_label(),
   }: {
     slides: CarouselSlide[]
     label?: string
@@ -135,7 +136,7 @@
               class:active={i === selected}
               tabindex="-1"
               onclick={() => api?.scrollTo(i)}
-              aria-label={`Slide ${i + 1}`}
+              aria-label={m.sc_slide({ n: i + 1 })}
             ></button>
           {/each}
         </div>
@@ -145,7 +146,7 @@
             class="sc-arrow"
             disabled={!canPrev}
             onclick={() => api?.scrollPrev()}
-            aria-label="Sebelumnya"
+            aria-label={m.ni_previous()}
           >
             <ChevronLeft size={16} />
           </button>
@@ -154,7 +155,7 @@
             class="sc-arrow"
             disabled={!canNext}
             onclick={() => api?.scrollNext()}
-            aria-label="Berikutnya"
+            aria-label={m.ab_next()}
           >
             <ChevronRight size={16} />
           </button>

@@ -1,4 +1,5 @@
 <script lang="ts" module>
+  import { m } from '../paraglide/messages.js'
   export type CardSource = { title: string; url?: string; year?: number }
   /** Only web links open; anything else shows as plain text. */
   export const safeUrl = (u: string | undefined) => (u && /^https?:\/\//i.test(u) ? u : undefined)
@@ -11,7 +12,7 @@
 
 {#if sources.length}
   <div class="card-sources">
-    <span class="card-sources-label">{sources.length} sumber</span>
+    <span class="card-sources-label">{m.news_sources({ count: sources.length })}</span>
     <ul>
       {#each sources.slice(0, 6) as s, i (i)}<li>
           {#if safeUrl(s.url)}<a href={safeUrl(s.url)} target="_blank" rel="noopener noreferrer nofollow">{s.title}{#if s.year}, {s.year}{/if}<ArrowUpRight size={12} /></a>{:else}{s.title}{#if s.year}, {s.year}{/if}{/if}

@@ -1,11 +1,12 @@
 <script lang="ts">
+  import { m } from '../paraglide/messages.js'
   import type { ComponentRenderProps } from '@openuidev/svelte-lang'
   import Frame from './Frame.svelte'
   import type { CardSource } from './Sources.svelte'
   let { props }: ComponentRenderProps<{ stats: { value: string; label: string }[]; sources: CardSource[] }> = $props()
 </script>
 
-<Frame kind="Beberapa angka" sources={props.sources}>
+<Frame kind={m.cd_stats()} sources={props.sources}>
   <dl class="stats">
     {#each props.stats as s, i (i)}
       <div><dd>{s.value}</dd><dt>{s.label}</dt></div>

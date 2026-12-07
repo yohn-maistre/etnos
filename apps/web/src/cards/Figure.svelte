@@ -1,11 +1,12 @@
 <script lang="ts">
+  import { m } from '../paraglide/messages.js'
   import type { ComponentRenderProps } from '@openuidev/svelte-lang'
   import Frame from './Frame.svelte'
   import type { CardSource } from './Sources.svelte'
   let { props }: ComponentRenderProps<{ value: string; label: string; date?: string; note?: string; sources: CardSource[] }> = $props()
 </script>
 
-<Frame kind="Angka" sources={props.sources}>
+<Frame kind={m.cd_figure()} sources={props.sources}>
   <div class="figure">
     <strong>{props.value}</strong>
     <span>{props.label}{#if props.date}{' · ' + props.date}{/if}</span>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from '../paraglide/messages.js'
   import type { ComponentRenderProps } from '@openuidev/svelte-lang'
   import * as Table from '$lib/components/ui/table/index.js'
   import Frame from './Frame.svelte'
@@ -6,7 +7,7 @@
   let { props }: ComponentRenderProps<{ title: string; columns: string[]; rows: string[][]; sources: CardSource[] }> = $props()
 </script>
 
-<Frame kind="Tabel" title={props.title} sources={props.sources}>
+<Frame kind={m.cd_table()} title={props.title} sources={props.sources}>
   <Table.Root>
     <Table.Caption class="sr-only">{props.title}</Table.Caption>
     <Table.Header>

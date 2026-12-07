@@ -1,5 +1,6 @@
 // Percakapan in the web app (docs/plan/one-page-system-2026-11-21.md §4, src/tentang.ts on the server): the names
 // the composer matches against, loaded once per page, and the one "Tandai …?" prompt that follows a public post.
+import { m } from './paraglide/messages.js'
 import { request } from './api'
 import { nameIndex, type NameEntry, type NameIndex } from './tentang-match.ts'
 
@@ -46,7 +47,7 @@ export async function answerTandai(slug: string | null) {
     try {
       tandai.tags = (await saveTags(tandai.postId, [...tandai.tags, slug])).map((t) => t.slug)
     } catch (e) {
-      tandai.error = e instanceof Error ? e.message : 'Belum tersimpan.'
+      tandai.error = e instanceof Error ? e.message : m.common_not_saved()
       tandai.busy = false
       return
     }

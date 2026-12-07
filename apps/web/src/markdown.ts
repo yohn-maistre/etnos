@@ -1,3 +1,4 @@
+import { m } from './paraglide/messages.js'
 import { marked } from 'marked'
 import DOMPurify from 'dompurify'
 import type { MediaAttachment } from './api'
@@ -74,7 +75,7 @@ export function markdown(
     button.dataset.imageId = attachment.id
     button.setAttribute(
       'aria-label',
-      'Buka gambar' + (attachment.alt ? ': ' + attachment.alt : ''),
+      attachment.alt ? m.mk_open_alt({ alt: attachment.alt }) : m.mk_open(),
     )
     image.replaceWith(button)
     button.append(image)

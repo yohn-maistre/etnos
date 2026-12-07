@@ -1,3 +1,4 @@
+import { m } from './paraglide/messages.js'
 /** Ephemeral feedback only. The activity inbox remains a durable, access-checked record. */
 import { toast } from '@yusufceng1z/ding-svelte'
 import { readStored, writeStored } from './device-storage.ts'
@@ -31,6 +32,6 @@ export const notify = (title: string) => toast.success(title)
 export const notifyInfo = (title: string) => toast.info(title)
 export const notifyError = (error: unknown) => toast.error(
   error instanceof Error ? error.message : typeof error === 'string'
-    ? error : 'Permintaan belum dapat diselesaikan.',
+    ? error : m.nt_failed(),
 )
 export const dismissNotifications = () => toast.dismiss(undefined, { immediate: true })

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from '../paraglide/messages.js'
   import type { ComponentRenderProps } from '@openuidev/svelte-lang'
   import Frame from './Frame.svelte'
   import Sources, { type CardSource } from './Sources.svelte'
@@ -6,7 +7,7 @@
   let { props }: ComponentRenderProps<{ title: string; sides: Side[]; note?: string }> = $props()
 </script>
 
-<Frame kind="Bandingkan" title={props.title}>
+<Frame kind={m.cd_compare()} title={props.title}>
   <div class="sides" style={'--n:' + Math.min(3, props.sides.length)}>
     {#each props.sides.slice(0, 3) as s, i (i)}<section>
         <h4>{s.label}</h4>

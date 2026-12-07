@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from '../paraglide/messages.js'
   import { BarChart } from 'layerchart'
   import type { ComponentRenderProps } from '@openuidev/svelte-lang'
   import * as Chart from '$lib/components/ui/chart/index.js'
@@ -9,8 +10,8 @@
   type Bar = { label: string; value: number; compare?: number }
   let { props }: ComponentRenderProps<{ title: string; bars: Bar[]; unit: string; sources: CardSource[]; valueName?: string; compareName?: string }> = $props()
   const hasCompare = $derived(props.bars.some((b) => typeof b.compare === 'number'))
-  const nameA = $derived(props.valueName || 'Nilai')
-  const nameB = $derived(props.compareName || 'Pembanding')
+  const nameA = $derived(props.valueName || m.cd_value())
+  const nameB = $derived(props.compareName || m.cd_compare_value())
   const config = $derived({ value: { label: nameA, color: chartColors[0] }, compare: { label: nameB, color: chartColors[1] } })
   const series = $derived(
     hasCompare
@@ -25,7 +26,7 @@
   )
 </script>
 
-<Frame kind="Grafik batang" title={props.title} sources={props.sources}>
+<Frame kind={m.cd_bar()} title={props.title} sources={props.sources}>
   {#if props.unit}<span class="unit">Satuan: {props.unit}</span>{/if}
   <div class="chart" style:height="{height}px" aria-hidden="true">
     <Chart.Container {config} class="!aspect-auto h-full w-full">
@@ -45,7 +46,7 @@
   </div>
   <div class="sr-only"><Table.Root>
     <Table.Caption>{props.title}. {summary}</Table.Caption>
-    <Table.Header><Table.Row><Table.Head>Kategori</Table.Head><Table.Head>{nameA}</Table.Head>{#if hasCompare}<Table.Head>{nameB}</Table.Head>{/if}</Table.Row></Table.Header>
+    <Table.Header><Table.Row><Table.Head>{m.cd_category()}</Table.Head><Table.Head>{nameA}</Table.Head>{#if hasCompare}<Table.Head>{nameB}</Table.Head>{/if}</Table.Row></Table.Header>
     <Table.Body>
       {#each props.bars as b, i (i)}<Table.Row><Table.Cell>{b.label}</Table.Cell><Table.Cell>{withUnit(b.value, props.unit)}</Table.Cell>{#if hasCompare}<Table.Cell>{typeof b.compare === 'number' ? withUnit(b.compare, props.unit) : '-'}</Table.Cell>{/if}</Table.Row>{/each}
     </Table.Body>

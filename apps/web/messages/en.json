@@ -4141,5 +4141,61 @@
   "stp_run": "Run",
   "stp_stop": "Stop",
   "stp_choose": "Choose a public community to manage its sources and resident.",
-  "stp_open_notes": "Open shared notes"
+  "stp_open_notes": "Open shared notes",
+  "cd_cluster": "News gathered",
+  "cd_sources_say": "What the sources say",
+  "cd_on_etnos": "On ETNOS",
+  "cd_replies": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} reply",
+        "countPlural=*": "{count} replies"
+      }
+    }
+  ],
+  "cd_value": "Value",
+  "cd_line": "Line chart",
+  "cd_unit": "In {unit}",
+  "cd_time": "Time",
+  "cd_question": "Question",
+  "cd_answer": "Answer in a reply",
+  "cd_timeline": "Timeline",
+  "sc_label": "Ensiklopedia visual highlights",
+  "sc_slide": "Slide {n}",
+  "fp_note_geist": "Neat and calm, with a strong serif contrast.",
+  "fp_note_jakarta": "Open and friendly, with a serif for reading.",
+  "fp_note_gabarito": "Familiar, with a warm editorial voice.",
+  "fp_note_instrument": "Light and flexible for everyday conversation.",
+  "fp_note_newsreader": "For reading news and long writing.",
+  "fp_note_source": "Clear and comfortable for shared knowledge.",
+  "kr_question": "{word}, has a Kamus question",
+  "md_pick": "Choose a JPG, PNG or WebP up to 12 MB.",
+  "md_too_big": "The image is too large.",
+  "md_failed": "The image could not be processed.",
+  "md_still_big": "The image is still too large. Try cropping or shrinking it.",
+  "md_bad_webp": "The WebP image is not valid.",
+  "nt_failed": "The request could not be completed.",
+  "br_tigi": "An illustration of a lake and mountains inspired by the Tigi landscape.",
+  "br_raja": "An illustration of sea and island clusters inspired by the Raja Ampat landscape.",
+  "br_credit": "ETNOS illustration",
+  "vc_too_big": "The audio file is too large (at most {kb} KB).",
+  "vc_too_long": "Voice recordings can be at most 3 minutes.",
+  "mk_open": "Open the image",
+  "mk_open_alt": "Open the image, {alt}",
+  "cd_bar": "Bar chart",
+  "cd_compare_value": "Comparison",
+  "cd_category": "Category",
+  "cd_compare": "Compare",
+  "cd_figure": "Figure",
+  "cd_finding": "Finding",
+  "cd_progress": "Progress",
+  "cd_stats": "Some figures",
+  "cd_table": "Table"
 }

@@ -1,3 +1,4 @@
+import { m } from './paraglide/messages.js'
 /** Optional local presentation assets. No generation or carousel runs for visitors. */
 export type WelcomeArtwork = {
   id: string
@@ -13,13 +14,13 @@ export const siteBranding: { welcomeArtworks: WelcomeArtwork[] } = {
   welcomeArtworks: [{
     id: 'tigi', src: '/branding/tigi-print.webp', width: 840, height: 1260,
     location: 'Danau Tigi · Papua Tengah',
-    description: 'Ilustrasi danau dan pegunungan yang terinspirasi lanskap Tigi.',
-    credit: 'Ilustrasi ETNOS',
+    description: m.br_tigi(),
+    credit: m.br_credit(),
   }, {
     id: 'raja-ampat', src: '/branding/raja-ampat-print.webp', width: 840, height: 1260,
     location: 'Raja Ampat · Papua Barat Daya',
-    description: 'Ilustrasi laut dan gugusan pulau yang terinspirasi lanskap Raja Ampat.',
-    credit: 'Ilustrasi ETNOS',
+    description: m.br_raja(),
+    credit: m.br_credit(),
   }],
 }
 let visitArtwork: WelcomeArtwork | null | undefined

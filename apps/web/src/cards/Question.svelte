@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from '../paraglide/messages.js'
   // Answers are not collected yet: a tap only tells the reader to answer in a reply.
   import type { ComponentRenderProps } from '@openuidev/svelte-lang'
   import { Button } from '$lib/components/ui/button/index.js'
@@ -8,12 +9,12 @@
   let tapped = $state(false)
 </script>
 
-<Frame kind="Pertanyaan" sources={props.sources}>
+<Frame kind={m.cd_question()} sources={props.sources}>
   <p class="q">{props.question}</p>
   <div class="options">
     {#each props.options as o, i (i)}<Button variant="outline" size="sm" onclick={() => (tapped = true)}>{o}</Button>{/each}
   </div>
-  {#if tapped}<p class="hint" role="status">Jawab di balasan</p>{/if}
+  {#if tapped}<p class="hint" role="status">{m.cd_answer()}</p>{/if}
 </Frame>
 
 <style>

@@ -1,11 +1,12 @@
 // Marks the words of a rendered post for the Kamus: a dotted underline (a button) on the open questions the server
 // chose, and with Mode belajar a tint and a class letter on checked words. Works on the post's HTML, so plain and
 // markdown posts are treated alike. Text inside links and code is left alone.
+import { m } from './paraglide/messages.js'
 import { tokenize, normWord } from './kamus-text.ts'
 import type { Annotation } from './kamus-posts.svelte.ts'
 
 const LETTER: Record<string, string> = { benda: 'b', kerja: 'k', sifat: 's', lainnya: 'l' }
-const NAME: Record<string, string> = { benda: 'kata benda', kerja: 'kata kerja', sifat: 'kata sifat', lainnya: 'jenis lainnya' }
+const NAME: Record<string, string> = { benda: m.kt_noun(), kerja: m.kt_verb(), sifat: m.kt_adjective(), lainnya: m.kt_other() }
 const SKIP = new Set(['A', 'CODE', 'PRE', 'BUTTON', 'SCRIPT', 'STYLE'])
 const escape = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 
@@ -39,7 +40,7 @@ export function markWords(html: string, a: Annotation, learn: boolean) {
         used.add(n)
         const b = doc.createElement('button')
         b.type = 'button'; b.className = 'kq'; b.dataset.w = t.text; b.dataset.key = q.key; b.dataset.kind = q.kind
-        b.setAttribute('aria-haspopup', 'dialog'); b.setAttribute('aria-label', `${t.text}, ada pertanyaan kamus`)
+        b.setAttribute('aria-haspopup', 'dialog'); b.setAttribute('aria-label', m.kr_question({ word: t.text }))
         b.textContent = t.text
         frag.append(b)
       } else {

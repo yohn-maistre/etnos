@@ -1,3 +1,4 @@
+import { m } from './paraglide/messages.js'
 /**
  * Client-side voice recording, waveform peak extraction, audio file import
  * (including WhatsApp .opus/.ogg/.m4a), and upload helpers for ETNOS W2.
@@ -99,11 +100,11 @@ export async function analyzeAudioBlob(blob: Blob): Promise<{ durationMs: number
 
 export async function prepareVoiceFile(file: File): Promise<VoiceDraft> {
   if (file.size > VOICE_MAX_BYTES) {
-    throw new Error(`Berkas suara terlalu besar (maksimal ${Math.round(VOICE_MAX_BYTES / 1024)} KB).`)
+    throw new Error(m.vc_too_big({ kb: Math.round(VOICE_MAX_BYTES / 1024) }))
   }
   const { durationMs, peaks } = await analyzeAudioBlob(file)
   if (durationMs > VOICE_MAX_MS) {
-    throw new Error('Durasi rekaman suara maksimal 3 menit.')
+    throw new Error(m.vc_too_long())
   }
   return {
     key: crypto.randomUUID(),

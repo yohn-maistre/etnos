@@ -1,11 +1,12 @@
 <script lang="ts">
+  import { m } from '../paraglide/messages.js'
   import type { ComponentRenderProps } from '@openuidev/svelte-lang'
   import Frame from './Frame.svelte'
   import type { CardSource } from './Sources.svelte'
   let { props }: ComponentRenderProps<{ title: string; events: { year: string; text: string }[]; sources: CardSource[] }> = $props()
 </script>
 
-<Frame kind="Garis waktu" title={props.title} sources={props.sources}>
+<Frame kind={m.cd_timeline()} title={props.title} sources={props.sources}>
   <ol>{#each props.events.slice(0, 8) as e, i (i)}<li><span>{e.year}</span><p>{e.text}</p></li>{/each}</ol>
 </Frame>
 

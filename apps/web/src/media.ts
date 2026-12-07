@@ -1,3 +1,4 @@
+import { m } from './paraglide/messages.js'
 import { request, type MediaAttachment } from './api'
 export type ImageDraft = {
   key: string
@@ -17,17 +18,17 @@ export async function prepareImage(file: File, limits: { side?: number; bytes?: 
     !/^image\/(jpeg|png|webp)$/.test(file.type) ||
     file.size > 12 * 1024 * 1024
   )
-    throw Error('Pilih JPG, PNG, atau WebP hingga 12 MB.')
+    throw Error(m.md_pick())
   const bitmap = await createImageBitmap(file)
   try {
     if (bitmap.width * bitmap.height > 40_000_000)
-      throw Error('Ukuran gambar terlalu besar.')
+      throw Error(m.md_too_big())
     const scale = Math.min(1, side / Math.max(bitmap.width, bitmap.height))
     const canvas = document.createElement('canvas')
     canvas.width = Math.max(1, Math.round(bitmap.width * scale))
     canvas.height = Math.max(1, Math.round(bitmap.height * scale))
     const context = canvas.getContext('2d')
-    if (!context) throw Error('Gambar belum dapat diproses.')
+    if (!context) throw Error(m.md_failed())
     context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
     let blob: Blob | null = null
     for (const quality of [0.84, 0.7, 0.55, 0.4]) {
@@ -37,7 +38,7 @@ export async function prepareImage(file: File, limits: { side?: number; bytes?: 
       if (blob && blob.type === 'image/webp' && blob.size <= cap) break
     }
     if (!blob || blob.type !== 'image/webp' || blob.size > cap)
-      throw Error('Gambar masih terlalu besar. Coba potong atau perkecil.')
+      throw Error(m.md_still_big())
     const raw = new Uint8Array(await blob.arrayBuffer())
     // Chromium may add its standard ICC profile. Keep only the image chunks;
     // strip all metadata, including profiles, before the upload validator.
@@ -48,7 +49,7 @@ export async function prepareImage(file: File, limits: { side?: number; bytes?: 
       const tag = String.fromCharCode(...raw.subarray(offset, offset + 4)),
         size = view.getUint32(offset + 4, true),
         end = offset + 8 + size + (size % 2)
-      if (end > raw.length) throw Error('Gambar WebP tidak valid.')
+      if (end > raw.length) throw Error(m.md_bad_webp())
       if (['VP8X', 'ALPH', 'VP8 ', 'VP8L'].includes(tag)) {
         const chunk = raw.slice(offset, end)
         if (tag === 'VP8X') chunk[8] &= 0x10
