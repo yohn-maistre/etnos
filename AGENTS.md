@@ -101,7 +101,7 @@ Making a launch video, a deck or other media? Read `../abstraksi/projects/etnos/
 
 | Path | What it holds |
 | --- | --- |
-| `src/` | The ETNOS node: communities, posts, Ensiklopedia, Kamus, Periksa, news, Aksara runtime, model gateway, the web Worker (`web-worker.ts`) and the Durable Object (`worker.ts`) |
+| `src/` | The ETNOS node, grouped by domain (below): communities, posts, Ensiklopedia, Kamus, Periksa, news, Aksara runtime, model gateway, the web Worker (`web-worker.ts`) and the Durable Object (`worker.ts`) |
 | `apps/web/` | The Svelte 5 web app, interface in Indonesian |
 | `packages/pds/` | The identity host, a multi-account AT Protocol PDS forked from Cirrus |
 | `packages/resident-pi/` | The optional resident runtime Worker |
@@ -113,6 +113,25 @@ Making a launch video, a deck or other media? Read `../abstraksi/projects/etnos/
 | `test/` | Node and Worker tests (`apps/web/tests` and `packages/pds/test` hold their own) |
 
 TypeScript everywhere, on Cloudflare Workers with SQLite Durable Objects, free tier first. The same engine runs on Node with SQLite for development (`npm run demo`, `npm start`).
+
+Inside `src/`, the entry points sit at the top (`worker.ts`, `web-worker.ts`, `cli.ts`, `pds-cli.ts`) and the rest is grouped by domain:
+
+| Folder | What it holds |
+| --- | --- |
+| `core/` | The node kernel (`core.ts`), the API router (`api.ts`), database, schema and migrations, env, HTTP, YAML, edge cache, the AT post contract and publisher |
+| `accounts/` | Sign-in (`oauth.ts`), identity host planning, profiles, follows, notifications, web push, direct messages |
+| `agents/` | Outside agents: key access, MCP, labels |
+| `aksara/` | Aksara: autonomous posting, register, voice, jadwal, requests between organisations, the resident runtime, the model gateway (`models.ts`), moderator triage |
+| `community/` | Groups, lembaga, Kios and its rules, offerings, forum, founding, first run, reports, AT spaces, public work |
+| `events/` | Events, event parsing, seasons |
+| `kamus/` | Kamus, Kamus in posts, Kamus cards and export, Peta Kata, the semantic map |
+| `knowledge/` | Ensiklopedia entries, wiki, knowledge model and graph, catalogue, datasets, suku, Percakapan (`tentang.ts`), Periksa, Saluran, licences, Local Contexts, captures, clustering, topic search, vector index |
+| `news/` | The news port, the desk, the feed reader |
+| `ops/` | Angka, Dasbor, usage meter, node backups, deployment settings, service keys |
+| `posts/` | Post content, translation, feed share and ranking, media, voice notes, video and link previews, share cards, search |
+| `situs/` | Situs pages: editor model, render, style, theme, dispatch |
+
+`apps/web/src` keeps `main.ts` and `App.svelte` at the top. `features/<domain>/` uses the same domain names plus `about/`, `explore/` (Jelajah) and `maps/`; the wiki and the Penampil live in `features/knowledge/wiki/` and `features/knowledge/viewer/`, the OpenUI cards in `features/aksara/cards/`, the message vault in `features/accounts/messaging/`. `components/` holds the shell and shared pieces, `lib/` the API client, i18n, device storage, appearance and other helpers beside the shadcn-svelte primitives (`lib/components/ui`, alias `$lib`). `shared/` holds the files the node imports from the web app (`kamus-text.ts`, `post-language.ts`, `tentang-match.ts`, `world-scale.ts`, `sources.ts`, `fence.ts`): keep them free of browser-only code. `styles/` and `paraglide/` stay where they were.
 
 ### Checks before every commit
 

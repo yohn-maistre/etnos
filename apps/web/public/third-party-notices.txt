@@ -12569,7 +12569,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 
 glottolog-data.txt
-Glottolog language reference points (apps/web/src/papua-atlas.json)
+Glottolog language reference points (apps/web/src/features/maps/papua-atlas.json)
 
 Source: Glottolog 5.4, CLDF languages.csv, https://github.com/glottolog/glottolog-cldf (v5.4)
 Hammarström, Harald, Robert Forkel, Martin Haspelmath and Sebastian Bank. Glottolog. Leipzig: Max Planck Institute for Evolutionary Anthropology.
