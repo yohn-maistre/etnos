@@ -124,3 +124,4 @@
 2026-12-06f Catatan lapangan default theme
 2026-12-06g W4 English interface (visitor and member path) and post translation
 2026-12-06h Catalogue without the earlier project's name; public docs only
+2026-12-07a W4b English for every surface, sky strip fix, phone layout fixes
