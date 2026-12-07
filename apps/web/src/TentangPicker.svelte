@@ -5,7 +5,7 @@
   // with their kind, so a name that two entries share (Puncak Jaya the regency and the mountain) shows both. Nothing
   // is added unless the author taps it. The same matcher runs on the server for the prompt after posting.
   import { Plus, X } from '@lucide/svelte'
-  import { MAX_TENTANG, searchNames, suggestions, type NameEntry, type NameIndex } from './tentang-match.ts'
+  import { MAX_TENTANG, searchNames, suggestions, type NameEntry, type NameIndex } from './shared/tentang-match.ts'
   import { loadNames, type Tag } from './tentang.svelte.ts'
 
   let { value = $bindable([]), text = '', disabled = false }: { value?: Tag[]; text?: string; disabled?: boolean } = $props()

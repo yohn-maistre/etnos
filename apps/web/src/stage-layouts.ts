@@ -3,7 +3,7 @@
 // public graph and returned in world units: x to the right, y up, z toward the back. The stage chooses the camera
 // and the fit, and it only interpolates between two of these arrays while a lens changes.
 import { m } from './paraglide/messages.js'
-import { BANDS, ILC, PACE, SIZE, bandOf, type World } from './world-scale.ts'
+import { BANDS, ILC, PACE, SIZE, bandOf, type World } from './shared/world-scale.ts'
 
 export type Lens = 'skala' | 'tingkat' | 'bidang' | 'kebutuhan' | 'hubungan' | 'peta'
 export type Vec = [number, number, number]

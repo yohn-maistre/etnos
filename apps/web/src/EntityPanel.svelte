@@ -1,6 +1,6 @@
 <script lang="ts" module>
   import { m } from './paraglide/messages.js'
-  import type { World } from './world-scale.ts'
+  import type { World } from './shared/world-scale.ts'
   export type KNode = { id: string; class: string; title: string; context?: string | null; regions: string[]; degree: number; witnesses: number; excerpts?: number; voices?: Record<string, number>; gaps: string[]; world?: World }
   export type KEdge = { source: string; target: string; predicate: string; logical: string; voices?: string[]; support?: string[] }
   export type KComention = { a: string; b: string; weight: number }
@@ -12,7 +12,7 @@
   import * as Sheet from '$lib/components/ui/sheet/index.js'
   import { ArrowUpRight } from '@lucide/svelte'
   import { appearance } from './appearance.svelte'
-  import { bandOf, sizeWords, paceWords, rangeWords, BASIS } from './world-scale.ts'
+  import { bandOf, sizeWords, paceWords, rangeWords, BASIS } from './shared/world-scale.ts'
   import { listDatasets, KIND, type Dataset } from './datasets.ts'
   import { KIND_LABEL, objectsAbout, viewerHref, type ViewerObject } from './viewer-data.ts'
 

@@ -7,7 +7,7 @@
  * Shared by the web app and the node (the node checks the guess again before any model call). No imports beyond the
  * Kamus tokeniser, no I/O. */
 import { tokenize } from './kamus-text.ts'
-import { CARD_FENCE } from './cards/fence.ts'
+import { CARD_FENCE } from './fence.ts'
 import { splitSources } from './sources.ts'
 
 export type PostLanguage = 'id' | 'en'

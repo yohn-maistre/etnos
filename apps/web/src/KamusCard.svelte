@@ -8,7 +8,7 @@
   import { X, Check, Bookmark, BookmarkCheck, PencilLine, Mic } from '@lucide/svelte'
   import { request, type VoiceAttachment } from './api'
   import { kamus, closeWord, refreshAnnotations } from './kamus-posts.svelte.ts'
-  import { WORD_CLASSES, type WordClass } from './kamus-text.ts'
+  import { WORD_CLASSES, type WordClass } from './shared/kamus-text.ts'
   import VoicePlayer from './VoicePlayer.svelte'
   import VoiceRecorder from './VoiceRecorder.svelte'
   import { uploadVoiceDraft, type VoiceDraft } from './voice'

@@ -6,7 +6,7 @@
   import { Input } from '$lib/components/ui/input/index.js'
   import PostText from './PostText.svelte'
   import { markdown } from './markdown'
-  import { sourceLinks } from './sources'
+  import { sourceLinks } from './shared/sources'
   import { request, type Post } from './api'
   import { localNewsPath } from './wiki-sources'
   let {

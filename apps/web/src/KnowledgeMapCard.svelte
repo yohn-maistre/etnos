@@ -6,7 +6,7 @@
   import { onMount } from 'svelte'
   import { ArrowUpRight } from '@lucide/svelte'
   import { appearance } from './appearance.svelte'
-  import { BANDS } from './world-scale.ts'
+  import { BANDS } from './shared/world-scale.ts'
   import { LENSES, LENS_LABEL } from './stage-layouts.ts'
   import { MAP_NAME } from './observatory-name.ts'
 

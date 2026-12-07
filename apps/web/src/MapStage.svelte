@@ -9,7 +9,7 @@
   import { prefersReducedMotion } from 'svelte/motion'
   import { Box, Minus, Plus, RotateCcw } from '@lucide/svelte'
   import { appearance } from './appearance.svelte'
-  import { BANDS, ILC, PACE, PACE_TICKS, SIZE, SIZE_TICKS, bandOf, paceWords, rangeWords, sizeWords } from './world-scale.ts'
+  import { BANDS, ILC, PACE, PACE_TICKS, SIZE, SIZE_TICKS, bandOf, paceWords, rangeWords, sizeWords } from './shared/world-scale.ts'
   import {
     BOX, LENS_LABEL, bidangLayout, dataDomain, hubunganLayout, kebutuhanLayout, petaLayout, skalaLayout, tingkatLayout,
     type Group, type Layout, type Lens, type StageLink, type StageNode, type Vec,

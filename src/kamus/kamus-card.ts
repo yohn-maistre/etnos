@@ -23,7 +23,7 @@ import { Kamus, CONTACT_LANGUAGES, norm as kamusNorm, type KamusLexicon, type Se
 import { KamusAsk, sourceLabel, sentenceAround, plainOfMarkdown } from './kamus-ask.ts'
 import { isNonCommercial } from '../knowledge/licence.ts'
 import { registerFor, type Register } from '../aksara/aksara-register.ts'
-import { tokenize } from '../../apps/web/src/kamus-text.ts'
+import { tokenize } from '../../apps/web/src/shared/kamus-text.ts'
 
 /** Most words on one card, and most cards in one thread. */
 export const CARD_WORDS = 5

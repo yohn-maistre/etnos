@@ -2,7 +2,7 @@
  * is there; without one no post shows the button. The server checks again that the post is public. */
 import { request } from './api'
 import { getLocale } from './i18n.ts'
-import { translationTarget, postBody } from './post-language.ts'
+import { translationTarget, postBody } from './shared/post-language.ts'
 import type { Post } from './api'
 
 export type Translation = { title: string | null; text: string; source: 'id' | 'en'; target: 'id' | 'en' }

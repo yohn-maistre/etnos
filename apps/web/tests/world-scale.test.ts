@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { sizeWords, paceWords, rangeWords, place, bandOf, SIZE, PACE } from '../src/world-scale.ts'
+import { sizeWords, paceWords, rangeWords, place, bandOf, SIZE, PACE } from '../src/shared/world-scale.ts'
 
 test('size and pace read in everyday units', () => {
   assert.equal(sizeWords(4.67), '47 km')

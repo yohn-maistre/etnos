@@ -17,7 +17,7 @@
 import { Buffer } from 'node:buffer'
 import { Fault, type Post, type EtnosCore } from '../core/core.ts'
 import { FACET_PREFIX, KIND_LABEL, resolve, type Catalogue } from './entri.ts'
-import { MAX_TENTANG, nameIndex, normName, suggestions, type NameEntry } from '../../apps/web/src/tentang-match.ts'
+import { MAX_TENTANG, nameIndex, normName, suggestions, type NameEntry } from '../../apps/web/src/shared/tentang-match.ts'
 
 type Node = Catalogue['nodes'] extends Map<string, infer N> ? N : never
 export type Tag = { slug: string; title: string; label: string }

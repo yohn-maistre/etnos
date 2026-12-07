@@ -2,7 +2,7 @@
 // chose, and with Mode belajar a tint and a class letter on checked words. Works on the post's HTML, so plain and
 // markdown posts are treated alike. Text inside links and code is left alone.
 import { m } from './paraglide/messages.js'
-import { tokenize, normWord } from './kamus-text.ts'
+import { tokenize, normWord } from './shared/kamus-text.ts'
 import type { Annotation } from './kamus-posts.svelte.ts'
 
 const LETTER: Record<string, string> = { benda: 'b', kerja: 'k', sifat: 's', lainnya: 'l' }

@@ -7,9 +7,9 @@
   "files": {
     "src/KnowledgeMap.svelte": "Not imported anywhere; left as it was.",
     "src/PapuaMap.svelte": "Not imported anywhere; left as it was.",
-    "src/world-scale.ts": "Size, pace and level bands shared with the node, which sends the same Indonesian labels.",
-    "src/kamus-text.ts": "Shared with the node: Indonesian word lists for tokenising posts and the word classes the server stores.",
-    "src/post-language.ts": "Indonesian and Papuan Malay word list that detects a post's language.",
+    "src/shared/world-scale.ts": "Size, pace and level bands shared with the node, which sends the same Indonesian labels.",
+    "src/shared/kamus-text.ts": "Shared with the node: Indonesian word lists for tokenising posts and the word classes the server stores.",
+    "src/shared/post-language.ts": "Indonesian and Papuan Malay word list that detects a post's language.",
     "src/entri.ts": "Ensiklopedia kind names match the kindLabel the node sends.",
     "src/lembaga-jenis.ts": "Organisation kinds shared with the node.",
     "src/cards/library.ts": "Instructions for the model; Aksara writes in Indonesian."

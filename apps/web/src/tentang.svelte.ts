@@ -2,7 +2,7 @@
 // the composer matches against, loaded once per page, and the one "Tandai …?" prompt that follows a public post.
 import { m } from './paraglide/messages.js'
 import { request } from './api'
-import { nameIndex, type NameEntry, type NameIndex } from './tentang-match.ts'
+import { nameIndex, type NameEntry, type NameIndex } from './shared/tentang-match.ts'
 
 export type Tag = { slug: string; title: string; label: string }
 export type TandaiItem = { text: string; entries: { slug: string; title: string; label: string; kind: string }[] }

@@ -1,7 +1,7 @@
-// The Percakapan name matcher (src/tentang-match.ts). Every entry here is a fixture.
+// The Percakapan name matcher (src/shared/tentang-match.ts). Every entry here is a fixture.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { matchNames, nameIndex, normName, searchNames, suggestions, type NameEntry } from '../src/tentang-match.ts'
+import { matchNames, nameIndex, normName, searchNames, suggestions, type NameEntry } from '../src/shared/tentang-match.ts'
 
 const e = (slug: string, title: string, label: string, names = [title]): NameEntry => ({ slug, title, kind: 'tempat', label, names })
 const list = [

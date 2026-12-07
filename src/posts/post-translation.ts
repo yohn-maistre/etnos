@@ -3,7 +3,7 @@ import {Fault,type EtnosCore,type Post} from '../core/core.ts'
 import {contentOf} from './post-content.ts'
 import type {Models} from '../aksara/models.ts'
 import {dayOf} from '../ops/angka.ts'
-import {guessLanguage,postBody,type PostLanguage} from '../../apps/web/src/post-language.ts'
+import {guessLanguage,postBody,type PostLanguage} from '../../apps/web/src/shared/post-language.ts'
 
 /** Translating a public post, like "Translate post" elsewhere (the internal note "english interface", part 2).
  *
