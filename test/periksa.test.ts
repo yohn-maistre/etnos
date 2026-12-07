@@ -100,3 +100,14 @@ test('stewards set the quorum and existing claims follow it',()=>{
   p.setQuorum(a,room,3);assert.equal(p.list(b,room)[0].state,'open')
  }finally{s.close()}
 })
+
+test('a card keeps evidence from its own community only, so a private post never shows on a public card',()=>{
+ const {s,p,a,b,room}=fixture('public');try{
+  // A member of a family circle (data uji) cites one of its posts on a public card.
+  const circle=s.createCommunity(b,'Lingkar keluarga (data uji)','Tertutup','hidden-private')
+  const secret=s.createPost(b,circle.id,'Isi keluarga (data uji)'),open=s.createPost(b,room,'Isi umum (data uji)')
+  const card=p.propose(b,room,{...claim,evidence:[{text:'Kutipan (data uji)',postId:secret.id},{text:'Kutipan umum (data uji)',postId:open.id}]})
+  for(const reader of [undefined,a,b])assert.deepEqual(p.list(reader,room).find(c=>c.id===card.id)!.evidence.map(e=>e.postId),[open.id])
+  assert.equal(JSON.stringify(p.list(undefined,room)).includes(secret.id),false)
+ }finally{s.close()}
+})

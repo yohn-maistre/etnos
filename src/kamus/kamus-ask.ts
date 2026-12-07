@@ -535,7 +535,7 @@ export class KamusAsk{
   const rows=this.s.all<EntryRow>('SELECT * FROM kamus_entries WHERE community_id=? AND claim_id IS NOT NULL ORDER BY norm,created',communityId).filter(r=>l.claims.get(r.claim_id!)==='checked')
   return {language:set.language,languageName:set.languageName,community:this.s.community(communityId).title,rows:rows.map(r=>{
    const claim=this.s.get<{evidence:string}>('SELECT evidence FROM claims WHERE id=?',r.claim_id!)!
-   const examples=(JSON.parse(claim.evidence) as Evidence[]).filter(e=>e.postId&&!!this.s.get('SELECT 1 FROM posts WHERE id=? AND deleted=0 AND hidden=0',e.postId))
+   const examples=(JSON.parse(claim.evidence) as Evidence[]).filter(e=>e.postId&&!!this.s.get('SELECT 1 FROM posts WHERE id=? AND community_id=? AND deleted=0 AND hidden=0',e.postId,communityId))
    return {id:r.id,headword:r.lemma,variants:(JSON.parse(r.variants||'[]') as {form:string}[]).map(v=>v.form),forms:forms.get(r.id)??[],gloss:r.gloss,definition:r.definition,wordClass:l.classes.get(r.norm)??'',domain:r.context,dialect:r.dialect,examples:examples.map(e=>({postId:e.postId!,text:e.text})),source:sourceLabel(r.source),licence:r.licence||(r.source.startsWith('seed:')?'':'Komunitas'),status:'diperiksa',sensitive:!!r.sensitive}
   })}
  }
