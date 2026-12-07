@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { parseGlb } from '../src/viewer/glb.ts'
+import { parseGlb } from '../src/features/knowledge/viewer/glb.ts'
 
 /** One triangle with quantised positions (int16) and normals (int8) under a scale-and-move node, as the seed writes. */
 function triangleGlb(required = 'KHR_mesh_quantization'): ArrayBuffer {

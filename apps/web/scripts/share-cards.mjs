@@ -9,13 +9,13 @@ import { fileURLToPath } from 'node:url'
 // Playwright is resolved from NODE_PATH or the project, whichever has it.
 const { chromium } = createRequire(import.meta.url)('playwright')
 const here = (p) => fileURLToPath(new URL('../' + p, import.meta.url))
-const atlas = JSON.parse(readFileSync(here('src/papua-atlas.json'), 'utf8'))
+const atlas = JSON.parse(readFileSync(here('src/features/maps/papua-atlas.json'), 'utf8'))
 const wordmark = readFileSync(here('src/components/BrandWordmark.svelte'), 'utf8').match(/<svg[\s\S]*<\/svg>/)[0].replace(/class="[^"]*"|class:reveal=\{animate\}/g, '')
 const font = (p) => 'data:font/woff2;base64,' + readFileSync(here(p)).toString('base64')
 const img = (p) => 'data:image/webp;base64,' + readFileSync(here(p)).toString('base64')
 const prints = { tigi: [img('public/branding/tigi-print.webp'), 'Danau Tigi, Papua Tengah'], raja: [img('public/branding/raja-ampat-print.webp'), 'Raja Ampat, Papua Barat Daya'] }
 
-// Site map coordinates are zoom-7 Web Mercator pixels from this origin (see src/terrain.ts).
+// Site map coordinates are zoom-7 Web Mercator pixels from this origin (see src/features/maps/terrain.ts).
 const OX = 109 * 256 + 185.5, OY = 63 * 256 + 165
 const TILE = 'https://tiles.maps.eox.at/wmts/1.0.0/terrain-light_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg'
 function tiles([x0, y0, w, h], px) {

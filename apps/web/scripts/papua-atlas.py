@@ -1,9 +1,9 @@
-"""Rebuild src/papua-atlas.json: seven customary reference regions and 256 Glottolog language points.
+"""Rebuild src/features/maps/papua-atlas.json: seven customary reference regions and 256 Glottolog language points.
 
 Usage: python3 scripts/papua-atlas.py path/to/languages.csv
 Needs shapely. languages.csv is Glottolog CLDF 5.4 (CC BY 4.0):
 https://raw.githubusercontent.com/glottolog/glottolog-cldf/v5.4/cldf/languages.csv
-Region outlines are the union of the regency outlines in src/site-map.json, grouped by the region
+Region outlines are the union of the regency outlines in src/features/maps/site-map.json, grouped by the region
 membership in src/catalogues/tanah-papua.json. See licenses/glottolog-data.txt.
 """
 import csv, json, math, re, sys
@@ -13,7 +13,7 @@ from shapely.ops import unary_union
 
 web = Path(__file__).resolve().parent.parent
 catalogue = json.loads((web.parent.parent / 'src/catalogues/tanah-papua.json').read_text())
-site = json.loads((web / 'src/site-map.json').read_text())
+site = json.loads((web / 'src/features/maps/site-map.json').read_text())
 geo = {r['Glottocode']: r for r in csv.DictReader(open(sys.argv[1], encoding='utf-8'))}
 
 # Regencies that sources place in different regions. From the internal note "customary-regions-and-boundaries",
@@ -77,5 +77,5 @@ atlas = {
     'contested': [{'slug': slug, 'regions': regs, 'd': next(p['d'] for p in site['places'] if p['slug'] == slug)} for slug, regs in CONTESTED.items()],
     'langs': langs,
 }
-(web / 'src/papua-atlas.json').write_text(json.dumps(atlas, separators=(',', ':'), ensure_ascii=False))
+(web / 'src/features/maps/papua-atlas.json').write_text(json.dumps(atlas, separators=(',', ':'), ensure_ascii=False))
 print(len(out_regions), 'regions,', len(langs), 'languages')

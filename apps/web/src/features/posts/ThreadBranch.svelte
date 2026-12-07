@@ -5,7 +5,7 @@
   import { Button } from '$lib/components/ui/button/index.js'
   import { ChevronDown, ChevronUp } from '@lucide/svelte'
   import type { ReplyNode } from './thread'
-  import KamusThreadCard from '../../KamusThreadCard.svelte'
+  import KamusThreadCard from '../kamus/KamusThreadCard.svelte'
   import type { Post, Community, KamusThreadCards } from '../../lib/api'
   let {
     node,

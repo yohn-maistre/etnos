@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { bytes, num, phoneNumber, range, readyMessage, whatsappLink } from '../src/dasbor.ts'
+import { bytes, num, phoneNumber, range, readyMessage, whatsappLink } from '../src/features/ops/dasbor.ts'
 
 test('counts: "<5" stays as it is, ranges show only when the ends differ', () => {
   assert.equal(num('<5'), '<5')

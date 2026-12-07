@@ -5,14 +5,14 @@
     "Wilayah adat"
   ],
   "files": {
-    "src/KnowledgeMap.svelte": "Not imported anywhere; left as it was.",
-    "src/PapuaMap.svelte": "Not imported anywhere; left as it was.",
+    "src/features/knowledge/KnowledgeMap.svelte": "Not imported anywhere; left as it was.",
+    "src/features/maps/PapuaMap.svelte": "Not imported anywhere; left as it was.",
     "src/shared/world-scale.ts": "Size, pace and level bands shared with the node, which sends the same Indonesian labels.",
     "src/shared/kamus-text.ts": "Shared with the node: Indonesian word lists for tokenising posts and the word classes the server stores.",
     "src/shared/post-language.ts": "Indonesian and Papuan Malay word list that detects a post's language.",
-    "src/entri.ts": "Ensiklopedia kind names match the kindLabel the node sends.",
+    "src/features/knowledge/entri.ts": "Ensiklopedia kind names match the kindLabel the node sends.",
     "src/features/community/lembaga-jenis.ts": "Organisation kinds shared with the node.",
-    "src/cards/library.ts": "Instructions for the model; Aksara writes in Indonesian."
+    "src/features/aksara/cards/library.ts": "Instructions for the model; Aksara writes in Indonesian."
   },
   "src/App.svelte": [
     "Ditinjau pengelola melalui ETNOS"
@@ -21,13 +21,13 @@
     "Acara ini sudah terbit.",
     "Acara ini su terbit. Jangan lupa datang e."
   ],
-  "src/KamusTab.svelte": [
+  "src/features/kamus/KamusTab.svelte": [
     "Lainnya"
   ],
-  "src/LanguageKamus.svelte": [
+  "src/features/kamus/LanguageKamus.svelte": [
     "/v1/peta-kata/bahasa/ /sumber?"
   ],
-  "src/dasbor.ts": [
+  "src/features/ops/dasbor.ts": [
     ", ini undangan ETNOS kamu:"
   ],
   "src/features/community/kios.ts": [

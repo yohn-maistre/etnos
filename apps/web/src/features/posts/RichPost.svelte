@@ -22,9 +22,9 @@
   import { markdown, videoEmbed, directVideo } from '../../lib/markdown'
   import { request, ApiError, type Post } from '../../lib/api'
   import { translateNode, checkTranslate, postTarget, fetchTranslation, type Translation } from './translate.svelte.ts'
-  import KamusBody from '../../KamusBody.svelte'
-  import KamusArtinya from '../../KamusArtinya.svelte'
-  import { kamus, want } from '../../kamus-posts.svelte.ts'
+  import KamusBody from '../kamus/KamusBody.svelte'
+  import KamusArtinya from '../kamus/KamusArtinya.svelte'
+  import { kamus, want } from '../kamus/kamus-posts.svelte.ts'
   let {
     post,
     detail = false,
@@ -154,7 +154,7 @@
             </button>{#if translateHint}<span class="post-translate-note">{translateHint}</span>{/if}{/if}
         </div>{/if}
       {#if words}<KamusArtinya postId={post.id} count={words.a} member={canVote} viewer={kamus.viewer} />{/if}
-      {#if card}{#await import('../../cards/OpenCard.svelte') then m}<m.default source={card} />{/await}{/if}
+      {#if card}{#await import('../aksara/cards/OpenCard.svelte') then m}<m.default source={card} />{/await}{/if}
       {#if post.media?.length}<PostMedia
           bind:this={mediaViewer}
           images={post.media}

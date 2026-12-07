@@ -32,7 +32,7 @@ test('a thing is placed inside its own range, the same way every time', () => {
 })
 
 test('site map coordinates turn back into latitude and longitude', async () => {
-  const { project, unproject } = await import('../src/terrain.ts')
+  const { project, unproject } = await import('../src/features/maps/terrain.ts')
   const [x, y] = project(-3.92, 136.36)
   assert.deepEqual(unproject(x, y), [-3.92, 136.36])
 })

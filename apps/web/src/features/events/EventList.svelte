@@ -2,7 +2,7 @@
   import { m } from '../../paraglide/messages.js'
   // Events as Jelajah rows: the title, where and in which community, the time in WIT, and a date tile on the
   // right where other rows carry a thumbnail. Used on Jelajah, community pages, place pages and Aksara's answers.
-  import ExploreRow from '../../ExploreRow.svelte'
+  import ExploreRow from '../explore/ExploreRow.svelte'
   import { eventDay, eventClock } from './event-time'
   import type { EventItem } from '../../lib/api'
   let { items, showCommunity = true, showPlace = true }: { items: EventItem[]; showCommunity?: boolean; showPlace?: boolean } = $props()

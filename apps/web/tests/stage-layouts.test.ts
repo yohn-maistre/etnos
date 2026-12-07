@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { BOX, FIELDS, NEEDS, bidangLayout, fieldOf, fold, hubunganLayout, isLens, kebutuhanLayout, linksOf, pathRings, petaLayout, skalaLayout, tingkatLayout, type StageNode } from '../src/stage-layouts.ts'
+import { BOX, FIELDS, NEEDS, bidangLayout, fieldOf, fold, hubunganLayout, isLens, kebutuhanLayout, linksOf, pathRings, petaLayout, skalaLayout, tingkatLayout, type StageNode } from '../src/features/knowledge/stage-layouts.ts'
 import { ILC } from '../src/shared/world-scale.ts'
 
 const world = (code: string, size: [number, number], pace: [number, number]) => ({ size: { lo: size[0], hi: size[1], basis: 'rule' }, pace: { lo: pace[0], hi: pace[1], basis: 'rule' }, level: { code, band: '', basis: 'rule' } })

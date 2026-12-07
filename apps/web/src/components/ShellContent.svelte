@@ -1,5 +1,5 @@
 <script lang="ts">
-  import PlaceScopeSwitch from '../PlaceScopeSwitch.svelte'
+  import PlaceScopeSwitch from '../features/maps/PlaceScopeSwitch.svelte'
   import {avatarTone} from '../lib/avatar-tone'
   import { type Snippet } from 'svelte'
   import * as Sidebar from '$lib/components/ui/sidebar/index.js'

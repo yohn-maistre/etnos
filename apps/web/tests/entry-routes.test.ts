@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { contextRedirect, entryTab, tabHref, isEntrySegment, isPageId } from '../src/entry-routes.ts'
-import { viewerList, viewerListHref, type ViewerObject } from '../src/viewer-data.ts'
+import { contextRedirect, entryTab, tabHref, isEntrySegment, isPageId } from '../src/features/knowledge/entry-routes.ts'
+import { viewerList, viewerListHref, type ViewerObject } from '../src/features/knowledge/viewer/viewer-data.ts'
 
 test('old context addresses open the same entry under /wiki with the matching tab', () => {
   assert.equal(contextRedirect('/contexts/paniai', ''), '/wiki/paniai')

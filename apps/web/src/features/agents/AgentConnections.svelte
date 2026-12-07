@@ -1,6 +1,6 @@
 <script lang="ts">
   import { m } from '../../paraglide/messages.js'
-  import DasborTabs from '../../DasborTabs.svelte'
+  import DasborTabs from '../ops/DasborTabs.svelte'
   import { intlLocale } from '../../lib/i18n.ts'
   import {
     Bot,

@@ -27,16 +27,16 @@
     Link,
     Flag,
   } from '@lucide/svelte'
-  import DiscoveryPage from './DiscoveryPage.svelte'
+  import DiscoveryPage from './features/explore/DiscoveryPage.svelte'
   import CommunityDirectory from './features/community/CommunityDirectory.svelte'
   import { pulse } from './lib/network.svelte'
   import RouteProgress from './components/RouteProgress.svelte'
   import ContentSkeleton from './components/ContentSkeleton.svelte'
   import FeedRefresh from './features/posts/FeedRefresh.svelte'
-  import NewsSection from './NewsSection.svelte'
-  import WikiSourceNotes from './WikiSourceNotes.svelte'
-  import WikiContents from './WikiContents.svelte'
-  import { placeScope } from './place-scope.svelte'
+  import NewsSection from './features/news/NewsSection.svelte'
+  import WikiSourceNotes from './features/knowledge/wiki/WikiSourceNotes.svelte'
+  import WikiContents from './features/knowledge/wiki/WikiContents.svelte'
+  import { placeScope } from './features/maps/place-scope.svelte'
   import { homeFilter, setHomeFilter, homeFilterParams } from './features/posts/home-filter.svelte'
   import VaultTransfer from './features/accounts/messaging/VaultTransfer.svelte'
   import SearchDialog from './features/posts/SearchDialog.svelte'
@@ -67,11 +67,11 @@
   import { communityArtwork } from './lib/site-branding'
   import { hasSeenWelcome, rememberWelcome, safeBrowsePath, hasBootedThisSession, rememberBoot } from './features/accounts/welcome'
   import FeaturePages from './features/community/FeaturePages.svelte'
-  import EntryPage from './EntryPage.svelte'
-  import EntryRail from './EntryRail.svelte'
-  import { entryRail } from './entry-rail.svelte'
-  import { contextRedirect, entryTab, isEntrySegment, isPageId } from './entry-routes.ts'
-  import { OBSERVATORY_NAME } from './observatory-name.ts'
+  import EntryPage from './features/knowledge/EntryPage.svelte'
+  import EntryRail from './features/knowledge/EntryRail.svelte'
+  import { entryRail } from './features/knowledge/entry-rail.svelte'
+  import { contextRedirect, entryTab, isEntrySegment, isPageId } from './features/knowledge/entry-routes.ts'
+  import { OBSERVATORY_NAME } from './features/knowledge/observatory-name.ts'
   import { m } from './paraglide/messages.js'
   import { videoEmbed, directVideo } from './lib/markdown'
   import {
@@ -84,7 +84,7 @@
     saveWikiDraft,
     removeWikiDraft,
     clearWikiDrafts,
-  } from './wiki-drafts'
+  } from './features/knowledge/wiki/wiki-drafts'
   import { Button } from '$lib/components/ui/button/index.js'
   import { Input } from '$lib/components/ui/input/index.js'
   import { Textarea } from '$lib/components/ui/textarea/index.js'
@@ -95,7 +95,7 @@
   import JoinFounding from './features/community/JoinFounding.svelte'
   import { rememberLink } from './features/community/founding-links'
   import Choice from './components/Choice.svelte'
-  import { kamus as kamusWords, setKamusViewer } from './kamus-posts.svelte.ts'
+  import { kamus as kamusWords, setKamusViewer } from './features/kamus/kamus-posts.svelte.ts'
   import CommunityKindPicker from './features/community/CommunityKindPicker.svelte'
   import * as Card from '$lib/components/ui/card/index.js'
   import * as AlertDialog from '$lib/components/ui/alert-dialog/index.js'
@@ -1122,9 +1122,9 @@
         <RefreshCw size={14} />{m.common_retry()}
       </Button>
     </div>
-  {:else if path === '/jadwal' || path === '/aksara'}{#await import('./JadwalPage.svelte') then module}<module.default />{/await}
-  {:else if path === '/peta-kata' || path === '/wiki/peta-kata'}{#await import('./PetaKataPage.svelte') then module}<module.default />{/await}
-  {:else if parts[0] === 'news' && parts[1]}{#await import('./NewsPage.svelte')}<ContentSkeleton
+  {:else if path === '/jadwal' || path === '/aksara'}{#await import('./features/aksara/JadwalPage.svelte') then module}<module.default />{/await}
+  {:else if path === '/peta-kata' || path === '/wiki/peta-kata'}{#await import('./features/kamus/PetaKataPage.svelte') then module}<module.default />{/await}
+  {:else if parts[0] === 'news' && parts[1]}{#await import('./features/news/NewsPage.svelte')}<ContentSkeleton
       />{:then { default: NewsPage }}<NewsPage
         id={parts[1]}
         {auth}
@@ -1136,7 +1136,7 @@
           composeUrl = url
         }}
       />{/await}
-  {:else if path === '/voices'}{#await import('./EngagementPage.svelte') then module}<module.default
+  {:else if path === '/voices'}{#await import('./features/explore/EngagementPage.svelte') then module}<module.default
         {auth}
         onAsk={() => {
           open('compose')
@@ -1145,25 +1145,25 @@
       />{/await}
   {:else if path === '/privasi'}{#await import('./features/about/PrivacyPage.svelte') then module}<module.default />{/await}
   {:else if path === '/tentang'}{#await import('./features/about/AboutPage.svelte') then module}<module.default />{/await}
-  {:else if path === '/lini-masa'}{#await import('./Timeline.svelte') then module}<module.default />{/await}
-  {:else if path === '/news'}{#await import('./NewsIndex.svelte') then module}<module.default
+  {:else if path === '/lini-masa'}{#await import('./features/knowledge/Timeline.svelte') then module}<module.default />{/await}
+  {:else if path === '/news'}{#await import('./features/news/NewsIndex.svelte') then module}<module.default
         {search}
         {navigate}
       />{/await}
   {:else if path === '/labs/spaces'}<SpacesLab />
   {:else if parts[0] === 'wiki' && parts[1] === 'peta' && !parts[2]}
-    {#await import('./KnowledgeMapPage.svelte')}<ContentSkeleton />{:then module}<module.default />{/await}
+    {#await import('./features/knowledge/KnowledgeMapPage.svelte')}<ContentSkeleton />{:then module}<module.default />{/await}
   {:else if parts[0] === 'wiki' && parts[1] === 'lihat' && parts[2] && !parts[3]}
-    {#await import('./Viewer.svelte')}<ContentSkeleton />{:then module}<module.default id={decodeURIComponent(parts[2])} list={new SvelteURLSearchParams(search).get('daftar') ?? ''} grid={new SvelteURLSearchParams(search).get('semua') === '1'} />{/await}
+    {#await import('./features/knowledge/viewer/Viewer.svelte')}<ContentSkeleton />{:then module}<module.default id={decodeURIComponent(parts[2])} list={new SvelteURLSearchParams(search).get('daftar') ?? ''} grid={new SvelteURLSearchParams(search).get('semua') === '1'} />{/await}
   {:else if parts[0] === 'wiki' && parts[1] === 'data' && !parts[3]}
-    {#if parts[2]}{#await import('./DatasetPage.svelte')}<ContentSkeleton />{:then module}<module.default id={parts[2]} />{/await}
-    {:else}{#await import('./DatasetCatalogue.svelte')}<ContentSkeleton />{:then module}<module.default />{/await}{/if}
+    {#if parts[2]}{#await import('./features/knowledge/DatasetPage.svelte')}<ContentSkeleton />{:then module}<module.default id={parts[2]} />{/await}
+    {:else}{#await import('./features/knowledge/DatasetCatalogue.svelte')}<ContentSkeleton />{:then module}<module.default />{/await}{/if}
   {:else if parts[0] === 'knowledge' || (parts[0] === 'wiki' && parts[1] === 'notes')}
-    {#await import('./KnowledgePage.svelte') then module}<module.default {auth} {path} {navigate}/>{/await}
+    {#await import('./features/knowledge/KnowledgePage.svelte') then module}<module.default {auth} {path} {navigate}/>{/await}
   {:else if path === '/offers'}
     {#await import('./features/community/OfferingCatalog.svelte') then module}<module.default {auth} {communities} {memberships} onCreate={()=>startOffering()}/>{/await}
   {:else if parts[0] === 'dashboard' && (!parts[1] || DASBOR.includes(parts[1])) && !parts[2]}
-    {#await import('./DashboardPage.svelte')}<ContentSkeleton />{:then module}<module.default {auth} section={(parts[1] ?? 'ringkasan') as import('./dasbor').DasborSection} />{/await}
+    {#await import('./features/ops/DashboardPage.svelte')}<ContentSkeleton />{:then module}<module.default {auth} section={(parts[1] ?? 'ringkasan') as import('./features/ops/dasbor').DasborSection} />{/await}
   {:else if path === '/mulai'}
     {#await import('./features/community/FirstRun.svelte')}<ContentSkeleton />{:then module}<module.default {auth} {navigate} onDone={() => (auth = { ...auth, firstRun: false })} />{/await}
   {:else if path === '/agents'}
@@ -1279,7 +1279,7 @@
       {navigate}
     />
   {:else if parts[0] === 'wiki' && parts[1] === 'jenis'}
-    {#await import('./KindPage.svelte')}<ContentSkeleton />{:then module}<module.default kind={parts[2] ?? 'semua'} {search} />{/await}
+    {#await import('./features/knowledge/KindPage.svelte')}<ContentSkeleton />{:then module}<module.default kind={parts[2] ?? 'semua'} {search} />{/await}
   {:else if parts[0] === 'wiki' && isEntrySegment(parts[1]) && !parts[2] && !(isPageId(parts[1]) && search.includes('view=riwayat'))}
     <EntryPage
       slug={decodeURIComponent(parts[1])}
@@ -1294,10 +1294,10 @@
       }}
     />
   {:else if parts[0] === 'wiki' && !parts[1]}
-    {#await import('./EnsiklopediaFront.svelte')}<ContentSkeleton />{:then module}<module.default {auth} {memberships} {communities} />{/await}
+    {#await import('./features/knowledge/EnsiklopediaFront.svelte')}<ContentSkeleton />{:then module}<module.default {auth} {memberships} {communities} />{/await}
   {:else if parts[0] === 'wiki'}
     {#if loading}<ContentSkeleton
-      />{:else if !selectedPage}{#await import('./EnsiklopediaFront.svelte')}<ContentSkeleton />{:then module}<module.default {auth} {memberships} {communities} />{/await}{:else}{#await import('./WikiExperience.svelte')}<ContentSkeleton/>{:then module}<module.default
+      />{:else if !selectedPage}{#await import('./features/knowledge/EnsiklopediaFront.svelte')}<ContentSkeleton />{:then module}<module.default {auth} {memberships} {communities} />{/await}{:else}{#await import('./features/knowledge/wiki/WikiExperience.svelte')}<ContentSkeleton/>{:then module}<module.default
           page={selectedPage}
           pages={wiki}
           {proposals}
@@ -1384,8 +1384,8 @@
         </div>
       </div>
       <!-- With a Kamus, KamusTop carries the Periksa claims too, so the page shows one notice (P2 review). -->
-      {#if auth.actor && isMember(community.id) && kamusStarted[community.id] && tab === 'discussion'}{#key community.id + ':' + periksaTick}{#await import('./KamusTop.svelte') then module}<module.default communityId={community.id}/>{/await}{/key}
-      {:else if auth.actor && isMember(community.id)}{#key periksaTick}{#await import('./PeriksaDeck.svelte') then module}<module.default communityId={community.id}/>{/await}{/key}{/if}
+      {#if auth.actor && isMember(community.id) && kamusStarted[community.id] && tab === 'discussion'}{#key community.id + ':' + periksaTick}{#await import('./features/kamus/KamusTop.svelte') then module}<module.default communityId={community.id}/>{/await}{/key}
+      {:else if auth.actor && isMember(community.id)}{#key periksaTick}{#await import('./features/knowledge/PeriksaDeck.svelte') then module}<module.default communityId={community.id}/>{/await}{/key}{/if}
       <Tabs.Root bind:value={tab}>
         <div class="section-tab-scroll" use:tabScroll>
           <Tabs.List
@@ -1405,7 +1405,7 @@
           </Tabs.List>
         </div>
         <Tabs.Content value={tab}>
-          {#if tab==='kelola' && (isSteward(community.id) || auth.steward)}{#await import('./features/community/CommunityKelola.svelte')}<ContentSkeleton />{:then module}<module.default {community} steward={isSteward(community.id)} onSettings={() => open('manage', community!.id)} />{/await}{:else if tab==='events'}{#await import('./features/events/CommunityEvents.svelte') then module}<module.default communityId={community.id} member={isMember(community.id)} onCreate={() => { open('compose', community!.id); composeKind = 'event' }}/>{/await}{:else if tab==='kamus'}{#await import('./KamusTab.svelte') then module}<module.default communityId={community.id} title={community.title} steward={isSteward(community.id)} operator={auth.steward} member={isMember(community.id)} visibility={community.visibility} onChanged={() => { kamusStarted[community.id] = true; periksaTick++ }}/>{/await}{:else if tab==='offers'}{#await import('./features/community/OfferingCatalog.svelte') then module}<module.default {auth} {communities} {memberships} communityId={community.id} compact onCreate={()=>startOffering(community.id)}/>{/await}{:else if tab === 'voices'}{#await import('./EngagementPage.svelte') then module}<module.default
+          {#if tab==='kelola' && (isSteward(community.id) || auth.steward)}{#await import('./features/community/CommunityKelola.svelte')}<ContentSkeleton />{:then module}<module.default {community} steward={isSteward(community.id)} onSettings={() => open('manage', community!.id)} />{/await}{:else if tab==='events'}{#await import('./features/events/CommunityEvents.svelte') then module}<module.default communityId={community.id} member={isMember(community.id)} onCreate={() => { open('compose', community!.id); composeKind = 'event' }}/>{/await}{:else if tab==='kamus'}{#await import('./features/kamus/KamusTab.svelte') then module}<module.default communityId={community.id} title={community.title} steward={isSteward(community.id)} operator={auth.steward} member={isMember(community.id)} visibility={community.visibility} onChanged={() => { kamusStarted[community.id] = true; periksaTick++ }}/>{/await}{:else if tab==='offers'}{#await import('./features/community/OfferingCatalog.svelte') then module}<module.default {auth} {communities} {memberships} communityId={community.id} compact onCreate={()=>startOffering(community.id)}/>{/await}{:else if tab === 'voices'}{#await import('./features/explore/EngagementPage.svelte') then module}<module.default
                 {auth}
                 communityId={community.id}
                 onAsk={() => {
@@ -1887,7 +1887,7 @@
 </PlatformShell>
 <NotificationHost />
 <TandaiPrompt />
-{#if kamusWords.card}{#await import('./KamusCard.svelte') then module}<module.default />{/await}{/if}
+{#if kamusWords.card}{#await import('./features/kamus/KamusCard.svelte') then module}<module.default />{/await}{/if}
 {#if authDialogOpen}
   <WelcomeDialog exiting={authDialogLeaving} ready={(authDialogMode !== 'welcome' || !loading) && !authDialogLeaving} mode={authDialogMode} intro={welcomeIntro} bind:handle bind:publishing={publishingConsent} livePublishing={!!cap?.publication.liveAT} {busy} failed={new URLSearchParams(authSearch).has('error')} submitError={authDialogError} onsubmit={login} onclose={closeAuth}/>
 {/if}

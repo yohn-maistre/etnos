@@ -117,7 +117,7 @@ def write_spz_v2(
 ) -> int:
     """
     Writes a compact Niantic SPZ v2 gzipped Gaussian Splat binary readable by
-    ETNOS Penampil (apps/web/src/viewer/splat.ts) and Spark/SuperSplat.
+    ETNOS Penampil (apps/web/src/features/knowledge/viewer/splat.ts) and Spark/SuperSplat.
     """
     import gzip
     import numpy as np

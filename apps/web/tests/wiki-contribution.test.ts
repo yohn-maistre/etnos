@@ -1,13 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { wikiDiff } from '../src/wiki-diff.ts'
+import { wikiDiff } from '../src/features/knowledge/wiki/wiki-diff.ts'
 import {
   saveWikiDraft,
   readWikiDraft,
   removeWikiDraft,
   clearWikiDrafts,
   type WikiDraft,
-} from '../src/wiki-drafts.ts'
+} from '../src/features/knowledge/wiki/wiki-drafts.ts'
 
 test('line review reconstructs both exact documents, including duplicate lines and untrusted markup', () => {
   for (const [before, after] of [

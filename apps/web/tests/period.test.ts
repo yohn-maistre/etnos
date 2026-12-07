@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { periodLabel, bandOf } from '../src/period.ts'
+import { periodLabel, bandOf } from '../src/features/knowledge/period.ts'
 
 test('a period reads plainly at each precision', () => {
   assert.equal(periodLabel({ from: 1969, to: 1969, precision: 'year' }), '1969')

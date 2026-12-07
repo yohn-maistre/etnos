@@ -9,7 +9,7 @@
   import ContentSkeleton from '../../components/ContentSkeleton.svelte'
   import { request, type Auth } from '../../lib/api'
   import type { ContextNode } from './context-tree'
-  import { setPlaceScope } from '../../place-scope.svelte'
+  import { setPlaceScope } from '../maps/place-scope.svelte'
   import { notify } from '../../lib/notifications.svelte'
 
   type Suggestion = { id: string; title: string; description: string; admission: string; because: string[]; joined: boolean }

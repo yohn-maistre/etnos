@@ -41,7 +41,7 @@
   import KiosBlock from './KiosBlock.svelte'
   import { request, initials, relativeDate, type Auth } from '../../lib/api'
   import { avatarTone } from '../../lib/avatar-tone'
-  import { loadEntry, loadIndex, type Entry, type IndexEntry } from '../../entri'
+  import { loadEntry, loadIndex, type Entry, type IndexEntry } from '../knowledge/entri'
   import { JENIS } from './lembaga-jenis.ts'
   import { prepareImage } from '../posts/media'
 

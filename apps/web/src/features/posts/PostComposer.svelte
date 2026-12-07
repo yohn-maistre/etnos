@@ -43,7 +43,7 @@
   import { askTandai, type Tag } from './tentang.svelte.ts'
   import { markdown, videoEmbed, directVideo } from '../../lib/markdown'
   import VideoPreview from './VideoPreview.svelte'
-  import { OBSERVATORY_NAME } from '../../observatory-name.ts'
+  import { OBSERVATORY_NAME } from '../knowledge/observatory-name.ts'
   import { eventAsk } from '../events/event-time'
   import LinkPreview from './LinkPreview.svelte'
   import * as Dropdown from '$lib/components/ui/dropdown-menu/index.js'

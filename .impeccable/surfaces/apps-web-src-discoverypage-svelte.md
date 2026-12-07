@@ -1,7 +1,7 @@
 ---
 version: 1
 slug: "apps-web-src-discoverypage-svelte"
-primary_target: "apps/web/src/DiscoveryPage.svelte"
+primary_target: "apps/web/src/features/explore/DiscoveryPage.svelte"
 related_targets: []
 ---
 

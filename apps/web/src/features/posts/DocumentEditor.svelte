@@ -8,7 +8,7 @@
   import { Markdown } from '@tiptap/markdown'
   import Image from '@tiptap/extension-image'
   import type {ResidentChoice} from '../../lib/api'
-  import AksaraPicker from '../../AksaraPicker.svelte'
+  import AksaraPicker from '../aksara/AksaraPicker.svelte'
   const ownImage = (src: unknown) =>
     typeof src === 'string' && /^\/v1\/media\/[-a-f0-9]{36}$/.test(src)
   const ScopedImage = Image.extend({

@@ -4,7 +4,7 @@
   // below, from people and lembaga that opened a Kios. Only offers from public communities reach this list.
   import { ShoppingBag } from '@lucide/svelte'
   import { offerTitle, offerPrice } from './kios'
-  import type { KiosPlaceItem } from '../../entri'
+  import type { KiosPlaceItem } from '../knowledge/entri'
 
   let { items, place, rail = false }: { items: KiosPlaceItem[]; place: string; rail?: boolean } = $props()
   const uid = $props.id()

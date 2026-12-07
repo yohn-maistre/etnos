@@ -8,7 +8,7 @@
   import { markdown } from '../../lib/markdown'
   import { sourceLinks } from '../../shared/sources'
   import { request, type Post } from '../../lib/api'
-  import { localNewsPath } from '../../wiki-sources'
+  import { localNewsPath } from '../knowledge/wiki/wiki-sources'
   let {
     post,
     tail = '',

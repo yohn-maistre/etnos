@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { firstForms, joinWords, pickSpecimen, sampleNames } from '../src/ensiklopedia-glimpse.ts'
+import { firstForms, joinWords, pickSpecimen, sampleNames } from '../src/features/knowledge/ensiklopedia-glimpse.ts'
 
 const languages = [
   { code: 'biak1248', slug: 'bahasa-biak', name: 'Biak', concepts: 91 },

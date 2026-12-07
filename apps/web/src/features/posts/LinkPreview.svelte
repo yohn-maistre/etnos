@@ -1,7 +1,7 @@
 <script lang="ts">
   import { ExternalLink } from '@lucide/svelte'
-  import { localNewsPath, newsHeadline, newsStoryId } from '../../wiki-sources'
-  import { loadEntry } from '../../entri'
+  import { localNewsPath, newsHeadline, newsStoryId } from '../knowledge/wiki/wiki-sources'
+  import { loadEntry } from '../knowledge/entri'
   import { m } from '../../paraglide/messages.js'
   let {
     url,
