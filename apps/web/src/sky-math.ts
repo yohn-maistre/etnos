@@ -99,6 +99,8 @@ export interface PlacedStar {
   alt: number
   /** 0..1 visibility from twilight fade */
   fade: number
+  /** The star's place in the catalogue: unique, unlike its position (Acrux A and B share one). */
+  key: number
 }
 
 export const ALT_MIN = 10
@@ -114,7 +116,7 @@ export function visibleStars(
   const sunAlt = sunAltitude(jd, latitude, longitude)
   const lim = limitingMagnitude(sunAlt)
   const placed: PlacedStar[] = []
-  for (const star of stars) {
+  for (const [key, star] of stars.entries()) {
     if (star.mag >= lim) continue
     const { alt, az } = altAz(jd, latitude, longitude, star.ra, star.dec)
     if (alt < ALT_MIN || alt > ALT_MAX) continue
@@ -125,6 +127,7 @@ export function visibleStars(
       y: 1 - (alt - ALT_MIN) / (ALT_MAX - ALT_MIN),
       alt,
       fade: Math.max(0, Math.min(1, (lim - star.mag) / 1.5)),
+      key,
     })
   }
   return { phase: phaseOf(sunAlt), sunAlt, placed }

@@ -61,3 +61,13 @@ test('stars appear only at night and fade in during twilight', () => {
   assert.ok(night.placed.length > 10)
   for (const p of night.placed) assert.ok(p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1)
 })
+
+test('every placed star has its own key, even the two stars of Acrux that share a position', () => {
+  // Acrux A and B are listed at the same rounded RA and Dec. SkyStrip keys its stars, and a duplicate key broke the
+  // home page at night ("Cannot read properties of undefined (reading 'prev')").
+  const night = Date.parse('2026-12-06T19:20:00Z')
+  const { placed } = visibleStars(SKY_STARS, night, LAT, LON)
+  const acrux = placed.filter((p) => p.star.ra === 12.443 && p.star.dec === -63.099)
+  assert.equal(acrux.length, 2, 'both Acrux stars are up at this hour')
+  assert.equal(new Set(placed.map((p) => p.key)).size, placed.length)
+})

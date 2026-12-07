@@ -203,7 +203,7 @@
       />
     {/each}
 
-    {#each sky.placed as p, i (p.star.ra + ':' + p.star.dec)}
+    {#each sky.placed as p, i (p.key)}
       <circle
         class:twinkle={!reduced && i % 6 === 0}
         style="animation-delay: {(i % 7) * 0.8}s"
