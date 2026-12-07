@@ -1,6 +1,6 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
-  // The Letak rail of an entry page (docs/plan/one-page-system-2026-11-21.md §3): where the entry sits in its chain
+  // The Letak rail of an entry page (the internal note "one-page-system" §3): where the entry sits in its chain
   // (a place in the administrative spine with its wilayah adat beside it, a language in its family, a topic in its
   // group, a species in its taxonomy), with the current entry open, then the lembaga that manages it, the communities that label it, the lembaga
   // that point here, the Kios that sell here and the entries most often named with it. Each part shows only when something points here.

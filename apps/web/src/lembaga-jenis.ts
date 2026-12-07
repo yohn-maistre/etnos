@@ -1,4 +1,4 @@
-// Jenis lembaga (docs/plan/one-page-system-2026-11-21.md §5): the sections of the lembaga list, in this order,
+// Jenis lembaga (the internal note "one-page-system" §5): the sections of the lembaga list, in this order,
 // built on the catalogue's `institution-kind` labels. The slugs are the catalogue's; the titles follow it too, so a
 // renamed catalogue entry still lands in its section.
 export const JENIS: { slug: string; title: string }[] = [

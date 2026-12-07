@@ -126,7 +126,7 @@
     profile = $state<Actor | null>(null)
   // The old place and topic directories now live as sections of Jelajah.
   function directoryTarget(p:string,q:string){return p==='/topics'?'topik':p==='/contexts'&&!q.includes('create=true')?'tempat':''}
-  // Studio became the Dasbor (docs/plan/dasbor-2026-12-06.md); its old addresses open the matching section.
+  // Studio became the Dasbor (the internal note "dasbor"); its old addresses open the matching section.
   const STUDIO:Record<string,string>={'/studio':'/dashboard','/studio/undangan':'/dashboard/undangan','/studio/laporan':'/dashboard/moderasi','/studio/pengaturan':'/dashboard/sistem'}
   const DASBOR=['angka','undangan','moderasi','aksara','konten','sistem']
   function commonsPath(value:string){return STUDIO[value]??(value==='/knowledge'?'/wiki':value.startsWith('/knowledge/')?'/wiki/notes/'+value.slice('/knowledge/'.length):value)}
@@ -139,7 +139,7 @@
     authDialogError = $state(''),
     welcomeIntro = $state(initialBoot),
     authDialogLeaving = $state(false)
-  // An old place, language or topic address opens the same entry under /wiki (docs/plan/one-page-system-2026-11-21.md §3).
+  // An old place, language or topic address opens the same entry under /wiki (the internal note "one-page-system" §3).
   {
     const moved = contextRedirect(location.pathname, location.search)
     if (moved) window.history.replaceState(window.history.state, '', moved + location.hash)

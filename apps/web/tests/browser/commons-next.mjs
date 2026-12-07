@@ -42,7 +42,7 @@ try {
         json: {
           available: true,
           source: {
-            name: 'West Papua Watch',
+            name: 'Test news desk',
             url: 'https://westpapua.watch/news/',
           },
           items: Array.from({ length: 6 }, (_, i) => ({

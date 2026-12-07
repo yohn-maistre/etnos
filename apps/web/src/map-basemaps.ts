@@ -1,4 +1,4 @@
-// Basemap choices for TerrainMap. Map setup adapted from the owner's West Papua Watch project.
+// Basemap choices for TerrainMap. Map setup adapted from the owner's earlier map project.
 //
 // LICENCE NOTE for operators of other ETNOS instances: the EOX terrain and
 // Sentinel-2 cloudless 2025 layers below are free for NON-COMMERCIAL use only

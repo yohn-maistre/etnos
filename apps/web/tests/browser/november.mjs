@@ -73,7 +73,7 @@ try {
       return r.fulfill({
         json: {
           source: {
-            name: 'West Papua Watch',
+            name: 'Test news desk',
             url: 'https://westpapua.watch/news/',
           },
           available: true,

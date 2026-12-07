@@ -1,6 +1,6 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
-  // Kelola: a community's own Dasbor, for its owners and moderators (docs/plan/dasbor-2026-12-06.md). Numbers come
+  // Kelola: a community's own Dasbor, for its owners and moderators (the internal note "dasbor"). Numbers come
   // from the same service as the node's, in this community's scope only; small numbers arrive as "<5". The operator
   // may see the numbers of any community; members, reports and requests stay with the community's stewards.
   import { Settings2, ArrowUpRight, Flag } from '@lucide/svelte'

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
   import { intlLocale } from './i18n.ts'
-  // The Dasbor (docs/plan/dasbor-2026-12-06.md): home for anyone who looks after something. The operator sees the
+  // The Dasbor (the internal note "dasbor"): home for anyone who looks after something. The operator sees the
   // whole node in sections; every steward sees one card per community they look after. The server checks access on
   // every request (src/angka.ts); this page only decides what to ask for.
   import { CircleAlert, ChevronRight, LockKeyhole, ArrowUpRight, LayoutDashboard } from '@lucide/svelte'

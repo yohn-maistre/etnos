@@ -105,7 +105,7 @@ try {
             imageCredit: 'Missing photo credit',
             sourceCount: 1,
           })),
-          source: { name: 'WPW', url: 'https://westpapua.watch/' },
+          source: { name: 'Test news desk', url: 'https://westpapua.watch/' },
           selection: { total: 3 },
           pagination: { page: 1, pageSize: 12, nextPage: null },
           placeOptions: [],

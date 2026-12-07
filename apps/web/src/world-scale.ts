@@ -1,4 +1,4 @@
-// The world model's coordinates as the observatory draws them (docs/observatory/world-model-and-starter-data-2026-11-20.md
+// The world model's coordinates as the observatory draws them (the internal note "world-model-and-starter-data"
 // §5.2 and §9): size in log10 metres, pace in log10 seconds, and the level as one of seven colour bands of the
 // Integrative Levels Classification. The bands mirror src/world-model.ts (a test keeps the two equal); the colours
 // were checked with a palette validator for both themes (DESIGN.md, data colours).

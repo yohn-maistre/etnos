@@ -64,7 +64,7 @@
   // In a community with a Kamus, people's posts get question underlines, the word card and Artinya.
   $effect(() => { void kamus.tick; if (post.author.kind === 'human' && !post.deleted) want(post.id) })
   const words = $derived(post.author.kind === 'human' && !post.deleted ? kamus.annotations[post.id] ?? null : null)
-  // Translate (part 2 of docs/plan/english-interface-2026-12-06.md): public posts in the other interface language.
+  // Translate (part 2 of docs/english-interface.md): public posts in the other interface language.
   const target = $derived(postTarget(post))
   $effect(() => { if (target) checkTranslate() })
   let translation = $state<Translation | null>(null),

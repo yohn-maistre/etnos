@@ -1,7 +1,7 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
   import { intlLocale } from './i18n.ts'
-  // The Situs editor (docs/plan/one-page-system-2026-11-21.md §8) at /groups/:id/situs. Stewards choose a
+  // The Situs editor (the internal note "one-page-system" §8) at /groups/:id/situs. Stewards choose a
   // template and colours, order the blocks and fill them from what the lembaga already shows in public, preview
   // the saved draft, publish versions and download situs.yaml and lembaga.yaml. The node operator switches
   // situs_aktif here; without it a steward can draft and preview, not publish. The page itself is rendered by the

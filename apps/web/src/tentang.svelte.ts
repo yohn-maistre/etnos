@@ -1,4 +1,4 @@
-// Percakapan in the web app (docs/plan/one-page-system-2026-11-21.md §4, src/tentang.ts on the server): the names
+// Percakapan in the web app (the internal note "one-page-system" §4, src/tentang.ts on the server): the names
 // the composer matches against, loaded once per page, and the one "Tandai …?" prompt that follows a public post.
 import { m } from './paraglide/messages.js'
 import { request } from './api'

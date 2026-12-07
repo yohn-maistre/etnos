@@ -1,7 +1,7 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
   // Datasets under Riset dan data on an entry page: public datasets about this place, language, topic or thing, grouped by kind
-  // (docs/observatory/data-observatory-2026-11-20.md §5.2 and §11). The list is read live, so a record that is
+  // (the internal note "data-observatory" §5.2 and §11). The list is read live, so a record that is
   // withdrawn, or that no longer points to a public thing, drops out at once.
   import DatasetRow from './DatasetRow.svelte'
   import { KIND, listDatasets, type Dataset } from './datasets.ts'

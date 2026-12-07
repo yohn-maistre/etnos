@@ -1,5 +1,5 @@
 // Lists Indonesian interface text that is still written into a component that has moved to message keys
-// (docs/plan/english-interface-2026-12-06.md). A component counts as converted once it imports the generated
+// (docs/english-interface.md). A component counts as converted once it imports the generated
 // messages. The check is a heuristic: it looks for common Indonesian words in text between tags and in quoted
 // strings. Proper names and content that stays Indonesian go in scripts/i18n-allow.json.
 // Run `node scripts/i18n-leftovers.mjs` to print the list; tests/i18n.test.ts fails while it is not empty.

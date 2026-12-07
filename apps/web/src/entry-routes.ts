@@ -1,4 +1,4 @@
-// Addresses of entry pages (docs/plan/one-page-system-2026-11-21.md §3). Every entry lives at /wiki/<slug>; the
+// Addresses of entry pages (the internal note "one-page-system" §3). Every entry lives at /wiki/<slug>; the
 // older /contexts/<slug> addresses, with any ?tab=, open the same entry with the matching tab. Kept free of Svelte so
 // the web tests can run it directly.
 import { m } from './paraglide/messages.js'

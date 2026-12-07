@@ -1,4 +1,4 @@
-// The name of the /wiki section: Ensiklopedia (chosen 21 November 2026, docs/plan/one-page-system-2026-11-21.md).
+// The name of the /wiki section: Ensiklopedia (chosen 21 November 2026, the internal note "one-page-system").
 // Every screen of the section reads its name from here, so a rename stays one line.
 // The URLs stay under /wiki whatever the name. The share card text lives in src/share.ts (worker side).
 import { m } from './paraglide/messages.js'

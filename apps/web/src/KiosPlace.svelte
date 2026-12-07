@@ -1,6 +1,6 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
-  // "Kios di …" on a place entry (docs/plan/one-page-system-2026-11-21.md §7): open offers placed here or anywhere
+  // "Kios di …" on a place entry (the internal note "one-page-system" §7): open offers placed here or anywhere
   // below, from people and lembaga that opened a Kios. Only offers from public communities reach this list.
   import { ShoppingBag } from '@lucide/svelte'
   import { offerTitle, offerPrice } from './kios'

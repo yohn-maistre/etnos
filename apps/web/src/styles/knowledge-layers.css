@@ -1,5 +1,5 @@
 /* Knowledge layers: wiki reading page, voice bar, numbered sources, Jejak and
-   the wiki front page. Voice colours follow docs/product/design-direction-2026-11-14.md.
+   the wiki front page. Voice colours follow the internal note "design-direction".
    No red: a voice bar must never read as a flag. */
 :root {
   --voice-source: #7d8a96;

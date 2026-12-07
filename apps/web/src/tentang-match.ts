@@ -1,4 +1,4 @@
-/** Percakapan (docs/plan/one-page-system-2026-11-21.md §4): find entry names in a post, with no model.
+/** Percakapan (the internal note "one-page-system" §4): find entry names in a post, with no model.
  *
  * One matcher serves the composer's inline suggestion and the "Tandai …?" prompt after posting, so both offer the
  * same entries. It is case-insensitive, matches whole words only, and takes the longest name at each place in the

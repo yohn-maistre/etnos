@@ -1,7 +1,7 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
   import { intlLocale } from './i18n.ts'
-  // The one index of languages (/wiki/jenis/bahasa), map-first (docs/plan/bahasa-consolidation-2026-11-28.md).
+  // The one index of languages (/wiki/jenis/bahasa), map-first (the internal note "bahasa-consolidation").
   // The map is Peta Kata's own map with every language of the catalogue at its Glottolog point: a filled point in
   // its family colour where the language has words, a faint ring where it has none. A tap opens a card that leads
   // to the language's one page. Under the map, the families and the filters, then every language as a row.

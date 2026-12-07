@@ -2,7 +2,7 @@
   import { m } from './paraglide/messages.js'
   import { intlLocale } from './i18n.ts'
   // The Kamus tab of a language's entry page (/wiki/<slug>?tab=kamus), the one home of that language's words
-  // (docs/plan/bahasa-consolidation-2026-11-28.md). Four parts, each with its source and state:
+  // (the internal note "bahasa-consolidation"). Four parts, each with its source and state:
   // - words from the Kamus of public communities (never private ones, never words marked sensitive), with the
   //   community named; words that a community loaded from a published list are left out, as on Peta Kata;
   // - the basic wordlist from published datasets, not yet checked by speakers;

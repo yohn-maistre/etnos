@@ -1,4 +1,4 @@
-// Kios (docs/plan/one-page-system-2026-11-21.md §7): shared helpers for the profile, lembaga and place blocks.
+// Kios (the internal note "one-page-system" §7): shared helpers for the profile, lembaga and place blocks.
 import type { Post } from './api'
 import { m } from './paraglide/messages.js'
 import { intlLocale } from './i18n.ts'

@@ -1,5 +1,5 @@
 <script lang="ts">
-  // "Tandai …?" after a public post (docs/plan/one-page-system-2026-11-21.md §4): one compact card at a time for a
+  // "Tandai …?" after a public post (the internal note "one-page-system" §4): one compact card at a time for a
   // name found in the post by the matcher. Ya tags the post; Tidak moves on. A name that two entries share asks the
   // author to pick one by its kind. Nothing is ever tagged without a tap.
   import { X } from '@lucide/svelte'

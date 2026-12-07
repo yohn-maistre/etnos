@@ -1,4 +1,4 @@
-// Target positions for every lens of the knowledge map (docs/observatory/README.md, build status). The stage keeps one
+// Target positions for every lens of the knowledge map (the internal note "observatory", build status). The stage keeps one
 // set of points and moves them between these arrangements; nothing here draws. Every layout is computed once from the
 // public graph and returned in world units: x to the right, y up, z toward the back. The stage chooses the camera
 // and the fit, and it only interpolates between two of these arrays while a lens changes.

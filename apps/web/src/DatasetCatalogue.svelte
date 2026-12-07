@@ -1,6 +1,6 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
-  // The data catalogue (Katalog data, docs/observatory/data-observatory-2026-11-20.md §11): every public dataset
+  // The data catalogue (Katalog data, the internal note "data-observatory" §11): every public dataset
   // record, filtered by kind and by a search over title, publisher and keywords. Records hold metadata and links;
   // the files stay with their publishers.
   import { onMount } from 'svelte'

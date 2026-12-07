@@ -2,7 +2,7 @@
   import { m } from './paraglide/messages.js'
   import { NC_LABEL } from './licence.ts'
   import { intlLocale } from './i18n.ts'
-  // One entry page for every kind (docs/plan/one-page-system-2026-11-21.md §3), read from /v1/entri/<slug>: a place,
+  // One entry page for every kind (the internal note "one-page-system" §3), read from /v1/entri/<slug>: a place,
   // a wilayah adat, a language, a topic, a people, a species, a landform, an object or a page. Four tabs at most:
   // Tentang (the reviewed article with the kind's own module and the label basis at the foot), Percakapan, Riset dan
   // data (published research and datasets) and Riwayat (revisions and how the page grew). The Letak rail sits in the
@@ -159,7 +159,7 @@
   const hero = $derived(records.flatMap((r) => (r.photos ?? []).slice(0, 1).map((p) => ({ record: r, photo: p })))[0] ?? null)
   const art = $derived(!hero && isPlaceCtx && ctx ? communityArtwork(ctx.id) : null)
 
-  // Percakapan (docs/plan/one-page-system-2026-11-21.md §4): public opening posts that the author tagged with this
+  // Percakapan (the internal note "one-page-system" §4): public opening posts that the author tagged with this
   // entry, that come from a community labelled with it, or that link to it, read from the server as an anonymous
   // reader would see them. A place's posts can include what sits inside it.
   let items = $state<Post[]>([]), total = $state(0), insideCount = $state(0), cursor = $state<string | null>(null),

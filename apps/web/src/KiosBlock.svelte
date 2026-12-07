@@ -1,6 +1,6 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
-  // The Kios of a person or a lembaga (docs/plan/one-page-system-2026-11-21.md §7): their open offers in public
+  // The Kios of a person or a lembaga (the internal note "one-page-system" §7): their open offers in public
   // communities as a compact block, with contact by Pesan or a WhatsApp link the seller sets. No checkout and no
   // payment. Whoever may open it sees the switch; opening shows the house rules first.
   import { ShoppingBag, MapPin, MessageCircle, ArrowUpRight } from '@lucide/svelte'

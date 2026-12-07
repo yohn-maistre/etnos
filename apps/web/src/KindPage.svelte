@@ -1,12 +1,12 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
-  // A kind page of the Ensiklopedia, `/wiki/jenis/<kind>` (docs/plan/one-page-system-2026-11-21.md §3a): the
+  // A kind page of the Ensiklopedia, `/wiki/jenis/<kind>` (the internal note "one-page-system" §3a): the
   // entries of one kind, with circles for the sub-kinds that really exist (burung and kupu-kupu under Makhluk hidup,
   // danau and gunung under Bentang alam, rumpun under Bahasa), and filters for writing status and place. `semua`
   // lists every kind, which is where the front's Lihat semua links land. Filters live in the address (`?sub=`,
   // `?status=belum|ditulis|diperiksa`, `?di=<slug>`), so a filtered list can be shared and Back works.
   // Bahasa has its own map-first index (BahasaIndex.svelte); /wiki/jenis/kamus is that index with the languages
-  // that have words, and its address becomes /wiki/jenis/bahasa?ada=kamus (docs/plan/bahasa-consolidation-2026-11-28.md).
+  // that have words, and its address becomes /wiki/jenis/bahasa?ada=kamus (the internal note "bahasa-consolidation").
   import { onMount } from 'svelte'
   import { ArrowUpRight, X } from '@lucide/svelte'
   import { KIND_NAME, inScope, loadIndex, shortCount, type EntryIndex, type IndexEntry } from './entri'

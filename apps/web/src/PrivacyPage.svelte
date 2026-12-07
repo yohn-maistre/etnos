@@ -1,7 +1,7 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
   // /privasi: a plain privacy page. The operator's contact comes from etnos.yaml (operator.name, email, url),
-  // read from GET /v1/privasi. Each statement describes what the code does (docs/ops/private-alpha-2026-11-27.md).
+  // read from GET /v1/privasi. Each statement describes what the code does (the internal note "private-alpha").
   import { Mail, Globe } from '@lucide/svelte'
   import { request } from './api'
 

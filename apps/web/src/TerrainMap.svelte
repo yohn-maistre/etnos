@@ -1,6 +1,6 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
-  // Map setup adapted from the owner's West Papua Watch project.
+  // Map setup adapted from the owner's earlier map project.
   // maplibre-gl and its CSS are imported dynamically, only once the map
   // scrolls into view, so they never reach the main bundle.
   import { onMount } from 'svelte'

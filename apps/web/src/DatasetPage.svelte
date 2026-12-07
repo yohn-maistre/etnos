@@ -1,6 +1,6 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
-  // One dataset record (docs/observatory/data-observatory-2026-11-20.md §11): what it holds, who publishes it under
+  // One dataset record (the internal note "data-observatory" §11): what it holds, who publishes it under
   // which licence, its files with size and checksum, the things it is about, how to cite it, and its metadata as
   // schema.org Dataset with the Croissant core. The files stay with the publisher; this page links to them.
   import { ArrowUpRight, Copy, Download, Maximize2 } from '@lucide/svelte'

@@ -4,7 +4,7 @@
 </script>
 
 <script lang="ts">
-  // The three optional fields of a community (docs/plan/one-page-system-2026-11-21.md §6), in one place: at creation
+  // The three optional fields of a community (the internal note "one-page-system" §6), in one place: at creation
   // (no communityId: the choices are bound and sent with the founding request) and in the community settings (with a
   // communityId: each change is saved at once). m.cl_about() picks places, topics and peoples;
   // m.cl_languages() picks the languages people write in, and a Papuan language switches the Kamus on;

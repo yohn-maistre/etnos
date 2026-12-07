@@ -25,7 +25,7 @@
 </script>
 
 <script lang="ts">
-  // A lembaga page with two voices (docs/plan/one-page-system-2026-11-21.md §5). m.lb_from() is what the
+  // A lembaga page with two voices (the internal note "one-page-system" §5). m.lb_from() is what the
   // lembaga says about itself, edited by its stewards. m.lb_in_ens() is the entry it claimed, with the reviewed
   // Tentang and facts from the entry API; the lembaga cannot edit it here, only through the normal review. A claim
   // links the two once the node operator approves it. The Kios sits in the rail on wide screens.

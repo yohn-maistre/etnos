@@ -1,6 +1,6 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
-  // The Dasbor's sections (docs/plan/dasbor-2026-12-06.md). The operator sees the whole node's sections; a community
+  // The Dasbor's sections (the internal note "dasbor"). The operator sees the whole node's sections; a community
   // steward sees the summary with their communities, Konten for sources and Aksara, and Agen & koneksi.
   import type { DasborSection } from './dasbor'
   let { current, operator = false }: { current: DasborSection; operator?: boolean } = $props()

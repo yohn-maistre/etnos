@@ -1,6 +1,6 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
-  // The entries a post is about (Percakapan, docs/plan/one-page-system-2026-11-21.md §4). Chosen entries are pills;
+  // The entries a post is about (Percakapan, the internal note "one-page-system" §4). Chosen entries are pills;
   // the Tentang button opens a search over the Ensiklopedia; names found in the text are offered as dashed pills
   // with their kind, so a name that two entries share (Puncak Jaya the regency and the mountain) shows both. Nothing
   // is added unless the author taps it. The same matcher runs on the server for the prompt after posting.

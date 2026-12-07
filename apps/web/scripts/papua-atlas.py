@@ -16,7 +16,7 @@ catalogue = json.loads((web.parent.parent / 'src/catalogues/tanah-papua.json').r
 site = json.loads((web / 'src/site-map.json').read_text())
 geo = {r['Glottocode']: r for r in csv.DictReader(open(sys.argv[1], encoding='utf-8'))}
 
-# Regencies that sources place in different regions. From docs/research/customary-regions-and-boundaries-2026-11-17.md,
+# Regencies that sources place in different regions. From the internal note "customary-regions-and-boundaries",
 # section 4, until the claims table (task 27) holds them. The map hatches these and never picks one silently.
 CONTESTED = {
     'nabire': ['meepago', 'saireri'],

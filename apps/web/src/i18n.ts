@@ -1,4 +1,4 @@
-// The interface language (docs/plan/english-interface-2026-12-06.md). Indonesian is the default for everyone.
+// The interface language (docs/english-interface.md). Indonesian is the default for everyone.
 // English is shown only after a person chooses it: a saved choice on this device comes first, then `?lang=en` on
 // a shared link (which saves the choice), then Indonesian. The browser's own language is never used.
 // Paraglide reads the locale through the custom strategy below; changing it reloads the page.

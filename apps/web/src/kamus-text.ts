@@ -18,7 +18,7 @@ export const WORD_CLASSES = ['benda', 'kerja', 'sifat', 'lainnya'] as const
 export type WordClass = (typeof WORD_CLASSES)[number]
 export const CLASS_LABEL: Record<WordClass, string> = { benda: 'kata benda', kerja: 'kata kerja', sifat: 'kata sifat', lainnya: 'lainnya' }
 
-/** Suffixes for Mee (Ekari), from the grammar notes in docs/research/mee-text-sources-2026-11-21.md. A steward can
+/** Suffixes for Mee (Ekari), from the grammar notes in the internal note "mee-text-sources". A steward can
  * edit a community's list; a language without a list starts with none. */
 export const DEFAULT_SUFFIXES: Record<string, string[]> = { ekar1243: ['kodo', 'make', 'ida', 'iga', 'ko', 'ka', 'ya'] }
 export const MIN_STEM = 3

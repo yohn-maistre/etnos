@@ -15,4 +15,4 @@ The output is `apps/web/dist`, consumed by `wrangler.web.jsonc`. Authentication 
 
 Use `ETNOS_REPO` pointing at the engine and a loopback `ETNOS_UI_URL` for browser fixtures. Those fixtures never provision a deployed account. The UI defaults to Geist + Geist Serif, with Gabarito, Plus Jakarta Sans and other selectable pairs, user-selectable accents and gradual clock-based themes.
 
-The living implementation ledger is at `../../docs/foundation/README.md`. Update it with actual code/check/release evidence. The old connected app checkout is a frozen donor snapshot; new connected UI implementation belongs here.
+The living implementation ledger is the internal note "foundation". Update it with actual code/check/release evidence. The old connected app checkout is a frozen donor snapshot; new connected UI implementation belongs here.

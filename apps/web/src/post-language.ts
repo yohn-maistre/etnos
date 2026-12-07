@@ -1,4 +1,4 @@
-/** Which language a post is in, for the Translate button (docs/plan/english-interface-2026-12-06.md, part 2).
+/** Which language a post is in, for the Translate button (docs/english-interface.md, part 2).
  *
  * A cheap guess from common words, never a model. It knows two languages: Indonesian (Papuan Malay counts as
  * Indonesian) and English. Anything else, a post mostly in Mee or another language of Tanah Papua, a mixed post, or

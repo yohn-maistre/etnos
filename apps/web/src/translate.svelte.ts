@@ -1,4 +1,4 @@
-/** Translating a public post (docs/plan/english-interface-2026-12-06.md, part 2). The node says once whether a model
+/** Translating a public post (docs/english-interface.md, part 2). The node says once whether a model
  * is there; without one no post shows the button. The server checks again that the post is public. */
 import { request } from './api'
 import { getLocale } from './i18n.ts'
