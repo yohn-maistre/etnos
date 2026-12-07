@@ -1,3 +1,4 @@
+import { m } from './paraglide/messages.js'
 /** Pure zero-dependency ISO/IEC 18004 QR Code SVG generator (Byte mode, ECC Level L, Versions 1..6).
  * Handles URLs up to 134 UTF-8 bytes offline with zero network calls or external packages. */
 
@@ -235,5 +236,5 @@ export function qrSvg(text: string, px = 120): string {
       if (modules[r * size + c]) parts.push(`M${c + quiet},${r + quiet}h1v1h-1z`)
     }
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${view} ${view}" width="${px}" height="${px}" shape-rendering="crispEdges" role="img" aria-label="Kode QR"><rect width="${view}" height="${view}" fill="#ffffff"/><path d="${parts.join('')}" fill="#111111"/></svg>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${view} ${view}" width="${px}" height="${px}" shape-rendering="crispEdges" role="img" aria-label="${m.qr_label()}"><rect width="${view}" height="${view}" fill="#ffffff"/><path d="${parts.join('')}" fill="#111111"/></svg>`
 }

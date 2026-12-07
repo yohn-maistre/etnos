@@ -24,10 +24,13 @@ const WORDS = new Set(
   diterima ditolak usulan revisi diskusi acara suara penawaran pemilik kelola gambar laporan draf buang terima tolak
   pulihkan dikunci disematkan disembunyikan tamu agen dijeda lisensi kode terkait warna tekstur halus penuh polos
   serat privasi konteks gulir pasangan huruf sendiri ponsel sampul judul pemutar perangkat atribusi orang kabar
-  peta ruang lembaga tanggal waktu bagian semua lain lagi gabungkan pengetahuan cerita tanya jawab pilihan ganti`.split(/\s+/).filter(Boolean),
+  peta ruang lembaga tanggal waktu bagian semua lain lagi gabungkan pengetahuan cerita tanya jawab pilihan ganti
+  membalas menulis membaca menjawab mengirim menyimpan menunggu dibuat ditambahkan dihapus diubah disalin tugas
+  keterangan catatan ringkasan jenis peran batas izin kunci cadangan`.split(/\s+/).filter(Boolean),
 )
 
-/** Converted components: every .svelte file under src that imports the generated messages. */
+/** Every .svelte and .ts file under src. Files that stay Indonesian on purpose are listed, with the reason, under
+ * "files" in scripts/i18n-allow.json. */
 export function convertedFiles() {
   const out = []
   const walk = (dir) => {
@@ -35,7 +38,7 @@ export function convertedFiles() {
       const path = join(dir, name)
       if (name === 'paraglide' || name === 'node_modules') continue
       if (statSync(path).isDirectory()) walk(path)
-      else if (name.endsWith('.svelte') && /from ['"][./]*(?:\.\.\/)*(?:[\w/]*\/)?paraglide\/messages(?:\.js)?['"]/.test(readFileSync(path, 'utf8'))) out.push(path)
+      else if (name.endsWith('.svelte') || (name.endsWith('.ts') && !name.endsWith('.d.ts'))) out.push(path)
     }
   }
   walk(src)
@@ -62,7 +65,7 @@ function lineOf(text, index) {
 }
 
 /** Findings for one file: `{ line, text }`. */
-export function scan(source) {
+export function scan(source, markupToo = true) {
   const text = strip(source)
   const found = []
   // Quoted strings anywhere (script and markup expressions and attribute values).
@@ -78,6 +81,7 @@ export function scan(source) {
     if (/^[\w./:#?=&-]+$/.test(trimmed) && /[/_.#]/.test(trimmed)) continue
     if (indonesian(trimmed)) found.push({ line: lineOf(text, match.index), text: trimmed })
   }
+  if (!markupToo) return found
   // Text between tags, outside `{...}`.
   const markup = text.replace(/<script[\s\S]*?<\/script>/g, blank)
   let depth = 0, buf = '', start = 0, inTag = false, quote = ''
@@ -111,8 +115,28 @@ export function leftovers() {
   const out = []
   for (const file of convertedFiles()) {
     const rel = relative(root, file)
+    if (allow.files?.[rel]) continue
     const allowed = new Set([...(allow['*'] ?? []), ...(allow[rel] ?? [])])
-    for (const f of scan(readFileSync(file, 'utf8'))) if (!allowed.has(f.text)) out.push({ file: rel, ...f })
+    for (const f of scan(readFileSync(file, 'utf8'), file.endsWith('.svelte'))) if (!allowed.has(f.text)) out.push({ file: rel, ...f })
+  }
+  return out
+}
+
+/** Allow-list entries that no longer match anything: a file that is gone or now passes, or text that changed. */
+export function staleAllows() {
+  const allow = JSON.parse(readFileSync(join(root, 'scripts/i18n-allow.json'), 'utf8'))
+  const out = []
+  const findings = (rel) => {
+    try { return scan(readFileSync(join(root, rel), 'utf8'), rel.endsWith('.svelte')).map((f) => f.text) } catch { return null }
+  }
+  for (const [rel, why] of Object.entries(allow.files ?? {})) {
+    const found = findings(rel)
+    if (!found?.length) out.push(`${rel} (${why})`)
+  }
+  for (const [rel, texts] of Object.entries(allow)) {
+    if (rel === '*' || rel === 'files') continue
+    const found = new Set(findings(rel) ?? [])
+    for (const t of texts) if (!found.has(t)) out.push(`${rel}: ${t}`)
   }
   return out
 }
@@ -121,5 +145,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const files = convertedFiles()
   const list = leftovers()
   for (const f of list) console.log(`${f.file}:${f.line}  ${f.text}`)
-  console.log(`${files.length} converted components, ${list.length} Indonesian literals left`)
+  for (const s of staleAllows()) console.log(`stale allow entry: ${s}`)
+  console.log(`${files.length} files scanned, ${list.length} Indonesian literals left`)
 }

@@ -394,7 +394,7 @@
   }}
 >
   {#if replyingTo}<div class="reply-target">
-      <span>Membalas {replyingTo}</span>
+      <span>{m.composer_replying_to({ name: replyingTo })}</span>
       {#if onCancelReply}<Button
           variant="ghost"
           size="icon"

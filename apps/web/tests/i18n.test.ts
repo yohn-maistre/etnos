@@ -3,7 +3,7 @@ import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import { resolveLocale } from '../src/i18n.ts'
 // @ts-expect-error plain JavaScript module without types
-import { leftovers } from '../scripts/i18n-leftovers.mjs'
+import { leftovers, staleAllows } from '../scripts/i18n-leftovers.mjs'
 
 type Variant = { declarations?: string[]; selectors?: string[]; match: Record<string, string> }
 type Message = string | Variant[]
@@ -67,7 +67,11 @@ test('the locale comes from the saved choice, then ?lang=, then Indonesian; neve
   assert.deepEqual(resolveLocale(null, '?q=x&lang=en&tab=y'), { locale: 'en', save: true })
 })
 
-test('converted components keep no Indonesian interface text outside the messages', () => {
+test('components and helpers keep no Indonesian interface text outside the messages', () => {
   const list = leftovers() as { file: string; line: number; text: string }[]
   assert.deepEqual(list.map((f) => `${f.file}:${f.line} ${f.text}`), [])
+})
+
+test('every allow-list entry still matches something, so the list stays tight', () => {
+  assert.deepEqual(staleAllows(), [])
 })

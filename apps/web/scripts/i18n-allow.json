@@ -4,9 +4,18 @@
     "Tanah Papua",
     "Wilayah adat"
   ],
+  "files": {
+    "src/KnowledgeMap.svelte": "Not imported anywhere; left as it was.",
+    "src/PapuaMap.svelte": "Not imported anywhere; left as it was.",
+    "src/world-scale.ts": "Size, pace and level bands shared with the node, which sends the same Indonesian labels.",
+    "src/kamus-text.ts": "Shared with the node: Indonesian word lists for tokenising posts and the word classes the server stores.",
+    "src/post-language.ts": "Indonesian and Papuan Malay word list that detects a post's language.",
+    "src/entri.ts": "Ensiklopedia kind names match the kindLabel the node sends.",
+    "src/lembaga-jenis.ts": "Organisation kinds shared with the node.",
+    "src/cards/library.ts": "Instructions for the model; Aksara writes in Indonesian."
+  },
   "src/App.svelte": [
-    "Ditinjau pengelola melalui ETNOS",
-    "Ditinjau melalui antrean moderator"
+    "Ditinjau pengelola melalui ETNOS"
   ],
   "src/ThreadEvents.svelte": [
     "Acara ini sudah terbit.",
@@ -17,5 +26,12 @@
   ],
   "src/LanguageKamus.svelte": [
     "/v1/peta-kata/bahasa/ /sumber?"
+  ],
+  "src/dasbor.ts": [
+    ", ini undangan ETNOS kamu:"
+  ],
+  "src/kios.ts": [
+    "Halo, saya lihat Kios",
+    "di ETNOS."
   ]
 }

@@ -4215,5 +4215,7 @@
   "accent_sky": "Sky",
   "accent_sea": "Sea",
   "accent_ochre": "Ochre",
-  "accent_rose": "Rose"
+  "accent_rose": "Rose",
+  "composer_replying_to": "Replying to {name}",
+  "qr_label": "QR code"
 }

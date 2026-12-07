@@ -3538,5 +3538,7 @@
   "accent_sky": "Langit",
   "accent_sea": "Laut",
   "accent_ochre": "Oker",
-  "accent_rose": "Ros"
+  "accent_rose": "Ros",
+  "composer_replying_to": "Membalas {name}",
+  "qr_label": "Kode QR"
 }
