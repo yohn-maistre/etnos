@@ -15,6 +15,7 @@
  *   flags in SQL before returning results; withdrawn/hidden/private items vanish immediately. */
 
 import { EtnosCore, Fault, type Post } from '../core/core.ts'
+import { MODEL, visiblePosts } from '../posts/visibility.ts'
 import type { Embedder } from '../kamus/semantic-map.ts'
 import { buildIndex, normalise, quantise, search as vectorSearch } from './vector-index.ts'
 
@@ -379,11 +380,8 @@ export class TopicClassifier {
       FROM posts p
       JOIN communities c ON c.id = p.community_id
       LEFT JOIN public_post_vectors v ON v.post_id = p.id
-      WHERE c.visibility = 'public'
-        AND COALESCE(c.archived, 0) = 0
+      WHERE ${visiblePosts(MODEL, { archived: true }).sql}
         AND p.parent_id IS NULL
-        AND p.hidden = 0
-        AND p.deleted = 0
       ORDER BY p.created DESC, p.id DESC
       LIMIT 300
     `)
@@ -502,10 +500,7 @@ export class TopicClassifier {
       `SELECT p.* FROM posts p
        JOIN communities c ON c.id = p.community_id
        WHERE p.id IN (${placeholders})
-         AND c.visibility = 'public'
-         AND COALESCE(c.archived, 0) = 0
-         AND p.hidden = 0
-         AND p.deleted = 0`,
+         AND ${visiblePosts(MODEL, { archived: true }).sql}`,
       ...ids,
     )
     const views = this.store.postViews(posts, undefined)
@@ -641,11 +636,8 @@ export class TopicClassifier {
       FROM posts p
       JOIN communities c ON c.id = p.community_id
       WHERE p.id = ?
-        AND c.visibility = 'public'
-        AND COALESCE(c.archived, 0) = 0
+        AND ${visiblePosts(MODEL, { archived: true }).sql}
         AND p.parent_id IS NULL
-        AND p.hidden = 0
-        AND p.deleted = 0
     `, postId)
     if (!check) throw new Fault(404, 'Not found')
 

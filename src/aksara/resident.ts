@@ -1,6 +1,7 @@
 import {randomUUID,randomBytes,timingSafeEqual} from 'node:crypto'
 import {Buffer} from 'node:buffer'
 import {EtnosCore,Fault} from '../core/core.ts'
+import { visiblePosts, VISITOR } from '../posts/visibility.ts'
 import {AgentAccess} from '../agents/agent-access.ts'
 import {Wiki} from '../knowledge/wiki.ts'
 import {Discovery} from '../news/discovery.ts'
@@ -433,10 +434,10 @@ ${body}`:job.skill==='research-question'?`Dari kabar berikut, apa yang perlu kit
    let target:{id:string;path:string}|null=null
    if(job?.state==='succeeded'&&job.result_id){
     if(job.result_kind==='post'){
-     if(s.get("SELECT 1 FROM posts p JOIN communities cm ON cm.id=p.community_id WHERE p.id=? AND cm.visibility='public' AND p.hidden=0 AND p.deleted=0",job.result_id))target={id:job.result_id,path:'/square/'+job.result_id}
+     if(s.get(`SELECT 1 FROM posts p JOIN communities cm ON cm.id=p.community_id WHERE p.id=? AND ${visiblePosts(VISITOR,{c:'cm'}).sql}`,job.result_id))target={id:job.result_id,path:'/square/'+job.result_id}
     }else if(job.result_kind==='knowledge'){
      const postId=s.get<{post_id:string}>('SELECT post_id FROM knowledge_announcements WHERE note_id=? ORDER BY revision DESC LIMIT 1',job.result_id)?.post_id??null
-     if(postId&&s.get("SELECT 1 FROM posts p JOIN communities cm ON cm.id=p.community_id WHERE p.id=? AND cm.visibility='public' AND p.hidden=0 AND p.deleted=0",postId))target={id:postId,path:'/square/'+postId}
+     if(postId&&s.get(`SELECT 1 FROM posts p JOIN communities cm ON cm.id=p.community_id WHERE p.id=? AND ${visiblePosts(VISITOR,{c:'cm'}).sql}`,postId))target={id:postId,path:'/square/'+postId}
     }else if(job.result_kind==='wiki'){
      target={id:job.result_id,path:'/wiki/'+job.result_id}
     }else if(job.result_kind==='periksa'){
@@ -446,7 +447,7 @@ ${body}`:job.skill==='research-question'?`Dari kabar berikut, apa yang perlu kit
    return {id:slot.id,label:slot.label,at:slot.at,state,post:target}
   })}))
   // The programs themselves, each with its newest public post from any day.
-  const programs=this.slots.jadwal.slots.map(slot=>({id:slot.id,label:slot.label,at:slot.at,skill:slot.skill,days:slot.days??null,latest:s.get<{id:string;created:number}>("SELECT p.id,p.created FROM posts p JOIN communities c ON c.id=p.community_id WHERE c.visibility='public' AND p.hidden=0 AND p.deleted=0 AND EXISTS(SELECT 1 FROM resident_jobs j WHERE COALESCE(j.program,j.skill)=? AND j.work_kind='editorial' AND j.state='succeeded' AND ((j.result_kind='post' AND j.result_id=p.id) OR (j.result_kind='knowledge' AND EXISTS(SELECT 1 FROM knowledge_announcements ka WHERE ka.note_id=j.result_id AND ka.post_id=p.id)))) ORDER BY p.created DESC,p.id DESC LIMIT 1",slot.skill)}))
+  const programs=this.slots.jadwal.slots.map(slot=>({id:slot.id,label:slot.label,at:slot.at,skill:slot.skill,days:slot.days??null,latest:s.get<{id:string;created:number}>(`SELECT p.id,p.created FROM posts p JOIN communities c ON c.id=p.community_id WHERE ${visiblePosts(VISITOR).sql} AND EXISTS(SELECT 1 FROM resident_jobs j WHERE COALESCE(j.program,j.skill)=? AND j.work_kind='editorial' AND j.state='succeeded' AND ((j.result_kind='post' AND j.result_id=p.id) OR (j.result_kind='knowledge' AND EXISTS(SELECT 1 FROM knowledge_announcements ka WHERE ka.note_id=j.result_id AND ka.post_id=p.id)))) ORDER BY p.created DESC,p.id DESC LIMIT 1`,slot.skill)}))
   return {timezone:this.slots.jadwal.timezone,date:t.date,asOf:now,programs:programs.map(p=>({...p,latest:p.latest?{id:p.latest.id,path:'/square/'+p.latest.id,created:p.latest.created}:null})),communities}
  }
  async tick(){

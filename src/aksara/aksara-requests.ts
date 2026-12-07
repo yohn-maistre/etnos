@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { EtnosCore, Fault } from "../core/core.ts";
+import { postState } from "../posts/visibility.ts";
 import { Groups, text } from "../community/groups.ts";
 import { Forum } from "../community/forum.ts";
 
@@ -152,7 +153,7 @@ export class AksaraRequests {
     const s = this.store,
       from = this.groups.group(r.requester_group_id),
       p = s.get<{ text: string; content: string }>(
-        "SELECT text,content FROM posts WHERE id=? AND hidden=0 AND deleted=0",
+        `SELECT text,content FROM posts WHERE id=? AND ${postState("live", "")}`,
         r.post_id,
       );
     return {

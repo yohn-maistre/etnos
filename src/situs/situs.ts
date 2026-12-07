@@ -15,6 +15,7 @@
  *   `<name>.etnos.space` can serve the Situs once the owner switches the subdomains on (src/situs/situs-dispatch.ts).
  */
 import { Fault, type EtnosCore } from '../core/core.ts'
+import { visiblePosts, VISITOR } from '../posts/visibility.ts'
 import type { Groups } from '../community/groups.ts'
 import type { Lembaga, Contact } from '../community/lembaga.ts'
 import type { Kios } from '../community/kios.ts'
@@ -214,7 +215,7 @@ export class Situs {
     return this.s.all<{ id: string; revision: number; text: string; content: string; created: number; community_id: string; community_title: string }>(
       `SELECT p.id,p.revision,p.text,p.content,p.created,c.id community_id,c.title community_title FROM posts p JOIN communities c ON c.id=p.community_id
        JOIN spaces s ON s.community_id=c.id AND s.group_id=? JOIN group_members m ON m.group_id=s.group_id AND m.actor_id=p.author_id AND m.active=1
-       WHERE c.id IN (SELECT value FROM json_each(?)) AND c.visibility='public' AND c.forming_until IS NULL AND p.parent_id IS NULL AND p.hidden=0 AND p.deleted=0
+       WHERE c.id IN (SELECT value FROM json_each(?)) AND ${visiblePosts(VISITOR).sql} AND c.forming_until IS NULL AND p.parent_id IS NULL
          AND COALESCE(json_extract(p.content,'$.warning'),'')='' AND NOT EXISTS(SELECT 1 FROM offerings o WHERE o.post_id=p.id)
        ORDER BY p.created DESC,p.id DESC LIMIT ?`,
       groupId, ids, limit,

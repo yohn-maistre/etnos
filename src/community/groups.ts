@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { EtnosCore, Fault, type Community } from "../core/core.ts";
+import { postState, visiblePosts, VISITOR } from "../posts/visibility.ts";
 import type { Catalogue } from "../knowledge/catalogue.ts";
 
 export type Group = {
@@ -761,7 +762,7 @@ export class Groups implements GroupAuthority {
     const since = this.store.clock() - window * 86400000;
     const visible = `SELECT p.id,COALESCE(p.root_id,p.id) root,p.community_id,p.author_id FROM posts p
       JOIN communities c ON c.id=p.community_id JOIN posts r ON r.id=COALESCE(p.root_id,p.id)
-      WHERE c.visibility='public' AND p.hidden=0 AND p.deleted=0 AND r.hidden=0 AND r.deleted=0 AND p.created>=?
+      WHERE ${visiblePosts(VISITOR).sql} AND ${postState('live', 'r')} AND p.created>=?
       AND COALESCE(json_extract(p.content,'$.warning'),'')='' AND COALESCE(json_extract(r.content,'$.warning'),'')=''`;
     const tagged = `WITH v AS (${visible}),
       t AS (SELECT v.*,l.context_id FROM v JOIN record_contexts l ON l.record_kind='post' AND l.record_id=v.root

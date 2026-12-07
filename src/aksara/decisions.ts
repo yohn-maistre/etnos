@@ -1,6 +1,7 @@
 import {Buffer} from 'node:buffer'
 import {createHash,randomUUID} from 'node:crypto'
 import {EtnosCore,Fault} from '../core/core.ts'
+import { modelMayRead } from '../posts/visibility.ts'
 import {contentOf} from '../posts/post-content.ts'
 export const decisionModel='@cf/cloudflare/clef-flash'
 export type DecisionStory={id:string;title:string;publishedAt:string|null}
@@ -16,7 +17,7 @@ export class Decisions{
  constructor(store:EtnosCore,provider?:DecisionProvider){this.store=store;this.provider=provider}
  private target(actor:string,id:string){
   const s=this.store,p=s.getPost(actor,id);s.requireSteward(actor,p.community_id)
-  if(s.actor(actor).kind!=='human'||s.community(p.community_id).visibility!=='public'||p.deleted||p.content?.warning)throw new Fault(404,'Public posting required')
+  if(s.actor(actor).kind!=='human'||!modelMayRead(s.community(p.community_id))||p.deleted||p.content?.warning)throw new Fault(404,'Public posting required')
   return p
  }
  async suggest(actor:string,id:string,key:string,recheck:()=>void=()=>{}){

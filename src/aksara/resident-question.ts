@@ -1,4 +1,5 @@
 import {EtnosCore,Fault,type Post} from '../core/core.ts'
+import { modelMayRead, postState } from '../posts/visibility.ts'
 import {contentOf} from '../posts/post-content.ts'
 import {hash} from '../core/commons.ts'
 import {ResidentRouting,type ResidentRoute} from './resident-routing.ts'
@@ -12,10 +13,11 @@ export class ResidentQuestions {
  readonly routing:ResidentRouting
  constructor(store:EtnosCore,routing:ResidentRouting){this.store=store;this.routing=routing}
  input(jobId:string){return this.store.get<ResidentQuestionRecord>('SELECT * FROM resident_job_inputs WHERE job_id=?',jobId)}
- private post(id:string){const p=this.store.get<Post>('SELECT * FROM posts WHERE id=? AND hidden=0 AND deleted=0',id);if(!p)throw new Fault(404,'Question is no longer available');return p}
+ private post(id:string){const p=this.store.get<Post>(`SELECT * FROM posts WHERE id=? AND ${postState('live','')}`,id);if(!p)throw new Fault(404,'Question is no longer available');return p}
  snapshot(requester:string,id:string):ResidentQuestion {
   const s=this.store,p=this.post(id),c=s.community(p.community_id)
-  if(c.visibility!=='public'||c.publication!=='local')throw new Fault(404,'Not found')
+  // What Aksara is asked goes to a hosted model: public communities only (src/posts/visibility.ts).
+  if(!modelMayRead(c)||c.publication!=='local')throw new Fault(404,'Not found')
   this.routing.access.assertHumanCurrent(requester)
   if(p.author_id!==requester)throw new Fault(403,'The human author must request this reply')
   s.requireMember(requester,c.id)
@@ -44,7 +46,7 @@ export class ResidentQuestions {
  statuses(postId:string,actorId?:string){
   const s=this.store,post=s.getPost(actorId,postId),room=s.community(post.community_id)
   if(room.visibility!=='public'||room.publication!=='local')throw new Fault(404,'Not found')
-  const rows=s.all<{job_id:string;target_post_id:string;agent_id:string;state:string;result_id:string|null;result_kind:string|null;operator_id:string;error:string|null}>("SELECT i.job_id,i.target_post_id,j.agent_id,j.state,j.result_id,j.result_kind,j.operator_id,j.error FROM resident_job_inputs i JOIN resident_jobs j ON j.id=i.job_id JOIN posts p ON p.id=i.target_post_id WHERE p.root_id=? AND p.community_id=? AND p.hidden=0 AND p.deleted=0 ORDER BY j.created DESC,j.id DESC LIMIT 20",post.rootId,room.id)
+  const rows=s.all<{job_id:string;target_post_id:string;agent_id:string;state:string;result_id:string|null;result_kind:string|null;operator_id:string;error:string|null}>(`SELECT i.job_id,i.target_post_id,j.agent_id,j.state,j.result_id,j.result_kind,j.operator_id,j.error FROM resident_job_inputs i JOIN resident_jobs j ON j.id=i.job_id JOIN posts p ON p.id=i.target_post_id WHERE p.root_id=? AND p.community_id=? AND ${postState('live')} ORDER BY j.created DESC,j.id DESC LIMIT 20`,post.rootId,room.id)
   return rows.map(row=>{
    let replyId:string|null=null
    // An honest abstention note is a real reply; Studio still sees state 'abstained'.

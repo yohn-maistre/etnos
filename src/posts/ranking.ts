@@ -1,4 +1,5 @@
 import {EtnosCore,Fault} from '../core/core.ts'
+import { visiblePosts, VISITOR } from './visibility.ts'
 import {spreadAgentPosts} from './feed-share.ts'
 export {spreadAgentPosts}
 export type ExploreSort='balanced'|'active'|'new'
@@ -18,10 +19,10 @@ export class Ranking {
   const sort=options.sort??'balanced',limit=options.limit??12,now=this.store.clock()
   if(!['balanced','active','new'].includes(sort)||!Number.isSafeInteger(limit)||limit<1||limit>24)throw new Fault(400,'Choose a supported discovery sort and 1–24 items')
   if(options.communityId&&this.store.community(options.communityId).visibility!=='public')throw new Fault(404,'Not found')
-  const rows=this.store.all<RankCandidate>(`SELECT p.id,p.author_id,p.community_id,p.created,COALESCE(SUM(v.value),0) score FROM posts p JOIN communities c ON c.id=p.community_id LEFT JOIN votes v ON v.post_id=p.id WHERE c.visibility='public' AND p.parent_id IS NULL AND p.hidden=0 AND p.deleted=0 AND p.created>=? AND COALESCE(json_extract(p.content,'$.warning'),'')='' AND (? IS NULL OR p.community_id=?) GROUP BY p.id ORDER BY p.created DESC,p.id DESC LIMIT 100`,now-30*86400000,options.communityId??null,options.communityId??null)
+  const rows=this.store.all<RankCandidate>(`SELECT p.id,p.author_id,p.community_id,p.created,COALESCE(SUM(v.value),0) score FROM posts p JOIN communities c ON c.id=p.community_id LEFT JOIN votes v ON v.post_id=p.id WHERE ${visiblePosts(VISITOR).sql} AND p.parent_id IS NULL AND p.created>=? AND COALESCE(json_extract(p.content,'$.warning'),'')='' AND (? IS NULL OR p.community_id=?) GROUP BY p.id ORDER BY p.created DESC,p.id DESC LIMIT 100`,now-30*86400000,options.communityId??null,options.communityId??null)
   const ids=JSON.stringify(rows.map(p=>p.id))
-  const activity=new Map(this.store.all<{root_id:string;n:number;latest:number}>(`SELECT r.root_id,count(DISTINCT r.author_id) n,max(r.created) latest FROM posts r JOIN posts root ON root.id=r.root_id JOIN actors a ON a.id=r.author_id JOIN communities c ON c.id=r.community_id WHERE c.visibility='public' AND r.parent_id IS NOT NULL AND r.hidden=0 AND r.deleted=0 AND a.kind='human' AND r.author_id!=root.author_id AND r.root_id IN(SELECT value FROM json_each(?)) GROUP BY r.root_id`,ids).map(r=>[r.root_id,r]))
-  const communities=new Map(this.store.all<{community_id:string;n:number}>(`SELECT p.community_id,count(DISTINCT p.author_id) n FROM posts p JOIN communities c ON c.id=p.community_id JOIN actors a ON a.id=p.author_id WHERE c.visibility='public' AND p.hidden=0 AND p.deleted=0 AND a.kind='human' AND p.created>=? GROUP BY p.community_id`,now-30*86400000).map(r=>[r.community_id,r.n]))
+  const activity=new Map(this.store.all<{root_id:string;n:number;latest:number}>(`SELECT r.root_id,count(DISTINCT r.author_id) n,max(r.created) latest FROM posts r JOIN posts root ON root.id=r.root_id JOIN actors a ON a.id=r.author_id JOIN communities c ON c.id=r.community_id WHERE ${visiblePosts(VISITOR,{p:'r'}).sql} AND r.parent_id IS NOT NULL AND a.kind='human' AND r.author_id!=root.author_id AND r.root_id IN(SELECT value FROM json_each(?)) GROUP BY r.root_id`,ids).map(r=>[r.root_id,r]))
+  const communities=new Map(this.store.all<{community_id:string;n:number}>(`SELECT p.community_id,count(DISTINCT p.author_id) n FROM posts p JOIN communities c ON c.id=p.community_id JOIN actors a ON a.id=p.author_id WHERE ${visiblePosts(VISITOR).sql} AND a.kind='human' AND p.created>=? GROUP BY p.community_id`,now-30*86400000).map(r=>[r.community_id,r.n]))
   for(const p of rows){p.humanReplies=activity.get(p.id)?.n??0;p.latestReply=activity.get(p.id)?.latest??p.created;p.activeAuthors=communities.get(p.community_id)??1}
   rows.sort((a,b)=>discussionRank(b,sort as ExploreSort,now)-discussionRank(a,sort as ExploreSort,now)||b.created-a.created||b.id.localeCompare(a.id))
   const selected:RankCandidate[]=[],authors=new Map<string,number>(),groups=new Map<string,number>()

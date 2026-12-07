@@ -1,6 +1,7 @@
 import {createHash,randomUUID} from 'node:crypto'
 import {activeRules,brokenRule} from './kios-rules.ts'
 import {EtnosCore,Fault,type Post} from '../core/core.ts'
+import { postState } from '../posts/visibility.ts'
 import {contentInput,contentOf,checkInlineMedia} from '../posts/post-content.ts'
 import {checkSeason} from '../events/seasons.ts'
 import {dropTranslations} from '../posts/post-translation.ts'
@@ -36,7 +37,7 @@ export class Forum {
   })
  }
  private editable(actor:string,id:string,revision:unknown){
-  const s=this.store,p=s.get<Post>('SELECT * FROM posts WHERE id=? AND hidden=0',id)
+  const s=this.store,p=s.get<Post>(`SELECT * FROM posts WHERE id=? AND ${postState('shown','')}`,id)
   if(!p)throw new Fault(404,'Not found')
   s.requireMember(actor,p.community_id)
   // A person edits their own post. A steward may also correct or remove an agent's post; the audit names who did.

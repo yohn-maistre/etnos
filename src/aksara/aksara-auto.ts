@@ -9,6 +9,7 @@
  * bite-sized verification cards into Periksa.
  */
 import type { EtnosCore } from '../core/core.ts'
+import { modelMayRead } from '../posts/visibility.ts'
 import { Fault } from '../core/core.ts'
 import { Wiki } from '../knowledge/wiki.ts'
 import { Periksa } from '../knowledge/periksa.ts'
@@ -823,7 +824,7 @@ export async function runAutonomousSkill(
   deps: AutoDeps,
   reserveModel: () => void,
 ): Promise<AutoPrepared> {
-  if (store.community(target.communityId).visibility !== 'public') {
+  if (!modelMayRead(store.community(target.communityId))) {
     throw new Fault(403, 'Autonomous Aksara programs run on public communities only')
   }
   if (skill === 'kabar-harian') return runKabarHarian(store, target, deps, reserveModel)

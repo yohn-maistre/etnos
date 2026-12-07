@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { EtnosCore, Fault, type Post } from "../core/core.ts";
+import { visiblePosts, VISITOR } from "../posts/visibility.ts";
 import { Groups, text, strings } from "./groups.ts";
 import { canonical } from "../core/transport.ts";
 
@@ -400,7 +401,7 @@ export class PublicWork {
       g = this.groups.group(w.group_id);
     const origin = w.origin_post_id
       ? this.store.get<Post>(
-          "SELECT p.* FROM posts p JOIN communities c ON c.id=p.community_id WHERE p.id=? AND p.hidden=0 AND c.visibility='public'",
+          `SELECT p.* FROM posts p JOIN communities c ON c.id=p.community_id WHERE p.id=? AND ${visiblePosts(VISITOR, { state: "shown" }).sql}`,
           w.origin_post_id,
         )
       : undefined;

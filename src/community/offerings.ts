@@ -1,4 +1,5 @@
 import {EtnosCore,Fault} from '../core/core.ts'
+import { postState } from '../posts/visibility.ts'
 import {Forum} from './forum.ts'
 import {Groups} from './groups.ts'
 import {transition,text,expected,readScope,emit} from '../core/commons.ts'
@@ -21,7 +22,7 @@ export class Offerings {
  list(actorId?:string,options:{communityId?:string;authorId?:string;kind?:string;includeClosed?:boolean}={}){
   if(options.communityId)readScope(this.store,options.communityId,actorId)
   if(options.kind&&!['offer','request'].includes(options.kind))throw new Fault(400,'Choose offers or requests')
-  const ids=this.store.all<{post_id:string}>(`SELECT o.post_id FROM offerings o JOIN posts p ON p.id=o.post_id JOIN communities c ON c.id=p.community_id WHERE p.hidden=0 AND p.deleted=0 AND o.status!='withdrawn' AND ((? IS NULL AND c.visibility='public') OR p.community_id=?) AND (? IS NULL OR p.author_id=?) AND (? IS NULL OR o.kind=?) AND (?=1 OR (o.status='open' AND (o.expires IS NULL OR o.expires>?))) ORDER BY o.created DESC,o.post_id DESC LIMIT 50`,options.communityId??null,options.communityId??null,options.authorId??null,options.authorId??null,options.kind??null,options.kind??null,Number(!!options.includeClosed),this.store.clock())
+  const ids=this.store.all<{post_id:string}>(`SELECT o.post_id FROM offerings o JOIN posts p ON p.id=o.post_id JOIN communities c ON c.id=p.community_id WHERE ${postState('live')} AND o.status!='withdrawn' AND ((? IS NULL AND c.visibility='public') OR p.community_id=?) AND (? IS NULL OR p.author_id=?) AND (? IS NULL OR o.kind=?) AND (?=1 OR (o.status='open' AND (o.expires IS NULL OR o.expires>?))) ORDER BY o.created DESC,o.post_id DESC LIMIT 50`,options.communityId??null,options.communityId??null,options.authorId??null,options.authorId??null,options.kind??null,options.kind??null,Number(!!options.includeClosed),this.store.clock())
   return {items:ids.map(r=>this.read(r.post_id,actorId)),pagination:'bounded-selection' as const}
  }
  create(actorId:string,b:Record<string,unknown>){

@@ -9,6 +9,7 @@
  * neither does its count. A lembaga's Kios holds the offers its members post in its public communities.
  */
 import { Fault, type EtnosCore } from '../core/core.ts'
+import { visiblePosts, VISITOR } from '../posts/visibility.ts'
 import { Offerings } from './offerings.ts'
 import type { Groups } from './groups.ts'
 import { activeRules, kiosRules } from './kios-rules.ts'
@@ -19,7 +20,8 @@ const LIMIT = 12
 /** The rule set a seller agreed to; a changed list asks again. */
 /** What a seller agreed to: the keys of the rules in force, so a new rule asks again. */
 export const rulesVersion = (db?: Parameters<typeof activeRules>[0]) => activeRules(db).map((r) => r.key).join(',')
-const visible = `c.visibility='public' AND p.hidden=0 AND p.deleted=0 AND o.kind='offer' AND o.status='open' AND (o.expires IS NULL OR o.expires>?) AND COALESCE(json_extract(p.content,'$.warning'),'')=''`
+/** Open offers of public posts, read as a visitor would (src/posts/visibility.ts). */
+const visible = `${visiblePosts(VISITOR).sql} AND o.kind='offer' AND o.status='open' AND (o.expires IS NULL OR o.expires>?) AND COALESCE(json_extract(p.content,'$.warning'),'')=''`
 
 /** A WhatsApp number as wa.me wants it: digits with the country code, from 08…, +62… or 62…. */
 export function whatsappNumber(value: unknown) {
