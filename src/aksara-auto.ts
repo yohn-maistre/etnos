@@ -8,15 +8,15 @@
  * person reviews or reverts it), tags matching entries for Percakapan, and feeds
  * bite-sized verification cards into Periksa.
  */
-import type { EtnosCore } from './core.ts'
-import { Fault } from './core.ts'
+import type { EtnosCore } from './core/core.ts'
+import { Fault } from './core/core.ts'
 import { Wiki } from './wiki.ts'
 import { Periksa } from './periksa.ts'
 import { Kamus } from './kamus.ts'
 import { kamusLexicon } from './kamus-data.ts'
 import { checkPage, type PageBasis } from './desk.ts'
 import { publicNews, type NewsFeed, type NewsItem } from './news.ts'
-import { redactPublicModelText } from './redaction.ts'
+import { redactPublicModelText } from './core/redaction.ts'
 import type { Models } from './models.ts'
 import type { AutonomousSkill } from './resident-contract.ts'
 import { voiceFor, SENSITIVE_RULE, DAILY_POSTS, gateAksaraPost, indonesianOnly, isSensitive, looksEnglish, sourceLabel, tidyPost } from './aksara-voice.ts'

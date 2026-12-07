@@ -1,13 +1,13 @@
 // Test-only entrypoint. This class and its provisioning RPCs MUST NOT be deployed.
 import {Buffer} from 'node:buffer'
 import worker, { StrataNode } from '../src/worker.ts'
-import { EtnosCore } from '../src/core.ts'
-import { CloudflareDatabase } from '../src/cloudflare-database.ts'
-import type { Publisher, PublicRecord } from '../src/transport.ts'
+import { EtnosCore } from '../src/core/core.ts'
+import { CloudflareDatabase } from '../src/core/cloudflare-database.ts'
+import type { Publisher, PublicRecord } from '../src/core/transport.ts'
 import {Groups} from '../src/groups.ts'
 import {PublicWork} from '../src/public-work.ts'
 import {Wiki} from '../src/wiki.ts'
-import type {Binding} from '../src/database.ts'
+import type {Binding} from '../src/core/database.ts'
 import {Forum} from '../src/forum.ts'
 import {Activity} from '../src/activity.ts'
 import {DirectMessages} from '../src/dm.ts'
@@ -15,8 +15,8 @@ import {fixture,issuer,did} from './oauth-fixture.ts'
 import {AgentAccess} from '../src/agent-access.ts'
 import {Resident} from '../src/resident.ts'
 import {Discovery,sourceFetcher} from '../src/discovery.ts'
-import {api} from '../src/api.ts'
-import {migrations} from '../src/schema.ts'
+import {api} from '../src/core/api.ts'
+import {migrations} from '../src/core/schema.ts'
 
 export class TestNode extends StrataNode {
   private core() { return new EtnosCore(new CloudflareDatabase(this.ctx.storage),this.config.ETNOS_ORIGIN) }

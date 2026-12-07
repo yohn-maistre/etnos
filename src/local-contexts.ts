@@ -10,8 +10,8 @@
  *   page links to the project.
  *
  * Every collection here is public data, so the list is public. Only the node operator changes it. */
-import { Fault, type EtnosCore } from './core.ts'
-import { text } from './commons.ts'
+import { Fault, type EtnosCore } from './core/core.ts'
+import { text } from './core/commons.ts'
 
 export type NoticeKind = 'attribution-incomplete' | 'open-to-collaborate' | 'tk' | 'bc'
 export const NOTICES: Record<NoticeKind, { name: string; url: string; text: string }> = {

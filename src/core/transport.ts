@@ -1,5 +1,5 @@
 import { Lexicons, type LexiconDoc } from '@atproto/lexicon'
-import definition from '../lexicons/post.json' with { type: 'json' }
+import definition from '../../lexicons/post.json' with { type: 'json' }
 
 // Deliberately non-production namespace. DNS/NSID ownership is not yet selected.
 export const COLLECTION = 'org.example.strata.post'

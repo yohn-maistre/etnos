@@ -1,5 +1,5 @@
-import type {EtnosCore} from './core.ts'
-import {hash,key} from './commons.ts'
+import type {EtnosCore} from './core/core.ts'
+import {hash,key} from './core/commons.ts'
 import type {ResidentSkill} from './resident-contract.ts'
 import type {ResidentConfig,ResidentJob} from './resident.ts'
 import shipped from '../seed/jadwal-aksara.json' with {type:'json'}

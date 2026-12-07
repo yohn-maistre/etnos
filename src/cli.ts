@@ -1,8 +1,8 @@
 import { mkdirSync, chmodSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
-import { Etnos } from './store.ts'
-import { server } from './http.ts'
-import { etnosEnv } from './env.ts'
+import { Etnos } from './core/store.ts'
+import { server } from './core/http.ts'
+import { etnosEnv } from './core/env.ts'
 
 process.umask(0o077)
 const env = etnosEnv(process.env)

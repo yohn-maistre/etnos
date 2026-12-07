@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { Etnos } from "../src/store.ts";
+import { Etnos } from "../src/core/store.ts";
 import { Groups } from "../src/groups.ts";
 import { PublicWork } from "../src/public-work.ts";
 import { Forum } from "../src/forum.ts";

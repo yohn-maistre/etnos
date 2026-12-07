@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
-import {Etnos} from '../src/store.ts'
+import {Etnos} from '../src/core/store.ts'
 import {Angka,ACTIVITY_KEEP_DAYS,requestCommunity,type CostReport} from '../src/angka.ts'
 import {dasborRoute} from '../src/dasbor.ts'
 import {PushCenter,pushInput,STEWARD_BATCH_MS} from '../src/push.ts'

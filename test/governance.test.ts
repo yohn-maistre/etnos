@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { Etnos } from "../src/store.ts";
+import { Etnos } from "../src/core/store.ts";
 import { Groups } from "../src/groups.ts";
 import { PublicWork } from "../src/public-work.ts";
 import { Wiki } from "../src/wiki.ts";
-import { api } from "../src/api.ts";
+import { api } from "../src/core/api.ts";
 
 function fixture() {
   let now = Date.parse("2026-11-01T00:00:00Z");

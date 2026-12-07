@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { Etnos, LocalDatabase } from '../src/store.ts'
+import { Etnos, LocalDatabase } from '../src/core/store.ts'
 import { Groups } from '../src/groups.ts'
 import { Founding } from '../src/founding.ts'
 import { Kamus } from '../src/kamus.ts'
@@ -11,8 +11,8 @@ import { Offerings } from '../src/offerings.ts'
 import { Lembaga } from '../src/lembaga.ts'
 import { Kios } from '../src/kios.ts'
 import { activeRules, brokenRule, phrasePattern } from '../src/kios-rules.ts'
-import { migrations, migrate, schemaVersion } from '../src/schema.ts'
-import { api } from '../src/api.ts'
+import { migrations, migrate, schemaVersion } from '../src/core/schema.ts'
+import { api } from '../src/core/api.ts'
 
 function world() {
   const s = new Etnos(':memory:', 'https://lembaga.example', () => Date.parse('2026-11-21T00:00:00Z'))

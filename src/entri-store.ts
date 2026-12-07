@@ -3,7 +3,7 @@
  * contexts that are active, public groups, listed communities, accepted revisions of pages in public communities,
  * the public part of the knowledge model, open datasets, and the Kamus of public communities.
  */
-import type { EtnosCore } from './core.ts'
+import type { EtnosCore } from './core/core.ts'
 import type { Groups } from './groups.ts'
 import type { Wiki } from './wiki.ts'
 import type { KnowledgeModel, KnowledgeSeed } from './knowledge-model.ts'

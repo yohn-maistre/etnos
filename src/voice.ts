@@ -13,7 +13,7 @@
  */
 import { randomUUID } from 'node:crypto'
 import { Buffer } from 'node:buffer'
-import { Fault, type EtnosCore } from './core.ts'
+import { Fault, type EtnosCore } from './core/core.ts'
 
 const kamusNorm = (w: string) => w.toLowerCase().normalize('NFC').replace(/^[-']+|[-']+$/g, '')
 

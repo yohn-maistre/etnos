@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { EtnosCore, Fault, type Community } from "./core.ts";
+import { EtnosCore, Fault, type Community } from "./core/core.ts";
 import type { Catalogue } from "./catalogue.ts";
 
 export type Group = {

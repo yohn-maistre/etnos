@@ -1,4 +1,4 @@
-import {Fault} from './core.ts'
+import {Fault} from './core/core.ts'
 export type PostPeluang={category:'beasiswa'|'hibah'|'kerja'|'pelatihan';organizer:string;location:string;deadline?:number;applyUrl?:string}
 export type PostBagasi={kind:'bawa'|'titip';from:string;to:string;departAt?:number;capacity:string}
 export type PostContent={title?:string;url?:string;format?:'plain'|'markdown';warning?:string;inlineMedia?:{version:1;ids:string[]};poll?:{options:string[];closesAt:number};event?:{startsAt:number;endsAt?:number;location:string};peluang?:PostPeluang;bagasi?:PostBagasi;answer?:PostAnswer;sources?:PostSource[];season?:string}

@@ -12,10 +12,10 @@
  *   change is listed with where to make it.
  * - changed in Studio, Agen & koneksi: the model provider and model names. The key itself is added there too.
  */
-import { Fault, type EtnosCore } from './core.ts'
+import { Fault, type EtnosCore } from './core/core.ts'
 import type { Groups } from './groups.ts'
-import { check } from './schema-check.ts'
-import { parse, stringify, YamlError } from './yaml.ts'
+import { check } from './core/schema-check.ts'
+import { parse, stringify, YamlError } from './core/yaml.ts'
 import { DEFAULT_KIOS_RULES, type KiosRuleWords } from './kios-rules.ts'
 import etnosSchema from '../schemas/etnos.schema.json' with { type: 'json' }
 

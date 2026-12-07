@@ -5,11 +5,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { generateKeyPair, exportJWK, SignJWT } from "jose";
-import { Etnos } from "../src/store.ts";
+import { Etnos } from "../src/core/store.ts";
 import { AgentAccess } from "../src/agent-access.ts";
 import { agentRoutes } from "../src/agent-mcp.ts";
 import { Wiki } from "../src/wiki.ts";
-import { api } from "../src/api.ts";
+import { api } from "../src/core/api.ts";
 async function fixture(file = ":memory:") {
   let now = Date.now();
   const s = new Etnos(file, "https://etnos.example", () => now),

@@ -4,9 +4,9 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { request } from 'node:http'
-import { Etnos } from '../src/store.ts'
-import { COLLECTION, canonical, validateRecord, type Publisher, type PublicRecord } from '../src/transport.ts'
-import { server } from '../src/http.ts'
+import { Etnos } from '../src/core/store.ts'
+import { COLLECTION, canonical, validateRecord, type Publisher, type PublicRecord } from '../src/core/transport.ts'
+import { server } from '../src/core/http.ts'
 
 class Pds implements Publisher {
   records = new Map<string,{record:unknown;cid:string}>()

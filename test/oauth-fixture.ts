@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {JoseKey,type Fetch} from '@atproto/oauth-client-node'
 import {BrowserAuth,type OAuthConfiguration} from '../src/oauth.ts'
-import type {EtnosCore} from '../src/core.ts'
+import type {EtnosCore} from '../src/core/core.ts'
 
 export const did='did:plc:abcdefghijklmnopqrstuvwx'
 export const origin='https://etnos.example',issuer='https://issuer.example',pds='https://pds.example'

@@ -5,7 +5,7 @@
  * 2. Private communities NEVER send photos to Pl@ntNet and NEVER appear in public W3C JSON-LD exports.
  * 3. Every external suggestion enters as an unverified Periksa card ('source' origin); members settle it. */
 import {randomUUID} from 'node:crypto'
-import {EtnosCore,Fault} from './core.ts'
+import {EtnosCore,Fault} from './core/core.ts'
 import {Periksa,type Claim,type ClaimKind} from './periksa.ts'
 
 export const USULAN_KINDS=['kata','tentang','entri-baru','nilai'] as const

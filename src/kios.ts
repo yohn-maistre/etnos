@@ -8,7 +8,7 @@
  * open and not expired, read as an anonymous reader. An offer in a private community never appears in a Kios, and
  * neither does its count. A lembaga's Kios holds the offers its members post in its public communities.
  */
-import { Fault, type EtnosCore } from './core.ts'
+import { Fault, type EtnosCore } from './core/core.ts'
 import { Offerings } from './offerings.ts'
 import type { Groups } from './groups.ts'
 import { activeRules, kiosRules } from './kios-rules.ts'

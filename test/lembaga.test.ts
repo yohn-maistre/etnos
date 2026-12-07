@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {Etnos} from '../src/store.ts'
+import {Etnos} from '../src/core/store.ts'
 import {Groups} from '../src/groups.ts'
 
 test('a public lembaga page counts hidden private communities without naming them',()=>{

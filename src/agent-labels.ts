@@ -1,4 +1,4 @@
-import type { EtnosCore } from "./core.ts";
+import type { EtnosCore } from "./core/core.ts";
 type Row = {
   agent_id: string;
   role: string;

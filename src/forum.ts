@@ -1,6 +1,6 @@
 import {createHash,randomUUID} from 'node:crypto'
 import {activeRules,brokenRule} from './kios-rules.ts'
-import {EtnosCore,Fault,type Post} from './core.ts'
+import {EtnosCore,Fault,type Post} from './core/core.ts'
 import {contentInput,contentOf,checkInlineMedia} from './post-content.ts'
 import {checkSeason} from './seasons.ts'
 import {dropTranslations} from './post-translation.ts'

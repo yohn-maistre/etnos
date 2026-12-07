@@ -1,8 +1,8 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
-import {Etnos} from '../src/store.ts'
-import {api} from '../src/api.ts'
+import {Etnos} from '../src/core/store.ts'
+import {api} from '../src/core/api.ts'
 import {fixture,did,origin,issuer,pds} from './oauth-fixture.ts'
 import {readGrant} from '../packages/pds/src/host/link-grant.ts'
 

@@ -21,9 +21,9 @@
  *   shipped knowledge seed (the public catalogue that the static map is built from) answers instead.
  */
 import {randomUUID} from 'node:crypto'
-import {EtnosCore,Fault} from './core.ts'
+import {EtnosCore,Fault} from './core/core.ts'
 import {Groups} from './groups.ts'
-import {text,publicURL,transition,expected,hash} from './commons.ts'
+import {text,publicURL,transition,expected,hash} from './core/commons.ts'
 
 export const datasetKinds=['table','map-vector','map-raster','wordlist','images','documents','audio','video','graph','other'] as const
 export const accessTiers=['open','community','controlled'] as const

@@ -1,8 +1,8 @@
-// The YAML subset (src/yaml.ts) and the schema checker (src/schema-check.ts) behind etnos.yaml, lembaga.yaml and situs.yaml.
+// The YAML subset (src/core/yaml.ts) and the schema checker (src/core/schema-check.ts) behind etnos.yaml, lembaga.yaml and situs.yaml.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { parse, stringify, YamlError } from '../src/yaml.ts'
-import { check } from '../src/schema-check.ts'
+import { parse, stringify, YamlError } from '../src/core/yaml.ts'
+import { check } from '../src/core/schema-check.ts'
 import situsSchema from '../schemas/situs.schema.json' with { type: 'json' }
 import lembagaSchema from '../schemas/lembaga.schema.json' with { type: 'json' }
 import etnosSchema from '../schemas/etnos.schema.json' with { type: 'json' }

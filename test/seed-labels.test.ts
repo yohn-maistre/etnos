@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Etnos} from '../src/store.ts'
+import {Etnos} from '../src/core/store.ts'
 import {Groups} from '../src/groups.ts'
 import {Wiki} from '../src/wiki.ts'
-import {api} from '../src/api.ts'
+import {api} from '../src/core/api.ts'
 import shipped from '../src/catalogues/tanah-papua-seed-labels.json' with {type:'json'}
 
 function world(){

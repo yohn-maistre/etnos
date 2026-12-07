@@ -1,4 +1,4 @@
-import { Fault, EtnosCore } from "./core.ts";
+import { Fault, EtnosCore } from "./core/core.ts";
 
 type ActivityRow = {
   id: string;

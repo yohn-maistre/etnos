@@ -8,7 +8,7 @@
  * whenever something is read, published, copied or sent.
  */
 import { randomUUID } from 'node:crypto'
-import { EtnosCore, Fault, type Post, type Community } from './core.ts'
+import { EtnosCore, Fault, type Post, type Community } from './core/core.ts'
 import { Forum } from './forum.ts'
 import { Groups } from './groups.ts'
 import { contentOf } from './post-content.ts'

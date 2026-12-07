@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {Etnos} from '../src/store.ts'
+import {Etnos} from '../src/core/store.ts'
 import {Kamus} from '../src/kamus.ts'
 import {PetaKata} from '../src/peta-kata.ts'
 import {kamusLexicon} from '../src/kamus-data.ts'

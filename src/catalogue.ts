@@ -1,4 +1,4 @@
-import { Fault } from './core.ts'
+import { Fault } from './core/core.ts'
 import tanahPapua from './catalogues/tanah-papua.json' with { type: 'json' }
 
 /** One context a deployment ships. `parents` name other entries (or existing contexts) by slug. */

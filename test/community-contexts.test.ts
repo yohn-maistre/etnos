@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Etnos } from "../src/store.ts";
+import { Etnos } from "../src/core/store.ts";
 import { Groups } from "../src/groups.ts";
-import { api } from "../src/api.ts";
+import { api } from "../src/core/api.ts";
 
 function world() {
   const s = new Etnos(":memory:", "https://etnos.example", () => Date.parse("2026-11-15T00:00:00Z")),

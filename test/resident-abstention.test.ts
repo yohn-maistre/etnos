@@ -1,12 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
-import {Etnos} from '../src/store.ts'
+import {Etnos} from '../src/core/store.ts'
 import {Resident,residentAbstentionText,type ResidentInput,type ResidentProvider} from '../src/resident.ts'
 import {ResidentFailure} from '../src/resident-failure.ts'
 import {AgentAccess} from '../src/agent-access.ts'
 import {Forum} from '../src/forum.ts'
-import {api} from '../src/api.ts'
+import {api} from '../src/core/api.ts'
 
 const asked='@Aksara Bisa ceritakan soal salib merah di Merauke? Kalau tidak tau, bikin pantun tentang hubungan manusia Papua dengan tanah, laut, langit, api.'
 /** A public room with a mention-enabled resident and no configured sources. */

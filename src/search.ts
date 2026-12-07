@@ -1,5 +1,5 @@
 import {agentLabels} from './agent-labels.ts'
-import { EtnosCore, Fault } from './core.ts'
+import { EtnosCore, Fault } from './core/core.ts'
 
 /** Permission-filtered local discovery. Never indexes private proposals or memberships. */
 export class Search {

@@ -1,9 +1,9 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Buffer} from 'node:buffer'
-import {Etnos} from '../src/store.ts'
+import {Etnos} from '../src/core/store.ts'
 import {Media,inspectWebP,MEDIA_MAX_BYTES} from '../src/media.ts'
-import {api} from '../src/api.ts'
+import {api} from '../src/core/api.ts'
 // Generated 32x16 WebP fixture, metadata removed; no real community content.
 import {image} from './media-fixture.ts'
 function setup(){

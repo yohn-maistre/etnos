@@ -1,9 +1,9 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {Etnos} from '../src/store.ts'
+import {Etnos} from '../src/core/store.ts'
 import {Ranking,discussionRank,type RankCandidate} from '../src/ranking.ts'
 import {AgentAccess} from '../src/agent-access.ts'
-import {api} from '../src/api.ts'
+import {api} from '../src/core/api.ts'
 const hour=3600000
 const candidate=(patch:Partial<RankCandidate>={}):RankCandidate=>({id:'a',author_id:'a',community_id:'c',created:0,score:0,humanReplies:0,latestReply:0,activeAuthors:1,...patch})
 test('transparent ranking favors freshness, caps votes/replies, and bounds activity resurrection',()=>{

@@ -135,7 +135,7 @@ All of them must pass (on 6 December: 474 root tests with 1 skipped, 45 web test
 ### Gotchas
 
 - Relative imports in `apps/web` `.ts` files that tests reach need the `.ts` extension.
-- Schema changes are a new entry at the end of the `migrations` array in `src/schema.ts`. Never edit a migration that has shipped. Data fixes update only rows that still hold the shipped value, so a steward's edits survive.
+- Schema changes are a new entry at the end of the `migrations` array in `src/core/schema.ts`. Never edit a migration that has shipped. Data fixes update only rows that still hold the shipped value, so a steward's edits survive.
 - Settings are read as `ETNOS_*` first, falling back to `STRATA_*`; headers are `x-etnos-*` with `x-strata-*` accepted. These live names stay as they are, because changing them would break data or sessions: the Worker `strata-preview`, the Durable Object class `StrataNode`, the binding `STRATA`, the cookies `__Host-strata*`, the NSID `org.example.strata.post`, the OAuth key id and the DM vault strings.
 - The shell intercepts link clicks for client routing. A component that handles a click itself calls `preventDefault()`.
 - Screenshots: run `npx vite --port 5191` in `apps/web` and, in Playwright, route `**/v1/**` and `**/auth/**` to `https://etnos.space`. Without the `/auth/` route every page shows "Halaman ini tidak ditemukan".

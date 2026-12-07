@@ -1,13 +1,13 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {Etnos} from '../src/store.ts'
+import {Etnos} from '../src/core/store.ts'
 import {Wiki} from '../src/wiki.ts'
 import {Groups} from '../src/groups.ts'
 import {Search} from '../src/search.ts'
 import {Activity} from '../src/activity.ts'
 import {Media} from '../src/media.ts'
 import {Forum} from '../src/forum.ts'
-import {api} from '../src/api.ts'
+import {api} from '../src/core/api.ts'
 import {image} from './media-fixture.ts'
 test('wiki accountability projects only exact accepted participants and keeps draft contributors restricted',async()=>{
  const s=new Etnos(':memory:'),owner=s.provision('did:web:wiki-owner.example','Public reviewer'),peer=s.provision('did:web:wiki-peer.example','Contributor'),stranger=s.provision('did:web:wiki-other.example','Unrelated private person'),w=new Wiki(s),c=s.createCommunity(owner.actor.id,'Public','Public','public')

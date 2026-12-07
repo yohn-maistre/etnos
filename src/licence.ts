@@ -8,7 +8,7 @@
  *
  * The check reads the licence that each row carries, so a row whose licence is missing counts as unknown and is
  * kept out of paid outputs as well. */
-import { Fault } from './core.ts'
+import { Fault } from './core/core.ts'
 
 /** The visible label beside every non-commercial form, entry or dataset. */
 export const NC_LABEL = 'CC BY-NC 4.0 · tidak untuk penggunaan komersial'

@@ -1,9 +1,9 @@
 // Local tests only: never deploy this provisioning entrypoint.
 import worker,{StrataNode} from '../src/web-worker.ts'
-import {EtnosCore} from '../src/core.ts'
+import {EtnosCore} from '../src/core/core.ts'
 import {Offerings} from '../src/offerings.ts'
 import {Knowledge} from '../src/knowledge.ts'
-import {CloudflareDatabase} from '../src/cloudflare-database.ts'
+import {CloudflareDatabase} from '../src/core/cloudflare-database.ts'
 export class TestWebNode extends StrataNode{
  seed(){
   const s=new EtnosCore(new CloudflareDatabase(this.ctx.storage),this.config.ETNOS_ORIGIN)

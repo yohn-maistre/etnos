@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Etnos} from '../src/store.ts'
+import {Etnos} from '../src/core/store.ts'
 import {Wiki} from '../src/wiki.ts'
-import {api} from '../src/api.ts'
+import {api} from '../src/core/api.ts'
 
 test('Wiki discovery projects only accepted public revisions, never drafts or protected page metadata',async()=>{
  const s=new Etnos(':memory:','https://wiki-discovery.example.org'),owner=s.provision('did:web:wiki-reader.example','Human operator'),room=s.createCommunity(owner.actor.id,'Public knowledge','Public','public'),wiki=new Wiki(s)

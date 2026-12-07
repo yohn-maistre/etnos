@@ -5,7 +5,7 @@ This runbook moves both Cloudflare Workers (`strata-preview` for ETNOS and `etno
 ## Free-tier architecture built in
 
 1. Static frontend assets (`/assets/*`, `/branding/*`, `/fonts/*`, `/manifest.webmanifest`, `/sw.js`) bypass the Worker via `assets.run_worker_first` exclusions and do not consume the 100,000/day Worker quota.
-2. Anonymous public API reads (`/v1/entri*`, `/v1/contexts*`, `/v1/wiki/discover`, `/v1/aksara/jadwal`, `/v1/peta-kata*`, anonymous `/v1/feed/page`) are served from Cloudflare's edge Cache API (`src/edge-cache.ts`) for 30–120 seconds, shielding the SQLite Durable Object from anonymous traffic spikes. Authenticated requests (`Cookie` or `Authorization`) strictly bypass the cache.
+2. Anonymous public API reads (`/v1/entri*`, `/v1/contexts*`, `/v1/wiki/discover`, `/v1/aksara/jadwal`, `/v1/peta-kata*`, anonymous `/v1/feed/page`) are served from Cloudflare's edge Cache API (`src/core/edge-cache.ts`) for 30–120 seconds, shielding the SQLite Durable Object from anonymous traffic spikes. Authenticated requests (`Cookie` or `Authorization`) strictly bypass the cache.
 3. Hot-path composite SQLite indexes (`posts_community_visible_created`, `kamus_entries_public_lookup`, `voice_clips_kamus_lookup`) keep DO row reads low.
 4. `DAILY_SIGNUP_CAP` (default `50` brand-new accounts per 24 hours on `etnos-identity-host`) protects against invite-link bursts exhausting free-tier limits.
 

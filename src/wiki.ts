@@ -1,6 +1,6 @@
 import {randomUUID,createHash} from 'node:crypto'
-import {EtnosCore,Fault,MANDATE_MAX_MS} from './core.ts'
-import {canonical} from './transport.ts'
+import {EtnosCore,Fault,MANDATE_MAX_MS} from './core/core.ts'
+import {canonical} from './core/transport.ts'
 import {checkPage,type PageBasis} from './desk.ts'
 
 type Page={id:string;community_id:string;title:string;revision_id:string|null;created:number;draft:number}

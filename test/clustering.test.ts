@@ -2,11 +2,11 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
 import {spawnSync} from 'node:child_process'
-import {Etnos} from '../src/store.ts'
+import {Etnos} from '../src/core/store.ts'
 import {Discovery} from '../src/discovery.ts'
 import {Clustering} from '../src/clustering.ts'
-import {api} from '../src/api.ts'
-import {etnosEnv} from '../src/env.ts'
+import {api} from '../src/core/api.ts'
+import {etnosEnv} from '../src/core/env.ts'
 const emeansPython=etnosEnv(process.env).ETNOS_EMEANS_PYTHON
 
 async function fixture(){

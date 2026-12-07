@@ -2,8 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Buffer } from 'node:buffer'
 import { randomUUID } from 'node:crypto'
-import { Etnos } from '../src/store.ts'
-import { api } from '../src/api.ts'
+import { Etnos } from '../src/core/store.ts'
+import { api } from '../src/core/api.ts'
 import { inspectAudio, type VoiceBucket } from '../src/voice.ts'
 
 /** Builds minimal valid audio containers matching magic-byte inspection. */

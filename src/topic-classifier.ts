@@ -14,7 +14,7 @@
  * - Every read rechecks current community visibility, archive status, and post hidden/deleted
  *   flags in SQL before returning results; withdrawn/hidden/private items vanish immediately. */
 
-import { EtnosCore, Fault, type Post } from './core.ts'
+import { EtnosCore, Fault, type Post } from './core/core.ts'
 import type { Embedder } from './semantic-map.ts'
 import { buildIndex, normalise, quantise, search as vectorSearch } from './vector-index.ts'
 

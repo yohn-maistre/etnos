@@ -10,7 +10,7 @@
  */
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto'
 import { Buffer } from 'node:buffer'
-import { Fault, type EtnosCore } from './core.ts'
+import { Fault, type EtnosCore } from './core/core.ts'
 import type { VoiceBucket } from './voice.ts'
 
 export const CAPTURE_MAX_BYTES_SQLITE = 3 * 1024 * 1024

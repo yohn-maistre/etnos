@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
-import { EtnosCore, Fault, type Post } from "./core.ts";
+import { EtnosCore, Fault, type Post } from "./core/core.ts";
 import { Groups, text, strings } from "./groups.ts";
-import { canonical } from "./transport.ts";
+import { canonical } from "./core/transport.ts";
 
 type State =
   "proposed" | "adopted" | "active" | "blocked" | "completed" | "withdrawn";

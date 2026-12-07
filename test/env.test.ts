@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {etnosEnv} from '../src/env.ts'
+import {etnosEnv} from '../src/core/env.ts'
 
 test('ETNOS_ settings are read first and the older STRATA_ names still work',()=>{
   const binding={getByName(){return 'stub'}}

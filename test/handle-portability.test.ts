@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {NodeOAuthClient,JoseKey,type NodeSavedState,type NodeSavedSession} from '@atproto/oauth-client-node'
-import {Etnos} from '../src/store.ts'
+import {Etnos} from '../src/core/store.ts'
 
 const did='did:plc:abcdefghijklmnopqrstuvwx' as const,handle='friend.etnos.example'
 function memory<T>() {const data=new Map<string,T>();return {get:(key:string)=>data.get(key),set:(key:string,value:T)=>{data.set(key,value)},del:(key:string)=>{data.delete(key)}}}

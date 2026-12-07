@@ -1,9 +1,9 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
-import {Etnos} from '../src/store.ts'
+import {Etnos} from '../src/core/store.ts'
 import {Decisions,type DecisionInput,type DecisionProvider} from '../src/decisions.ts'
-import {api} from '../src/api.ts'
+import {api} from '../src/core/api.ts'
 const stories=[{id:'42',title:'Public reporting',publishedAt:null}]
 const output=(p=.95,confidence=.95)=>({answers:{story:{choice:'s0',confidence,probabilities:{s0:p,none:1-p}},wiki:{noul:.9}}})
 function fixture(){const s=new Etnos(':memory:','https://etnos.example'),owner=s.provision('did:web:decisions-owner.example','Owner'),member=s.provision('did:web:decisions-member.example','Member'),pub=s.createCommunity(owner.actor.id,'Public','Discussion','public',false,'open'),secret=s.createCommunity(owner.actor.id,'Hidden','Never','hidden-private'),post=s.createPost(owner.actor.id,pub.id,'Public evidence'),privatePost=s.createPost(owner.actor.id,secret.id,'PRIVATE ORIGINAL');s.join(member.actor.id,pub.id);return{s,owner,member,pub,secret,post,privatePost}}

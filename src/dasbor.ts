@@ -8,8 +8,8 @@
  *   GET /v1/dashboard/communities/:id          one community's numbers
  *   GET /v1/dashboard/communities/:id/members  its members, for its stewards
  */
-import { Fault } from './core.ts'
-import { json } from './api.ts'
+import { Fault } from './core/core.ts'
+import { json } from './core/api.ts'
 import type { Angka } from './angka.ts'
 
 export type Broken = { kind: 'backup' | 'model-key' | 'free-plan'; message: string; since: number | null }

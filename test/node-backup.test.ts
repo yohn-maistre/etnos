@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
-import {Etnos} from '../src/store.ts'
+import {Etnos} from '../src/core/store.ts'
 import {backupKey,backupId,backupFileName,backupRows,decodeBackup,encodeBackup,exportNode,importNode,nodeTables,SKIPPED_TABLES,moveTokenMatches} from '../src/node-backup.ts'
 
 const did=(c:string)=>'did:plc:'+c.repeat(24)

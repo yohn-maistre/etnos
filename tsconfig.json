@@ -19,7 +19,7 @@
   ],
   "exclude": [
     "src/worker.ts",
-    "src/cloudflare-database.ts",
+    "src/core/cloudflare-database.ts",
     "test/worker-harness.ts",
     "src/web-worker.ts",
     "test/web-harness.ts",

@@ -11,9 +11,9 @@
  * A backup holds private data (private communities, messages, invitation requests). It is written only to a
  * private R2 bucket, read only by the operator, and named by its time only.
  */
-import {Fault} from './core.ts'
-import {schemaVersion} from './schema.ts'
-import type {Binding} from './database.ts'
+import {Fault} from './core/core.ts'
+import {schemaVersion} from './core/schema.ts'
+import type {Binding} from './core/database.ts'
 
 export const BACKUP_FORMAT='etnos-node-backup'
 /** Tables never copied: sessions and tokens are tied to this deployment's keys, buckets are throwaway counters, and

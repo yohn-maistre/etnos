@@ -16,7 +16,7 @@
  * Counts in a community scope below MIN_SHOWN show as "<5".
  */
 import { createHmac, randomBytes } from 'node:crypto'
-import { Fault, type EtnosCore } from './core.ts'
+import { Fault, type EtnosCore } from './core/core.ts'
 import { FREE_TIER } from './usage.ts'
 
 export const ACTIVITY_KEEP_DAYS = 31

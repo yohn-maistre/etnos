@@ -8,7 +8,7 @@
   },
   "include": [
     "src/worker.ts",
-    "src/cloudflare-database.ts",
+    "src/core/cloudflare-database.ts",
     "worker-configuration.d.ts",
     "test/worker-harness.ts",
     "src/web-worker.ts",

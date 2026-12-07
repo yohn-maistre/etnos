@@ -4,7 +4,7 @@
  * Only the node steward reads this queue. A report names its target by id; nothing is copied from it.
  */
 import { randomUUID } from 'node:crypto'
-import { Fault, type EtnosCore } from './core.ts'
+import { Fault, type EtnosCore } from './core/core.ts'
 import type { Groups } from './groups.ts'
 
 const OPEN_PER_REPORTER = 30

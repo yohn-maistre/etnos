@@ -1,6 +1,6 @@
 import {createProvider,type Model,type ProviderStreams} from '@earendil-works/pi-ai'
 import {openAICompletionsApi} from '@earendil-works/pi-ai/api/openai-completions.lazy'
-import {redactPublicModelText} from '../../../src/redaction.ts'
+import {redactPublicModelText} from '../../../src/core/redaction.ts'
 import type {ResidentWork} from '../../../src/resident-contract.ts'
 import {authority,type ServicePort} from './authority.ts'
 import {ResidentFailure,residentFailureCode,serviceFailure,type ResidentFailureCode} from '../../../src/resident-failure.ts'

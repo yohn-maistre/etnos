@@ -11,7 +11,7 @@
  * thread's place. A model only writes inside the register it is given, and the fixed lines that cover the common
  * cases (Acara, the Kamus card) are written once per register. When signals disagree the calm register wins.
  */
-import type { EtnosCore } from './core.ts'
+import type { EtnosCore } from './core/core.ts'
 
 export type Register = 'santai' | 'tenang'
 export type RegisterReason =

@@ -8,7 +8,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { BrowserAuth } from "../../../src/oauth.ts";
-import { Etnos } from "../../../src/store.ts";
+import { Etnos } from "../../../src/core/store.ts";
 import { FakePlc, call, domain, hostRuntime, invite, migrate, origin, signup } from "./host-harness.mjs";
 
 const clientOrigin = "https://client.test";

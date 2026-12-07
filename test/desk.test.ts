@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { Etnos } from "../src/store.ts";
+import { Etnos } from "../src/core/store.ts";
 import { AgentAccess } from "../src/agent-access.ts";
 import { Forum } from "../src/forum.ts";
 import { Desk, verifyQuotes, checkDraft, checkPage, parseNumbered, runDesk, type DeskModel } from "../src/desk.ts";

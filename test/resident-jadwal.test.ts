@@ -1,12 +1,12 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
-import {Etnos} from '../src/store.ts'
+import {Etnos} from '../src/core/store.ts'
 import {Discovery,sourceFetcher} from '../src/discovery.ts'
 import {Resident} from '../src/resident.ts'
 import {AgentAccess} from '../src/agent-access.ts'
 import {Wiki} from '../src/wiki.ts'
-import {api} from '../src/api.ts'
+import {api} from '../src/core/api.ts'
 import {parseJadwal,defaultJadwal,localTime,localInstant,jadwalSkills,type Jadwal} from '../src/jadwal.ts'
 import shipped from '../seed/jadwal-aksara.json' with {type:'json'}
 

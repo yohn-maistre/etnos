@@ -1,4 +1,4 @@
-import {Fault,type EtnosCore} from './core.ts'
+import {Fault,type EtnosCore} from './core/core.ts'
 export function updateProfile(s:EtnosCore,actorId:string,value:Record<string,unknown>){
  return s.tx(()=>{
   if(s.actor(actorId).kind!=='human')throw new Fault(403,'Human profile owner required')

@@ -11,7 +11,7 @@
  * still read space data.
  */
 import { createHash } from 'node:crypto'
-import { Fault, type EtnosCore } from './core.ts'
+import { Fault, type EtnosCore } from './core/core.ts'
 
 export type AtSpaceState = 'active' | 'paused' | 'revoked'
 

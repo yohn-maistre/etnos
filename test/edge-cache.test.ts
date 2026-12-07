@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {cachedPublicApi,publicCacheTtl,type CacheStore} from '../src/edge-cache.ts'
+import {cachedPublicApi,publicCacheTtl,type CacheStore} from '../src/core/edge-cache.ts'
 
 const ORIGIN='https://etnos.space'
 

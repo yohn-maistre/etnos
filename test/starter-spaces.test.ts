@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Etnos } from '../src/store.ts'
+import { Etnos } from '../src/core/store.ts'
 import { fixture, did, origin, issuer } from './oauth-fixture.ts'
 
 const newcomer = 'did:plc:yyyyyyyyyyyyyyyyyyyyyyyy'

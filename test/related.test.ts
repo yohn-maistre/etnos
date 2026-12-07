@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {Etnos} from '../src/store.ts'
-import {api} from '../src/api.ts'
+import {Etnos} from '../src/core/store.ts'
+import {api} from '../src/core/api.ts'
 test('canonical-link discussions preserve current community visibility, revocation and paging',async()=>{
  const s=new Etnos(':memory:','http://localhost:7788'),owner=s.provision('did:web:related-owner.example','Owner'),reader=s.provision('did:web:related-reader.example','Reader')
  try{

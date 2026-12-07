@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { Etnos } from "../src/store.ts";
+import { Etnos } from "../src/core/store.ts";
 import { DirectMessages } from "../src/dm.ts";
 import { Activity } from "../src/activity.ts";
-import { api } from "../src/api.ts";
+import { api } from "../src/core/api.ts";
 const opaque = Buffer.from(
   "Synthetic opaque envelope, not actual encryption",
 ).toString("base64");

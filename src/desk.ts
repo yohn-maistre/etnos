@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { EtnosCore, Fault } from "./core.ts";
+import { EtnosCore, Fault } from "./core/core.ts";
 
 /** The desk turns one stored source into one reviewed-before-posting draft.
  * Code plans and checks. The model does two small jobs: copy, then retell.

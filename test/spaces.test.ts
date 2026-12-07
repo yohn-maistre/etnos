@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Etnos } from '../src/store.ts'
-import { api } from '../src/api.ts'
+import { Etnos } from '../src/core/store.ts'
+import { api } from '../src/core/api.ts'
 
 test('AT Spaces bridge is private-only, syncs active members, revokes atomically on removal, and stays hidden from outsiders', async () => {
   const s = new Etnos(':memory:', 'https://etnos.example.org')

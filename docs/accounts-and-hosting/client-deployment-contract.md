@@ -12,7 +12,7 @@ There are already two Worker entry points:
 | --- | --- | --- |
 | Engine API | `wrangler.jsonc` / `src/worker.ts` | No static client binding required |
 | Integrated app | `wrangler.web.jsonc` / `src/web-worker.ts` | Same engine plus static Honai assets / SPA routing |
-| Local development | `src/http.ts` and CLI, Node SQLite | Loopback developer API; not a production browser-auth server |
+| Local development | `src/core/http.ts` and CLI, Node SQLite | Loopback developer API; not a production browser-auth server |
 
 **Do not deploy both example configs unchanged.** They currently share the preview Worker name/node. A third-party deployment must choose its own name, logical node, bindings, steward DID, origin and secrets. Switching entry points blindly would overwrite the current hosted UI. We need neutral, validated starter templates before calling this a one-command public installer.
 

@@ -1,5 +1,5 @@
 import type {ResidentInput} from './resident-contract.ts'
-import {redactPublicModelText} from './redaction.ts'
+import {redactPublicModelText} from './core/redaction.ts'
 
 /** A model sees public text, not the runtime capability, source IDs or receipt.
  * Preserve the question; progressively shorten quotes to reserve room for Pi's

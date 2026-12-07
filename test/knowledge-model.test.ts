@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Etnos} from '../src/store.ts'
+import {Etnos} from '../src/core/store.ts'
 import {Groups} from '../src/groups.ts'
 import {Forum} from '../src/forum.ts'
 import {KnowledgeModel,type KnowledgeSeed} from '../src/knowledge-model.ts'
-import {api} from '../src/api.ts'
+import {api} from '../src/core/api.ts'
 import shipped from '../src/catalogues/tanah-papua-knowledge-seed.json' with {type:'json'}
 
 // Synthetic seed: invented names and sentences, never real people or places.

@@ -1,5 +1,5 @@
 import {randomBytes,createHash} from 'node:crypto'
-import {Fault,type EtnosCore,type Community} from './core.ts'
+import {Fault,type EtnosCore,type Community} from './core/core.ts'
 import type {Groups} from './groups.ts'
 
 /** Starting a community takes two people. The founder gets a waiting room only they can see and a link

@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {Etnos} from '../src/store.ts'
+import {Etnos} from '../src/core/store.ts'
 import {Periksa,settle,QUEUE_SIZE} from '../src/periksa.ts'
 
 function fixture(visibility:'public'|'hidden-private'='hidden-private'){

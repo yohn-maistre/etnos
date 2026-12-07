@@ -6,9 +6,9 @@
  * community. Access is checked again when the message is sent, so a post that was hidden, deleted or moved out of
  * the reader's reach is never announced.
  */
-import type { EtnosCore } from './core.ts'
-import { Fault } from './core.ts'
-import { json } from './api.ts'
+import type { EtnosCore } from './core/core.ts'
+import { Fault } from './core/core.ts'
+import { json } from './core/api.ts'
 import { pushEndpointAllowed, sendPush, unb64u, type PushMessage, type VapidKeys } from './web-push.ts'
 
 /** A subscription not renewed by its device for this long stops. The app renews it each time it starts. */

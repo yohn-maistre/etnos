@@ -1,8 +1,8 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {Etnos} from '../src/store.ts'
+import {Etnos} from '../src/core/store.ts'
 import {Search} from '../src/search.ts'
-import {api} from '../src/api.ts'
+import {api} from '../src/core/api.ts'
 import {updateProfile} from '../src/profile.ts'
 test('optional profile fields preserve discovery boundaries and cannot edit another actor or grant membership',async()=>{
  const s=new Etnos(':memory:'),a=s.provision('did:web:profile.example','Profile'),o=s.provision('did:web:outsider.example','Outside'),q=new Search(s)

@@ -1,14 +1,14 @@
-import {schemaVersion} from '../src/schema.ts'
+import {schemaVersion} from '../src/core/schema.ts'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {mkdtempSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {Etnos,LocalDatabase} from '../src/store.ts'
-import {schema} from '../src/schema.ts'
+import {Etnos,LocalDatabase} from '../src/core/store.ts'
+import {schema} from '../src/core/schema.ts'
 import {Social} from '../src/social.ts'
 import {Wiki} from '../src/wiki.ts'
-import {api} from '../src/api.ts'
+import {api} from '../src/core/api.ts'
 
 function fixture() {
   let now=Date.parse('2026-11-01T00:00:00Z')

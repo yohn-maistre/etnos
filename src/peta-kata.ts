@@ -11,7 +11,7 @@
  * Languages without data stay on the map as faint points; nothing is filled in for them. */
 import wordlists from '../seed/kamus/tanah-papua-wordlists.json' with {type:'json'}
 import tanahPapua from './catalogues/tanah-papua.json' with {type:'json'}
-import {EtnosCore} from './core.ts'
+import {EtnosCore} from './core/core.ts'
 import {norm,type KamusLexicon} from './kamus.ts'
 
 type WordlistConcept={key:string;concepticon:number;id:string;english:string;leipzigJakarta:number|null}

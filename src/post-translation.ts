@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto'
-import {Fault,type EtnosCore,type Post} from './core.ts'
+import {Fault,type EtnosCore,type Post} from './core/core.ts'
 import {contentOf} from './post-content.ts'
 import type {Models} from './models.ts'
 import {dayOf} from './angka.ts'

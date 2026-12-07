@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Etnos } from '../src/store.ts'
-import { api } from '../src/api.ts'
+import { Etnos } from '../src/core/store.ts'
+import { api } from '../src/core/api.ts'
 import { SUKU, SUKU_SOURCE, withSuku, sukuDescription } from '../src/suku.ts'
 import knowledgeSeed from '../src/catalogues/tanah-papua-knowledge-seed.json' with { type: 'json' }
 import tanahPapua from '../src/catalogues/tanah-papua.json' with { type: 'json' }

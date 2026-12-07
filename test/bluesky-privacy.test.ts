@@ -2,10 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { Etnos } from '../src/store.ts'
+import { Etnos } from '../src/core/store.ts'
 import { Groups } from '../src/groups.ts'
 import { Periksa } from '../src/periksa.ts'
-import { api } from '../src/api.ts'
+import { api } from '../src/core/api.ts'
 
 // The privacy boundary for etnos.space accounts in Bluesky apps (the internal note "bluesky apps").
 // Everything in a member's AT repository goes out on the identity host's firehose, so only what a member
@@ -23,11 +23,11 @@ function files(dir: string): string[] {
 test('only the post outbox can write to an AT repository, and nothing in production builds a publisher', () => {
   const sources = files('src').map(path => ({ path, text: readFileSync(path, 'utf8') }))
   const writers = sources.filter(f => /com\.atproto\.repo\.(createRecord|putRecord|applyWrites|deleteRecord|uploadBlob)|com\.atproto\.space\.(createRecord|putRecord|applyWrites)/.test(f.text)).map(f => f.path)
-  assert.deepEqual(writers, [join('src', 'atproto-publisher.ts')], 'the publisher is the one place that writes records')
+  assert.deepEqual(writers, [join('src', 'core', 'atproto-publisher.ts')], 'the publisher is the one place that writes records')
   const outboxInserts = sources.flatMap(f => (f.text.match(/INSERT (OR IGNORE )?INTO outbox\b/g) ?? []).map(() => f.path))
-  assert.deepEqual(outboxInserts, [join('src', 'core.ts'), join('src', 'core.ts')], 'a put on post creation and a delete on withdrawal')
+  assert.deepEqual(outboxInserts, [join('src', 'core', 'core.ts'), join('src', 'core', 'core.ts')], 'a put on post creation and a delete on withdrawal')
   assert.deepEqual(sources.filter(f => /new AtprotoPublisher\(/.test(f.text)).map(f => f.path), [], 'no production code constructs a publisher yet')
-  const core = readFileSync('src/core.ts', 'utf8')
+  const core = readFileSync('src/core/core.ts', 'utf8')
   assert.match(core, /const uri = c\.visibility === 'public' && c\.publication==='atproto'/, 'a post gets an AT URI only in a public AT community')
   assert.match(core, /community\.visibility !== 'public' \|\| community\.publication !== 'atproto'\) throw/, 'delivery checks the community again at send time')
   const oauth = readFileSync('src/oauth.ts', 'utf8')

@@ -1,13 +1,13 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
-import {Etnos} from '../src/store.ts'
+import {Etnos} from '../src/core/store.ts'
 import {Discovery,parseFeed,sourceFetcher} from '../src/discovery.ts'
 import {Knowledge} from '../src/knowledge.ts'
 import {Resident,type ResidentProvider} from '../src/resident.ts'
 import {AgentAccess} from '../src/agent-access.ts'
 import {Wiki} from '../src/wiki.ts'
-import {api} from '../src/api.ts'
+import {api} from '../src/core/api.ts'
 const feed=(title='Public source title')=>`<?xml version="1.0"?><rss version="2.0"><channel><title>Test</title><item><title>${title}</title><link>https://news.example.org/story?utm_source=test</link><description><![CDATA[<p>A permitted excerpt.</p>]]></description><pubDate>Wed, 11 Nov 2026 01:00:00 GMT</pubDate></item></channel></rss>`
 function fixture(provider?:ResidentProvider){let now=Date.now();const s=new Etnos(':memory:','https://commons.example.org',()=>now),owner=s.provision('did:web:owner.example','Human operator'),outside=s.provision('did:web:outsider.example','Outside'),c=s.createCommunity(owner.actor.id,'Source room','Public commons','public',true,'open'),access=new AgentAccess(s),agent=access.enroll(owner.actor.id,{name:'Test Aksara',communityId:c.id,role:'steward',family:'aksara'});access.admit(owner.actor.id,agent.agent_id);const postGrant=s.mandate(owner.actor.id,agent.agent_id,c.id,'Public source digest',now+86400000),editorial=new Wiki(s).grant(owner.actor.id,agent.agent_id,c.id,'Working knowledge',now+86400000);let xml=feed();const d=new Discovery(s,sourceFetcher(['https://news.example.org'],async()=>new Response(xml,{headers:{'content-type':'application/rss+xml'}}))),k=new Knowledge(s),r=new Resident(s,access,provider);const source=d.add(owner.actor.id,{communityId:c.id,title:'Public reference',url:'https://news.example.org/rss',rights:'excerpt-permitted',mode:'review',requestKey:randomUUID()});return {s,owner,outside,c,agent,access,d,k,r,source,advance:(n=61000)=>{now+=n},setFeed:(v:string)=>xml=v,configure:()=>r.configure(owner.actor.id,{communityId:c.id,agentId:agent.agent_id,postingMandateId:postGrant,editorialMandateId:editorial.id,enabled:true,dailyLimit:5,intervalMinutes:360,requestKey:randomUUID()}),postGrant}}
 async function publish(f:ReturnType<typeof fixture>){await f.d.refresh(f.owner.actor.id,f.source.id);const item=f.d.items(f.owner.actor.id,f.c.id,true)[0];return f.d.decide(f.owner.actor.id,item.id,{revision:item.revision,state:'published',requestKey:randomUUID()})}
@@ -112,7 +112,7 @@ test('post corrections, removal, moderation and accepted Wiki revisions fence re
  }
 })
 test('context invalidation shares mutation rollback and does not affect an unrelated scope',async()=>{
- const {Forum}=await import('../src/forum.ts'),{contextEpoch}=await import('../src/commons.ts'),f=fixture()
+ const {Forum}=await import('../src/forum.ts'),{contextEpoch}=await import('../src/core/commons.ts'),f=fixture()
  try{
   const forum=new Forum(f.s),other=f.s.createCommunity(f.owner.actor.id,'Separate scope','Public','public'),p=f.s.createPost(f.owner.actor.id,f.c.id,'Original')
   assert.throws(()=>f.s.tx(()=>{forum.edit(f.owner.actor.id,p.id,{revision:p.revision,text:'Rolled back'});throw Error('Rollback')}),/Rollback/)

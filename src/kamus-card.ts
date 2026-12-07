@@ -17,7 +17,7 @@
  *   paid, and the meanings members send belong to their community.
  */
 import { randomUUID } from 'node:crypto'
-import { EtnosCore, Fault } from './core.ts'
+import { EtnosCore, Fault } from './core/core.ts'
 import { Periksa, type Evidence } from './periksa.ts'
 import { Kamus, CONTACT_LANGUAGES, norm as kamusNorm, type KamusLexicon, type SeedEntry } from './kamus.ts'
 import { KamusAsk, sourceLabel, sentenceAround, plainOfMarkdown } from './kamus-ask.ts'

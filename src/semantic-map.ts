@@ -16,7 +16,7 @@
 import conceptsFile from '../seed/kamus/leipzig-jakarta-100.json' with { type: 'json' }
 import tanahPapua from './catalogues/tanah-papua.json' with { type: 'json' }
 import wordlists from '../seed/kamus/tanah-papua-wordlists.json' with { type: 'json' }
-import { EtnosCore } from './core.ts'
+import { EtnosCore } from './core/core.ts'
 import { norm, type KamusLexicon } from './kamus.ts'
 import { leiden, type WeightedEdge } from './knowledge-graph.ts'
 import { buildIndex, normalise, search as vectorSearch } from './vector-index.ts'

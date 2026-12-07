@@ -15,7 +15,7 @@
  * sentences are re-checked against their posts when read, so a deleted or hidden post stops counting at once. Only
  * a public community's checked picture answers ever leave it, as a species' local name (`localNames`). */
 import {randomUUID} from 'node:crypto'
-import {EtnosCore,Fault} from './core.ts'
+import {EtnosCore,Fault} from './core/core.ts'
 import {Periksa,type Evidence} from './periksa.ts'
 import {Kamus,norm as kamusNorm,type KamusLexicon} from './kamus.ts'
 import {Voice} from './voice.ts'

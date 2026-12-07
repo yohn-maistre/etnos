@@ -1,8 +1,8 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {BrowserAuth,OAuthRecords,providerFetch} from '../src/oauth.ts'
-import {Etnos} from '../src/store.ts'
-import {api} from '../src/api.ts'
+import {Etnos} from '../src/core/store.ts'
+import {api} from '../src/core/api.ts'
 
 import {fixture,did,origin,issuer} from './oauth-fixture.ts'
 function req(path:string,options:{method?:string;cookie?:string;body?:unknown;csrf?:string}={}){

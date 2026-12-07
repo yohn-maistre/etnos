@@ -1,4 +1,4 @@
-import {EtnosCore,Fault} from './core.ts'
+import {EtnosCore,Fault} from './core/core.ts'
 import {spreadAgentPosts} from './feed-share.ts'
 export {spreadAgentPosts}
 export type ExploreSort='balanced'|'active'|'new'

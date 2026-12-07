@@ -14,7 +14,7 @@
  * gets no coordinates by rule.
  */
 import places from './catalogues/tanah-papua-places.json' with {type:'json'}
-import {Fault} from './core.ts'
+import {Fault} from './core/core.ts'
 
 export const ilcClasses='abcdefghijklmnopqrstuvwxy'
 export const bands=[

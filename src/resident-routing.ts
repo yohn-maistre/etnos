@@ -1,6 +1,6 @@
-import {EtnosCore,Fault} from './core.ts'
+import {EtnosCore,Fault} from './core/core.ts'
 import {AgentAccess} from './agent-access.ts'
-import {publicSteward,text,hash,expected,transition,emit} from './commons.ts'
+import {publicSteward,text,hash,expected,transition,emit} from './core/commons.ts'
 import type {ResidentConfig} from './resident.ts'
 
 export type SitewideResident={id:number;agent_id:string;home_community_id:string;operator_id:string;enabled:number;coverage:string;revision:number;updated:number}

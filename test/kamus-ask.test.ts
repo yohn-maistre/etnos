@@ -1,12 +1,12 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {Etnos} from '../src/store.ts'
+import {Etnos} from '../src/core/store.ts'
 import {Kamus,type KamusLexicon} from '../src/kamus.ts'
 import {KamusAsk,type ConceptList} from '../src/kamus-ask.ts'
 import {Periksa} from '../src/periksa.ts'
 import {Forum} from '../src/forum.ts'
 import {kamusCsv,kamusCldf} from '../src/kamus-export.ts'
-import {api} from '../src/api.ts'
+import {api} from '../src/core/api.ts'
 import type {ViewerRecord} from '../src/entri.ts'
 
 // Local fixtures only. The seed words and sentences are written for these tests and are not dictionary data.

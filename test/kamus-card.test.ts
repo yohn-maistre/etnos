@@ -1,13 +1,13 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {Etnos} from '../src/store.ts'
+import {Etnos} from '../src/core/store.ts'
 import {Groups} from '../src/groups.ts'
 import {Kamus,type KamusLexicon} from '../src/kamus.ts'
 import {KamusAsk,type ConceptList} from '../src/kamus-ask.ts'
 import {KamusCards,CARD_LINES,unstretched,shownGloss} from '../src/kamus-card.ts'
 import {Periksa} from '../src/periksa.ts'
 import {Resident} from '../src/resident.ts'
-import {api} from '../src/api.ts'
+import {api} from '../src/core/api.ts'
 
 // The Kamus card in a thread (the internal note "kamus card voice" §1). The seed below is written for these
 // tests and is not dictionary data; names carry "(data uji)".

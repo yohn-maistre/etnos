@@ -16,10 +16,10 @@
  *   kinship and membership predicates only connect groups (and, for kinship, living kinds).
  */
 import {randomUUID} from 'node:crypto'
-import {EtnosCore,Fault,type Community} from './core.ts'
+import {EtnosCore,Fault,type Community} from './core/core.ts'
 import {Groups} from './groups.ts'
 import {Wiki} from './wiki.ts'
-import {hash,text,expected,transition} from './commons.ts'
+import {hash,text,expected,transition} from './core/commons.ts'
 import {hill} from './knowledge-graph.ts'
 import {worldByRule,depthByRule,checkRange,depths,ilcClasses,bandOf,type World,type Depth,type CoordinateBasis} from './world-model.ts'
 

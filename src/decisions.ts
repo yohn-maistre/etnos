@@ -1,6 +1,6 @@
 import {Buffer} from 'node:buffer'
 import {createHash,randomUUID} from 'node:crypto'
-import {EtnosCore,Fault} from './core.ts'
+import {EtnosCore,Fault} from './core/core.ts'
 import {contentOf} from './post-content.ts'
 export const decisionModel='@cf/cloudflare/clef-flash'
 export type DecisionStory={id:string;title:string;publishedAt:string|null}

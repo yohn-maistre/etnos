@@ -14,13 +14,13 @@
  * - The address name follows the handle rules of the identity host and its reserved list (one shared list), so
  *   `<name>.etnos.space` can serve the Situs once the owner switches the subdomains on (src/situs-dispatch.ts).
  */
-import { Fault, type EtnosCore } from './core.ts'
+import { Fault, type EtnosCore } from './core/core.ts'
 import type { Groups } from './groups.ts'
 import type { Lembaga, Contact } from './lembaga.ts'
 import type { Kios } from './kios.ts'
 import { contentOf } from './post-content.ts'
-import { check } from './schema-check.ts'
-import { stringify } from './yaml.ts'
+import { check } from './core/schema-check.ts'
+import { stringify } from './core/yaml.ts'
 import { checkHandle } from '../packages/pds/src/host/handles.ts'
 import situsSchema from '../schemas/situs.schema.json' with { type: 'json' }
 import lembagaSchema from '../schemas/lembaga.schema.json' with { type: 'json' }
