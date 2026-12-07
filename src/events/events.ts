@@ -12,6 +12,8 @@ import { EtnosCore, Fault, type Post, type Community } from '../core/core.ts'
 import { Forum } from '../community/forum.ts'
 import { Groups } from '../community/groups.ts'
 import { contentOf } from '../posts/post-content.ts'
+import { postState, readerOf, roomOf, visiblePosts, VISITOR } from '../posts/visibility.ts'
+import type { Binding } from '../core/database.ts'
 import { registerFor, type Register } from '../aksara/aksara-register.ts'
 import {
   eventIntent, readThread, witDate, witInstant, addDays, parseYmd, parseHm, ymdText, hmText,
@@ -29,7 +31,8 @@ const ASKS_PER_DAY = 30
 const EVENT = "json_type(p.content,'$.event')='object'"
 const START = "json_extract(p.content,'$.event.startsAt')"
 const END = `COALESCE(json_extract(p.content,'$.event.endsAt'),${START}+${DEFAULT_LENGTH})`
-const READABLE = "(c.visibility='public' OR EXISTS(SELECT 1 FROM memberships m WHERE m.community_id=c.id AND m.actor_id=? AND m.active=1))"
+/** Live posts, for every read here (src/posts/visibility.ts). */
+const LIVE = postState('live')
 
 type Fields = { title: DraftField<string>; date: DraftField<string>; start: DraftField<string>; end: DraftField<string>; place: DraftField<string>; placeId: string | null }
 type DraftRow = { id: string; root_post_id: string; community_id: string; requester_id: string; fields: string; state: 'draft' | 'published' | 'dismissed'; revision: number; post_id: string | null; square_post_id: string | null; created: number; updated: number }
@@ -64,8 +67,9 @@ export class Events {
     const s = this.store, now = s.clock(), limit = o.limit ?? 20
     if (!Number.isInteger(limit) || limit < 1 || limit > 50) throw new Fault(400, 'Limit must be between 1 and 50')
     if (o.communityId && !s.canRead(viewer, s.community(o.communityId))) missing()
-    const where = [EVENT, 'p.hidden=0', 'p.deleted=0', 'p.parent_id IS NULL', 'COALESCE(c.archived,0)=0', READABLE], args: (string | number | null)[] = [viewer ?? null]
-    if (o.publicOnly || o.placeId) where.push("c.visibility='public'")
+    // A place or "public only" reads as a visitor would; otherwise as this reader. Archived communities list no events.
+    const seen = visiblePosts(o.publicOnly || o.placeId ? VISITOR : readerOf(viewer), { archived: true })
+    const where = [EVENT, seen.sql, 'p.parent_id IS NULL'], args: Binding[] = [...seen.args]
     if (o.communityId) { where.push('p.community_id=?'); args.push(o.communityId) }
     else where.push('NOT EXISTS(SELECT 1 FROM event_drafts d WHERE d.square_post_id=p.id)')
     if (o.placeId) {
@@ -95,7 +99,7 @@ export class Events {
       `WITH RECURSIVE down(id,depth) AS (SELECT ?,0 UNION SELECT l.context_id,down.depth+1 FROM context_parents l JOIN down ON l.parent_id=down.id WHERE down.depth<8)
        SELECT n.id note_id,n.text,n.created,a.name author,p.id event_id,p.text event_text,p.content event_content,${START} starts
        FROM event_followups f JOIN posts p ON p.id=f.post_id JOIN posts n ON n.id=f.note_post_id JOIN communities c ON c.id=p.community_id JOIN actors a ON a.id=n.author_id
-       WHERE c.visibility='public' AND COALESCE(c.archived,0)=0 AND p.hidden=0 AND p.deleted=0 AND n.hidden=0 AND n.deleted=0 AND n.community_id=p.community_id
+       WHERE ${visiblePosts(VISITOR, { archived: true }).sql} AND ${postState('live', 'n')} AND n.community_id=p.community_id
          AND EXISTS(SELECT 1 FROM record_contexts rc WHERE rc.record_kind='post' AND rc.record_id=p.id AND rc.context_id IN (SELECT id FROM down))
        ORDER BY n.created DESC LIMIT ?`, contextId, limit)
     const media = new Map(s.all<{ post_id: string; id: string; alt: string }>('SELECT post_id,id,alt FROM media WHERE post_id IN (SELECT value FROM json_each(?)) ORDER BY position DESC', JSON.stringify(rows.map(r => r.note_id))).map(m => [m.post_id, m]))
@@ -112,7 +116,7 @@ export class Events {
   respond(caller: string, postId: string) {
     const s = this.store
     return s.tx(() => {
-      const p = s.get<Post>('SELECT * FROM posts WHERE id=? AND hidden=0 AND deleted=0', postId)
+      const p = s.get<Post>(`SELECT * FROM posts p WHERE p.id=? AND ${LIVE}`, postId)
       if (!p || p.author_id !== caller || s.actor(caller).kind !== 'human' || !s.membership(caller, p.community_id)) return false
       const intent = eventIntent(p.text, p.created)
       if (!intent || s.get('SELECT 1 FROM event_asks WHERE post_id=?', p.id)) return false
@@ -121,8 +125,9 @@ export class Events {
         const from = Math.max(witInstant(intent.from), p.created), to = witInstant(addDays(intent.from, intent.days))
         // The answer is read by everyone in this thread, so it lists public events and events of this
         // thread's own community. The asker's other private communities stay out of it.
-        const ids = s.all<{ id: string }>(`SELECT p.id FROM posts p JOIN communities c ON c.id=p.community_id WHERE ${EVENT} AND p.hidden=0 AND p.deleted=0 AND p.parent_id IS NULL AND COALESCE(c.archived,0)=0
-          AND (c.visibility='public' OR c.id=?) AND ${END}>? AND ${START}<? AND NOT EXISTS(SELECT 1 FROM event_drafts d WHERE d.square_post_id=p.id) ORDER BY ${START},p.id LIMIT 8`, p.community_id, from, to).map(r => r.id)
+        const seen = visiblePosts(roomOf(p.community_id), { archived: true })
+        const ids = s.all<{ id: string }>(`SELECT p.id FROM posts p JOIN communities c ON c.id=p.community_id WHERE ${EVENT} AND ${seen.sql} AND p.parent_id IS NULL
+          AND ${END}>? AND ${START}<? AND NOT EXISTS(SELECT 1 FROM event_drafts d WHERE d.square_post_id=p.id) ORDER BY ${START},p.id LIMIT 8`, ...seen.args, from, to).map(r => r.id)
         s.run("INSERT INTO event_asks VALUES(?,?,'list',?,?,?)", p.id, p.root_id, JSON.stringify({ from: ymdText(intent.from), days: intent.days, label: intent.label }), JSON.stringify(ids), s.clock())
         return true
       }
@@ -133,9 +138,9 @@ export class Events {
   }
   /** Reads the thread up to the asking post and keeps any field its author already edited. */
   private draftFrom(caller: string, trigger: Post) {
-    const s = this.store, root = s.get<Post>('SELECT * FROM posts WHERE id=? AND hidden=0 AND deleted=0', trigger.root_id)
+    const s = this.store, root = s.get<Post>(`SELECT * FROM posts p WHERE p.id=? AND ${LIVE}`, trigger.root_id)
     if (!root || root.community_id !== trigger.community_id || contentOf(root.content).event) return
-    const posts = s.all<Post>('SELECT * FROM posts WHERE root_id=? AND community_id=? AND hidden=0 AND deleted=0 AND created<=? ORDER BY created,id LIMIT 300', root.id, root.community_id, trigger.created)
+    const posts = s.all<Post>(`SELECT * FROM posts p WHERE p.root_id=? AND p.community_id=? AND ${LIVE} AND p.created<=? ORDER BY p.created,p.id LIMIT 300`, root.id, root.community_id, trigger.created)
     const read = readThread(posts.map(p => ({ id: p.id, text: p.text, title: contentOf(p.content).title, created: p.created })))
     const fields: Fields = { ...read, placeId: read.place.value ? this.placeMatch(read.place.value) : null }
     const prior = s.get<DraftRow>('SELECT * FROM event_drafts WHERE root_post_id=?', root.id), now = s.clock()
@@ -170,7 +175,8 @@ export class Events {
     const visible = (id: string) => { try { const p = s.getPost(viewer, id); return p.deleted ? null : p } catch { return null } }
     const lists = asks.filter(a => a.kind === 'list' && visible(a.post_id)).map(a => {
       const scope = JSON.parse(a.scope) as { label: string }, ids = JSON.parse(a.items) as string[]
-      const rows = ids.length ? s.all<Post>(`SELECT p.* FROM posts p JOIN communities c ON c.id=p.community_id WHERE p.id IN (SELECT value FROM json_each(?)) AND p.hidden=0 AND p.deleted=0 AND ${READABLE} ORDER BY ${START},p.id`, JSON.stringify(ids), viewer ?? null) : []
+      const seen = visiblePosts(readerOf(viewer))
+      const rows = ids.length ? s.all<Post>(`SELECT p.* FROM posts p JOIN communities c ON c.id=p.community_id WHERE p.id IN (SELECT value FROM json_each(?)) AND ${seen.sql} ORDER BY ${START},p.id`, JSON.stringify(ids), ...seen.args) : []
       const items = this.items(rows, viewer)
       return { postId: a.post_id, kind: 'list' as const, created: a.created, text: listText(items.length, scope.label, register), items }
     })
@@ -191,7 +197,7 @@ export class Events {
     const root = s.get<{ author_id: string }>('SELECT author_id FROM posts WHERE id=?', row.root_post_id)!
     const canEdit = !!viewer && viewer === root.author_id && s.actor(viewer).kind === 'human' && !!s.membership(viewer, row.community_id)
     const sources = [...new Set(Object.values(f).flatMap(v => v && typeof v === 'object' && v.source ? [v.source] : []))]
-    const posts = new Map(s.all<{ id: string; text: string; name: string }>('SELECT p.id,p.text,a.name FROM posts p JOIN actors a ON a.id=p.author_id WHERE p.id IN (SELECT value FROM json_each(?)) AND p.root_id=? AND p.hidden=0 AND p.deleted=0', JSON.stringify(sources), row.root_post_id).map(p => [p.id, { id: p.id, author: p.name, excerpt: p.text.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').slice(0, 140) }]))
+    const posts = new Map(s.all<{ id: string; text: string; name: string }>(`SELECT p.id,p.text,a.name FROM posts p JOIN actors a ON a.id=p.author_id WHERE p.id IN (SELECT value FROM json_each(?)) AND p.root_id=? AND ${LIVE}`, JSON.stringify(sources), row.root_post_id).map(p => [p.id, { id: p.id, author: p.name, excerpt: p.text.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').slice(0, 140) }]))
     const field = <T>(x: DraftField<T>) => ({ value: x.value, state: x.state, source: x.source ? posts.get(x.source) ?? null : null })
     const place = f.placeId ? s.get<{ slug: string; title: string }>("SELECT slug,title FROM contexts WHERE id=? AND active=1", f.placeId) ?? null : null
     const community = s.community(row.community_id)
@@ -211,7 +217,7 @@ export class Events {
     const s = this.store
     if (s.actor(actor).kind !== 'human') throw new Fault(403, 'Hanya orang yang menulis percakapan ini yang dapat menerbitkan acaranya')
     const row = s.get<DraftRow>('SELECT * FROM event_drafts WHERE id=?', id) ?? missing()
-    const root = s.get<Post>('SELECT * FROM posts WHERE id=? AND hidden=0 AND deleted=0', row.root_post_id) ?? missing()
+    const root = s.get<Post>(`SELECT * FROM posts p WHERE p.id=? AND ${LIVE}`, row.root_post_id) ?? missing()
     if (!s.canRead(actor, s.community(row.community_id))) missing()
     if (root.author_id !== actor) throw new Fault(403, 'Hanya orang yang menulis percakapan ini yang dapat menerbitkan acaranya')
     s.requireMember(actor, row.community_id)
@@ -309,9 +315,9 @@ export class Events {
   /** The next time the alarm has event work: a reminder window opening or an event ending. */
   nextWake(): number | undefined {
     const s = this.store, now = s.clock()
-    const remind = s.get<{ t: number | null }>(`SELECT MIN(${START}) t FROM posts p WHERE ${EVENT} AND ${START}>? AND p.hidden=0 AND p.deleted=0
+    const remind = s.get<{ t: number | null }>(`SELECT MIN(${START}) t FROM posts p WHERE ${EVENT} AND ${START}>? AND ${LIVE}
       AND EXISTS(SELECT 1 FROM event_responses r WHERE r.post_id=p.id AND r.response='going' AND NOT EXISTS(SELECT 1 FROM event_reminders e WHERE e.post_id=r.post_id AND e.actor_id=r.actor_id))`, now)?.t
-    const after = s.get<{ t: number | null }>(`SELECT MIN(${END}) t FROM posts p WHERE ${EVENT} AND ${START}>? AND p.parent_id IS NULL AND p.hidden=0 AND p.deleted=0
+    const after = s.get<{ t: number | null }>(`SELECT MIN(${END}) t FROM posts p WHERE ${EVENT} AND ${START}>? AND p.parent_id IS NULL AND ${LIVE}
       AND ${END}>? AND NOT EXISTS(SELECT 1 FROM event_followups f WHERE f.post_id=p.id) AND NOT EXISTS(SELECT 1 FROM event_drafts d WHERE d.square_post_id=p.id)`, now - FOLLOWUP_WINDOW - 30 * DAY, now - FOLLOWUP_WINDOW)?.t
     const times = [remind != null ? remind - REMIND_BEFORE : null, after ?? null].filter((t): t is number => t !== null)
     return times.length ? Math.max(now, Math.min(...times)) : undefined
@@ -323,7 +329,7 @@ export class Events {
     return s.tx(() => {
       let reminders = 0, followups = 0
       const due = s.all<{ post_id: string; actor_id: string; community_id: string }>(`SELECT r.post_id,r.actor_id,p.community_id FROM posts p JOIN event_responses r ON r.post_id=p.id
-        WHERE ${EVENT} AND ${START}>? AND ${START}<=? AND p.hidden=0 AND p.deleted=0 AND r.response='going'
+        WHERE ${EVENT} AND ${START}>? AND ${START}<=? AND ${LIVE} AND r.response='going'
         AND NOT EXISTS(SELECT 1 FROM event_reminders e WHERE e.post_id=r.post_id AND e.actor_id=r.actor_id) LIMIT 500`, now, now + REMIND_BEFORE)
       for (const r of due) {
         s.run('INSERT INTO event_reminders VALUES(?,?,?)', r.post_id, r.actor_id, now)
@@ -331,7 +337,7 @@ export class Events {
         s.run("INSERT OR IGNORE INTO push_outbox(actor_id,kind,target,created) SELECT ?,'event',?,? WHERE EXISTS(SELECT 1 FROM push_subscriptions WHERE actor_id=?)", r.actor_id, r.post_id, now, r.actor_id)
         reminders++
       }
-      const ended = s.all<Post>(`SELECT p.* FROM posts p WHERE ${EVENT} AND ${START}>? AND p.parent_id IS NULL AND p.hidden=0 AND p.deleted=0 AND ${END}<=? AND ${END}>?
+      const ended = s.all<Post>(`SELECT p.* FROM posts p WHERE ${EVENT} AND ${START}>? AND p.parent_id IS NULL AND ${LIVE} AND ${END}<=? AND ${END}>?
         AND NOT EXISTS(SELECT 1 FROM event_followups f WHERE f.post_id=p.id) AND NOT EXISTS(SELECT 1 FROM event_drafts d WHERE d.square_post_id=p.id) LIMIT 100`, now - FOLLOWUP_WINDOW - 30 * DAY, now, now - FOLLOWUP_WINDOW)
       for (const p of ended) {
         const ok = s.actor(p.author_id).kind === 'human' && s.canRead(p.author_id, s.community(p.community_id)) && !p.locked

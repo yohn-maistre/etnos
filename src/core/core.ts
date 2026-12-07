@@ -7,6 +7,7 @@ import {contentInput,contentOf,checkInlineMedia} from '../posts/post-content.ts'
 import {checkSeason} from '../events/seasons.ts'
 import {agentLabels} from '../agents/agent-labels.ts'
 import { spreadAgentPosts } from '../posts/feed-share.ts'
+import { mayReach, postState, readerOf, visiblePosts } from '../posts/visibility.ts'
 import { migrate } from './schema.ts'
 import type { Database, Binding } from './database.ts'
 import { PostContract, canonical, COLLECTION, type PublicRecord, type Publisher } from './transport.ts'
@@ -108,7 +109,8 @@ export class EtnosCore {
       return this.community(communityId)
     })
   }
-  canRead(actorId: string | undefined, community: Community) { return community.visibility === 'public' || !!this.membership(actorId, community.id) }
+  /** May this person (or a visitor) read this community now: src/posts/visibility.ts. */
+  canRead(actorId: string | undefined, community: Community) { return mayReach(this, readerOf(actorId), community) }
   createCommunity(actorId: string, title: string, description: string, visibility: Community['visibility'], automation = false, admission: Community['admission'] = visibility === 'public' ? 'open' : 'invite', publication:Community['publication']='local') {
     if (this.actor(actorId).kind !== 'human') throw new Fault(403, 'Human owner required')
     if (!['public','listed-private','hidden-private'].includes(visibility)) throw new Fault(400, 'Invalid visibility')
@@ -295,7 +297,7 @@ export class EtnosCore {
   private insertPost(actorId: string, communityId: string, text: string, parentId?: string, mandateId?: string, releaseId?: string,options:{content?:unknown;mediaIds?:string[];voiceIds?:string[]}={}) {
     this.checkWrite(actorId, communityId, mandateId)
     const c = this.community(communityId),content=contentInput(options.content,this.clock())
-    const parent = parentId ? this.get<Post>('SELECT * FROM posts WHERE id=? AND hidden=0', parentId) : undefined
+    const parent = parentId ? this.get<Post>(`SELECT * FROM posts WHERE id=? AND ${postState('shown','')}`, parentId) : undefined
     if (parentId && (!parent || parent.community_id !== communityId || parent.deleted)) missing()
     if(parent && this.get<Post>('SELECT * FROM posts WHERE id=?',parent.root_id)?.locked)throw new Fault(409,'This conversation is locked')
     if(parent && (content.poll||content.event))throw new Fault(400,'Polls and events belong in an opening post')
@@ -328,7 +330,8 @@ export class EtnosCore {
     const human=!!viewer&&this.actor(viewer).kind==='human'
     const scores=new Map(this.all<{post_id:string;score:number;mine:number}>('SELECT post_id,SUM(value) score,SUM(CASE WHEN actor_id=? THEN value ELSE 0 END) mine FROM votes WHERE post_id IN(SELECT value FROM json_each(?)) GROUP BY post_id',viewer??null,ids).map(v=>[v.post_id,v]))
     const bookmarks=new Set(viewer?this.all<{post_id:string}>('SELECT post_id FROM bookmarks WHERE actor_id=? AND post_id IN(SELECT value FROM json_each(?))',viewer,ids).map(b=>b.post_id):[])
-    const counts=this.all<{id:string;kind:string;n:number}>("SELECT root_id id,'root' kind,COUNT(*) n FROM posts WHERE root_id IN(SELECT value FROM json_each(?)) AND id!=root_id AND hidden=0 GROUP BY root_id UNION ALL SELECT parent_id id,'direct' kind,COUNT(*) n FROM posts WHERE parent_id IN(SELECT value FROM json_each(?)) AND hidden=0 GROUP BY parent_id",roots,ids)
+    // Replies as the thread shows them: placeholders of deleted replies count, hidden ones do not.
+    const counts=this.all<{id:string;kind:string;n:number}>(`SELECT root_id id,'root' kind,COUNT(*) n FROM posts WHERE root_id IN(SELECT value FROM json_each(?)) AND id!=root_id AND ${postState('thread','')} GROUP BY root_id UNION ALL SELECT parent_id id,'direct' kind,COUNT(*) n FROM posts WHERE parent_id IN(SELECT value FROM json_each(?)) AND ${postState('thread','')} GROUP BY parent_id`,roots,ids)
     const rootCounts=new Map(counts.filter(c=>c.kind==='root').map(c=>[c.id,c.n])),directCounts=new Map(counts.filter(c=>c.kind==='direct').map(c=>[c.id,c.n]))
     const contexts=this.all<{post_id:string;id:string;slug:string;title:string;kind:string}>("SELECT * FROM(SELECT l.record_id post_id,c.id,c.slug,c.title,c.kind,ROW_NUMBER() OVER(PARTITION BY l.record_id ORDER BY c.title) rank FROM record_contexts l JOIN contexts c ON c.id=l.context_id WHERE l.record_kind='post' AND l.record_id IN(SELECT value FROM json_each(?)) AND c.active=1) WHERE rank<=10",ids)
     // Entries a post is about that are not contexts (a lake, a species): Percakapan, src/knowledge/tentang.ts.
@@ -341,7 +344,7 @@ export class EtnosCore {
     const places=new Map(this.all<{id:string;title:string}>("SELECT id,title FROM contexts WHERE active=1 AND id IN(SELECT place_context_id FROM offerings WHERE post_id IN(SELECT value FROM json_each(?)))",ids).map(c=>[c.id,c]))
     // Answers to sourced posts: confirmations are their own rows; "wrong" and "more" are visible replies.
     const confirmations=new Map(this.all<{post_id:string;n:number;mine:number}>('SELECT post_id,COUNT(*) n,MAX(CASE WHEN actor_id=? THEN 1 ELSE 0 END) mine FROM post_confirmations WHERE post_id IN(SELECT value FROM json_each(?)) GROUP BY post_id',viewer??null,ids).map(r=>[r.post_id,r]))
-    const answers=this.all<{parent_id:string;answer:string;n:number}>("SELECT parent_id,json_extract(content,'$.answer') answer,COUNT(*) n FROM posts WHERE parent_id IN(SELECT value FROM json_each(?)) AND hidden=0 AND deleted=0 AND json_extract(content,'$.answer') IN('wrong','more') GROUP BY parent_id,answer",ids)
+    const answers=this.all<{parent_id:string;answer:string;n:number}>(`SELECT parent_id,json_extract(content,'$.answer') answer,COUNT(*) n FROM posts WHERE parent_id IN(SELECT value FROM json_each(?)) AND ${postState('live','')} AND json_extract(content,'$.answer') IN('wrong','more') GROUP BY parent_id,answer`,ids)
     const seasonIds=JSON.stringify([...new Set(posts.flatMap(p=>{const sid=p.deleted?undefined:contentOf(p.content).season;return sid?[sid]:[]}))])
     // Most pages carry no season; skip the lookup then, so a feed costs no extra read.
     const seasons=new Map(seasonIds==='[]'?[]:this.all<{id:string;community_id:string;name:string}>('SELECT id,community_id,name FROM community_seasons WHERE id IN(SELECT value FROM json_each(?))',seasonIds).map(r=>[r.id,r]))
@@ -366,14 +369,15 @@ export class EtnosCore {
     })
   }
   getPost(actorId: string | undefined, postId: string) {
-    const p = this.get<Post>('SELECT * FROM posts WHERE id=? AND hidden=0', postId) ?? missing()
+    // One post by its address: a deleted one answers as its placeholder (src/posts/visibility.ts).
+    const p = this.get<Post>(`SELECT * FROM posts WHERE id=? AND ${postState('shown','')}`, postId) ?? missing()
     if (!this.canRead(actorId, this.community(p.community_id))) missing()
     return this.view(p,actorId)
   }
   feed(actorId?: string, query = '') {
-    const rows=this.all<Post>(`SELECT p.* FROM posts p JOIN communities c ON c.id=p.community_id WHERE p.hidden=0 AND (p.deleted=0 OR p.parent_id IS NOT NULL)
-      AND (c.visibility='public' OR EXISTS(SELECT 1 FROM memberships m WHERE m.community_id=c.id AND m.actor_id=? AND m.active=1))
-      AND instr(lower(p.text||' '||COALESCE(json_extract(p.content,'$.title'),'')),lower(?))>0 ORDER BY p.created DESC,p.id DESC LIMIT 100`, actorId ?? null, query.slice(0,200));return spreadAgentPosts(this.views(rows,actorId),p=>p.actorKind==='agent')
+    const seen=visiblePosts(readerOf(actorId),{state:'thread'})
+    const rows=this.all<Post>(`SELECT p.* FROM posts p JOIN communities c ON c.id=p.community_id WHERE ${seen.sql}
+      AND instr(lower(p.text||' '||COALESCE(json_extract(p.content,'$.title'),'')),lower(?))>0 ORDER BY p.created DESC,p.id DESC LIMIT 100`, ...seen.args, query.slice(0,200));return spreadAgentPosts(this.views(rows,actorId),p=>p.actorKind==='agent')
   }
   feedPage(actorId?: string, options: {linkUrls?:string[];followingId?:string;authorId?:string;query?:string;communityId?:string;topicId?:string;cursor?:string;limit?:number;rootsOnly?:boolean;rootId?:string;branchId?:string;pollsOnly?:boolean;contextId?:string;aksara?:boolean;work?:boolean;programSkill?:string;sort?:'new'|'discussed'} = {}) {
     if(options.linkUrls && (!Array.isArray(options.linkUrls)||options.linkUrls.length>16||options.linkUrls.some(u=>typeof u!=='string'||u.length>2048||!/^https?:\/\//.test(u))))throw new Fault(400,'Invalid related links')
@@ -392,7 +396,9 @@ export class EtnosCore {
     }
     // Only the filters that apply go into the query, so SQLite can use the
     // matching index (root, community, author) instead of walking every post.
-    const where:string[]=["p.hidden=0 AND (p.deleted=0 OR p.parent_id IS NOT NULL)","(c.visibility='public' OR EXISTS(SELECT 1 FROM memberships m WHERE m.community_id=c.id AND m.actor_id=? AND m.active=1))"],args:Binding[]=[actorId??null]
+    // Who may see a post is src/posts/visibility.ts; a feed keeps placeholders of deleted replies.
+    const seen=visiblePosts(readerOf(actorId),{state:'thread'})
+    const where:string[]=[seen.sql],args:Binding[]=[...seen.args]
     const add=(clause:string,...values:Binding[])=>{where.push(clause);args.push(...values)}
     if(options.query)add("instr(lower(p.text||' '||COALESCE(json_extract(p.content,'$.title'),'')),lower(?))>0",options.query.slice(0,200))
     if(options.followingId!=null)add('EXISTS(SELECT 1 FROM follows f WHERE f.actor_id=? AND f.target_id=p.author_id)',options.followingId)
@@ -414,10 +420,10 @@ export class EtnosCore {
     if(options.rootId!=null)add('p.root_id=? AND p.id!=?',options.rootId,options.rootId)
     if(options.branchId!=null)add('p.id IN (WITH RECURSIVE descendants(id) AS (SELECT id FROM posts WHERE parent_id=? UNION SELECT child.id FROM posts child JOIN descendants d ON child.parent_id=d.id) SELECT id FROM descendants)',options.branchId)
     if(before)add('(p.created<? OR (p.created=? AND p.id<?))',before[0],before[0],before[1])
-    const order=discussed?'(SELECT COUNT(*) FROM posts r WHERE r.root_id=p.id AND r.id!=p.id AND r.hidden=0) DESC,p.created DESC,p.id DESC':'p.created DESC,p.id DESC'
+    const order=discussed?`(SELECT COUNT(*) FROM posts r WHERE r.root_id=p.id AND r.id!=p.id AND ${postState('thread','r')}) DESC,p.created DESC,p.id DESC`:'p.created DESC,p.id DESC'
     const rows=this.all<Post>(`SELECT p.* FROM posts p JOIN communities c ON c.id=p.community_id WHERE ${where.join(' AND ')} ORDER BY ${order} LIMIT ?`,...args,limit+1)
     const selected=rows.slice(0,limit),last=selected.at(-1)
-    const pinned=options.communityId&&!options.cursor&&!options.query&&!options.rootId&&!options.topicId&&!options.contextId&&!options.authorId&&!options.followingId&&!options.linkUrls?this.views(this.all<Post>('SELECT * FROM posts WHERE community_id=? AND pinned=1 AND hidden=0 AND deleted=0 ORDER BY created DESC,id DESC LIMIT 3',options.communityId),actorId):[]
+    const pinned=options.communityId&&!options.cursor&&!options.query&&!options.rootId&&!options.topicId&&!options.contextId&&!options.authorId&&!options.followingId&&!options.linkUrls?this.views(this.all<Post>(`SELECT * FROM posts WHERE community_id=? AND pinned=1 AND ${postState('live','')} ORDER BY created DESC,id DESC LIMIT 3`,options.communityId),actorId):[]
     // The page keeps its rows; only their order changes, so the cursor still marks the last row read. Thread views stay chronological.
     const items=this.views(selected,actorId)
     return {pinned,items:options.rootId||discussed?items:spreadAgentPosts(items,p=>p.actorKind==='agent'),nextCursor:!discussed&&rows.length>limit && last ? Buffer.from(JSON.stringify([last.created,last.id])).toString('base64url') : null}
