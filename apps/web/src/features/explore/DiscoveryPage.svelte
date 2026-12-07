@@ -173,7 +173,7 @@
       <div class="news-top" class:solo={rest.length < 2}>
         <ExploreTile tone="news" href={'/news/' + lead.id} title={lead.title} text={lead.summary ?? ''} meta={newsMeta(lead)}>
           {#snippet art()}
-            {#if lead.image && !brokenImages.has(lead.id)}<img src={lead.image} alt="" loading="lazy" decoding="async" onerror={() => imageFailed(lead.id)} />
+            {#if lead.image && !brokenImages.has(lead.id)}<img src={lead.image} alt="" fetchpriority="high" decoding="async" onerror={() => imageFailed(lead.id)} />
             {:else if fallbackPrint}<LandscapePrint artwork={fallbackPrint} decorative />{/if}
           {/snippet}
         </ExploreTile>

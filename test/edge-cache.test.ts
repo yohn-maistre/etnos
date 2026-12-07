@@ -99,6 +99,8 @@ test('edge cache: the first-load reads are cached for visitors with short lifeti
  assert.equal(ttl('/v1/wiki/0f1e2d3c-4b5a-4968-8776-655443322110/proposals'),null)
  assert.equal(ttl('/v1/capabilities'),300)
  assert.equal(ttl('/auth/me'),300)
+ assert.equal(ttl('/v1/media/0f1e2d3c-4b5a-4968-8776-655443322110'),60)
+ assert.equal(ttl('/v1/media'),null)
  for(const path of ['/auth/logout','/auth/options','/auth/start'])assert.equal(ttl(path),null,path)
  assert.equal(ttl('/v1/contexts/talked?days=7'),120)
  assert.equal(ttl('/v1/events?public=1&limit=6'),60)
@@ -110,6 +112,15 @@ test('edge cache: the first-load reads are cached for visitors with short lifeti
  const member=await cachedPublicApi(new Request(ORIGIN+'/v1/bootstrap?roots=true&limit=30',{headers:{cookie:'__Host-strata=x'}}),cache,upstream)
  assert.deepEqual(await member.json(),{signedIn:true})
  assert.equal(member.headers.get('x-etnos-edge-cache'),null)
+ // An image is kept for visitors as its bytes; a member's read of it never touches that copy.
+ const image=async()=>new Response(new Uint8Array([82,73,70,70]),{headers:{'content-type':'image/webp'}})
+ const path=ORIGIN+'/v1/media/0f1e2d3c-4b5a-4968-8776-655443322110'
+ await cachedPublicApi(new Request(path),cache,image)
+ const again=await cachedPublicApi(new Request(path),cache,async()=>new Response('upstream',{status:500}))
+ assert.equal(again.headers.get('x-etnos-edge-cache'),'HIT');assert.equal(again.headers.get('content-type'),'image/webp')
+ assert.deepEqual([...new Uint8Array(await again.arrayBuffer())],[82,73,70,70])
+ const signedIn=await cachedPublicApi(new Request(path,{headers:{cookie:'__Host-strata=x'}}),cache,async()=>new Response(null,{status:404}))
+ assert.equal(signedIn.status,404)
 })
 
 test('edge cache: a write that worked empties this location\'s first-load copies; reads and failed writes do not',async()=>{

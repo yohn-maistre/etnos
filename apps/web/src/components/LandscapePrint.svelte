@@ -1,8 +1,10 @@
 <script lang="ts">
   import type { WelcomeArtwork } from '../lib/site-branding'
-  let { artwork, decorative = false, onerror }: {
+  let { artwork, decorative = false, phoneBand = false, onerror }: {
     artwork: WelcomeArtwork
     decorative?: boolean
+    /** The welcome screen on phones shows only a strip of the print; the browser then loads the band (site-branding.ts). */
+    phoneBand?: boolean
     onerror?: () => void
   } = $props()
   let failed = $state(false),
@@ -24,4 +26,5 @@
     <feMerge><feMergeNode in="paper"/><feMergeNode in="print"/></feMerge>
   </filter></defs>
 </svg>
-{#if !failed}<img class="landscape-print" src={artwork.src} width={artwork.width} height={artwork.height} alt={decorative ? '' : artwork.description} style={'filter:url(#' + filterId + ');' + (loaded ? '' : 'visibility:hidden')} decoding="async" onload={() => (loaded = true)} onerror={() => { failed = true; onerror?.() }}/>{/if}
+{#snippet print()}<img class="landscape-print" src={artwork.src} width={artwork.width} height={artwork.height} alt={decorative ? '' : artwork.description} style={'filter:url(#' + filterId + ');' + (loaded ? '' : 'visibility:hidden')} decoding="async" onload={() => (loaded = true)} onerror={() => { failed = true; onerror?.() }}/>{/snippet}
+{#if !failed}{#if phoneBand && artwork.band}<picture style="display:contents"><source media="(max-width: 699px)" srcset={artwork.band.src} width={artwork.band.width} height={artwork.band.height} />{@render print()}</picture>{:else}{@render print()}{/if}{/if}

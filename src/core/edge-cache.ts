@@ -2,7 +2,7 @@
  *
  * Hard privacy invariant:
  * - Only GET requests carrying NEITHER Cookie NOR Authorization headers may touch the cache.
- * - Only explicitly allowlisted public read-only JSON endpoints are eligible.
+ * - Only explicitly allowlisted public read-only endpoints (JSON, and public post images) are eligible.
  * - Responses that are non-200 or carry Set-Cookie are never stored.
  * - Authenticated callers ALWAYS bypass both cache lookup and cache write. */
 
@@ -25,6 +25,9 @@ const PUBLIC_GET_PATTERNS: Array<{ match: (path: string) => boolean; ttl: number
   { match: (p) => p === '/v1/communities' || p === '/v1/wiki' || /^\/v1\/wiki\/[0-9a-f-]{36}$/.test(p), ttl: 60 },
   { match: (p) => p === '/v1/events', ttl: 60 },
   { match: (p) => p === '/v1/capabilities', ttl: 300 },
+  // An image a visitor may see belongs to a public post (Media.response checks the post as the visitor). Members read
+  // with their cookie and pass by. Kept short so a post that is hidden stops showing its image here within a minute.
+  { match: (p) => /^\/v1\/media\/[0-9a-f-]{36}$/.test(p), ttl: 60 },
   // Without a session cookie the answer is always {actor:null}: the same for every visitor.
   { match: (p) => p === '/auth/me', ttl: 300 },
 ]

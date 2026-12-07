@@ -108,7 +108,7 @@
     </div>
     {#if artwork && !artFailed}
       <figure class="welcome-art">
-        <LandscapePrint {artwork} onerror={() => artFailed = true}/>
+        <LandscapePrint {artwork} phoneBand onerror={() => artFailed = true}/>
         <figcaption><span>{artwork.location}</span><small>{artwork.credit}</small></figcaption>
       </figure>
     {/if}

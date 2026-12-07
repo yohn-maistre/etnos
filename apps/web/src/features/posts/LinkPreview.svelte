@@ -33,6 +33,16 @@
       return null
     }
   }
+  // A card is read when it comes within a screen or so of view, so a feed of thirty posts does not ask for thirty
+  // previews on the first load (docs/performance.md).
+  let card = $state<HTMLAnchorElement>()
+  let near = $state(typeof IntersectionObserver === 'undefined')
+  $effect(() => {
+    if (near || !card) return
+    const watch = new IntersectionObserver((seen) => { if (seen.some((e) => e.isIntersecting)) near = true }, { rootMargin: '800px 0px' })
+    watch.observe(card)
+    return () => watch.disconnect()
+  })
   const entry = $derived(entryPath(url))
   // Upstream news-desk links open as ETNOS story pages, titled from our own copy of the story.
   const local = $derived(entry ?? localNewsPath(url))
@@ -40,6 +50,7 @@
     const target = url,
       abort = new AbortController()
     preview = null
+    if (!near) return
     if (entry) {
       void loadEntry(decodeURIComponent(entry.slice(6)), abort.signal)
         .then((e) => {
@@ -86,6 +97,7 @@
 </script>
 
 <a
+  bind:this={card}
   class="external-preview"
   class:entry-card={!!entry}
   href={local ?? url}

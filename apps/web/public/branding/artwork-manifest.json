@@ -24,6 +24,26 @@
       "reference_file": "RajaAmpat24_CS_MosaicStudios_A-265 (1).jpg",
       "original_generated_file": "exec-ca258f60-bcc6-4642-ab33-d886f8936157.png",
       "treatment": "Cobalt/ivory engraving, stipple and grain; runtime ink tint follows accent; location is coded text, not baked into pixels."
+    },
+    {
+      "id": "tigi-band",
+      "file": "tigi-print-band.webp",
+      "sha256": "34658ca110ca58774983fdf8bb058c2c5158c04f92bd120278ec4000b46a305b",
+      "width": 840,
+      "height": 300,
+      "bytes": 137238,
+      "derived_from": "tigi-print.webp",
+      "treatment": "Rows 595 to 895 of the print, WebP quality 92, for the welcome screen on phones where only a 92px strip shows. No other change."
+    },
+    {
+      "id": "raja-ampat-band",
+      "file": "raja-ampat-print-band.webp",
+      "sha256": "147eaa66a579af472659fb50e4493bd3bf252abfb5b72cf6e6fc2972dfff86e3",
+      "width": 840,
+      "height": 300,
+      "bytes": 134114,
+      "derived_from": "raja-ampat-print.webp",
+      "treatment": "Rows 595 to 895 of the print, WebP quality 92, for the welcome screen on phones where only a 92px strip shows. No other change."
     }
   ],
   "source_photographs": "Owner-supplied reference ZIP; originals not included in this distribution. Illustrations are not documentary photographs or a statement of a profile owner’s location.",

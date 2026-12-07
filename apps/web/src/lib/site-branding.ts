@@ -8,16 +8,22 @@ export type WelcomeArtwork = {
   location: string
   description: string
   credit: string
+  /** Rows 595 to 895 of the print, for the welcome screen on phones, where it shows as a 92px strip at
+   * object-position 50% 62% (styles/welcome.css). The band keeps that crop at every strip width from 258px up:
+   * 595 + 0.62 × 300 = 0.62 × 1260. A third of the bytes of the whole print. */
+  band?: { src: string; width: number; height: number }
 }
 // Operators may supply their own approved assets/credits, or use [] for no art.
 export const siteBranding: { welcomeArtworks: WelcomeArtwork[] } = {
   welcomeArtworks: [{
     id: 'tigi', src: '/branding/tigi-print.webp', width: 840, height: 1260,
+    band: { src: '/branding/tigi-print-band.webp', width: 840, height: 300 },
     location: 'Danau Tigi · Papua Tengah',
     description: m.br_tigi(),
     credit: m.br_credit(),
   }, {
     id: 'raja-ampat', src: '/branding/raja-ampat-print.webp', width: 840, height: 1260,
+    band: { src: '/branding/raja-ampat-print-band.webp', width: 840, height: 300 },
     location: 'Raja Ampat · Papua Barat Daya',
     description: m.br_raja(),
     credit: m.br_credit(),
