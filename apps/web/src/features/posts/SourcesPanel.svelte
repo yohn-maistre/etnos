@@ -5,7 +5,7 @@
   import { Textarea } from '$lib/components/ui/textarea/index.js'
   import { Input } from '$lib/components/ui/input/index.js'
   import PostText from './PostText.svelte'
-  import { markdown } from '../../lib/markdown'
+  import { renderMarkdown as markdown } from '../../lib/markdown-lazy.svelte.ts'
   import { sourceLinks } from '../../shared/sources'
   import { request, type Post } from '../../lib/api'
   import { localNewsPath } from '../knowledge/wiki/wiki-sources'

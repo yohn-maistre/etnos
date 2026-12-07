@@ -1,7 +1,7 @@
 <script lang="ts">
   import {avatarTone} from './lib/avatar-tone'
   import NotificationHost from './components/NotificationHost.svelte'
-  import TandaiPrompt from './features/posts/TandaiPrompt.svelte'
+  import { tandai } from './features/posts/tentang.svelte.ts'
   import { notify, notifyError, dismissNotifications } from './lib/notifications.svelte'
   import { tabScroll } from './lib/tab-scroll'
   import { onMount, tick, untrack } from 'svelte'
@@ -27,53 +27,41 @@
     Link,
     Flag,
   } from '@lucide/svelte'
-  import DiscoveryPage from './features/explore/DiscoveryPage.svelte'
-  import CommunityDirectory from './features/community/CommunityDirectory.svelte'
   import { pulse } from './lib/network.svelte'
+  import { screens, preloadLink } from './lib/lazy-screens'
   import RouteProgress from './components/RouteProgress.svelte'
   import ContentSkeleton from './components/ContentSkeleton.svelte'
   import FeedRefresh from './features/posts/FeedRefresh.svelte'
   import NewsSection from './features/news/NewsSection.svelte'
-  import WikiSourceNotes from './features/knowledge/wiki/WikiSourceNotes.svelte'
-  import WikiContents from './features/knowledge/wiki/WikiContents.svelte'
   import { placeScope } from './features/maps/place-scope.svelte'
   import { homeFilter, setHomeFilter, homeFilterParams } from './features/posts/home-filter.svelte'
-  import VaultTransfer from './features/accounts/messaging/VaultTransfer.svelte'
-  import SearchDialog from './features/posts/SearchDialog.svelte'
-  import SearchPage from './features/posts/SearchPage.svelte'
-  import ThreadView from './features/posts/ThreadView.svelte'
-  import PostComposer from './features/posts/PostComposer.svelte'
+  import type PostComposer from './features/posts/PostComposer.svelte'
   import SkyStrip from './components/SkyStrip.svelte'
   import PostCard from './features/posts/PostCard.svelte'
   import PlatformShell from './components/PlatformShell.svelte'
-  import SpacesLab from './features/community/SpacesLab.svelte'
-  import ActivityPage from './features/accounts/ActivityPage.svelte'
-  import AppearancePanel from './features/accounts/AppearancePanel.svelte'
-  import PushPreference from './features/accounts/PushPreference.svelte'
-  import ReportDialog from './features/community/ReportDialog.svelte'
   import { disablePush, renewPush } from './features/accounts/push'
   /** The node's copy of this device's push subscription is renewed once per visit. */
   let reportProfile = $state(false),
     reportCommunity = $state(false)
+  // The search and report dialogs load the first time they open, then stay mounted so they can close gently.
+  let searchUsed = $state(false),
+    reportUsed = $state(false)
+  $effect(() => {
+    if (searchDialogOpen) searchUsed = true
+    if (reportProfile || reportCommunity) reportUsed = true
+  })
   let pushRenewed = false,
     firstRunShown = false
-  import WelcomeDialog from './features/accounts/WelcomeDialog.svelte'
-  import CommunityPlaces from './features/community/CommunityPlaces.svelte'
-  import KiosBlock from './features/community/KiosBlock.svelte'
-  import CommunityLabels, { type LabelCtx } from './features/community/CommunityLabels.svelte'
+  import type {LabelCtx} from './features/community/CommunityLabels.svelte'
   import LandscapePrint from './components/LandscapePrint.svelte'
   import ThreadEnd from './features/posts/ThreadEnd.svelte'
-  import ProfileCover from './features/accounts/ProfileCover.svelte'
   import { communityArtwork } from './lib/site-branding'
   import { hasSeenWelcome, rememberWelcome, safeBrowsePath, hasBootedThisSession, rememberBoot } from './features/accounts/welcome'
-  import FeaturePages from './features/community/FeaturePages.svelte'
-  import EntryPage from './features/knowledge/EntryPage.svelte'
-  import EntryRail from './features/knowledge/EntryRail.svelte'
   import { entryRail } from './features/knowledge/entry-rail.svelte'
   import { contextRedirect, entryTab, isEntrySegment, isPageId } from './features/knowledge/entry-routes.ts'
   import { OBSERVATORY_NAME } from './features/knowledge/observatory-name.ts'
   import { m } from './paraglide/messages.js'
-  import { videoEmbed, directVideo } from './lib/markdown'
+  import { videoEmbed, directVideo } from './lib/video-links'
   import {
     applyAppearance,
     restoreAppearance,
@@ -89,14 +77,8 @@
   import { Input } from '$lib/components/ui/input/index.js'
   import { Textarea } from '$lib/components/ui/textarea/index.js'
   import { Label } from '$lib/components/ui/label/index.js'
-  import CommunitySettings from './features/community/CommunitySettings.svelte'
-  import CommunitySeasons from './features/events/CommunitySeasons.svelte'
-  import FoundingRoom from './features/community/FoundingRoom.svelte'
-  import JoinFounding from './features/community/JoinFounding.svelte'
   import { rememberLink } from './features/community/founding-links'
-  import Choice from './components/Choice.svelte'
   import { kamus as kamusWords, setKamusViewer } from './features/kamus/kamus-posts.svelte.ts'
-  import CommunityKindPicker from './features/community/CommunityKindPicker.svelte'
   import * as Card from '$lib/components/ui/card/index.js'
   import * as AlertDialog from '$lib/components/ui/alert-dialog/index.js'
   import * as Dialog from '$lib/components/ui/dialog/index.js'
@@ -132,6 +114,8 @@
   function commonsPath(value:string){return STUDIO[value]??(value==='/knowledge'?'/wiki':value.startsWith('/knowledge/')?'/wiki/notes/'+value.slice('/knowledge/'.length):value)}
   const firstWelcome = location.pathname === '/' && !hasSeenWelcome()
   const initialBoot = location.pathname === '/' && (firstWelcome || !hasBootedThisSession())
+  // The welcome screen opens at the first paint; its code loads alongside the first requests.
+  if (initialBoot || location.pathname === '/login') void screens.welcome().catch(() => {})
   let bootExitTimer: ReturnType<typeof setTimeout> | undefined
   let authDialogOpen = $state(location.pathname === '/login' || initialBoot),
     authDialogMode = $state<'welcome' | 'login' | 'signup'>(initialBoot ? 'welcome' : new URLSearchParams(location.search).get('mode') === 'signup' ? 'signup' : 'login'),
@@ -1058,6 +1042,9 @@
     }
   }}
   onclick={intercept}
+  onmouseover={(e) => preloadLink(e.target)}
+  ontouchstart={(e) => preloadLink(e.target)}
+  onfocusin={(e) => preloadLink(e.target)}
   onpopstate={() => {
     if (modal === 'wiki' || modal === 'proposal') modal = null
     if (location.pathname === '/login') {
@@ -1101,7 +1088,7 @@
 >
   {#if loading && !posts.length && !selectedPost && path !== '/' && path !== '/saved' && path !== '/find' && !['messages', 'notifications', 'groups', 'work', 'contexts', 'topics', 'explore', 'news', 'login', 'wiki', 'jadwal', 'aksara', 'peta-kata'].includes(parts[0])}<ContentSkeleton
     />
-  {:else if path === '/recover-messages'}<VaultTransfer recovery />
+  {:else if path === '/recover-messages'}{#await screens.vault() then panel}<panel.default recovery />{/await}
   {:else if error && errorStatus === 404}<div class="page-missing" role="alert">
       <h1>{parts[0] === 'wiki' ? m.missing_title_in({ section: OBSERVATORY_NAME }) : m.missing_title()}</h1>
       <p>{m.missing_text()}</p>
@@ -1150,7 +1137,7 @@
         {search}
         {navigate}
       />{/await}
-  {:else if path === '/labs/spaces'}<SpacesLab />
+  {:else if path === '/labs/spaces'}{#await screens.spacesLab()}<ContentSkeleton />{:then screen}<screen.default />{/await}
   {:else if parts[0] === 'wiki' && parts[1] === 'peta' && !parts[2]}
     {#await import('./features/knowledge/KnowledgeMapPage.svelte')}<ContentSkeleton />{:then module}<module.default />{/await}
   {:else if parts[0] === 'wiki' && parts[1] === 'lihat' && parts[2] && !parts[3]}
@@ -1173,10 +1160,10 @@
   {:else if path === '/preferences'}
     <div class="cx-page-head"><h1>{m.shell_nav_settings()}</h1></div>
     <Card.Root class="etnos-card etnos-preferences">
-      {#if auth.actor}<PushPreference />{/if}
-      <AppearancePanel />
+      {#if auth.actor}{#await screens.push() then panel}<panel.default />{/await}{/if}
+      {#await screens.appearance() then panel}<panel.default />{/await}
       {#if auth.steward || memberships.some((m) => ['owner', 'moderator'].includes(m.role))}<a class="cx-list-row" href="/dashboard">Dasbor <ChevronRight size={16}/></a>{/if}
-      <VaultTransfer actorId={auth.actor?.id} />
+      {#await screens.vault() then panel}<panel.default actorId={auth.actor?.id} />{/await}
       <a class="cx-list-row" href="/tentang">
         {m.settings_about()} <ChevronRight size={16} />
       </a>
@@ -1244,44 +1231,44 @@
         {navigate}
       />{/await}
   {:else if path === '/explore'}
-    <DiscoveryPage {auth} />
+    {#await screens.explore()}<ContentSkeleton />{:then screen}<screen.default {auth} />{/await}
   {:else if path === '/find'}
-    <SearchPage
+    {#await screens.search()}<ContentSkeleton />{:then screen}<screen.default
       onSearch={(q) => {
         searchQuery = q
         searchDialogOpen = true
       }}
       query={new SvelteURLSearchParams(search).get('q') ?? ''}
-    />
+    />{/await}
   {:else if path === '/notifications'}
-    <ActivityPage
+    {#await screens.activity()}<ContentSkeleton />{:then screen}<screen.default
       {auth}
       {navigate}
       onError={fail}
       onUnread={(n) => (unread = n)}
-    />
+    />{/await}
   {:else if path === '/groups' && !search.includes('create=true')}
-    <CommunityDirectory
+    {#await screens.directory()}<ContentSkeleton />{:then screen}<screen.default
       {auth}
       {communities}
       {memberships}
       view="organizations"
       onCreate={() => open('community')}
       {navigate}
-    />
+    />{/await}
   {:else if parts[0] === 'groups' && parts[1] && parts[2] === 'situs'}
     {#await import('./features/situs/SitusEditor.svelte')}<ContentSkeleton />{:then module}<module.default groupId={parts[1]} {auth} />{/await}
   {:else if ['groups', 'work', 'contexts', 'explore'].includes(parts[0])}
-    <FeaturePages
+    {#await screens.features()}<ContentSkeleton />{:then screen}<screen.default
       {path}
       {auth}
       onError={fail}
       {navigate}
-    />
+    />{/await}
   {:else if parts[0] === 'wiki' && parts[1] === 'jenis'}
     {#await import('./features/knowledge/KindPage.svelte')}<ContentSkeleton />{:then module}<module.default kind={parts[2] ?? 'semua'} {search} />{/await}
   {:else if parts[0] === 'wiki' && isEntrySegment(parts[1]) && !parts[2] && !(isPageId(parts[1]) && search.includes('view=riwayat'))}
-    <EntryPage
+    {#await screens.entry()}<ContentSkeleton />{:then screen}<screen.default
       slug={decodeURIComponent(parts[1])}
       initialTab={entryTab(search)}
       {auth}
@@ -1292,7 +1279,7 @@
         open('compose')
         composePlace = place ?? null
       }}
-    />
+    />{/await}
   {:else if parts[0] === 'wiki' && !parts[1]}
     {#await import('./features/knowledge/EnsiklopediaFront.svelte')}<ContentSkeleton />{:then module}<module.default {auth} {memberships} {communities} />{/await}
   {:else if parts[0] === 'wiki'}
@@ -1353,9 +1340,9 @@
         <h1>{community.title}</h1>
         <p>{community.description}</p>
         {#if auth.actor}<div class="community-report"><Button variant="link" size="sm" class="text-muted-foreground px-0 h-8 font-normal" onclick={() => (reportCommunity = true)}><Flag size={14} />{m.community_report()}</Button></div>
-          <ReportDialog bind:open={reportCommunity} kind="community" target={community.id} />{/if}
-        {#if community.forming_until != null && currentMembership}<FoundingRoom {community} onChanged={() => load(true)} />{/if}
-        <CommunityPlaces communityId={community.id} steward={isSteward(community.id)} hidden={community.visibility === 'hidden-private'} tick={labelsTick} onEdit={() => open('manage', community!.id)} />
+          {#if reportCommunity || reportUsed}{#await screens.report() then panel}<panel.default bind:open={reportCommunity} kind="community" target={community.id} />{/await}{/if}{/if}
+        {#if community.forming_until != null && currentMembership}{#await screens.founding() then panel}<panel.default {community} onChanged={() => load(true)} />{/await}{/if}
+        {#await screens.places() then panel}<panel.default communityId={community.id} steward={isSteward(community.id)} hidden={community.visibility === 'hidden-private'} tick={labelsTick} onEdit={() => open('manage', community!.id)} />{/await}
         <div class="etnos-caption">
           {#if community.forming_until != null}<LockKeyhole size={13} />{m.community_not_open()}{:else if community.visibility === 'public'}<Globe
               size={13}
@@ -1500,7 +1487,7 @@
         </Button>
       </div>
     {/if}
-    <CommunityDirectory
+    {#await screens.directory()}<ContentSkeleton />{:then screen}<screen.default
       {auth}
       {communities}
       {memberships}
@@ -1509,9 +1496,9 @@
         : 'rooms'}
       onCreate={() => open('community')}
       {navigate}
-    />
+    />{/await}
   {:else if parts[0] === 'square'}
-    {#if selectedPost}<ThreadView
+    {#if selectedPost}{#await screens.thread()}<ContentSkeleton />{:then screen}<screen.default
         post={selectedPost}
         {replies}
         cursor={repliesCursor}
@@ -1535,20 +1522,20 @@
               citations = location.origin + '/square/' + selectedPost!.id
             }
           : undefined}
-      />{:else if !loading}<div class="etnos-nodata">
+      />{/await}{:else if !loading}<div class="etnos-nodata">
         <h2>{m.thread_unavailable()}</h2>
       </div>{/if}
   {:else if parts[0] === 'gabung' && !foundingLink()}
     {#await import('./features/accounts/JoinInvite.svelte')}<ContentSkeleton />{:then module}<module.default actor={auth.actor ?? null} />{/await}
   {:else if parts[0] === 'gabung'}
-    <JoinFounding
+    {#await screens.joinFounding()}<ContentSkeleton />{:then screen}<screen.default
       actor={auth.actor ?? null}
       onSignIn={() => navigate('/login')}
       onJoined={async (id) => {
         await load(true)
         navigate('/communities/' + id)
       }}
-    />
+    />{/await}
   {:else if parts[0] === 'people'}
     {@const actor = profile}{#if actor}{@const profilePosts = posts.filter(
         (p) =>
@@ -1564,7 +1551,7 @@
               : !p.parent_id),
       )}
       <section class="profile-header">
-        <div class="profile-cover" aria-hidden="true"><ProfileCover/></div>
+        <div class="profile-cover" aria-hidden="true">{#await screens.profileCover() then panel}<panel.default/>{/await}</div>
         <div class="profile-content">
           <div class="profile-topline">
             <span class="cx-avatar sage profile-avatar avatar-tinted" style={avatarTone(actor.id)}>
@@ -1590,7 +1577,7 @@
                 <Share2 size={18} />
               </Button>
               {#if auth.actor && auth.actor.id !== actor.id}<Button variant="ghost" size="icon" aria-label={m.profile_report()} title={m.profile_report()} onclick={() => (reportProfile = true)}><Flag size={18} /></Button>
-                <ReportDialog bind:open={reportProfile} kind="profile" target={actor.id} />{/if}
+                {#if reportProfile || reportUsed}{#await screens.report() then panel}<panel.default bind:open={reportProfile} kind="profile" target={actor.id} />{/await}{/if}{/if}
               {#if auth.actor?.id === actor.id && actor.kind === 'human'}{#await import('./features/accounts/ProfileEdit.svelte') then module}<module.default
                     {actor}
                     onSaved={(fields) => {
@@ -1675,7 +1662,7 @@
             </p>{/if}
         </div>
       </section>
-      <KiosBlock owner={{ kind: 'actor', id: actor.id }} inline onCreate={auth.actor?.id === actor.id ? () => startOffering() : undefined} />
+      {#await screens.kios() then panel}<panel.default owner={{ kind: 'actor', id: actor.id }} inline onCreate={auth.actor?.id === actor.id ? () => startOffering() : undefined} />{/await}
       <div class="section-tab-scroll" use:tabScroll>
         <div class="profile-tabs" role="group" aria-label={m.profile_tabs()}>
           {#each [['posts', m.profile_tab_posts()], ['replies', m.profile_tab_replies()], ['media', m.profile_tab_media()], ['offerings', m.community_tab_offers()]] as [value, label]}<button
@@ -1811,10 +1798,10 @@
       <Button href="/" class="cx-button" variant="outline">{m.shell_nav_home()}</Button>
     </div>{/if}
   {#snippet rail()}
-    {#if parts[0] === 'people' && profile}<div class="cx-context-block"><KiosBlock owner={{ kind: 'actor', id: profile.id }} onCreate={auth.actor?.id === profile.id ? () => startOffering() : undefined} /></div>
-    {:else if parts[0] === 'groups' && parts[1]}<div class="cx-context-block"><KiosBlock owner={{ kind: 'group', id: parts[1] }} /></div>{/if}
-    {#if parts[0] === 'wiki' && isEntrySegment(parts[1]) && entryRail.entry}<EntryRail entry={entryRail.entry} />
-    {:else if parts[0] === 'wiki' && selectedPage?.revision}<WikiContents text={selectedPage.revision.text} pageId={selectedPage.id} /><WikiSourceNotes citations={selectedPage.revision.citations} variant="rail" />
+    {#if parts[0] === 'people' && profile}<div class="cx-context-block">{#await screens.kios() then panel}<panel.default owner={{ kind: 'actor', id: profile.id }} onCreate={auth.actor?.id === profile.id ? () => startOffering() : undefined} />{/await}</div>
+    {:else if parts[0] === 'groups' && parts[1]}<div class="cx-context-block">{#await screens.kios() then panel}<panel.default owner={{ kind: 'group', id: parts[1] }} />{/await}</div>{/if}
+    {#if parts[0] === 'wiki' && isEntrySegment(parts[1]) && entryRail.entry}{#await screens.entryRail() then panel}<panel.default entry={entryRail.entry} />{/await}
+    {:else if parts[0] === 'wiki' && selectedPage?.revision}{#await screens.wikiContents() then panel}<panel.default text={selectedPage.revision.text} pageId={selectedPage.id} />{/await}{#await screens.wikiSources() then panel}<panel.default citations={selectedPage.revision.citations} variant="rail" />{/await}
     {:else if !['explore', 'news', 'communities', 'people', 'wiki', 'contexts', 'gabung', 'jadwal', 'aksara', 'peta-kata'].includes(parts[0])}<NewsSection
         compact
       />
@@ -1886,10 +1873,10 @@
   {/snippet}
 </PlatformShell>
 <NotificationHost />
-<TandaiPrompt />
+{#if tandai.items.length}{#await screens.tandai() then panel}<panel.default />{/await}{/if}
 {#if kamusWords.card}{#await import('./features/kamus/KamusCard.svelte') then module}<module.default />{/await}{/if}
 {#if authDialogOpen}
-  <WelcomeDialog exiting={authDialogLeaving} ready={(authDialogMode !== 'welcome' || !loading) && !authDialogLeaving} mode={authDialogMode} intro={welcomeIntro} bind:handle bind:publishing={publishingConsent} livePublishing={!!cap?.publication.liveAT} {busy} failed={new URLSearchParams(authSearch).has('error')} submitError={authDialogError} onsubmit={login} onclose={closeAuth}/>
+  {#await screens.welcome() then panel}<panel.default exiting={authDialogLeaving} ready={(authDialogMode !== 'welcome' || !loading) && !authDialogLeaving} mode={authDialogMode} intro={welcomeIntro} bind:handle bind:publishing={publishingConsent} livePublishing={!!cap?.publication.liveAT} {busy} failed={new URLSearchParams(authSearch).has('error')} submitError={authDialogError} onsubmit={login} onclose={closeAuth}/>{/await}
 {/if}
 <Dialog.Root
   open={modal !== null}
@@ -1949,10 +1936,10 @@
       </Dialog.Description>
     </Dialog.Header>
     {#if modal === 'manage'}<div class="etnos-stack" style="margin-top:20px">
-        {#if communities.find((c) => c.id === communityId)}<CommunitySettings
+        {#if communities.find((c) => c.id === communityId)}{#await screens.settings() then panel}<panel.default
             community={communities.find((c) => c.id === communityId)!}
             onSaved={(next) => (communities = communities.map((c) => (c.id === next.id ? { ...c, ...next } : c)))}
-          /><section class="community-labels-settings" aria-label={m.modal_labels()}><h3 style="font-size:15px;margin:0 0 10px">{m.modal_labels()}</h3><CommunityLabels {communityId} hidden={communities.find((c) => c.id === communityId)?.visibility === 'hidden-private'} onSaved={() => { labelsTick++; delete kamusStarted[communityId] }} /></section><CommunitySeasons {communityId} />{/if}
+          />{/await}<section class="community-labels-settings" aria-label={m.modal_labels()}><h3 style="font-size:15px;margin:0 0 10px">{m.modal_labels()}</h3>{#await screens.labels() then panel}<panel.default {communityId} hidden={communities.find((c) => c.id === communityId)?.visibility === 'hidden-private'} onSaved={() => { labelsTick++; delete kamusStarted[communityId] }} />{/await}</section>{#await screens.seasons() then panel}<panel.default {communityId} />{/await}{/if}
         <h3 style="font-size:15px">{m.modal_join_requests()}</h3>
         {#each joinRequests.filter((r) => r.state === 'pending') as r}<article
             class="etnos-review"
@@ -2068,7 +2055,7 @@
             {m.modal_no_actions()}
           </p>{/if}
       </details>
-    {:else if modal === 'compose' && auth.actor}<PostComposer
+    {:else if modal === 'compose' && auth.actor}{#await screens.composer() then panel}<panel.default
         bind:this={composerApi}
         onStateChange={(state) => (composeState = state)}
         actor={auth.actor}
@@ -2088,7 +2075,7 @@
           composePlace = null
           navigate('/square/' + post.id)
         }}
-      />{:else}<form
+      />{/await}{:else}<form
         class="cx-form creation-form"
         style="margin-top:18px"
         onsubmit={(e) => {
@@ -2098,22 +2085,22 @@
       >
         {#if modal === 'wiki'}<Label>
             {m.shell_nav_communities()}
-            <Choice
+            {#await screens.choice() then panel}<panel.default
               bind:value={communityId}
               required
               items={communities
                 .filter((c) => isSteward(c.id) && c.visibility === 'public')
                 .map((c) => ({ value: c.id, label: m.modal_public_suffix({ name: c.title }) }))}
-            />
+            />{/await}
           </Label>{/if}
-        {#if modal === 'community'}<CommunityKindPicker
+        {#if modal === 'community'}{#await screens.kindPicker() then panel}<panel.default
             bind:value={communityKind}
             onPick={(k) => {
               if (!k) return
               visibility = k.visibility
               if (k.admission !== 'invite') communityAdmission = k.admission
             }}
-          />{/if}
+          />{/await}{/if}
         {#if modal === 'community' || modal === 'wiki'}<Label>
             {m.modal_name()}
             <Input bind:value={title} maxlength={160} required />
@@ -2130,7 +2117,7 @@
           </Label>
           <Label>
             {m.modal_who_reads()}
-            <Choice
+            {#await screens.choice() then panel}<panel.default
               bind:value={visibility}
               required
               aria-label={m.modal_who_reads()}
@@ -2145,18 +2132,18 @@
                 },
                 { value: 'hidden-private', label: m.modal_reads_hidden() },
               ]}
-            />
+            />{/await}
           </Label>
           {#if visibility === 'public'}<Label>
               {m.modal_who_joins()}
-              <Choice
+              {#await screens.choice() then panel}<panel.default
                 bind:value={communityAdmission}
                 aria-label={m.modal_who_joins()}
                 items={[
                   { value: 'open', label: m.modal_joins_open() },
                   { value: 'approval', label: m.modal_joins_approval() },
                 ]}
-              />
+              />{/await}
             </Label>{/if}
           {#if visibility}<div class="audience-notice" role="status">
               <strong>
@@ -2174,7 +2161,7 @@
                   : m.modal_notice_invite()}
               </p>
             </div>{/if}
-          <CommunityLabels hidden={visibility === 'hidden-private'} bind:about={communityAbout} bind:languages={communityLanguages} bind:groupId={communityGroup} />{/if}
+          {#await screens.labels() then panel}<panel.default hidden={visibility === 'hidden-private'} bind:about={communityAbout} bind:languages={communityLanguages} bind:groupId={communityGroup} />{/await}{/if}
         {#if modal === 'join'}<Label>
             {m.modal_join_message()}<Textarea
               bind:value={text}
@@ -2293,8 +2280,8 @@
   </AlertDialog.Content>
 </AlertDialog.Root>
 
-<SearchDialog
+{#if searchUsed}{#await screens.searchDialog() then panel}<panel.default
   bind:open={searchDialogOpen}
   bind:query={searchQuery}
   {navigate}
-/>
+/>{/await}{/if}

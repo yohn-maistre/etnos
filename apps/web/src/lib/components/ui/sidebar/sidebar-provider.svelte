@@ -1,5 +1,4 @@
 <script lang="ts">
-  import * as Tooltip from '$lib/components/ui/tooltip/index.js'
   import { cn, type WithElementRef } from '$lib/utils.js'
   import {
     SIDEBAR_COOKIE_MAX_AGE,
@@ -35,8 +34,9 @@
   })
 </script>
 
-<Tooltip.Provider delayDuration={0}>
-  <div
+<!-- No tooltip provider: the shell's menu buttons carry no tooltips, and bits-ui's tooltip code would add to every
+     first load (docs/performance.md). -->
+<div
     data-slot="sidebar-wrapper"
     style="--sidebar-width: {SIDEBAR_WIDTH}; --sidebar-width-icon: {SIDEBAR_WIDTH_ICON}; {style}"
     class={cn(
@@ -48,4 +48,3 @@
   >
     {@render children?.()}
   </div>
-</Tooltip.Provider>

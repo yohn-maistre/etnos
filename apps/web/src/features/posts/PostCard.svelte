@@ -17,10 +17,8 @@
     Sprout,
   } from '@lucide/svelte'
   import * as AlertDialog from '$lib/components/ui/alert-dialog/index.js'
-  import OfferingCard from '../community/OfferingCard.svelte'
   import WorkLine from '../community/WorkLine.svelte'
   import RichPost from './RichPost.svelte'
-  import TentangPicker from './TentangPicker.svelte'
   import { saveTags, type Tag } from './tentang.svelte.ts'
   import * as Card from '$lib/components/ui/card/index.js'
   import * as Avatar from '$lib/components/ui/avatar/index.js'
@@ -329,7 +327,7 @@
       externalPreview={community?.visibility === 'public'}
     />
     {#if post.work}<WorkLine work={post.work} />{/if}
-    {#if post.offering}<OfferingCard {post} {community} {loggedIn} onUpdated={value=>post=value} {onError}/>{/if}
+    {#if post.offering}{#await import('../community/OfferingCard.svelte') then offering}<offering.default {post} {community} {loggedIn} onUpdated={value=>post=value} {onError}/>{/await}{/if}
     {#if post.contexts?.length || post.entries?.length || post.season}<div class="context-links mt-3">
         {#if post.season}<span class="post-season" title={m.post_season_title()}><Sprout size={13} aria-hidden="true" />{post.season.name}</span>{/if}
         {#each post.contexts ?? [] as context}<Badge
@@ -568,7 +566,7 @@
         {m.post_about_text()}
       </Dialog.Description>
     </Dialog.Header>
-    <TentangPicker bind:value={draftTags} text={(post.content?.title ?? '') + '\n' + post.text} disabled={busy} />
+    {#await import('./TentangPicker.svelte') then picker}<picker.default bind:value={draftTags} text={(post.content?.title ?? '') + '\n' + post.text} disabled={busy} />{/await}
     <Dialog.Footer>
       <Button variant="ghost" disabled={busy} onclick={() => (tagging = false)}>{m.common_cancel()}</Button>
       <Button disabled={busy} onclick={saveTagging}>{#if busy}<LoaderCircle size={16} class="animate-spin" />{/if}{m.common_save()}</Button>

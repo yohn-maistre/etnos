@@ -3,7 +3,6 @@
   // Regions come first on a small map and in a list; any regency, city or kampung by search.
   import { ChevronDown, Check, Search } from '@lucide/svelte'
   import * as Dialog from '$lib/components/ui/dialog/index.js'
-  import AtlasMap from './AtlasMap.svelte'
   import { request } from '../../lib/api'
   import { m } from '../../paraglide/messages.js'
   import { placeScope, setPlaceScope } from './place-scope.svelte'
@@ -136,7 +135,7 @@
       <span class="view-label">{m.scope_place_label()}</span>
       <label class="place-scope-search"><Search size={16} /><input bind:value={query} placeholder={m.scope_search_placeholder()} aria-label={m.scope_search_label()} /></label>
       <div class="place-body" class:searching={!!query.trim()}>
-        {#if !query.trim() && regions.length}<div class="place-map"><AtlasMap {regions} selected={placeScope.slug} within={scoped.list} labels={false} onpick={choose} /></div>{/if}
+        {#if !query.trim() && regions.length}<div class="place-map">{#await import('./AtlasMap.svelte') then atlas}<atlas.default {regions} selected={placeScope.slug} within={scoped.list} labels={false} onpick={choose} />{/await}</div>{/if}
         <ul class="place-scope-list">
           {#if !query.trim()}
             <li><button onclick={() => choose({ slug: '', title: 'Tanah Papua' })} aria-pressed={!placeScope.slug}>Tanah Papua{#if !placeScope.slug}<Check size={15} />{/if}</button></li>

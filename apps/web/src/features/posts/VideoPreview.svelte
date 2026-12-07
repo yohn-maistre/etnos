@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import { Play, ExternalLink } from '@lucide/svelte'
-  import { videoEmbed, directVideo } from '../../lib/markdown'
+  import { videoEmbed, directVideo } from '../../lib/video-links'
   import { appearance } from '../../lib/appearance.svelte'
   import { m } from '../../paraglide/messages.js'
   let { url }: { url: string } = $props()
