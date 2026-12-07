@@ -4,7 +4,7 @@ export function tabScroll(node: HTMLElement) {
   const reveal = (element?: Element | null) => {
     cancelAnimationFrame(frame)
     frame = requestAnimationFrame(() => {
-      const target = element ?? node.querySelector('[data-state="active"],[aria-pressed="true"],[aria-current="page"]')
+      const target = element ?? node.querySelector('[data-state="active"],[aria-pressed="true"],[aria-current="page"],[aria-current="location"]')
       if (!(target instanceof HTMLElement) || !node.contains(target)) return
       const box = node.getBoundingClientRect(), rect = target.getBoundingClientRect()
       if (rect.left < box.left + 12) node.scrollLeft -= box.left + 12 - rect.left

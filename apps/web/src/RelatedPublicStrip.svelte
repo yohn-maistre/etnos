@@ -86,12 +86,18 @@
 {/if}
 
 <style>
+  /* The thread's own gutter (24px, 16px on phones), like the replies toolbar above it. */
   .rp-wrap {
     display: grid;
     gap: 14px;
     margin-top: 18px;
-    padding-top: 16px;
+    padding: 16px 24px 8px;
     border-top: 1px solid var(--border);
+  }
+  @media (max-width: 767px) {
+    .rp-wrap {
+      padding-inline: 16px;
+    }
   }
   .rp-topics {
     display: flex;

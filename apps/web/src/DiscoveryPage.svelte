@@ -6,6 +6,7 @@
   // component inside one rhythm of headings, rows and hover fills, and follows the place chosen in the switcher.
   import { onMount } from 'svelte'
   import { m } from './paraglide/messages.js'
+  import { tabScroll } from './tab-scroll'
   import { intlLocale } from './i18n.ts'
   import ExploreTile from './ExploreTile.svelte'
   import ExploreRow from './ExploreRow.svelte'
@@ -155,7 +156,7 @@
 </script>
 
 <div class="jelajah">
-  <nav class="jelajah-tabs" aria-label={m.explore_tabs()}>
+  <nav class="jelajah-tabs" aria-label={m.explore_tabs()} use:tabScroll>
     {#each anchors as [id, label]}<a href={'#' + id} aria-current={current === id ? 'location' : undefined} onclick={(e) => jump(e, id)}><span>{label}</span></a>{/each}
   </nav>
 
@@ -303,9 +304,15 @@
 
   .jelajah a:focus-visible, .jelajah :global(button:focus-visible) { outline: 2px solid var(--ring, var(--foreground)); outline-offset: 2px; }
 
-  /* Four tabs fit a 360px phone without scrolling. */
+  /* On phones the four tabs do not always fit (English labels run longer), so they scroll sideways like the other
+     tab rows: tabs keep their own width, the trailing edge fades, and the end padding clears the last tab of the fade
+     once scrolled to the end. */
+  @media (max-width: 767px) {
+    .jelajah-tabs { padding-inline-end: 32px; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); }
+    .jelajah-tabs a { flex: 0 0 auto; padding: 0 12px; }
+  }
   @media (max-width: 439px) {
-    .jelajah-tabs a { padding: 0 8px; font-size: 14.5px; }
+    .jelajah-tabs a { padding: 0 10px; font-size: 14.5px; }
   }
   @media (min-width: 640px) {
     .jelajah { --gutter: 20px; }
