@@ -1,20 +1,21 @@
+import { m } from './paraglide/messages.js'
 /** Presentation only. No identity, membership or institution preferences live here. */
 export const palettes = [
-  { id: 'catatan', name: 'Catatan lapangan', color: '#6b2550' },
-  { id: 'tinta-danau', name: 'Tinta danau', color: '#1f4e8c' },
-  { id: 'lumut', name: 'Lumut', color: '#3d6a3f' },
-  { id: 'oker-tua', name: 'Oker tua', color: '#9a6b1f' },
-  { id: 'senja', name: 'Senja', color: '#5b4b8a' },
-  { id: 'laut-dalam', name: 'Laut dalam', color: '#1e6a72' },
+  { id: 'catatan', name: m.base_catatan(), color: '#6b2550' },
+  { id: 'tinta-danau', name: m.accent_lake_ink(), color: '#1f4e8c' },
+  { id: 'lumut', name: m.accent_moss(), color: '#3d6a3f' },
+  { id: 'oker-tua', name: m.accent_dark_ochre(), color: '#9a6b1f' },
+  { id: 'senja', name: m.accent_dusk(), color: '#5b4b8a' },
+  { id: 'laut-dalam', name: m.accent_deep_sea(), color: '#1e6a72' },
   { id: 'abstraksi', name: 'Abstraksi', color: '#b8b2c1' },
   { id: 'aksara', name: 'Aksara', color: '#aa8bd5' },
-  { id: 'clay', name: 'Tanah', color: '#b7775c' },
-  { id: 'sage', name: 'Daun', color: '#7b9287' },
-  { id: 'neutral', name: 'Netral', color: '#8b8b95' },
-  { id: 'sky', name: 'Langit', color: '#1680fa' },
-  { id: 'sea', name: 'Laut', color: '#6c9bab' },
-  { id: 'ochre', name: 'Oker', color: '#bc945e' },
-  { id: 'rose', name: 'Ros', color: '#b9848a' },
+  { id: 'clay', name: m.accent_clay(), color: '#b7775c' },
+  { id: 'sage', name: m.accent_leaf(), color: '#7b9287' },
+  { id: 'neutral', name: m.accent_neutral(), color: '#8b8b95' },
+  { id: 'sky', name: m.accent_sky(), color: '#1680fa' },
+  { id: 'sea', name: m.accent_sea(), color: '#6c9bab' },
+  { id: 'ochre', name: m.accent_ochre(), color: '#bc945e' },
+  { id: 'rose', name: m.accent_rose(), color: '#b9848a' },
 ] as const
 const APPEARANCE_VERSION = 3
 export const appearance = $state({
