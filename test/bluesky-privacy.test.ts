@@ -33,7 +33,7 @@ test('only the post outbox can write to an AT repository, and nothing in product
   const oauth = readFileSync('src/accounts/oauth.ts', 'utf8')
   assert.match(oauth, /scope=body\.mode!=='signup' && body\.publishing===true && this\.config\.publishingEnabled\?this\.client\.clientMetadata\.scope:'atproto'/, 'sign-in asks only for identity unless publishing is switched on')
   for (const config of ['wrangler.jsonc', 'wrangler.web.jsonc'])
-    assert.match(readFileSync(config, 'utf8'), /"STRATA_PUBLISHING_ENABLED": "false"/, `${config} keeps publishing off`)
+    assert.match(readFileSync(config, 'utf8'), /"ETNOS_PUBLISHING_ENABLED": "false"/, `${config} keeps publishing off`)
 })
 
 test('private communities, Periksa and Kamus claims and event drafts never enter the AT outbox', async () => {

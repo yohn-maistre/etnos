@@ -41,7 +41,7 @@ fi
 echo "==> 4/5 Deploying ETNOS web Worker (strata-preview)..."
 printf '%s' "${STRATA_OAUTH_JWK}" | npx wrangler secret put STRATA_OAUTH_JWK --config wrangler.web.jsonc
 printf '%s' "${STRATA_AUTH_SEAL_KEY}" | npx wrangler secret put STRATA_AUTH_SEAL_KEY --config wrangler.web.jsonc
-npx wrangler deploy --config wrangler.web.jsonc --var "STRATA_ORIGIN:${ETNOS_ORIGIN}"
+npx wrangler deploy --config wrangler.web.jsonc --var "ETNOS_ORIGIN:${ETNOS_ORIGIN}"
 
 echo "==> 5/5 Deploying identity host (packages/pds)..."
 (

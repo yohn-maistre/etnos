@@ -86,7 +86,7 @@ Daily backups run on the node's alarm once the bucket is bound: one object per d
 
 In `yohn-maistre/etnos` → **Settings → Secrets and variables → Actions**:
 - **Secrets:** update `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` to the new account.
-- **Variables:** set `STRATA_ACCOUNT_HOST` (`https://akun.etnos.space` once §6 is done, or the new `workers.dev` URL until then), `STRATA_PDS_HOSTNAME` (`akun.etnos.space`, §6), and optionally `STRATA_MODEL_FAST` / `STRATA_MODEL_BASE_URL`.
+- **Variables:** set `ETNOS_ACCOUNT_HOST` (`https://akun.etnos.space` once §6 is done, or the new `workers.dev` URL until then), `ETNOS_PDS_HOSTNAME` (`akun.etnos.space`, §6), and optionally `ETNOS_MODEL_FAST` / `ETNOS_MODEL_BASE_URL`. The workflow still reads a variable under its older `STRATA_` name when the `ETNOS_` one is unset.
 
 ### 4. DNS cutover
 
@@ -114,7 +114,7 @@ Until now the identity host answers on `etnos-identity-host.<subdomain>.workers.
 Steps, in one sitting, best right after the move to the new account:
 
 1. In the zone `etnos.space`, add the Worker route `akun.etnos.space/*` → `etnos-identity-host`.
-2. Set the GitHub variable `STRATA_PDS_HOSTNAME` to `akun.etnos.space` and run the identity host deploy job. From this moment the host answers on the new name only; the `workers.dev` name answers *Unexpected host*.
+2. Set the GitHub variable `ETNOS_PDS_HOSTNAME` to `akun.etnos.space` and run the identity host deploy job. From this moment the host answers on the new name only; the `workers.dev` name answers *Unexpected host*.
 3. Point every account's DID document at the new name, signed with each account's host rotation key (the handle and keys stay as they are; an account already pointing there is skipped, so the call can be repeated):
 
    ```bash
@@ -123,7 +123,7 @@ Steps, in one sitting, best right after the move to the new account:
    ```
 
    Every result should read `updated` or `already`. Run it again for any `failed`; `{"did": "did:plc:…"}` does one account.
-4. Set the GitHub variable `STRATA_ACCOUNT_HOST` to `https://akun.etnos.space` and run the ETNOS deploy job; the workflow adds the host to the node's OAuth host list.
+4. Set the GitHub variable `ETNOS_ACCOUNT_HOST` to `https://akun.etnos.space` and run the ETNOS deploy job; the workflow adds the host to the node's OAuth host list.
 5. Check: `curl -fsS https://akun.etnos.space/xrpc/com.atproto.server.describeServer` shows `did:web:akun.etnos.space`, `https://<handle>.etnos.space/.well-known/atproto-did` still gives the DID, and a test account can sign in to etnos.space.
 
 What people notice: everyone signs in again, because sessions and OAuth grants were issued by the old name. Passwords and recovery codes keep working. **Passkeys are tied to the host name, so passkeys made on the `workers.dev` name stop working**; people sign in with their password and add a new passkey. Tell the alpha group before step 2. If the host had asked a relay to crawl it, ask again for the new name.

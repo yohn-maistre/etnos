@@ -30,10 +30,11 @@ jobs:
       - run: npm ci --prefix apps/web --ignore-scripts
       - run: npm run build:ui
       # Model settings come from repository variables (Settings → Secrets and variables → Actions → Variables):
-      # STRATA_MODEL_FAST is the model name, e.g. a Gemini model from Google AI Studio. Without it the node stays on
-      # keyless Workers AI. The base URL defaults to Google AI Studio's OpenAI-compatible endpoint.
+      # ETNOS_MODEL_FAST is the model name, e.g. a Gemini model from Google AI Studio. Without it the node stays on
+      # keyless Workers AI. The base URL defaults to Google AI Studio's OpenAI-compatible endpoint. Each ETNOS_ variable
+      # falls back to the variable of the same name under the project's first name, STRATA_.
       # wrangler deploy fails when a service binding names a Worker that the account lacks, and a fresh account
-      # lacks westpapua-watch-engine (WATCH_NEWS) and, until the owner deploys it, strata-resident-pi (RESIDENT_PI).
+      # lacks the news engine Worker (WATCH_NEWS) and, until the owner deploys it, strata-resident-pi (RESIDENT_PI).
       # The repository variable ETNOS_OMIT_SERVICES lists bindings to leave out, e.g. "WATCH_NEWS"; news is then
       # read from the public site. Unset, the deploy uses wrangler.web.jsonc as it is.
       # A fresh account has no workers.dev subdomain, and wrangler deploy stops at a prompt without one. The first
@@ -89,33 +90,33 @@ jobs:
           fi
           if [ -n "$ETNOS_OMIT_SERVICES" ]; then node scripts/web-deploy-config.mjs "$ETNOS_OMIT_SERVICES"; config=wrangler.web.deploy.jsonc; fi
           set -- --config "$config"
-          if [ -n "$STRATA_MODEL_FAST" ]; then
-            set -- "$@" --var "STRATA_MODEL_FAST:$STRATA_MODEL_FAST" --var "STRATA_MODEL_BASE_URL:${STRATA_MODEL_BASE_URL:-https://generativelanguage.googleapis.com/v1beta/openai}"
-            if [ -n "$STRATA_MODEL_SYNTHESIS" ]; then set -- "$@" --var "STRATA_MODEL_SYNTHESIS:$STRATA_MODEL_SYNTHESIS"; fi
-            if [ -n "$STRATA_RESIDENT_DAILY_CALLS" ]; then set -- "$@" --var "STRATA_RESIDENT_DAILY_CALLS:$STRATA_RESIDENT_DAILY_CALLS"; fi
+          if [ -n "$ETNOS_MODEL_FAST" ]; then
+            set -- "$@" --var "ETNOS_MODEL_FAST:$ETNOS_MODEL_FAST" --var "ETNOS_MODEL_BASE_URL:${ETNOS_MODEL_BASE_URL:-https://generativelanguage.googleapis.com/v1beta/openai}"
+            if [ -n "$ETNOS_MODEL_SYNTHESIS" ]; then set -- "$@" --var "ETNOS_MODEL_SYNTHESIS:$ETNOS_MODEL_SYNTHESIS"; fi
+            if [ -n "$ETNOS_RESIDENT_DAILY_CALLS" ]; then set -- "$@" --var "ETNOS_RESIDENT_DAILY_CALLS:$ETNOS_RESIDENT_DAILY_CALLS"; fi
           fi
-          # Sign-up through the ETNOS identity host appears only when the owner sets STRATA_ACCOUNT_HOST
+          # Sign-up through the ETNOS identity host appears only when the owner sets ETNOS_ACCOUNT_HOST
           # (an https origin). Its host name is added to the OAuth allowlist with it.
           # Without the variable, the host's own name in deploy/identity-host-name.txt is used, else workers.dev.
-          if [ -z "$STRATA_ACCOUNT_HOST" ]; then
+          if [ -z "$ETNOS_ACCOUNT_HOST" ]; then
             name=$(grep -v '^#' deploy/identity-host-name.txt 2>/dev/null | tr -d ' \r' | grep -m1 . || true)
-            STRATA_ACCOUNT_HOST="https://${name:-etnos-identity-host.giyaibo.workers.dev}"
+            ETNOS_ACCOUNT_HOST="https://${name:-etnos-identity-host.giyaibo.workers.dev}"
           fi
-          if [ -n "$STRATA_ACCOUNT_HOST" ]; then
-            hosts=$(node -e 'const t=require("fs").readFileSync("wrangler.web.jsonc","utf8");console.log(/"STRATA_OAUTH_HOSTS":\s*"([^"]*)"/.exec(t)[1])')
-            set -- "$@" --var "STRATA_ACCOUNT_HOST:$STRATA_ACCOUNT_HOST" --var "STRATA_OAUTH_HOSTS:$hosts,$(node -e 'console.log(new URL(process.argv[1]).hostname)' "$STRATA_ACCOUNT_HOST")"
+          if [ -n "$ETNOS_ACCOUNT_HOST" ]; then
+            hosts=$(node -e 'const t=require("fs").readFileSync("wrangler.web.jsonc","utf8");console.log(/"ETNOS_OAUTH_HOSTS":\s*"([^"]*)"/.exec(t)[1])')
+            set -- "$@" --var "ETNOS_ACCOUNT_HOST:$ETNOS_ACCOUNT_HOST" --var "ETNOS_OAUTH_HOSTS:$hosts,$(node -e 'console.log(new URL(process.argv[1]).hostname)' "$ETNOS_ACCOUNT_HOST")"
           fi
           npx wrangler deploy "$@"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           ETNOS_OMIT_SERVICES: ${{ vars.ETNOS_OMIT_SERVICES }}
-          STRATA_MODEL_FAST: ${{ vars.STRATA_MODEL_FAST }}
-          STRATA_MODEL_SYNTHESIS: ${{ vars.STRATA_MODEL_SYNTHESIS }}
-          STRATA_MODEL_BASE_URL: ${{ vars.STRATA_MODEL_BASE_URL }}
-          STRATA_RESIDENT_DAILY_CALLS: ${{ vars.STRATA_RESIDENT_DAILY_CALLS }}
+          ETNOS_MODEL_FAST: ${{ vars.ETNOS_MODEL_FAST || vars.STRATA_MODEL_FAST }}
+          ETNOS_MODEL_SYNTHESIS: ${{ vars.ETNOS_MODEL_SYNTHESIS || vars.STRATA_MODEL_SYNTHESIS }}
+          ETNOS_MODEL_BASE_URL: ${{ vars.ETNOS_MODEL_BASE_URL || vars.STRATA_MODEL_BASE_URL }}
+          ETNOS_RESIDENT_DAILY_CALLS: ${{ vars.ETNOS_RESIDENT_DAILY_CALLS || vars.STRATA_RESIDENT_DAILY_CALLS }}
           # A repository variable overrides deploy/identity-host-name.txt.
-          STRATA_ACCOUNT_HOST: ${{ vars.STRATA_ACCOUNT_HOST }}
+          ETNOS_ACCOUNT_HOST: ${{ vars.ETNOS_ACCOUNT_HOST || vars.STRATA_ACCOUNT_HOST }}
       # The model key (Settings → Secrets and variables → Actions → Secrets: STRATA_MODEL_KEY). Kept as a Worker secret.
       - name: Pass the model key to the Worker
         if: ${{ env.STRATA_MODEL_KEY != '' }}
@@ -188,7 +189,7 @@ jobs:
           fi
           echo "name=$host" >> "$GITHUB_OUTPUT"
         env:
-          PDS_HOSTNAME: ${{ vars.STRATA_PDS_HOSTNAME }}
+          PDS_HOSTNAME: ${{ vars.ETNOS_PDS_HOSTNAME || vars.STRATA_PDS_HOSTNAME }}
       # Escrow key, PLC writes, the operator token hash and the blob bucket are public values in
       # wrangler.host.jsonc, so the repository is the one place to read them.
       - name: Bucket

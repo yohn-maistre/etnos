@@ -7,7 +7,7 @@ version: 1
 name: ETNOS
 description: Ruang bersama untuk komunitas, lembaga dan pengetahuan di Tanah Papua.
 
-# Diatur saat deploy (STRATA_ORIGIN di wrangler.web.jsonc).
+# Diatur saat deploy (ETNOS_ORIGIN di wrangler.web.jsonc).
 origin: https://etnos.space
 
 # Butir Wikidata untuk wilayah utama. Q3845 adalah Papua bagian barat (Western New Guinea).
@@ -20,11 +20,11 @@ uiLanguage: id
 # Contoh: [ekar1243, biak1248, nucl1632, moni1261, kamo1255]
 regionLanguages: []
 
-# Diatur saat deploy (STRATA_CATALOGUE dan STRATA_ENROLLMENT_MODE).
+# Diatur saat deploy (ETNOS_CATALOGUE dan ETNOS_ENROLLMENT_MODE).
 catalogue: tanah-papua
 enrollment: open
 
-# Diatur saat deploy (STRATA_SOURCE_ORIGINS). Hanya alamat asal sumber berita.
+# Diatur saat deploy (ETNOS_SOURCE_ORIGINS). Hanya alamat asal sumber berita.
 news:
   sources:
     - https://papua.antaranews.com
@@ -37,7 +37,7 @@ model:
   synthesis: null
 
 # Kontak pengelola. Nama, surel dan alamat web berlaku dari Studio.
-# DID pengelola diatur saat deploy (STRATA_STEWARD_DID).
+# DID pengelola diatur saat deploy (ETNOS_STEWARD_DID).
 operator:
   name: ""
   email: ""

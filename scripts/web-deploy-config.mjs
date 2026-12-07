@@ -1,6 +1,6 @@
 // Writes wrangler.web.deploy.jsonc: wrangler.web.jsonc without the service bindings named on the
 // command line. `wrangler deploy` fails when a service binding names a Worker that does not exist in
-// the account, and a fresh Cloudflare account has neither `westpapua-watch-engine` (WATCH_NEWS) nor,
+// the account, and a fresh Cloudflare account has neither the news engine Worker (WATCH_NEWS) nor,
 // until the owner deploys it, `strata-resident-pi` (RESIDENT_PI). The code reads public news without
 // WATCH_NEWS and runs without the resident. The deploy workflow calls this when the repository
 // variable ETNOS_OMIT_SERVICES lists binding names (the internal note "cutover").

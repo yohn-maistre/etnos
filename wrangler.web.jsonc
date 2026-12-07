@@ -10,20 +10,20 @@
   "workers_dev": true,
   "preview_urls": false,
   "vars": {
-    "STRATA_ORIGIN": "https://etnos.space",
-    "STRATA_NODE": "preview",
-    "STRATA_AUTH_MODE": "atproto",
-    "STRATA_ENROLLMENT_MODE": "invite",
-    "STRATA_CLIENT_NAME": "ETNOS",
-    "STRATA_STEWARD_DID": "did:plc:uhhrncfqtpg26h24irfcpuma",
-    "STRATA_COLLECTION": "org.example.strata.post",
-    "STRATA_PUBLISHING_ENABLED": "false",
-    "STRATA_OAUTH_HOSTS": "bsky.social,public.api.bsky.app,plc.directory,.host.bsky.network",
-    "STRATA_DECISIONS_ENABLED": "true",
-    "STRATA_RESIDENT_RESEARCH": "on",
-    "STRATA_CATALOGUE": "tanah-papua",
+    "ETNOS_ORIGIN": "https://etnos.space",
+    "ETNOS_NODE": "preview",
+    "ETNOS_AUTH_MODE": "atproto",
+    "ETNOS_ENROLLMENT_MODE": "invite",
+    "ETNOS_CLIENT_NAME": "ETNOS",
+    "ETNOS_STEWARD_DID": "did:plc:uhhrncfqtpg26h24irfcpuma",
+    "ETNOS_COLLECTION": "org.example.strata.post",
+    "ETNOS_PUBLISHING_ENABLED": "false",
+    "ETNOS_OAUTH_HOSTS": "bsky.social,public.api.bsky.app,plc.directory,.host.bsky.network",
+    "ETNOS_DECISIONS_ENABLED": "true",
+    "ETNOS_RESIDENT_RESEARCH": "on",
+    "ETNOS_CATALOGUE": "tanah-papua",
     "ETNOS_SITUS_SUBDOMAINS": "on",
-    "STRATA_SOURCE_ORIGINS": "https://papua.antaranews.com,https://www.antaranews.com,https://westpapua.watch"
+    "ETNOS_SOURCE_ORIGINS": "https://papua.antaranews.com,https://www.antaranews.com,https://westpapua.watch"
   },
   "durable_objects": {
     "bindings": [

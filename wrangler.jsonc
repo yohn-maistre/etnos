@@ -1,3 +1,6 @@
+// The API-only build of src/worker.ts, without assets or service bindings: `npm run build:worker` (CI) and
+// `npm run dev:worker` use it. It is never deployed; the live Worker is deployed from wrangler.web.jsonc, whose
+// node settings these vars follow. The Worker, binding and class names are historical (see AGENTS.md).
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "strata-preview",
@@ -9,13 +12,13 @@
   "workers_dev": true,
   "preview_urls": false,
   "vars": {
-    "STRATA_ORIGIN": "https://strata-preview.giyaibo.workers.dev",
-    "STRATA_NODE": "preview",
-    "STRATA_AUTH_MODE": "atproto",
-    "STRATA_STEWARD_DID": "did:plc:uhhrncfqtpg26h24irfcpuma",
-    "STRATA_COLLECTION": "org.example.strata.post",
-    "STRATA_PUBLISHING_ENABLED": "false",
-    "STRATA_OAUTH_HOSTS": "bsky.social,public.api.bsky.app,plc.directory,.host.bsky.network"
+    "ETNOS_ORIGIN": "https://etnos.space",
+    "ETNOS_NODE": "preview",
+    "ETNOS_AUTH_MODE": "atproto",
+    "ETNOS_STEWARD_DID": "did:plc:uhhrncfqtpg26h24irfcpuma",
+    "ETNOS_COLLECTION": "org.example.strata.post",
+    "ETNOS_PUBLISHING_ENABLED": "false",
+    "ETNOS_OAUTH_HOSTS": "bsky.social,public.api.bsky.app,plc.directory,.host.bsky.network"
   },
   "durable_objects": {
     "bindings": [
