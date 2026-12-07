@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { eventDay, eventClock, eventWhen, witParts, eventAsk } from '../src/event-time.ts'
+import { eventDay, eventClock, eventWhen, witParts, eventAsk } from '../src/features/events/event-time.ts'
 
 const start = Date.parse('2026-12-05T08:00:00Z') // Saturday 5 December 2026, 17.00 WIT
 const now = Date.parse('2026-12-04T01:00:00Z')

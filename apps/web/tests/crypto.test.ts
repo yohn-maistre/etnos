@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import * as c from '../src/messaging/crypto.ts'
+import * as c from '../src/features/accounts/messaging/crypto.ts'
 const alice = crypto.randomUUID(),
   bob = crypto.randomUUID(),
   ad = crypto.randomUUID(),

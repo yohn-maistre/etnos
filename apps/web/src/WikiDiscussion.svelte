@@ -4,7 +4,7 @@
   import { SvelteURLSearchParams } from 'svelte/reactivity'
   import { MessageCircle, Link2 } from '@lucide/svelte'
   import { Button } from '$lib/components/ui/button/index.js'
-  import PostCard from './PostCard.svelte'
+  import PostCard from './features/posts/PostCard.svelte'
   import { request, type Post, type Auth, type Community, type Membership } from './lib/api'
   import { notify } from './lib/notifications.svelte'
   let { pageId, citations, auth, communities, memberships, onShare }: { pageId: string; citations: string[]; auth: Auth; communities: Community[]; memberships: Membership[]; onShare: (url: string) => void } = $props()

@@ -1,6 +1,6 @@
 import { m } from './paraglide/messages.js'
 import { intlLocale } from './lib/i18n.ts'
-// Entries of the Ensiklopedia, read from /v1/entri (src/entri.ts on the server): one shape for a place, a language,
+// Entries of the Ensiklopedia, read from /v1/entri (src/knowledge/entri.ts on the server): one shape for a place, a language,
 // a topic, a species, a landform, an object or a page. The index is fetched once per page load.
 import { request, type Post } from './lib/api'
 
@@ -25,18 +25,18 @@ export type Entry = {
   childCount: number
   article: { pageId: string; title: string; id: string; text: string; citations: string[]; created: number; review: string; language: string; perspective: string; untranslated?: boolean; author: Person | null; reviewer: Person | null } | null
   facts: { label: string; value: string; href?: string }[]
-  /** Checked local names from public communities' Kamus (picture questions, src/kamus-ask.ts). */
+  /** Checked local names from public communities' Kamus (picture questions, src/kamus/kamus-ask.ts). */
   localNames?: { name: string; language: string; community: { id: string; title: string } }[]
   media: { id: string; kind: string; title: string; subtitle: string | null; thumb: string | null }[]
   relations: { predicate: string; label: string; entry: Ref }[]
   related: Ref[]
   communities: { id: string; title: string; description: string; visibility: string; admission: string; via: { id: string; slug: string; title: string } | null }[]
   groups: { id: string; title: string }[]
-  /** The public lembaga that claimed this entry (P3, src/lembaga.ts), shown as "Dikelola oleh" in the rail. */
+  /** The public lembaga that claimed this entry (P3, src/community/lembaga.ts), shown as "Dikelola oleh" in the rail. */
   managedBy?: { id: string; title: string } | null
-  /** Open Kios offers in this place and below it (P3, src/kios.ts). */
+  /** Open Kios offers in this place and below it (P3, src/community/kios.ts). */
   kios?: KiosPlaceItem[]
-  /** Upcoming events at this place and notes after past ones, from public communities (src/events.ts). */
+  /** Upcoming events at this place and notes after past ones, from public communities (src/events/events.ts). */
   events?: import('./lib/api').EventItem[]
   eventNotes?: import('./lib/api').EventNote[]
   kamus: { communityId: string; title: string; language: string; languageName: string; entries: number; words: { lemma: string; gloss: string }[] }[]

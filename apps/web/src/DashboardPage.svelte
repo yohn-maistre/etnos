@@ -3,7 +3,7 @@
   import { intlLocale } from './lib/i18n.ts'
   // The Dasbor (the internal note "dasbor"): home for anyone who looks after something. The operator sees the
   // whole node in sections; every steward sees one card per community they look after. The server checks access on
-  // every request (src/angka.ts); this page only decides what to ask for.
+  // every request (src/ops/angka.ts); this page only decides what to ask for.
   import { CircleAlert, ChevronRight, LockKeyhole, ArrowUpRight, LayoutDashboard } from '@lucide/svelte'
   import { Button } from '$lib/components/ui/button/index.js'
   import DasborTabs from './DasborTabs.svelte'

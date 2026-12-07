@@ -4,7 +4,7 @@
  * same entries. It is case-insensitive, matches whole words only, and takes the longest name at each place in the
  * text, so "Danau Paniai" wins over "Paniai" and "Kabupaten Puncak Jaya" over "Puncak Jaya". One name that belongs to
  * two entries (the regency Puncak Jaya and the mountain Puncak Jaya) comes back once with both, so the author picks.
- * Links and @mentions are skipped. The server decides which names of an entry are matched (src/tentang.ts); this
+ * Links and @mentions are skipped. The server decides which names of an entry are matched (src/knowledge/tentang.ts); this
  * file only finds them.
  *
  * It lives in the web app so the dev server can serve it; the server imports it from here. It has no imports and no

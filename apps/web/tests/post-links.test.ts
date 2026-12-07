@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {firstPostUrl} from '../src/post-links.ts'
+import {firstPostUrl} from '../src/features/posts/post-links.ts'
 test('post previews preserve document links through formatting and exclude code/images/local or credentialed links',()=>{
  assert.equal(firstPostUrl('**[River knowledge](https://example.org/river)**',true),'https://example.org/river')
  assert.equal(firstPostUrl('[Study](https://example.org/Taxon_(name))',true),'https://example.org/Taxon_(name)')

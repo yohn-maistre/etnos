@@ -9,7 +9,7 @@
 
   type Claim = { id: string; kind: string; subject: string; statement: string; evidence: { text: string; source?: string }[]; proposer: { name: string; kind: string }; state: string; origin?: string; ask?: Ask }
   type Queue = { quorum: number; waiting: number; claims: Claim[] }
-  // With source "kamus" the deck shows the Kamus questions of a community (src/kamus-ask.ts): seed meanings, forms,
+  // With source "kamus" the deck shows the Kamus questions of a community (src/kamus/kamus-ask.ts): seed meanings, forms,
   // meanings from translations, frequent new words and others' answers. Each card also takes a word class and a
   // written correction, and answers go to the Kamus, which keeps them in Periksa claims.
   type Ask = { key: string; kind: string; form: string; text: string; gloss: string; wordClass: string; source: string; licence: string; examples: { postId: string; text: string }[] }

@@ -37,7 +37,7 @@ restoreNotificationPreferences()
 const stopScrollbarActivity = observeScrollbarActivity()
 import.meta.hot?.dispose(stopScrollbarActivity)
 if (location.pathname === '/recover-messages') {
-  void import('./RecoveryPage.svelte').then(({ default: Recovery }) =>
+  void import('./features/accounts/RecoveryPage.svelte').then(({ default: Recovery }) =>
     mount(Recovery, { target: document.getElementById('app')! }),
   )
 } else {

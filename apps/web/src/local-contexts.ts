@@ -1,4 +1,4 @@
-// Local Contexts Notices and Hub projects of the collections that ETNOS shows (src/local-contexts.ts,
+// Local Contexts Notices and Hub projects of the collections that ETNOS shows (src/knowledge/local-contexts.ts,
 // docs/decisions/local-contexts-2026-11-28.md). Loaded once per page view; the list is small and public.
 import { request } from './lib/api'
 

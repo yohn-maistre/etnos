@@ -8,7 +8,7 @@
   // - the basic wordlist from published datasets, not yet checked by speakers;
   // - other written sources of the language's seed, such as Steltenpool 1969 for Ekari, with their licence;
   // - the communities whose Kamus is in this language.
-  // NonCommercial sources carry their label wherever they show (src/licence.ts on the server).
+  // NonCommercial sources carry their label wherever they show (src/knowledge/licence.ts on the server).
   import { ArrowUpRight, Search, Square, Volume2 } from '@lucide/svelte'
   import { request } from './lib/api'
   import { licenceLabel, NC_LABEL } from './licence.ts'

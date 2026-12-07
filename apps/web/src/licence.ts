@@ -1,6 +1,6 @@
 // Licence labels in the interface. Sources under a NonCommercial licence (Papuan Voices, Steltenpool 1969) may
 // be shown on ETNOS, and each one carries a visible label wherever it is shown. The server keeps them out of
-// paid outputs (src/licence.ts).
+// paid outputs (src/knowledge/licence.ts).
 import { m } from './paraglide/messages.js'
 export const NC_LABEL = 'CC BY-NC 4.0 · ' + m.licence_nc_suffix()
 

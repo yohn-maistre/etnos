@@ -1,6 +1,6 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
-  // Dasbor, Sistem: the deployment as etnos.yaml (src/deployment.ts). The operator reads and downloads the
+  // Dasbor, Sistem: the deployment as etnos.yaml (src/ops/deployment.ts). The operator reads and downloads the
   // current file, pastes or chooses an edited copy, checks it and applies the settings this page can change.
   import { Download, FileUp, Check, CircleAlert, ArrowRight, ChevronRight } from '@lucide/svelte'
   import { Button } from '$lib/components/ui/button/index.js'

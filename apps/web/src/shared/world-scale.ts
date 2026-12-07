@@ -1,6 +1,6 @@
 // The world model's coordinates as the observatory draws them (the internal note "world-model-and-starter-data"
 // §5.2 and §9): size in log10 metres, pace in log10 seconds, and the level as one of seven colour bands of the
-// Integrative Levels Classification. The bands mirror src/world-model.ts (a test keeps the two equal); the colours
+// Integrative Levels Classification. The bands mirror src/knowledge/world-model.ts (a test keeps the two equal); the colours
 // were checked with a palette validator for both themes (DESIGN.md, data colours).
 
 export type BandKey = 'materi-langit' | 'batuan-bumi' | 'makhluk-hidup' | 'pikiran' | 'bahasa-ritus' | 'masyarakat-aturan' | 'buatan-pengetahuan'
@@ -21,7 +21,7 @@ export type Range = { lo: number; hi: number; basis: string; note?: string }
 export type World = { size: Range | null; pace: Range | null; level: { code: string; band: string; basis: string; note?: string } | null }
 
 /**
- * The span of each axis. It covers every class rule in src/world-model.ts (a millimetre object to a province, an hour
+ * The span of each axis. It covers every class rule in src/knowledge/world-model.ts (a millimetre object to a province, an hour
  * to mountain building), so new kinds of things land inside the frame without rescaling it, and the empty parts
  * show what is not recorded yet.
  */

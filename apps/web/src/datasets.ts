@@ -1,5 +1,5 @@
 import { intlLocale } from './lib/i18n.ts'
-// Dataset records as the API returns them (src/datasets.ts at the root: DCAT 3 and Croissant core fields, open tier
+// Dataset records as the API returns them (src/knowledge/datasets.ts at the root: DCAT 3 and Croissant core fields, open tier
 // only). ETNOS keeps metadata and links here, never the dataset's own files.
 import { m } from './paraglide/messages.js'
 import { request } from './lib/api'

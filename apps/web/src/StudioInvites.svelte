@@ -1,7 +1,7 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
   import { intlLocale } from './lib/i18n.ts'
-  // Dasbor, Undangan: the operator makes invitation links and works through the request queue (src/oauth.ts).
+  // Dasbor, Undangan: the operator makes invitation links and works through the request queue (src/accounts/oauth.ts).
   // A link made here is shown once, right after it is made; the node keeps only its hash. An approved request keeps
   // its link sealed on the node, so its ready message can be copied or sent by WhatsApp until the link is used.
   import { Copy, Link2, Plus, Check, X, MessageCircle } from '@lucide/svelte'

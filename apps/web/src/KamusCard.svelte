@@ -9,9 +9,9 @@
   import { request, type VoiceAttachment } from './lib/api'
   import { kamus, closeWord, refreshAnnotations } from './kamus-posts.svelte.ts'
   import { WORD_CLASSES, type WordClass } from './shared/kamus-text.ts'
-  import VoicePlayer from './VoicePlayer.svelte'
-  import VoiceRecorder from './VoiceRecorder.svelte'
-  import { uploadVoiceDraft, type VoiceDraft } from './voice'
+  import VoicePlayer from './features/posts/VoicePlayer.svelte'
+  import VoiceRecorder from './features/posts/VoiceRecorder.svelte'
+  import { uploadVoiceDraft, type VoiceDraft } from './features/posts/voice'
 
   type Claim = { id: string; state: string; yes: number; no: number; mine: string | null; proposedByMe: boolean }
   type Sense = { id: string; lemma: string; gloss: string; pos: string; dialect: string; variants: { form: string; dialect: string }[]; source: string; licence: string; page: number | null; state: string }

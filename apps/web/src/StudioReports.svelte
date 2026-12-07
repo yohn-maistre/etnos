@@ -1,6 +1,6 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
-  // Dasbor, Moderasi: every report on the node for its operator (src/reports.ts). Post reports also stay with
+  // Dasbor, Moderasi: every report on the node for its operator (src/community/reports.ts). Post reports also stay with
   // the community's moderators; a decision here closes them there too. Reporters are not named.
   import { Flag } from '@lucide/svelte'
   import { Button } from '$lib/components/ui/button/index.js'

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
-  // The Kamus card under one post of a thread (src/kamus-card.ts). It swipes through the words that a written
+  // The Kamus card under one post of a thread (src/kamus/kamus-card.ts). It swipes through the words that a written
   // source holds and asks whether the source's meaning is still used: Ya, Bukan (with today's meaning written here)
   // or Tidak tahu. Answers go to the community's Periksa; the node writes Aksara's lines, no model is involved.
   import emblaCarouselSvelte from 'embla-carousel-svelte'

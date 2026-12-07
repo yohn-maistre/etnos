@@ -9,7 +9,7 @@
   import { initials } from './lib/api'
   import { avatarTone } from './lib/avatar-tone'
   import type { Entry } from './entri'
-  import KiosPlace from './KiosPlace.svelte'
+  import KiosPlace from './features/community/KiosPlace.svelte'
 
   let { entry, inline = false }: { entry: Entry; inline?: boolean } = $props()
   const uid = $props.id()

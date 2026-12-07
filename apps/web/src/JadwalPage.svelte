@@ -4,7 +4,7 @@
   // /v1/aksara/jadwal (today's slots) and the public feed filtered to Aksara.
   import { Sparkle, ArrowUpRight } from '@lucide/svelte'
   import { request, relativeDate } from './lib/api'
-  import { setHomeFilter } from './home-filter.svelte'
+  import { setHomeFilter } from './features/posts/home-filter.svelte'
   import { Button } from '$lib/components/ui/button/index.js'
   type Program = { id: string; label: string; at: string; skill: string; days: number[] | null; latest: { id: string; path: string; created: number } | null }
   type Slot = { id: string; label: string; at: string; state: 'menunggu' | 'berjalan' | 'selesai' | 'diam' | 'dilewati'; post: { id: string; path?: string } | null }

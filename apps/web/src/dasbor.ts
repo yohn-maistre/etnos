@@ -1,6 +1,6 @@
 import { m } from './paraglide/messages.js'
 import { intlLocale } from './lib/i18n.ts'
-// Types and formatting for the Dasbor (the internal note "dasbor"; server: src/angka.ts and src/dasbor.ts).
+// Types and formatting for the Dasbor (the internal note "dasbor"; server: src/ops/angka.ts and src/ops/dasbor.ts).
 // Counts arrive already masked: a community's small numbers come as "<5" and are never seen here as numbers.
 
 export type DasborSection = 'ringkasan' | 'angka' | 'undangan' | 'moderasi' | 'aksara' | 'konten' | 'sistem' | 'agents'

@@ -3,7 +3,7 @@
 // server already decided the viewer may see.
 import type { Proposal } from './lib/api'
 
-/** A citation that names a news-desk story (mirrors src/wiki.ts newsStoryId). */
+/** A citation that names a news-desk story (mirrors src/knowledge/wiki.ts newsStoryId). */
 export function newsStoryId(url: string): string | null {
   try {
     const u = new URL(url)

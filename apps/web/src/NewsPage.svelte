@@ -4,7 +4,7 @@
   import { ArrowUpRight, Share2, MessageCircle, MapPin, BookOpen } from '@lucide/svelte'
   import { Button } from '$lib/components/ui/button/index.js'
   import ContentSkeleton from './components/ContentSkeleton.svelte'
-  import PostCard from './PostCard.svelte'
+  import PostCard from './features/posts/PostCard.svelte'
   import LocatorMap from './LocatorMap.svelte'
   import {
     request,

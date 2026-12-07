@@ -8,7 +8,7 @@
   import { m } from './paraglide/messages.js'
   import { placeScope, setPlaceScope } from './place-scope.svelte'
   import { scopeRegions } from './scope-region.svelte'
-  import { homeFilter, setHomeFilter, type HomeKind, type HomeSort } from './home-filter.svelte'
+  import { homeFilter, setHomeFilter, type HomeKind, type HomeSort } from './features/posts/home-filter.svelte'
   type Feed = 'new' | 'mine' | 'following'
   let {
     onChange,

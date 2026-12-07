@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { jenisSections, jenisOf, JENIS } from '../src/lembaga-jenis.ts'
+import { jenisSections, jenisOf, JENIS } from '../src/features/community/lembaga-jenis.ts'
 
 const g = (id: string, slug?: string) => ({ id, contexts: slug ? [{ slug: 'nabire', facet: 'regency' }, { slug, facet: 'institution-kind' }] : [] })
 

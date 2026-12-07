@@ -14,7 +14,7 @@
   import type { Atlas } from './RegionArt.svelte'
   import LandscapePrint from './components/LandscapePrint.svelte'
   import JelajahEnsiklopedia from './JelajahEnsiklopedia.svelte'
-  import EventList from './EventList.svelte'
+  import EventList from './features/events/EventList.svelte'
   import { request, type Auth, type Community, type EventItem } from './lib/api'
   import { beginRequest } from './lib/network.svelte'
   import { loadMap, type MapData } from './observatory'
@@ -43,7 +43,7 @@
       settle(loadMap().then((d) => (map = d))),
       settle(loadAtlasLangs().then((l) => (langs = l))),
       settle(loadAtlas().then((a) => (atlas = a))),
-      // Upcoming events of public communities (src/events.ts). The section shows only when there are some.
+      // Upcoming events of public communities (src/events/events.ts). The section shows only when there are some.
       settle(request<{ items: EventItem[] }>('/v1/events?public=1&limit=6', undefined, abort.signal, true).then((r) => (events = r.items))),
     ]).then(done)
     return () => {

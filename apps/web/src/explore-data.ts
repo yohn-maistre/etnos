@@ -2,7 +2,7 @@
 // it belongs to. Both build from the same public context list and the bundled atlas, so a layer, a language group
 // or a topic branch reads the same in both places.
 import { request } from './lib/api'
-import { contextTree } from './context-tree'
+import { contextTree } from './features/community/context-tree'
 import type { MapData } from './observatory'
 /** One customary region on Jelajah, with its kabupaten and counts. */
 export type RegionLayer = {

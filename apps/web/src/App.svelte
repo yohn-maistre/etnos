@@ -1,7 +1,7 @@
 <script lang="ts">
   import {avatarTone} from './lib/avatar-tone'
   import NotificationHost from './components/NotificationHost.svelte'
-  import TandaiPrompt from './TandaiPrompt.svelte'
+  import TandaiPrompt from './features/posts/TandaiPrompt.svelte'
   import { notify, notifyError, dismissNotifications } from './lib/notifications.svelte'
   import { tabScroll } from './lib/tab-scroll'
   import { onMount, tick, untrack } from 'svelte'
@@ -28,45 +28,45 @@
     Flag,
   } from '@lucide/svelte'
   import DiscoveryPage from './DiscoveryPage.svelte'
-  import CommunityDirectory from './CommunityDirectory.svelte'
+  import CommunityDirectory from './features/community/CommunityDirectory.svelte'
   import { pulse } from './lib/network.svelte'
   import RouteProgress from './components/RouteProgress.svelte'
   import ContentSkeleton from './components/ContentSkeleton.svelte'
-  import FeedRefresh from './FeedRefresh.svelte'
+  import FeedRefresh from './features/posts/FeedRefresh.svelte'
   import NewsSection from './NewsSection.svelte'
   import WikiSourceNotes from './WikiSourceNotes.svelte'
   import WikiContents from './WikiContents.svelte'
   import { placeScope } from './place-scope.svelte'
-  import { homeFilter, setHomeFilter, homeFilterParams } from './home-filter.svelte'
-  import VaultTransfer from './messaging/VaultTransfer.svelte'
-  import SearchDialog from './SearchDialog.svelte'
-  import SearchPage from './SearchPage.svelte'
-  import ThreadView from './ThreadView.svelte'
-  import PostComposer from './PostComposer.svelte'
+  import { homeFilter, setHomeFilter, homeFilterParams } from './features/posts/home-filter.svelte'
+  import VaultTransfer from './features/accounts/messaging/VaultTransfer.svelte'
+  import SearchDialog from './features/posts/SearchDialog.svelte'
+  import SearchPage from './features/posts/SearchPage.svelte'
+  import ThreadView from './features/posts/ThreadView.svelte'
+  import PostComposer from './features/posts/PostComposer.svelte'
   import SkyStrip from './components/SkyStrip.svelte'
-  import PostCard from './PostCard.svelte'
+  import PostCard from './features/posts/PostCard.svelte'
   import PlatformShell from './components/PlatformShell.svelte'
-  import SpacesLab from './SpacesLab.svelte'
-  import ActivityPage from './ActivityPage.svelte'
-  import AppearancePanel from './AppearancePanel.svelte'
-  import PushPreference from './PushPreference.svelte'
-  import ReportDialog from './ReportDialog.svelte'
-  import { disablePush, renewPush } from './push'
+  import SpacesLab from './features/community/SpacesLab.svelte'
+  import ActivityPage from './features/accounts/ActivityPage.svelte'
+  import AppearancePanel from './features/accounts/AppearancePanel.svelte'
+  import PushPreference from './features/accounts/PushPreference.svelte'
+  import ReportDialog from './features/community/ReportDialog.svelte'
+  import { disablePush, renewPush } from './features/accounts/push'
   /** The node's copy of this device's push subscription is renewed once per visit. */
   let reportProfile = $state(false),
     reportCommunity = $state(false)
   let pushRenewed = false,
     firstRunShown = false
-  import WelcomeDialog from './WelcomeDialog.svelte'
-  import CommunityPlaces from './CommunityPlaces.svelte'
-  import KiosBlock from './KiosBlock.svelte'
-  import CommunityLabels, { type LabelCtx } from './CommunityLabels.svelte'
+  import WelcomeDialog from './features/accounts/WelcomeDialog.svelte'
+  import CommunityPlaces from './features/community/CommunityPlaces.svelte'
+  import KiosBlock from './features/community/KiosBlock.svelte'
+  import CommunityLabels, { type LabelCtx } from './features/community/CommunityLabels.svelte'
   import LandscapePrint from './components/LandscapePrint.svelte'
-  import ThreadEnd from './ThreadEnd.svelte'
-  import ProfileCover from './ProfileCover.svelte'
+  import ThreadEnd from './features/posts/ThreadEnd.svelte'
+  import ProfileCover from './features/accounts/ProfileCover.svelte'
   import { communityArtwork } from './lib/site-branding'
-  import { hasSeenWelcome, rememberWelcome, safeBrowsePath, hasBootedThisSession, rememberBoot } from './welcome'
-  import FeaturePages from './FeaturePages.svelte'
+  import { hasSeenWelcome, rememberWelcome, safeBrowsePath, hasBootedThisSession, rememberBoot } from './features/accounts/welcome'
+  import FeaturePages from './features/community/FeaturePages.svelte'
   import EntryPage from './EntryPage.svelte'
   import EntryRail from './EntryRail.svelte'
   import { entryRail } from './entry-rail.svelte'
@@ -89,14 +89,14 @@
   import { Input } from '$lib/components/ui/input/index.js'
   import { Textarea } from '$lib/components/ui/textarea/index.js'
   import { Label } from '$lib/components/ui/label/index.js'
-  import CommunitySettings from './CommunitySettings.svelte'
-  import CommunitySeasons from './CommunitySeasons.svelte'
-  import FoundingRoom from './FoundingRoom.svelte'
-  import JoinFounding from './JoinFounding.svelte'
-  import { rememberLink } from './founding-links'
+  import CommunitySettings from './features/community/CommunitySettings.svelte'
+  import CommunitySeasons from './features/events/CommunitySeasons.svelte'
+  import FoundingRoom from './features/community/FoundingRoom.svelte'
+  import JoinFounding from './features/community/JoinFounding.svelte'
+  import { rememberLink } from './features/community/founding-links'
   import Choice from './components/Choice.svelte'
   import { kamus as kamusWords, setKamusViewer } from './kamus-posts.svelte.ts'
-  import CommunityKindPicker from './CommunityKindPicker.svelte'
+  import CommunityKindPicker from './features/community/CommunityKindPicker.svelte'
   import * as Card from '$lib/components/ui/card/index.js'
   import * as AlertDialog from '$lib/components/ui/alert-dialog/index.js'
   import * as Dialog from '$lib/components/ui/dialog/index.js'
@@ -594,7 +594,7 @@
         rememberWelcome()
       }
       setCsrf(identity.csrf)
-      // The first-run screen, once per account (src/first-run.ts). Skipping it is one tap.
+      // The first-run screen, once per account (src/community/first-run.ts). Skipping it is one tap.
       if (identity.firstRun && path !== '/mulai' && !firstRunShown) {
         firstRunShown = true
         navigate('/mulai')
@@ -1143,8 +1143,8 @@
           composeKind = 'poll'
         }}
       />{/await}
-  {:else if path === '/privasi'}{#await import('./PrivacyPage.svelte') then module}<module.default />{/await}
-  {:else if path === '/tentang'}{#await import('./AboutPage.svelte') then module}<module.default />{/await}
+  {:else if path === '/privasi'}{#await import('./features/about/PrivacyPage.svelte') then module}<module.default />{/await}
+  {:else if path === '/tentang'}{#await import('./features/about/AboutPage.svelte') then module}<module.default />{/await}
   {:else if path === '/lini-masa'}{#await import('./Timeline.svelte') then module}<module.default />{/await}
   {:else if path === '/news'}{#await import('./NewsIndex.svelte') then module}<module.default
         {search}
@@ -1161,13 +1161,13 @@
   {:else if parts[0] === 'knowledge' || (parts[0] === 'wiki' && parts[1] === 'notes')}
     {#await import('./KnowledgePage.svelte') then module}<module.default {auth} {path} {navigate}/>{/await}
   {:else if path === '/offers'}
-    {#await import('./OfferingCatalog.svelte') then module}<module.default {auth} {communities} {memberships} onCreate={()=>startOffering()}/>{/await}
+    {#await import('./features/community/OfferingCatalog.svelte') then module}<module.default {auth} {communities} {memberships} onCreate={()=>startOffering()}/>{/await}
   {:else if parts[0] === 'dashboard' && (!parts[1] || DASBOR.includes(parts[1])) && !parts[2]}
     {#await import('./DashboardPage.svelte')}<ContentSkeleton />{:then module}<module.default {auth} section={(parts[1] ?? 'ringkasan') as import('./dasbor').DasborSection} />{/await}
   {:else if path === '/mulai'}
-    {#await import('./FirstRun.svelte')}<ContentSkeleton />{:then module}<module.default {auth} {navigate} onDone={() => (auth = { ...auth, firstRun: false })} />{/await}
+    {#await import('./features/community/FirstRun.svelte')}<ContentSkeleton />{:then module}<module.default {auth} {navigate} onDone={() => (auth = { ...auth, firstRun: false })} />{/await}
   {:else if path === '/agents'}
-    {#await import('./AgentConnections.svelte') then module}<module.default
+    {#await import('./features/agents/AgentConnections.svelte') then module}<module.default
         {auth}
       />{/await}
   {:else if path === '/preferences'}
@@ -1237,7 +1237,7 @@
         </Button>{/if}
     </Card.Root>
   {:else if parts[0] === 'messages'}
-    {#await import('./MessagingPage.svelte') then module}<module.default
+    {#await import('./features/accounts/messaging/MessagingPage.svelte') then module}<module.default
         {auth}
         {path}
         {search}
@@ -1270,7 +1270,7 @@
       {navigate}
     />
   {:else if parts[0] === 'groups' && parts[1] && parts[2] === 'situs'}
-    {#await import('./SitusEditor.svelte')}<ContentSkeleton />{:then module}<module.default groupId={parts[1]} {auth} />{/await}
+    {#await import('./features/situs/SitusEditor.svelte')}<ContentSkeleton />{:then module}<module.default groupId={parts[1]} {auth} />{/await}
   {:else if ['groups', 'work', 'contexts', 'explore'].includes(parts[0])}
     <FeaturePages
       {path}
@@ -1405,7 +1405,7 @@
           </Tabs.List>
         </div>
         <Tabs.Content value={tab}>
-          {#if tab==='kelola' && (isSteward(community.id) || auth.steward)}{#await import('./CommunityKelola.svelte')}<ContentSkeleton />{:then module}<module.default {community} steward={isSteward(community.id)} onSettings={() => open('manage', community!.id)} />{/await}{:else if tab==='events'}{#await import('./CommunityEvents.svelte') then module}<module.default communityId={community.id} member={isMember(community.id)} onCreate={() => { open('compose', community!.id); composeKind = 'event' }}/>{/await}{:else if tab==='kamus'}{#await import('./KamusTab.svelte') then module}<module.default communityId={community.id} title={community.title} steward={isSteward(community.id)} operator={auth.steward} member={isMember(community.id)} visibility={community.visibility} onChanged={() => { kamusStarted[community.id] = true; periksaTick++ }}/>{/await}{:else if tab==='offers'}{#await import('./OfferingCatalog.svelte') then module}<module.default {auth} {communities} {memberships} communityId={community.id} compact onCreate={()=>startOffering(community.id)}/>{/await}{:else if tab === 'voices'}{#await import('./EngagementPage.svelte') then module}<module.default
+          {#if tab==='kelola' && (isSteward(community.id) || auth.steward)}{#await import('./features/community/CommunityKelola.svelte')}<ContentSkeleton />{:then module}<module.default {community} steward={isSteward(community.id)} onSettings={() => open('manage', community!.id)} />{/await}{:else if tab==='events'}{#await import('./features/events/CommunityEvents.svelte') then module}<module.default communityId={community.id} member={isMember(community.id)} onCreate={() => { open('compose', community!.id); composeKind = 'event' }}/>{/await}{:else if tab==='kamus'}{#await import('./KamusTab.svelte') then module}<module.default communityId={community.id} title={community.title} steward={isSteward(community.id)} operator={auth.steward} member={isMember(community.id)} visibility={community.visibility} onChanged={() => { kamusStarted[community.id] = true; periksaTick++ }}/>{/await}{:else if tab==='offers'}{#await import('./features/community/OfferingCatalog.svelte') then module}<module.default {auth} {communities} {memberships} communityId={community.id} compact onCreate={()=>startOffering(community.id)}/>{/await}{:else if tab === 'voices'}{#await import('./EngagementPage.svelte') then module}<module.default
                 {auth}
                 communityId={community.id}
                 onAsk={() => {
@@ -1427,7 +1427,7 @@
                     : m.community_about_open()}
               </p>
               {#if community.visibility !== 'public' && currentMembership}
-                {#await import('./AtSpaceCard.svelte') then module}
+                {#await import('./features/community/AtSpaceCard.svelte') then module}
                   <module.default communityId={community.id} />
                 {/await}
               {/if}
@@ -1539,7 +1539,7 @@
         <h2>{m.thread_unavailable()}</h2>
       </div>{/if}
   {:else if parts[0] === 'gabung' && !foundingLink()}
-    {#await import('./JoinInvite.svelte')}<ContentSkeleton />{:then module}<module.default actor={auth.actor ?? null} />{/await}
+    {#await import('./features/accounts/JoinInvite.svelte')}<ContentSkeleton />{:then module}<module.default actor={auth.actor ?? null} />{/await}
   {:else if parts[0] === 'gabung'}
     <JoinFounding
       actor={auth.actor ?? null}
@@ -1591,7 +1591,7 @@
               </Button>
               {#if auth.actor && auth.actor.id !== actor.id}<Button variant="ghost" size="icon" aria-label={m.profile_report()} title={m.profile_report()} onclick={() => (reportProfile = true)}><Flag size={18} /></Button>
                 <ReportDialog bind:open={reportProfile} kind="profile" target={actor.id} />{/if}
-              {#if auth.actor?.id === actor.id && actor.kind === 'human'}{#await import('./ProfileEdit.svelte') then module}<module.default
+              {#if auth.actor?.id === actor.id && actor.kind === 'human'}{#await import('./features/accounts/ProfileEdit.svelte') then module}<module.default
                     {actor}
                     onSaved={(fields) => {
                       if (profile) profile = { ...profile, ...fields }
@@ -1686,7 +1686,7 @@
             </button>{/each}
         </div>
       </div>
-      {#if profileTab==='offerings'}{#await import('./OfferingCatalog.svelte') then module}<module.default {auth} {communities} {memberships} authorId={actor.id} compact onCreate={auth.actor?.id===actor.id?()=>startOffering():undefined}/>{/await}{:else}
+      {#if profileTab==='offerings'}{#await import('./features/community/OfferingCatalog.svelte') then module}<module.default {auth} {communities} {memberships} authorId={actor.id} compact onCreate={auth.actor?.id===actor.id?()=>startOffering():undefined}/>{/await}{:else}
       {#each profilePosts as p}<PostCard
           post={p}
           community={communities.find((c) => c.id === p.community_id)}
@@ -2214,7 +2214,7 @@
           <div class="wiki-editor-field">
             <Label>
               {m.wiki_body()}
-            </Label>{#await import('./DocumentEditor.svelte') then module}<module.default
+            </Label>{#await import('./features/posts/DocumentEditor.svelte') then module}<module.default
                 bind:value={text}
                 label={m.wiki_body_label()}
                 max={50000}

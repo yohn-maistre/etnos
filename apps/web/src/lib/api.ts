@@ -299,7 +299,7 @@ export function apiErrorMessage(status: number) {
     return m.error_409()
   if (status === 413)
     return m.error_413()
-  // Offers and requests that break a Kios house rule (src/kios-rules.ts on the server).
+  // Offers and requests that break a Kios house rule (src/community/kios-rules.ts on the server).
   if (status === 422)
     return m.error_422()
   if (status === 429)
@@ -362,7 +362,7 @@ export type ActivityInbox = {
   window: number
 }
 
-/** An upcoming or past event, as listed by GET /v1/events (src/events.ts). */
+/** An upcoming or past event, as listed by GET /v1/events (src/events/events.ts). */
 export type EventItem = {
   id: string
   title: string
@@ -399,13 +399,13 @@ export type EventDraft = {
 /** Aksara's event cards in one thread: GET /v1/posts/<id>/events. */
 export type EventThread = {
   rootId: string
-  /** Aksara's register in this thread, chosen by the node (src/aksara-register.ts). */
+  /** Aksara's register in this thread, chosen by the node (src/aksara/aksara-register.ts). */
   register?: 'santai' | 'tenang'
   answers: { postId: string; kind: 'list' | 'draft'; created: number; text: string; items: EventItem[] }[]
   draft: EventDraft | null
   followup: { asked: number; text: string; canNote: boolean; note: { id: string; text: string } | null } | null
 }
-/** The Kamus card in a thread (src/kamus-card.ts): one card per post, for members of a community linked to a language. */
+/** The Kamus card in a thread (src/kamus/kamus-card.ts): one card per post, for members of a community linked to a language. */
 export type KamusCardWord = { key: string; form: string; lemma: string; gloss: string; source: string; citation: string; page: number | null; licence: string; nonCommercial: boolean }
 export type KamusThreadCards = {
   rootId: string
