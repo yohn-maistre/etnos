@@ -26,3 +26,4 @@ pds.env
 # Local agent worktrees
 .claude/worktrees/
 seed/wiki/pages/*.receipts.json
+apps/web/project.inlang/cache/
