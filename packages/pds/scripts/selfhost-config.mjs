@@ -51,6 +51,7 @@ ${bindings}
     (name = "SPACES_INDEX", durableObjectNamespace = "HostedSpaceIndexDurableObject"),
     (name = "FIREHOSE", durableObjectNamespace = "HostFirehoseDurableObject"),
   ],
+  # The strata-pds-* keys are historical: workerd files each namespace's stored data under its key.
   durableObjectNamespaces = [
     (className = "HostedAccountDurableObject", uniqueKey = "strata-pds-account", enableSql = true),
     (className = "AuthHubDurableObject", uniqueKey = "strata-pds-auth-hub", enableSql = true),
