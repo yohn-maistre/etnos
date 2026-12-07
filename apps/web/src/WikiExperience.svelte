@@ -9,7 +9,7 @@
     FileText,
     Type,
   } from '@lucide/svelte'
-  import { markdown } from './markdown'
+  import { markdown } from './lib/markdown'
   import { wikiDiff, languageName } from './wiki-diff'
   import {
     relativeDate,
@@ -19,21 +19,21 @@
     type Community,
     type Membership,
     type Auth,
-  } from './api'
+  } from './lib/api'
   import { Button } from '$lib/components/ui/button/index.js'
   import WikiViewerLinks from './WikiViewerLinks.svelte'
   import './styles/observatorium.css'
   import WikiDiscussion from './WikiDiscussion.svelte'
   import WikiContents from './WikiContents.svelte'
   import { loadMap, highlandRegions, type MapData } from './observatory'
-  import { siteBranding } from './site-branding'
+  import { siteBranding } from './lib/site-branding'
   import WikiVoices from './WikiVoices.svelte'
   import WikiSourceNotes from './WikiSourceNotes.svelte'
   import WikiTrail from './WikiTrail.svelte'
   import WikiPeriod from './WikiPeriod.svelte'
   import { voices as pageVoices } from './wiki-sources'
-  import LandscapePrint from './LandscapePrint.svelte'
-  import { readStored, writeStored } from './device-storage.ts'
+  import LandscapePrint from './components/LandscapePrint.svelte'
+  import { readStored, writeStored } from './lib/device-storage.ts'
   let {
     page,
     pages,

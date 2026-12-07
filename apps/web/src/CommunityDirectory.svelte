@@ -1,5 +1,5 @@
 <script lang="ts">
-  import {avatarTone} from './avatar-tone'
+  import {avatarTone} from './lib/avatar-tone'
   import {
     Users,
     Building2,
@@ -22,11 +22,11 @@
     type Auth,
     type Community,
     type Membership,
-  } from './api'
-  import Choice from './Choice.svelte'
+  } from './lib/api'
+  import Choice from './components/Choice.svelte'
   import { m } from './paraglide/messages.js'
-  import ContentSkeleton from './ContentSkeleton.svelte'
-  import { tabScroll } from './tab-scroll'
+  import ContentSkeleton from './components/ContentSkeleton.svelte'
+  import { tabScroll } from './lib/tab-scroll'
   import { Button } from '$lib/components/ui/button/index.js'
   import { Input } from '$lib/components/ui/input/index.js'
   type View = 'rooms' | 'organizations' | 'places' | 'topics' | 'joined'

@@ -4,7 +4,7 @@
   import { ChevronLeft, ChevronRight, X } from '@lucide/svelte'
   import PostText from './PostText.svelte'
   import { m } from './paraglide/messages.js'
-  import type { MediaAttachment } from './api'
+  import type { MediaAttachment } from './lib/api'
   let {
     images,
     caption = '',

@@ -2,7 +2,7 @@
 // the one word card that is open. The server decides every underline from its own copy of the post
 // (GET /v1/kamus/annotate); this module only batches the requests for the posts on screen.
 import { m } from './paraglide/messages.js'
-import { request } from './api'
+import { request } from './lib/api'
 import type { WordClass } from './shared/kamus-text.ts'
 
 /** u: underlined words as [word, question key, kind]; c: checked words as [word, class]; a: number of Artinya. */

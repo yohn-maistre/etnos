@@ -1,6 +1,6 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
-  import { intlLocale } from './i18n.ts'
+  import { intlLocale } from './lib/i18n.ts'
   // The one index of languages (/wiki/jenis/bahasa), map-first (the internal note "bahasa-consolidation").
   // The map is Peta Kata's own map with every language of the catalogue at its Glottolog point: a filled point in
   // its family colour where the language has words, a faint ring where it has none. A tap opens a card that leads
@@ -9,7 +9,7 @@
   // row to the Kamus tab of its page. Filters live in the address, so a filtered list can be shared.
   import { onMount } from 'svelte'
   import { ArrowUpRight, X } from '@lucide/svelte'
-  import { request } from './api'
+  import { request } from './lib/api'
   import { shortCount, inScope, type EntryIndex, type IndexEntry } from './entri'
   import { placeScope } from './place-scope.svelte'
   import { OBSERVATORY_NAME } from './observatory-name.ts'

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
   import { ArrowUpRight, Hash, Sparkles } from '@lucide/svelte'
-  import { request, type Post } from './api'
+  import { request, type Post } from './lib/api'
 
   type ClassifiedTopic = { slug: string; title: string; score: number }
   type RelatedHit = {

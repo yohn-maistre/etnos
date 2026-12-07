@@ -3,7 +3,7 @@
   import { Volume2, VolumeX } from '@lucide/svelte'
   import { Button } from '$lib/components/ui/button/index.js'
   import { Label } from '$lib/components/ui/label/index.js'
-  import { notificationPreferences, notifyInfo } from './notifications.svelte'
+  import { notificationPreferences, notifyInfo } from './lib/notifications.svelte'
 </script>
 
 <section class="notification-preferences" aria-label={m.notif_sound()}>

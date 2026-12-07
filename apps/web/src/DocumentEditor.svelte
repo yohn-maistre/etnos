@@ -1,13 +1,13 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
-  import { intlLocale } from './i18n.ts'
+  import { intlLocale } from './lib/i18n.ts'
   import { onMount, untrack, tick } from 'svelte'
-  import { autosizeText } from './autosize-text'
+  import { autosizeText } from './lib/autosize-text'
   import { Editor } from '@tiptap/core'
   import StarterKit from '@tiptap/starter-kit'
   import { Markdown } from '@tiptap/markdown'
   import Image from '@tiptap/extension-image'
-  import type {ResidentChoice} from './api'
+  import type {ResidentChoice} from './lib/api'
   import AksaraPicker from './AksaraPicker.svelte'
   const ownImage = (src: unknown) =>
     typeof src === 'string' && /^\/v1\/media\/[-a-f0-9]{36}$/.test(src)

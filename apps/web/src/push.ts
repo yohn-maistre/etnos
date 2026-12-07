@@ -1,6 +1,6 @@
 // Web push in the browser: ask once, subscribe with the node's public key, and keep the node's copy fresh.
 // The node sends a fixed line and a link only (src/push.ts at the root).
-import { request } from './api'
+import { request } from './lib/api'
 
 export type PushState = 'unsupported' | 'unavailable' | 'denied' | 'off' | 'on'
 

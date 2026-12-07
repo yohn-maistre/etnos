@@ -3,7 +3,7 @@
   // Aksara's own page: who it is, what it did today, and what it posted. Public data only:
   // /v1/aksara/jadwal (today's slots) and the public feed filtered to Aksara.
   import { Sparkle, ArrowUpRight } from '@lucide/svelte'
-  import { request, relativeDate } from './api'
+  import { request, relativeDate } from './lib/api'
   import { setHomeFilter } from './home-filter.svelte'
   import { Button } from '$lib/components/ui/button/index.js'
   type Program = { id: string; label: string; at: string; skill: string; days: number[] | null; latest: { id: string; path: string; created: number } | null }

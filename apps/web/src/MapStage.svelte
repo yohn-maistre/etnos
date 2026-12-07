@@ -8,7 +8,7 @@
   import { onMount, untrack } from 'svelte'
   import { prefersReducedMotion } from 'svelte/motion'
   import { Box, Minus, Plus, RotateCcw } from '@lucide/svelte'
-  import { appearance } from './appearance.svelte'
+  import { appearance } from './lib/appearance.svelte'
   import { BANDS, ILC, PACE, PACE_TICKS, SIZE, SIZE_TICKS, bandOf, paceWords, rangeWords, sizeWords } from './shared/world-scale.ts'
   import {
     BOX, LENS_LABEL, bidangLayout, dataDomain, hubunganLayout, kebutuhanLayout, petaLayout, skalaLayout, tingkatLayout,

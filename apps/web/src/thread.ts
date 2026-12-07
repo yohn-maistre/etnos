@@ -1,4 +1,4 @@
-import type { Post } from './api'
+import type { Post } from './lib/api'
 export type ReplyNode = {
   post: Post
   children: ReplyNode[]

@@ -1,7 +1,7 @@
 // Real local engine; delayed requests exercise overlapping network activity.
 import assert from 'node:assert/strict'
 import {chromium,origin,Etnos,api,artifactDir} from './environment.mjs'
-import {contrast} from '../../src/appearance-color.ts'
+import {contrast} from '../../src/lib/appearance-color.ts'
 const s=new Etnos(':memory:',origin),owner=s.provision('did:web:refinement-fixture.example','Synthetic neighbor')
 const room=s.createCommunity(owner.actor.id,'Synthetic public commons','A short community description.','public')
 const hidden=s.createCommunity(owner.actor.id,'Protected language fixture','Not for public discovery.','hidden-private')

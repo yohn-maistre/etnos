@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { m } from './paraglide/messages.js'
+  import { m } from '../paraglide/messages.js'
   import { untrack } from 'svelte'
-  import { network } from './network.svelte'
-  import { palettes } from './appearance.svelte'
+  import { network } from '../lib/network.svelte'
+  import { palettes } from '../lib/appearance.svelte'
   let visible = $state(false), completing = $state(false), progress = $state(0)
   const pending = $derived(network.pending > 0)
   const gradient = palettes.map(p => p.color).join(',')

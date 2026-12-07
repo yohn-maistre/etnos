@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFileSync } from 'node:fs'
-import { resolveLocale } from '../src/i18n.ts'
+import { resolveLocale } from '../src/lib/i18n.ts'
 // @ts-expect-error plain JavaScript module without types
 import { leftovers, staleAllows } from '../scripts/i18n-leftovers.mjs'
 

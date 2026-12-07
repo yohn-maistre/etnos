@@ -1,6 +1,6 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
-  import { intlLocale } from './i18n.ts'
+  import { intlLocale } from './lib/i18n.ts'
   // The Kamus tab of a language's entry page (/wiki/<slug>?tab=kamus), the one home of that language's words
   // (the internal note "bahasa-consolidation"). Four parts, each with its source and state:
   // - words from the Kamus of public communities (never private ones, never words marked sensitive), with the
@@ -10,7 +10,7 @@
   // - the communities whose Kamus is in this language.
   // NonCommercial sources carry their label wherever they show (src/licence.ts on the server).
   import { ArrowUpRight, Search, Square, Volume2 } from '@lucide/svelte'
-  import { request } from './api'
+  import { request } from './lib/api'
   import { licenceLabel, NC_LABEL } from './licence.ts'
   import LocalContextsNotices from './LocalContextsNotices.svelte'
 

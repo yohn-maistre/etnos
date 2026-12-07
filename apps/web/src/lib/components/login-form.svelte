@@ -12,7 +12,7 @@
   import { Checkbox } from '$lib/components/ui/checkbox/index.js'
   import { ArrowUpRight, LoaderCircle, KeyRound } from '@lucide/svelte'
   import { onMount, untrack } from 'svelte'
-  import { request } from '../../api'
+  import { request } from '../api'
   import InviteRequestForm from '../../InviteRequestForm.svelte'
   import { m } from '../../paraglide/messages.js'
   let {

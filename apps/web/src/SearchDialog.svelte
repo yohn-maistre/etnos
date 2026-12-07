@@ -14,7 +14,7 @@
   } from '@lucide/svelte'
   import * as Dialog from '$lib/components/ui/dialog/index.js'
   import { Button } from '$lib/components/ui/button/index.js'
-  import { request, type Post } from './api'
+  import { request, type Post } from './lib/api'
   import { m } from './paraglide/messages.js'
   import {
     categories,

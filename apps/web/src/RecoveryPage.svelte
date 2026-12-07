@@ -1,6 +1,6 @@
 <script lang="ts">
   import VaultTransfer from './messaging/VaultTransfer.svelte'
-  import NotificationHost from './NotificationHost.svelte'
+  import NotificationHost from './components/NotificationHost.svelte'
 </script>
 
 <main class="recovery-page">

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
-  import { intlLocale } from './i18n.ts'
+  import { intlLocale } from './lib/i18n.ts'
   // Peta Kata (/wiki/peta-kata, alias /peta-kata): one basic concept at a time, shown as the word for it in each
   // language of Tanah Papua at that language's point on the map. Words come from published wordlists (CC BY 4.0,
   // not yet checked by speakers) and from public community Kamus entries. Languages without data stay on the map
@@ -10,7 +10,7 @@
   // the map its word is set in italics with the same label in the legend.
   import { onMount, tick } from 'svelte'
   import { ArrowUpRight, Check, ChevronDown, Link2, Plus, Search, Square, Volume2, X } from '@lucide/svelte'
-  import { request } from './api'
+  import { request } from './lib/api'
   import { fold } from './stage-layouts.ts'
   import PetaKataMap, { type WordPoint } from './PetaKataMap.svelte'
   import atlas from './papua-atlas.json'

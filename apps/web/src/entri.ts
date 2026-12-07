@@ -1,8 +1,8 @@
 import { m } from './paraglide/messages.js'
-import { intlLocale } from './i18n.ts'
+import { intlLocale } from './lib/i18n.ts'
 // Entries of the Ensiklopedia, read from /v1/entri (src/entri.ts on the server): one shape for a place, a language,
 // a topic, a species, a landform, an object or a page. The index is fetched once per page load.
-import { request, type Post } from './api'
+import { request, type Post } from './lib/api'
 
 export type EntryKind = 'tempat' | 'bentang-alam' | 'bahasa' | 'suku' | 'makhluk' | 'benda' | 'lembaga' | 'topik' | 'peristiwa' | 'gagasan' | 'praktik' | 'orang' | 'musim' | 'cerita' | 'halaman'
 export type Ref = { slug: string; title: string; kind: EntryKind; href: string; sub?: string | null }
@@ -37,8 +37,8 @@ export type Entry = {
   /** Open Kios offers in this place and below it (P3, src/kios.ts). */
   kios?: KiosPlaceItem[]
   /** Upcoming events at this place and notes after past ones, from public communities (src/events.ts). */
-  events?: import('./api').EventItem[]
-  eventNotes?: import('./api').EventNote[]
+  events?: import('./lib/api').EventItem[]
+  eventNotes?: import('./lib/api').EventNote[]
   kamus: { communityId: string; title: string; language: string; languageName: string; entries: number; words: { lemma: string; gloss: string }[] }[]
   research: { literature: string | null; datasets: { id: string; title: string; kind: string; publisher: string; licence: string }[] }
   history: { pageId: string; revisions: number } | null

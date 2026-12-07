@@ -1,4 +1,4 @@
-import { intlLocale } from './i18n.ts'
+import { intlLocale } from './lib/i18n.ts'
 // Records for the full-screen viewer (Penampil, `/wiki/lihat/:id`): one shell for every kind of record, with a body
 // for each media kind. The records are a static file built by scripts/observatory/build-viewer-seed.mjs from open
 // sources (GBIF, Wikidata, Wikimedia Commons, Zenodo, The Met, iNaturalist); every record names its sources and their

@@ -2,7 +2,7 @@
   import { m } from './paraglide/messages.js'
   // The period a page is about. Everyone sees the line; a steward of the page's
   // community can set or clear it. The engine checks reviewer rights on save.
-  import { request } from './api'
+  import { request } from './lib/api'
   import { periodLabel, type Period } from './period'
   let { pageId, time, steward }: { pageId: string; time: Period | null; steward: boolean } = $props()
   const uid = $props.id()

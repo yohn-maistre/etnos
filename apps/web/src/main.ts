@@ -1,5 +1,5 @@
 // First, so that the interface language is settled before any module reads a message.
-import { startLocale } from './i18n.ts'
+import { startLocale } from './lib/i18n.ts'
 import { mount } from 'svelte'
 import '@fontsource-variable/geist'
 import './styles/geist-serif.css'
@@ -26,10 +26,10 @@ import './styles/knowledge-layers.css'
 import './styles/cover-wash.css'
 import './styles/context-hierarchy.css'
 import './styles/main-pages.css'
-import { restoreAppearance } from './appearance.svelte'
-import { observeScrollbarActivity } from './scrollbar-activity'
-import { enableSidewaysScroll } from './horizontal-scroll'
-import { restoreNotificationPreferences } from './notifications.svelte'
+import { restoreAppearance } from './lib/appearance.svelte'
+import { observeScrollbarActivity } from './lib/scrollbar-activity'
+import { enableSidewaysScroll } from './lib/horizontal-scroll'
+import { restoreNotificationPreferences } from './lib/notifications.svelte'
 startLocale()
 restoreAppearance()
 enableSidewaysScroll()

@@ -2,7 +2,7 @@
 // English is shown only after a person chooses it: a saved choice on this device comes first, then `?lang=en` on
 // a shared link (which saves the choice), then Indonesian. The browser's own language is never used.
 // Paraglide reads the locale through the custom strategy below; changing it reloads the page.
-import { defineCustomClientStrategy, getLocale, locales, setLocale, type Locale } from './paraglide/runtime.js'
+import { defineCustomClientStrategy, getLocale, locales, setLocale, type Locale } from '../paraglide/runtime.js'
 import { readStored, writeStored } from './device-storage.ts'
 
 const KEY = 'ui.lang'

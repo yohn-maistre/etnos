@@ -2,12 +2,12 @@
   import { m } from './paraglide/messages.js'
  import {untrack} from 'svelte'
  import {BookOpen,Plus,ArrowUpRight,History,Globe,LockKeyhole,ChevronDown} from '@lucide/svelte'
- import {request,relativeDate,type Auth,type Community,type Membership} from './api'
+ import {request,relativeDate,type Auth,type Community,type Membership} from './lib/api'
  import {Button} from '$lib/components/ui/button/index.js'
  import {Input} from '$lib/components/ui/input/index.js'
  import {Textarea} from '$lib/components/ui/textarea/index.js'
- import ContentSkeleton from './ContentSkeleton.svelte'
- import {markdown} from './markdown'
+ import ContentSkeleton from './components/ContentSkeleton.svelte'
+ import {markdown} from './lib/markdown'
  type Note={id:string;community_id:string;title:string;text:string;kind:string;language:string;citations:string[];revision:number;state:string;updated:number;wiki_page_id:string|null;author:{id:string;name:string;kind:string};evidenceStatus:string;availableActions:{edit:boolean;promote:boolean}}
  let {auth,path,navigate}:{auth:Auth;path:string;navigate:(url:string)=>void}=$props()
  let notes=$state<Note[]>([]),selected=$state<Note|null>(null),rooms=$state<Community[]>([]),memberships=$state<Membership[]>([]),loading=$state(true),busy=$state(false),error=$state(''),editing=$state(false),history=$state<{revision:number;text:string;created:number}[]>([]),showHistory=$state(false)

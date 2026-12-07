@@ -2,7 +2,7 @@
   import { m } from './paraglide/messages.js'
   import {Sparkles,ArrowUpRight,GitPullRequest} from '@lucide/svelte'
   import {Button} from '$lib/components/ui/button/index.js'
-  import {request} from './api'
+  import {request} from './lib/api'
   let {postId,onDraft}:{postId:string;onDraft?:()=>void}=$props()
   type Suggestion={model:string;story:{id:string;title:string}|null;confidence:number;wikiScore:number;wikiCandidate:boolean;reviewRequired:true}
   let enabled=$state(false),busy=$state(false),error=$state(''),result=$state<Suggestion|null>(null),requestKey=$state(crypto.randomUUID())

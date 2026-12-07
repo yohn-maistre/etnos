@@ -5,10 +5,10 @@
   // may see the numbers of any community; members, reports and requests stay with the community's stewards.
   import { Settings2, ArrowUpRight, Flag } from '@lucide/svelte'
   import { Button } from '$lib/components/ui/button/index.js'
-  import ContentSkeleton from './ContentSkeleton.svelte'
+  import ContentSkeleton from './components/ContentSkeleton.svelte'
   import AngkaView from './AngkaView.svelte'
-  import { request, relativeDate, type Community } from './api'
-  import { notify } from './notifications.svelte'
+  import { request, relativeDate, type Community } from './lib/api'
+  import { notify } from './lib/notifications.svelte'
   import type { Numbers } from './dasbor'
 
   type Report = { id: string; post_id: string; reason: string; state: string; created: number }

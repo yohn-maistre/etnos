@@ -1,4 +1,4 @@
-import { m } from './paraglide/messages.js'
+import { m } from '../paraglide/messages.js'
 /** Self-hosted, presentation-only choices. Optional faces load when selected. */
 export const fontPairs = [
   {
@@ -53,7 +53,7 @@ export function loadFontPair(id: string) {
   if (id === 'geist')
     return Promise.all([
       import('@fontsource-variable/geist'),
-      import('./styles/geist-serif.css'),
+      import('../styles/geist-serif.css'),
     ])
   if (id === 'instrument')
     return Promise.all([

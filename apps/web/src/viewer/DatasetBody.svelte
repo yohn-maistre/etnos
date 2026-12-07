@@ -1,6 +1,6 @@
 <script lang="ts">
   import { m } from '../paraglide/messages.js'
-  import { intlLocale } from '../i18n.ts'
+  import { intlLocale } from '../lib/i18n.ts'
   // A dataset: the first rows of its table when a preview has been saved, then its licence and the files to download
   // from the publisher. ETNOS keeps only the record and the preview; the files stay on the publisher's site.
   import { onMount } from 'svelte'

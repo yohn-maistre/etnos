@@ -5,7 +5,7 @@
   // Jelajah's Ensiklopedia section and the /wiki index. It loads graph.json when it is first drawn.
   import { onMount } from 'svelte'
   import { ArrowUpRight } from '@lucide/svelte'
-  import { appearance } from './appearance.svelte'
+  import { appearance } from './lib/appearance.svelte'
   import { BANDS } from './shared/world-scale.ts'
   import { LENSES, LENS_LABEL } from './stage-layouts.ts'
   import { MAP_NAME } from './observatory-name.ts'

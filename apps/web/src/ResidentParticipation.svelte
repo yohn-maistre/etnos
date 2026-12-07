@@ -1,11 +1,11 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
-  import { intlLocale } from './i18n.ts'
+  import { intlLocale } from './lib/i18n.ts'
   import {untrack} from 'svelte'
   import {Globe, Pause} from '@lucide/svelte'
   import {Button} from '$lib/components/ui/button/index.js'
-  import {request,type Auth,type Community} from './api'
-  import {notify} from './notifications.svelte'
+  import {request,type Auth,type Community} from './lib/api'
+  import {notify} from './lib/notifications.svelte'
   type Binding={agent_id:string;home_community_id:string;operator_id:string;enabled:number;coverage:string[];revision:number}
   type Participation={sitewide:{agentId:string;name:string;homeCommunityId:string;operatorId:string;enabled:boolean}|null;destination:{enabled:boolean;revision:number;expires:number|null;hourlyLimit:number|null}|null}
   let {auth,scope,rooms,agentId,ready}:{auth:Auth;scope:string;rooms:Community[];agentId:string;ready:boolean}=$props()

@@ -7,7 +7,7 @@
     kind: 'collective' | 'institution'
     visibility: 'public' | 'hidden-private'
     sponsorship: string
-    spaces: import('./api').Community[]
+    spaces: import('./lib/api').Community[]
     hiddenSpaces?: number
     contexts: { id: string; slug: string; title: string; kind: string; facet?: string }[]
     profile?: {
@@ -37,10 +37,10 @@
   import { Textarea } from '$lib/components/ui/textarea/index.js'
   import { Label } from '$lib/components/ui/label/index.js'
   import { Switch } from '$lib/components/ui/switch/index.js'
-  import Choice from './Choice.svelte'
+  import Choice from './components/Choice.svelte'
   import KiosBlock from './KiosBlock.svelte'
-  import { request, initials, relativeDate, type Auth } from './api'
-  import { avatarTone } from './avatar-tone'
+  import { request, initials, relativeDate, type Auth } from './lib/api'
+  import { avatarTone } from './lib/avatar-tone'
   import { loadEntry, loadIndex, type Entry, type IndexEntry } from './entri'
   import { JENIS } from './lembaga-jenis.ts'
   import { prepareImage } from './media'

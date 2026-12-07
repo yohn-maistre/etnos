@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { m } from './paraglide/messages.js'
+  import { m } from '../paraglide/messages.js'
   // A small window onto the sky over this deployment's place: the real sun
   // position by day, the real stars by night, over an ink-dithered ridge in the
   // reader's accent. Pure calculation from the device clock; no requests.
@@ -11,9 +11,9 @@
     panorama,
     sunAltAz,
     visibleStars,
-  } from './sky-math.ts'
-  import { SKY_STARS } from './sky-stars.ts'
-  import { sitePlace } from './site-place.ts'
+  } from '../lib/sky-math.ts'
+  import { SKY_STARS } from '../lib/sky-stars.ts'
+  import { sitePlace } from '../lib/site-place.ts'
     
   let {
     latitude = sitePlace.latitude,

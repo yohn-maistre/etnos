@@ -6,8 +6,8 @@
   // that point here, the Kios that sell here and the entries most often named with it. Each part shows only when something points here.
   // In the shell's side rail it stays put while the page scrolls; on narrow screens the page shows it inline.
   import { ChevronDown, CornerDownRight } from '@lucide/svelte'
-  import { initials } from './api'
-  import { avatarTone } from './avatar-tone'
+  import { initials } from './lib/api'
+  import { avatarTone } from './lib/avatar-tone'
   import type { Entry } from './entri'
   import KiosPlace from './KiosPlace.svelte'
 

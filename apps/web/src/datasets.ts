@@ -1,8 +1,8 @@
-import { intlLocale } from './i18n.ts'
+import { intlLocale } from './lib/i18n.ts'
 // Dataset records as the API returns them (src/datasets.ts at the root: DCAT 3 and Croissant core fields, open tier
 // only). ETNOS keeps metadata and links here, never the dataset's own files.
 import { m } from './paraglide/messages.js'
-import { request } from './api'
+import { request } from './lib/api'
 
 export type DatasetThing = { slug: string; class: string; title: string; context: string | null }
 export type Distribution = { title: string; url: string; mediaType: string | null; format: string | null; byteSize: number | null; checksum: { algorithm: 'sha256' | 'md5'; value: string } | null }

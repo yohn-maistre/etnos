@@ -3,7 +3,7 @@
   import { SvelteURLSearchParams } from 'svelte/reactivity'
   import { ArrowUpRight, Share2, MessageCircle, MapPin, BookOpen } from '@lucide/svelte'
   import { Button } from '$lib/components/ui/button/index.js'
-  import ContentSkeleton from './ContentSkeleton.svelte'
+  import ContentSkeleton from './components/ContentSkeleton.svelte'
   import PostCard from './PostCard.svelte'
   import LocatorMap from './LocatorMap.svelte'
   import {
@@ -12,7 +12,7 @@
     type Auth,
     type Community,
     type Membership,
-  } from './api'
+  } from './lib/api'
   import { newsDate, type NewsStory } from './news.svelte'
   let {
     id,

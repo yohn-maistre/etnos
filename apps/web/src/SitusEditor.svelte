@@ -1,6 +1,6 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
-  import { intlLocale } from './i18n.ts'
+  import { intlLocale } from './lib/i18n.ts'
   // The Situs editor (the internal note "one-page-system" §8) at /groups/:id/situs. Stewards choose a
   // template and colours, order the blocks and fill them from what the lembaga already shows in public, preview
   // the saved draft, publish versions and download situs.yaml and lembaga.yaml. The node operator switches
@@ -13,10 +13,10 @@
   import { Textarea } from '$lib/components/ui/textarea/index.js'
   import { Label } from '$lib/components/ui/label/index.js'
   import { Switch } from '$lib/components/ui/switch/index.js'
-  import Choice from './Choice.svelte'
-  import ContentSkeleton from './ContentSkeleton.svelte'
-  import { request, type Auth } from './api'
-  import { notify } from './notifications.svelte'
+  import Choice from './components/Choice.svelte'
+  import ContentSkeleton from './components/ContentSkeleton.svelte'
+  import { request, type Auth } from './lib/api'
+  import { notify } from './lib/notifications.svelte'
 
   type Block = { id: string; type: string; title?: string; text?: string; image?: 'cover' | 'logo' | 'none'; limit?: number; images?: string[] }
   type Config = { version: 1; name?: string; template: string; theme: { primary: string; accent: string; fonts: string }; navigation?: { block: string; label: string }[]; blocks: Block[] }

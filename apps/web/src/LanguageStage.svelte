@@ -6,7 +6,7 @@
   import { onMount, untrack } from 'svelte'
   import { prefersReducedMotion } from 'svelte/motion'
   import { Box, Minus, Plus, RotateCcw } from '@lucide/svelte'
-  import { appearance } from './appearance.svelte'
+  import { appearance } from './lib/appearance.svelte'
   import { clusterLayout, type Group, type StageNode, type Vec } from './stage-layouts.ts'
 
   export type LangLens = 'peta' | 'rumpun' | 'semantik' | 'kelompok'

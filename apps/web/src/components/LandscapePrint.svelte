@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { WelcomeArtwork } from './site-branding'
+  import type { WelcomeArtwork } from '../lib/site-branding'
   let { artwork, decorative = false, onerror }: {
     artwork: WelcomeArtwork
     decorative?: boolean

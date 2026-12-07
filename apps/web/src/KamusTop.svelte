@@ -6,7 +6,7 @@
   import { onMount } from 'svelte'
   import { ListChecks, Send } from '@lucide/svelte'
   import { Switch } from '$lib/components/ui/switch/index.js'
-  import { request } from './api'
+  import { request } from './lib/api'
   import { kamus, setLearn, refreshAnnotations } from './kamus-posts.svelte.ts'
   import PeriksaDeck from './PeriksaDeck.svelte'
 

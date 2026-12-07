@@ -1,7 +1,7 @@
 // Presentation helpers for a wiki page's cited sources and voices. Every value
 // comes from the accepted revision, its public history or proposals the
 // server already decided the viewer may see.
-import type { Proposal } from './api'
+import type { Proposal } from './lib/api'
 
 /** A citation that names a news-desk story (mirrors src/wiki.ts newsStoryId). */
 export function newsStoryId(url: string): string | null {

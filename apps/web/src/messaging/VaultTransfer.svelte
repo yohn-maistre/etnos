@@ -4,8 +4,8 @@
   import { Download, Upload, KeyRound, ArrowUpRight } from '@lucide/svelte'
   import { Button } from '$lib/components/ui/button/index.js'
   import { Input } from '$lib/components/ui/input/index.js'
-  import Choice from '../Choice.svelte'
-  import { notify } from '../notifications.svelte'
+  import Choice from '../components/Choice.svelte'
+  import { notify } from '../lib/notifications.svelte'
   let { actorId, recovery = false }: { actorId?: string; recovery?: boolean } =
     $props()
   let ids = $state<string[]>([]),

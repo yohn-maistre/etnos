@@ -11,7 +11,7 @@
   // mentioned with, and what is still missing. Everything here comes from the public graph and its checked excerpts.
   import * as Sheet from '$lib/components/ui/sheet/index.js'
   import { ArrowUpRight } from '@lucide/svelte'
-  import { appearance } from './appearance.svelte'
+  import { appearance } from './lib/appearance.svelte'
   import { bandOf, sizeWords, paceWords, rangeWords, BASIS } from './shared/world-scale.ts'
   import { listDatasets, KIND, type Dataset } from './datasets.ts'
   import { KIND_LABEL, objectsAbout, viewerHref, type ViewerObject } from './viewer-data.ts'

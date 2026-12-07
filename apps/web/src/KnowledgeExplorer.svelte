@@ -18,7 +18,7 @@
   import { onMount } from 'svelte'
   import { Maximize2, Search, X, MapPinned, Dot } from '@lucide/svelte'
   import MapStage from './MapStage.svelte'
-  import { appearance } from './appearance.svelte'
+  import { appearance } from './lib/appearance.svelte'
   import { BANDS, bandOf } from './shared/world-scale.ts'
   import { LENSES, LENS_LABEL, fold, isLens, linksOf, pathRings, type StageNode } from './stage-layouts.ts'
   import { loadAtlas, loadAtlasLangs } from './explore-data'

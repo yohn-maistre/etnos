@@ -5,7 +5,7 @@
   import { Button } from '$lib/components/ui/button/index.js'
   import { Input } from '$lib/components/ui/input/index.js'
   import { Label } from '$lib/components/ui/label/index.js'
-  import { request, type Season } from './api'
+  import { request, type Season } from './lib/api'
 
   let { communityId }: { communityId: string } = $props()
   let seasons = $state<Season[]>([]),

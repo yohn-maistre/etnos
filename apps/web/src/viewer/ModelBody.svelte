@@ -1,6 +1,6 @@
 <script lang="ts">
   import { m } from '../paraglide/messages.js'
-  import { intlLocale } from '../i18n.ts'
+  import { intlLocale } from '../lib/i18n.ts'
   // 3D object & Gaussian Splat viewer (Penampil): renders .glb meshes and .spz / .ply 3D Gaussian Splats
   // in plain WebGL (zero heavy 3D engine), plus clickable 3D spatial pins linked to Kamus words and notes.
   import { onMount } from 'svelte'
@@ -8,7 +8,7 @@
   import { parseGlb, type Model } from './glb.ts'
   import { parsePly, parseSpz, type SplatCloud } from './splat.ts'
   import { sizeLabel, type ViewerObject } from '../viewer-data.ts'
-  import { request } from '../api'
+  import { request } from '../lib/api'
 
   type SpatialPin = {
     id: string

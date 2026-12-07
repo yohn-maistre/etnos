@@ -1,9 +1,9 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
   import { Search, ArrowUpRight, Hash } from '@lucide/svelte'
-  import ContentSkeleton from './ContentSkeleton.svelte'
+  import ContentSkeleton from './components/ContentSkeleton.svelte'
   import { Button } from '$lib/components/ui/button/index.js'
-  import { request, type Post } from './api'
+  import { request, type Post } from './lib/api'
   import {
     categories,
     resultGroups,

@@ -13,7 +13,7 @@
 
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { request, type Community } from './api'
+  import { request, type Community } from './lib/api'
   import ExploreRow from './ExploreRow.svelte'
   import { m } from './paraglide/messages.js'
   import type { Ctx } from './explore-data'

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
-  import { intlLocale } from './i18n.ts'
+  import { intlLocale } from './lib/i18n.ts'
   // Kamus komunitas: the words a community uses, from written sources and from its own conversations. Words found
   // in conversation become Periksa cards once Aksara suggests a meaning; members decide, and the entry follows the
   // card. Stewards turn machine reading on, pick the language and start each step by hand.
@@ -9,7 +9,7 @@
   import { Button } from '$lib/components/ui/button/index.js'
   import { Input } from '$lib/components/ui/input/index.js'
   import { Switch } from '$lib/components/ui/switch/index.js'
-  import { request } from './api'
+  import { request } from './lib/api'
   import KamusMine from './KamusMine.svelte'
   import KamusPrint from './KamusPrint.svelte'
 

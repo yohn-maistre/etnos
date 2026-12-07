@@ -5,7 +5,7 @@
   import { Button } from '$lib/components/ui/button/index.js'
   import { Label } from '$lib/components/ui/label/index.js'
   import { disablePush, enablePush, pushState, type PushState } from './push'
-  import { notify } from './notifications.svelte'
+  import { notify } from './lib/notifications.svelte'
 
   let status = $state<PushState | null>(null),
     busy = $state(false)

@@ -13,7 +13,7 @@
   import { m } from './paraglide/messages.js'
   // Jenis komunitas: the forms of association this deployment's catalogue offers.
   // Choosing one only fills in defaults; every field below stays editable.
-  import { request } from './api'
+  import { request } from './lib/api'
   let { value = $bindable(''), onPick }: { value: string; onPick: (kind: CommunityKind | null) => void } = $props()
   let kinds = $state<CommunityKind[]>([])
   $effect(() => {

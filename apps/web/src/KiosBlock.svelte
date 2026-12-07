@@ -9,7 +9,7 @@
   import { Button } from '$lib/components/ui/button/index.js'
   import { Input } from '$lib/components/ui/input/index.js'
   import { Label } from '$lib/components/ui/label/index.js'
-  import { request } from './api'
+  import { request } from './lib/api'
   import { offerTitle, offerPrice, whatsappLink, type KiosOwner, type KiosView } from './kios'
 
   let { owner, inline = false, onCreate }: { owner: KiosOwner; inline?: boolean; onCreate?: () => void } = $props()

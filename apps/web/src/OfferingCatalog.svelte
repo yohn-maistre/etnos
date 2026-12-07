@@ -2,9 +2,9 @@
   import { m } from './paraglide/messages.js'
  import {ShoppingBag} from '@lucide/svelte'
  import {Button} from '$lib/components/ui/button/index.js'
- import {request,type Auth,type Post,type Community,type Membership} from './api'
+ import {request,type Auth,type Post,type Community,type Membership} from './lib/api'
  import PostCard from './PostCard.svelte'
- import ContentSkeleton from './ContentSkeleton.svelte'
+ import ContentSkeleton from './components/ContentSkeleton.svelte'
  let {auth,communities=[],memberships=[],communityId='',authorId='',compact=false,onCreate}:{auth:Auth;communities?:Community[];memberships?:Membership[];communityId?:string;authorId?:string;compact?:boolean;onCreate?:()=>void}=$props()
  let items=$state<Post[]>([]),pending=$state(true),error=$state(''),kind=$state(''),closed=$state(false)
  $effect(()=>{const actor=auth.actor?.id,c=communityId,a=authorId,k=kind,showClosed=closed||!!authorId,controller=new AbortController();pending=true;error='';const query=new URLSearchParams();if(c)query.set('community',c);if(a)query.set('author',a);if(k)query.set('kind',k);if(showClosed)query.set('closed','true');request<{items:Post[]}>('/v1/offerings?'+query,undefined,controller.signal).then(result=>{if(!controller.signal.aborted&&auth.actor?.id===actor)items=result.items}).catch(e=>{if(!controller.signal.aborted)error=e instanceof Error?e.message:m.ocat_load_failed()}).finally(()=>{if(!controller.signal.aborted)pending=false});return()=>controller.abort()})

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
-  import { intlLocale } from './i18n.ts'
+  import { intlLocale } from './lib/i18n.ts'
   // The kinds of the Ensiklopedia as cards that show a real glimpse of what each kind holds (Grafit: cover cards
   // with a dark wash where there is a picture, calm typographic plates where there is none). Cards come in trios,
   // one large and two small, so the grid has a rhythm without a wall of equal tiles:

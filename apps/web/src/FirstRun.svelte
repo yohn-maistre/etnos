@@ -6,11 +6,11 @@
   import { Check, Plus, Search } from '@lucide/svelte'
   import { Button } from '$lib/components/ui/button/index.js'
   import { Input } from '$lib/components/ui/input/index.js'
-  import ContentSkeleton from './ContentSkeleton.svelte'
-  import { request, type Auth } from './api'
+  import ContentSkeleton from './components/ContentSkeleton.svelte'
+  import { request, type Auth } from './lib/api'
   import type { ContextNode } from './context-tree'
   import { setPlaceScope } from './place-scope.svelte'
-  import { notify } from './notifications.svelte'
+  import { notify } from './lib/notifications.svelte'
 
   type Suggestion = { id: string; title: string; description: string; admission: string; because: string[]; joined: boolean }
   let { auth, onDone, navigate }: { auth: Auth; onDone: () => void; navigate: (href: string) => void } = $props()

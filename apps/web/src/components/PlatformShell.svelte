@@ -2,7 +2,7 @@
   import type { Snippet } from 'svelte'
   import * as Sidebar from '$lib/components/ui/sidebar/index.js'
   import ShellContent from './ShellContent.svelte'
-  import type { Auth } from './api'
+  import type { Auth } from '../lib/api'
   let {
     children,
     rail,

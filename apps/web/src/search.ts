@@ -1,4 +1,4 @@
-import type { Actor, Community, Post } from './api'
+import type { Actor, Community, Post } from './lib/api'
 import { m } from './paraglide/messages.js'
 export type SearchResult = {
   query: string

@@ -5,7 +5,7 @@
   // by its writer and removed by its writer, the post's author or a steward. Translations are also the Kamus's best
   // evidence: they are counted against the post's words to suggest meanings, which members then check.
   import { ChevronDown, Languages } from '@lucide/svelte'
-  import { request } from './api'
+  import { request } from './lib/api'
   import { refreshAnnotations } from './kamus-posts.svelte.ts'
   type Item = { id: string; author: { id: string; name: string }; byPostAuthor: boolean; text: string; canEdit: boolean; canRemove: boolean }
   let { postId, count = 0, member = false, viewer = '' }: { postId: string; count?: number; member?: boolean; viewer?: string } = $props()

@@ -1,4 +1,4 @@
-import { m } from './paraglide/messages.js'
+import { m } from '../paraglide/messages.js'
 /** Optional local presentation assets. No generation or carousel runs for visitors. */
 export type WelcomeArtwork = {
   id: string

@@ -3,7 +3,7 @@
   // Jejak: one path from what a page rests on to what it leads to. Each step is
   // a public record returned by GET /v1/wiki/:id/trail. The dashed last step
   // appears only when there is a real open action for this viewer.
-  import { request, relativeDate } from './api'
+  import { request, relativeDate } from './lib/api'
   import { newsHeadline } from './wiki-sources'
   type Actor = { id: string; name: string; kind: string }
   type Step = {

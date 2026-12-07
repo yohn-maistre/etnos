@@ -1,5 +1,5 @@
 import { m } from './paraglide/messages.js'
-import { intlLocale } from './i18n.ts'
+import { intlLocale } from './lib/i18n.ts'
 /** The period a page is about. Years are integers; negative is before year 1. */
 export type Period = { from: number; to: number; precision: 'year' | 'decade' | 'century' | 'millennium' | 'deep'; note: string }
 

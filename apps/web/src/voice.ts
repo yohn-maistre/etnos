@@ -3,7 +3,7 @@ import { m } from './paraglide/messages.js'
  * Client-side voice recording, waveform peak extraction, audio file import
  * (including WhatsApp .opus/.ogg/.m4a), and upload helpers for ETNOS W2.
  */
-import { request, type VoiceAttachment } from './api'
+import { request, type VoiceAttachment } from './lib/api'
 
 export const VOICE_MAX_BYTES = 768 * 1024
 export const VOICE_MAX_MS = 180_000

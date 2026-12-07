@@ -1,4 +1,4 @@
-import { m } from './paraglide/messages.js'
+import { m } from '../paraglide/messages.js'
 /** Pure zero-dependency ISO/IEC 18004 QR Code SVG generator (Byte mode, ECC Level L, Versions 1..6).
  * Handles URLs up to 134 UTF-8 bytes offline with zero network calls or external packages. */
 

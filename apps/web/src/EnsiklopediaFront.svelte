@@ -1,14 +1,14 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
-  import { intlLocale } from './i18n.ts'
+  import { intlLocale } from './lib/i18n.ts'
   // The full Ensiklopedia index at /wiki, a page under Jelajah (owner, 28 November 2026): the crumb back to Jelajah,
   // search and the wilayah adat strip, the Embla carousel of 3D objects, species and Peta Kata, the progress line,
   // the kinds as cards with real glimpses (EnsiklopediaKinds.svelte), the Peta pengetahuan card, the tabbed rows,
   // and Katalog Data as a quiet link at the foot.
   import { onMount } from 'svelte'
   import { ArrowUpRight, ChevronRight, Clock, Database, FileText, MessageCircleQuestionMark, Plus, Search } from '@lucide/svelte'
-  import type { Auth, Community, Membership } from './api'
-  import { request } from './api'
+  import type { Auth, Community, Membership } from './lib/api'
+  import { request } from './lib/api'
   import { KIND_NAME, inScope, loadIndex, shortCount, type EntryIndex, type IndexEntry } from './entri'
   import { placeScope, setPlaceScope } from './place-scope.svelte'
   import { KIND_LABEL, SHOWCASE, loadViewerObjects, viewerHref, viewerListHref, type ViewerObject } from './viewer-data.ts'

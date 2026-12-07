@@ -1,4 +1,4 @@
-import { m } from './paraglide/messages.js'
+import { m } from '../paraglide/messages.js'
 /** Ephemeral feedback only. The activity inbox remains a durable, access-checked record. */
 import { toast } from '@yusufceng1z/ding-svelte'
 import { readStored, writeStored } from './device-storage.ts'

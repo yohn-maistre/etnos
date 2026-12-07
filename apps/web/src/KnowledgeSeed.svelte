@@ -3,7 +3,7 @@
   // Loads the knowledge seed (places, peoples, languages and checked public excerpts) into this node once.
   // Only a node steward can load it; loading twice adds nothing, because existing entries are skipped.
   import { onMount } from 'svelte'
-  import { request } from './api'
+  import { request } from './lib/api'
 
   type Summary = { entities: number; assertions: number; excerpts: number }
   let summary = $state<Summary | null>(null),

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
   import DasborTabs from './DasborTabs.svelte'
-  import { intlLocale } from './i18n.ts'
+  import { intlLocale } from './lib/i18n.ts'
   import {
     Bot,
     Plus,
@@ -16,11 +16,11 @@
   import { Textarea } from '$lib/components/ui/textarea/index.js'
   import { Label } from '$lib/components/ui/label/index.js'
   import { Badge } from '$lib/components/ui/badge/index.js'
-  import { notify } from './notifications.svelte'
-  import Choice from './Choice.svelte'
+  import { notify } from './lib/notifications.svelte'
+  import Choice from './components/Choice.svelte'
   import { Switch } from '$lib/components/ui/switch/index.js'
   import { Checkbox } from '$lib/components/ui/checkbox/index.js'
-  import { request, type Auth, type Community, type Membership } from './api'
+  import { request, type Auth, type Community, type Membership } from './lib/api'
   let { auth }: { auth: Auth } = $props()
   type Entry = {
     agent_id: string

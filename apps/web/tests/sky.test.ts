@@ -8,8 +8,8 @@ import {
   phaseOf,
   sunAltitude,
   visibleStars,
-} from '../src/sky-math.ts'
-import { SKY_STARS } from '../src/sky-stars.ts'
+} from '../src/lib/sky-math.ts'
+import { SKY_STARS } from '../src/lib/sky-stars.ts'
 
 const LAT = -2.53
 const LON = 140.72 // Jayapura, WIT = UTC+9

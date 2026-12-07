@@ -6,7 +6,7 @@
   import { licenceLabel } from './licence.ts'
   import { Dialog } from 'bits-ui'
   import { X, Check, Bookmark, BookmarkCheck, PencilLine, Mic } from '@lucide/svelte'
-  import { request, type VoiceAttachment } from './api'
+  import { request, type VoiceAttachment } from './lib/api'
   import { kamus, closeWord, refreshAnnotations } from './kamus-posts.svelte.ts'
   import { WORD_CLASSES, type WordClass } from './shared/kamus-text.ts'
   import VoicePlayer from './VoicePlayer.svelte'

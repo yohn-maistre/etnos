@@ -1,7 +1,7 @@
 // Event times in Tanah Papua are shown in WIT (Asia/Jayapura, UTC+9) whatever the device's own zone is,
 // because an event happens in one place. The node stores instants (src/events.ts).
 import { m } from './paraglide/messages.js'
-import { getLocale, intlLocale } from './i18n.ts'
+import { getLocale, intlLocale } from './lib/i18n.ts'
 const ZONE = 'Asia/Jayapura'
 const part = (ms: number, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(intlLocale(), { timeZone: ZONE, ...options }).format(new Date(ms))
 

@@ -4,7 +4,7 @@
   import { cn, type WithElementRef } from '$lib/utils.js'
   import { SIDEBAR_WIDTH_MOBILE } from './constants.js'
   import { useSidebar } from './context.svelte.js'
-  import { drawerGesture } from '../../../../drawer-gesture'
+  import { drawerGesture } from '../../../drawer-gesture'
   import type { HTMLAttributes } from 'svelte/elements'
 
   let {

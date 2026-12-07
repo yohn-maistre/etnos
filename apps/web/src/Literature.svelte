@@ -1,7 +1,7 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
-  import { intlLocale } from './i18n.ts'
-  import { request } from './api'
+  import { intlLocale } from './lib/i18n.ts'
+  import { request } from './lib/api'
 
   type Work = { title: string; year: number | null; authors: string[]; moreAuthors: number; venue: string; url: string; open: boolean; cited: number }
   type Result = { available: boolean; query: string; more: string; total: number; items: Work[] }

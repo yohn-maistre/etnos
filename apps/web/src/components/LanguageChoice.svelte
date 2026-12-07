@@ -1,10 +1,10 @@
 <script lang="ts">
-  // The interface language picker (src/i18n.ts). Each option is written in its own language, so a reader who
+  // The interface language picker (src/lib/i18n.ts). Each option is written in its own language, so a reader who
   // knows only one of them can still find it. Choosing reloads the page in that language.
   import { Button } from '$lib/components/ui/button/index.js'
   import { Languages } from '@lucide/svelte'
-  import { m } from './paraglide/messages.js'
-  import { chooseLocale, getLocale, type Locale } from './i18n.ts'
+  import { m } from '../paraglide/messages.js'
+  import { chooseLocale, getLocale, type Locale } from '../lib/i18n.ts'
   let { variant = 'panel', onchoose }: { variant?: 'panel' | 'menu'; onchoose?: () => void } = $props()
   const current = getLocale()
   const options: { locale: Locale; name: string }[] = [

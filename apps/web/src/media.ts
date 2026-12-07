@@ -1,5 +1,5 @@
 import { m } from './paraglide/messages.js'
-import { request, type MediaAttachment } from './api'
+import { request, type MediaAttachment } from './lib/api'
 export type ImageDraft = {
   key: string
   file: File

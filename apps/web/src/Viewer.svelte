@@ -1,6 +1,6 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
-  import { intlLocale } from './i18n.ts'
+  import { intlLocale } from './lib/i18n.ts'
   // The full-screen viewer (Penampil) at `/wiki/lihat/:id`. One shell for every record: the body in the middle is
   // chosen by the kind of media and loaded only when it is opened (3D object, species, landform, images, sound,
   // dataset), and the panel beside it holds what the record is, its facts, and every source with its licence.

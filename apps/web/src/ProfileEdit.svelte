@@ -5,7 +5,7 @@
   import { Input } from '$lib/components/ui/input/index.js'
   import { Textarea } from '$lib/components/ui/textarea/index.js'
   import { Label } from '$lib/components/ui/label/index.js'
-  import { request, type Actor } from './api'
+  import { request, type Actor } from './lib/api'
   let {
     actor,
     onSaved,

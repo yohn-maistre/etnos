@@ -2,7 +2,7 @@
   import { m } from './paraglide/messages.js'
   // Lini masa: reviewed pages laid out by the period they are about, newest on
   // top, as one core sample. A band with nothing in it is drawn coarse and says so.
-  import { request } from './api'
+  import { request } from './lib/api'
   import { bands, bandOf, periodLabel, type Period } from './period'
   type Entry = Period & { id: string; title: string; excerpt: string }
   let entries = $state<Entry[] | null>(null)

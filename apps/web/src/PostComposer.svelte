@@ -1,7 +1,7 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
-  import { intlLocale } from './i18n.ts'
-  import {avatarTone} from './avatar-tone'
+  import { intlLocale } from './lib/i18n.ts'
+  import {avatarTone} from './lib/avatar-tone'
   import {firstPostUrl} from './post-links'
   import { onDestroy, untrack } from 'svelte'
   import {
@@ -23,7 +23,7 @@
     AtSign, Bot, Mic, Briefcase, Luggage,
   } from '@lucide/svelte'
   import * as Avatar from '$lib/components/ui/avatar/index.js'
-  import Choice from './Choice.svelte'
+  import Choice from './components/Choice.svelte'
   import { Button } from '$lib/components/ui/button/index.js'
   import { Textarea } from '$lib/components/ui/textarea/index.js'
   import { Input } from '$lib/components/ui/input/index.js'
@@ -37,11 +37,11 @@
     type PostContent,
     type ResidentChoice,
     type Season,
-  } from './api'
+  } from './lib/api'
   import PostText from './PostText.svelte'
   import TentangPicker from './TentangPicker.svelte'
   import { askTandai, type Tag } from './tentang.svelte.ts'
-  import { markdown, videoEmbed, directVideo } from './markdown'
+  import { markdown, videoEmbed, directVideo } from './lib/markdown'
   import VideoPreview from './VideoPreview.svelte'
   import { OBSERVATORY_NAME } from './observatory-name.ts'
   import { eventAsk } from './event-time'

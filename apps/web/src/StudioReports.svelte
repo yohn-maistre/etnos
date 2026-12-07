@@ -4,9 +4,9 @@
   // the community's moderators; a decision here closes them there too. Reporters are not named.
   import { Flag } from '@lucide/svelte'
   import { Button } from '$lib/components/ui/button/index.js'
-  import ContentSkeleton from './ContentSkeleton.svelte'
-  import { request, relativeDate, type Auth } from './api'
-  import { notify } from './notifications.svelte'
+  import ContentSkeleton from './components/ContentSkeleton.svelte'
+  import { request, relativeDate, type Auth } from './lib/api'
+  import { notify } from './lib/notifications.svelte'
 
   type Item = { id: string; source: 'post' | 'operator'; kind: 'post' | 'profile' | 'community'; label: string; href: string; reason: string; state: 'open' | 'resolved' | 'dismissed'; created: number; decision: string | null }
   let { auth }: { auth: Auth } = $props()

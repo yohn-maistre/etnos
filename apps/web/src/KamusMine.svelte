@@ -3,7 +3,7 @@
   // Kata saya: a member's own glossary for this community. It holds the words they tapped, saved or wrote a meaning
   // for. Only they see it, and it never needs a check. The community's checked meaning shows beside it once there is one.
   import { Bookmark, Trash2 } from '@lucide/svelte'
-  import { request } from './api'
+  import { request } from './lib/api'
   import { openWord } from './kamus-posts.svelte.ts'
   type Row = { norm: string; form: string; gloss: string; wordClass: string; saved: boolean; updated: number; kamus: { gloss: string; wordClass: string } | null; example: { postId: string; text: string } | null }
   let { communityId }: { communityId: string } = $props()

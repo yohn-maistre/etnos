@@ -3,7 +3,7 @@
   import { onMount } from 'svelte'
   import { ArrowUpRight, Newspaper } from '@lucide/svelte'
   import { news, loadNews, newsDate } from './news.svelte'
-  import ContentSkeleton from './ContentSkeleton.svelte'
+  import ContentSkeleton from './components/ContentSkeleton.svelte'
   let { compact = false }: { compact?: boolean } = $props()
   let failedPhotos = $state<string[]>([])
   const items = $derived(news.feed?.items.slice(0, compact ? 4 : 3) ?? [])

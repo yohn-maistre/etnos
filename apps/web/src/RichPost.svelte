@@ -1,6 +1,6 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
-  import { intlLocale } from './i18n.ts'
+  import { intlLocale } from './lib/i18n.ts'
   import { eventWhen } from './event-time'
   import {
     ExternalLink,
@@ -19,8 +19,8 @@
   import VoicePlayer from './VoicePlayer.svelte'
   import VideoPreview from './VideoPreview.svelte'
   import LinkPreview from './LinkPreview.svelte'
-  import { markdown, videoEmbed, directVideo } from './markdown'
-  import { request, ApiError, type Post } from './api'
+  import { markdown, videoEmbed, directVideo } from './lib/markdown'
+  import { request, ApiError, type Post } from './lib/api'
   import { translateNode, checkTranslate, postTarget, fetchTranslation, type Translation } from './translate.svelte.ts'
   import KamusBody from './KamusBody.svelte'
   import KamusArtinya from './KamusArtinya.svelte'

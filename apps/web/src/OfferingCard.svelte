@@ -1,10 +1,10 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
-  import { intlLocale } from './i18n.ts'
+  import { intlLocale } from './lib/i18n.ts'
  import {ShoppingBag,MapPin,MessageCircle,Settings2,QrCode,Printer,X} from '@lucide/svelte'
  import {Portal} from 'bits-ui'
- import {request,type Post,type Community} from './api'
- import {qrSvg} from './qr'
+ import {request,type Post,type Community} from './lib/api'
+ import {qrSvg} from './lib/qr'
  import {Button} from '$lib/components/ui/button/index.js'
  import {Input} from '$lib/components/ui/input/index.js'
  let {post,community,loggedIn=false,onUpdated,onError}:{post:Post;community?:Community;loggedIn?:boolean;onUpdated:(post:Post)=>void;onError:(message:string)=>void}=$props()

@@ -18,7 +18,7 @@
   import { loadViewerObjects, type ViewerObject } from './viewer-data.ts'
   import { OBSERVATORY_NAME } from './observatory-name.ts'
   import { m } from './paraglide/messages.js'
-  import { intlLocale } from './i18n.ts'
+  import { intlLocale } from './lib/i18n.ts'
   import type { RegionLayer, TopicTile } from './explore-data'
 
   let { regionLayers, atlas, topics, failed = false }: { regionLayers: RegionLayer[]; atlas: Atlas | null; topics: TopicTile[]; failed?: boolean } = $props()

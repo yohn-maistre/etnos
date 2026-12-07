@@ -4,7 +4,7 @@
   import { ChevronDown, Check, Search } from '@lucide/svelte'
   import * as Dialog from '$lib/components/ui/dialog/index.js'
   import AtlasMap from './AtlasMap.svelte'
-  import { request } from './api'
+  import { request } from './lib/api'
   import { m } from './paraglide/messages.js'
   import { placeScope, setPlaceScope } from './place-scope.svelte'
   import { scopeRegions } from './scope-region.svelte'

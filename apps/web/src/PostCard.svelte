@@ -1,8 +1,8 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
-  import { intlLocale } from './i18n.ts'
-  import {avatarTone} from './avatar-tone'
-  import {autosizeText} from './autosize-text'
+  import { intlLocale } from './lib/i18n.ts'
+  import {avatarTone} from './lib/avatar-tone'
+  import {autosizeText} from './lib/autosize-text'
   import {
     ArrowUp,
     ArrowDown,
@@ -38,7 +38,7 @@
     initials,
     type Post,
     type Community,
-  } from './api'
+  } from './lib/api'
   let {
     post,
     community,

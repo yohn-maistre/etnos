@@ -1,6 +1,6 @@
 // Local Contexts Notices and Hub projects of the collections that ETNOS shows (src/local-contexts.ts,
 // docs/decisions/local-contexts-2026-11-28.md). Loaded once per page view; the list is small and public.
-import { request } from './api'
+import { request } from './lib/api'
 
 export type LcNotice = { kind: string; name: string; url: string; text: string; by: 'etnos' | 'operator' }
 export type LcCollection = { key: string; title: string; kind: 'dataset' | 'service'; notices: LcNotice[]; hub: { projectId: string; url: string } | null }

@@ -5,7 +5,7 @@
   import { CalendarDays } from '@lucide/svelte'
   import { Button } from '$lib/components/ui/button/index.js'
   import EventList from './EventList.svelte'
-  import { request, type EventItem } from './api'
+  import { request, type EventItem } from './lib/api'
   let { communityId, member = false, onCreate }: { communityId: string; member?: boolean; onCreate?: () => void } = $props()
   let upcoming = $state<EventItem[] | null>(null), past = $state<EventItem[]>([]), failed = $state(false)
   $effect(() => {

@@ -7,7 +7,7 @@
   import { Field, FieldGroup, FieldLabel, FieldDescription } from '$lib/components/ui/field/index.js'
   import { LoaderCircle, Send } from '@lucide/svelte'
   import { Checkbox } from '$lib/components/ui/checkbox/index.js'
-  import { ApiError, request } from './api'
+  import { ApiError, request } from './lib/api'
   import { browserSubscription, pushSupported } from './push'
   import { m } from './paraglide/messages.js'
 

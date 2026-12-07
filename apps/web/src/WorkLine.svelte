@@ -2,7 +2,7 @@
   // The small status line under a work post. It names the organisation and, when another
   // organisation was asked, where that request stands.
   import { Building2 } from '@lucide/svelte'
-  import type { WorkLabel } from './api'
+  import type { WorkLabel } from './lib/api'
   import { m } from './paraglide/messages.js'
   let { work }: { work: WorkLabel } = $props()
   const status = { diusulkan: m.work_status_proposed(), dikerjakan: m.work_status_doing(), selesai: m.work_state_completed(), ditarik: m.work_state_withdrawn() }

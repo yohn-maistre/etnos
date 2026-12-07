@@ -1,5 +1,5 @@
 // Loads the Peta Kata glimpse once per page: the language list and the forms of one concept (ensiklopedia-glimpse.ts).
-import { request } from './api'
+import { request } from './lib/api'
 import { firstForms, pickSpecimen, type Glimpse, type GlimpseLang, type GlimpseWord } from './ensiklopedia-glimpse.ts'
 
 let cache: Promise<Glimpse | null> | null = null

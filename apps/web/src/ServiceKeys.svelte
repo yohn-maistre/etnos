@@ -1,11 +1,11 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
-  import { intlLocale } from './i18n.ts'
+  import { intlLocale } from './lib/i18n.ts'
   // Keys for outside services other than the model. Same rules as the model key: checked with the service
   // before it is kept, stored in the node, never shown again (last four characters only).
   import { onMount } from 'svelte'
   import { Eye, EyeOff, ArrowUpRight } from '@lucide/svelte'
-  import { request } from './api'
+  import { request } from './lib/api'
 
   type Row = { id: string; label: string; use: string; link: string; key: { source: 'studio' | 'github'; last4: string | null; added: number | null } | null }
   let rows = $state<Row[] | null>(null),

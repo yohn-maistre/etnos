@@ -3,7 +3,7 @@
   // Permintaan between organisations. Stewards of the asked organisation approve or decline each one;
   // stewards of the asking organisation can withdraw theirs.
   import { Inbox } from '@lucide/svelte'
-  import { request, relativeDate } from './api'
+  import { request, relativeDate } from './lib/api'
   import { Button } from '$lib/components/ui/button/index.js'
   import { Badge } from '$lib/components/ui/badge/index.js'
   type Row = {

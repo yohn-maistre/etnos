@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { m } from './paraglide/messages.js'
+  import { m } from '../paraglide/messages.js'
   let {
     label = m.common_loading(),
     active = true,

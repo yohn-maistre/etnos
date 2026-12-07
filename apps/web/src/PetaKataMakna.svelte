@@ -1,13 +1,13 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
-  import { intlLocale } from './i18n.ts'
+  import { intlLocale } from './lib/i18n.ts'
   // Ruang makna, the second view of Peta Kata: the 100 Leipzig-Jakarta concepts placed by meaning in a space that
   // can be turned, or grouped into Leiden clusters. Solid lines are colexifications found in the wordlists and
   // public Kamus entries (one form in one language for two concepts); dashed lines are closeness in meaning.
   // Loaded only when the reader opens this view.
   import { onMount } from 'svelte'
   import { ArrowUpRight, Sparkles } from '@lucide/svelte'
-  import { request } from './api'
+  import { request } from './lib/api'
   import { fold } from './stage-layouts.ts'
   import LanguageStage, { type LangLens, type SemLink, type SemPoint } from './LanguageStage.svelte'
 

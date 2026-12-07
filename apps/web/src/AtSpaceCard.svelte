@@ -3,7 +3,7 @@
   // Steward control card for AT Protocol Spaces (alpha) on a private community.
   import { ShieldAlert, RefreshCw, KeyRound } from '@lucide/svelte'
   import { Button } from '$lib/components/ui/button/index.js'
-  import { request } from './api'
+  import { request } from './lib/api'
 
   type AtSpaceView = {
     enabled: boolean

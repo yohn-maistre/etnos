@@ -1,6 +1,6 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
-  import { intlLocale } from './i18n.ts'
+  import { intlLocale } from './lib/i18n.ts'
   // Angka for one scope: the whole node (operator) or one community (its stewards). Counts only. A community's small
   // numbers arrive from the server as "<5" and are shown that way.
   import { LockKeyhole, ChevronRight } from '@lucide/svelte'

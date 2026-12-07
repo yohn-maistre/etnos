@@ -2,9 +2,9 @@
   import { m } from './paraglide/messages.js'
   import RequestsPanel from './RequestsPanel.svelte'
   import LembagaPage, { type LembagaGroup } from './LembagaPage.svelte'
-  import {avatarTone} from './avatar-tone'
-  import { markdown } from './markdown'
-  import { tabScroll } from './tab-scroll'
+  import {avatarTone} from './lib/avatar-tone'
+  import { markdown } from './lib/markdown'
+  import { tabScroll } from './lib/tab-scroll'
   import { untrack } from 'svelte'
   import {
     Building2,
@@ -22,8 +22,8 @@
   import * as Dialog from '$lib/components/ui/dialog/index.js'
   import * as Tabs from '$lib/components/ui/tabs/index.js'
   import * as Avatar from '$lib/components/ui/avatar/index.js'
-  import Choice from './Choice.svelte'
-  import ContentSkeleton from './ContentSkeleton.svelte'
+  import Choice from './components/Choice.svelte'
+  import ContentSkeleton from './components/ContentSkeleton.svelte'
   import { Button } from '$lib/components/ui/button/index.js'
   import { Input } from '$lib/components/ui/input/index.js'
   import { Textarea } from '$lib/components/ui/textarea/index.js'
@@ -36,7 +36,7 @@
     type Auth,
     type Community,
     type Membership,
-  } from './api'
+  } from './lib/api'
   type Context = {
     id: string
     slug: string

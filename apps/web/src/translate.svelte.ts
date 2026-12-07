@@ -1,9 +1,9 @@
 /** Translating a public post (docs/english-interface.md, part 2). The node says once whether a model
  * is there; without one no post shows the button. The server checks again that the post is public. */
-import { request } from './api'
-import { getLocale } from './i18n.ts'
+import { request } from './lib/api'
+import { getLocale } from './lib/i18n.ts'
 import { translationTarget, postBody } from './shared/post-language.ts'
-import type { Post } from './api'
+import type { Post } from './lib/api'
 
 export type Translation = { title: string | null; text: string; source: 'id' | 'en'; target: 'id' | 'en' }
 

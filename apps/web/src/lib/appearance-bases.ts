@@ -1,4 +1,4 @@
-import { m } from './paraglide/messages.js'
+import { m } from '../paraglide/messages.js'
 /** Complete surface ramps. Base and accent are independent presentation choices. */
 export const bases = [
   {

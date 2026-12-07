@@ -6,7 +6,7 @@
   import { Input } from '$lib/components/ui/input/index.js'
   import { Label } from '$lib/components/ui/label/index.js'
   import { untrack } from 'svelte'
-  import { request } from './api'
+  import { request } from './lib/api'
 
   let { context, title, newsPlaces, onError, onChanged }: { context: { id: string; aliases: string[] }; title: string; newsPlaces: string[]; onError: (m: string) => void; onChanged: () => void } = $props()
   const uid = $props.id()

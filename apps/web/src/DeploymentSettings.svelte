@@ -5,11 +5,11 @@
   import { Download, FileUp, Check, CircleAlert, ArrowRight, ChevronRight } from '@lucide/svelte'
   import { Button } from '$lib/components/ui/button/index.js'
   import { Textarea } from '$lib/components/ui/textarea/index.js'
-  import ContentSkeleton from './ContentSkeleton.svelte'
+  import ContentSkeleton from './components/ContentSkeleton.svelte'
   import NodeBackups from './NodeBackups.svelte'
   import LocalContextsSettings from './LocalContextsSettings.svelte'
-  import { request, type Auth } from './api'
-  import { notify } from './notifications.svelte'
+  import { request, type Auth } from './lib/api'
+  import { notify } from './lib/notifications.svelte'
 
   type How = 'apply' | 'deploy' | 'model' | 'fixed'
   type Change = { path: string; from: unknown; to: unknown; how: How }

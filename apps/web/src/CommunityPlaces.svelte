@@ -4,7 +4,7 @@
   // and the lembaga that runs it. The labels are public and grant nothing. They are edited in one place, the
   // community settings (CommunityLabels.svelte); a steward gets a link there.
   import { MapPin, Languages, Building2 } from '@lucide/svelte'
-  import { request } from './api'
+  import { request } from './lib/api'
   type Ctx = { id: string; slug: string; title: string; kind: string; facet?: string; role?: 'about' | 'language' }
   let { communityId, steward, hidden, onEdit, tick = 0 }: { communityId: string; steward: boolean; hidden: boolean; onEdit?: () => void; tick?: number } = $props()
   let labels = $state<Ctx[]>([]),

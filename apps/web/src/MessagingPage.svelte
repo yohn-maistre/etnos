@@ -1,6 +1,6 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
-  import {avatarTone} from './avatar-tone'
+  import {avatarTone} from './lib/avatar-tone'
   import { onMount, onDestroy, untrack, tick } from 'svelte'
   import { SvelteURLSearchParams } from 'svelte/reactivity'
   import {
@@ -28,7 +28,7 @@
   import { Textarea } from '$lib/components/ui/textarea/index.js'
   import { Label } from '$lib/components/ui/label/index.js'
   import { Checkbox } from '$lib/components/ui/checkbox/index.js'
-  import { request, initials, relativeDate, type Auth } from './api'
+  import { request, initials, relativeDate, type Auth } from './lib/api'
   import * as crypto from './messaging/crypto'
   import * as vault from './messaging/vault'
   import type { DmThread, DmMessage, DeviceState } from './messaging/types'

@@ -4,7 +4,7 @@
   // right where other rows carry a thumbnail. Used on Jelajah, community pages, place pages and Aksara's answers.
   import ExploreRow from './ExploreRow.svelte'
   import { eventDay, eventClock } from './event-time'
-  import type { EventItem } from './api'
+  import type { EventItem } from './lib/api'
   let { items, showCommunity = true, showPlace = true }: { items: EventItem[]; showCommunity?: boolean; showPlace?: boolean } = $props()
   // Where it happens as its author wrote it; the linked place stands in when nothing was written.
   const text = (e: EventItem) => [e.location || (showPlace ? e.place?.title ?? '' : ''), showCommunity ? e.community.title : ''].filter(Boolean).join(' · ')

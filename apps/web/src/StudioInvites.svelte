@@ -1,6 +1,6 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
-  import { intlLocale } from './i18n.ts'
+  import { intlLocale } from './lib/i18n.ts'
   // Dasbor, Undangan: the operator makes invitation links and works through the request queue (src/oauth.ts).
   // A link made here is shown once, right after it is made; the node keeps only its hash. An approved request keeps
   // its link sealed on the node, so its ready message can be copied or sent by WhatsApp until the link is used.
@@ -9,9 +9,9 @@
   import { phoneNumber, readyMessage, whatsappLink } from './dasbor'
   import { Button } from '$lib/components/ui/button/index.js'
   import { Input } from '$lib/components/ui/input/index.js'
-  import ContentSkeleton from './ContentSkeleton.svelte'
-  import { request, relativeDate, type Auth } from './api'
-  import { notify } from './notifications.svelte'
+  import ContentSkeleton from './components/ContentSkeleton.svelte'
+  import { request, relativeDate, type Auth } from './lib/api'
+  import { notify } from './lib/notifications.svelte'
 
   type Invitation = { id: string; created: number; expires: number; revoked: number; used_at: number | null; uses: number; maxUses: number }
   type InviteRequest = { id: string; name: string; contact: string; reason: string; created: number; state: 'pending' | 'approved'; decided: number | null; url: string | null; used: boolean }

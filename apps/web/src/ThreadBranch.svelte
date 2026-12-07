@@ -6,7 +6,7 @@
   import { ChevronDown, ChevronUp } from '@lucide/svelte'
   import type { ReplyNode } from './thread'
   import KamusThreadCard from './KamusThreadCard.svelte'
-  import type { Post, Community, KamusThreadCards } from './api'
+  import type { Post, Community, KamusThreadCards } from './lib/api'
   let {
     node,
     depth = 0,

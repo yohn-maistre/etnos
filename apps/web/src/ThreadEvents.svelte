@@ -7,7 +7,7 @@
   import { Input } from '$lib/components/ui/input/index.js'
   import { Badge } from '$lib/components/ui/badge/index.js'
   import EventList from './EventList.svelte'
-  import { request, type EventThread, type EventDraft, type EventDraftField } from './api'
+  import { request, type EventThread, type EventDraft, type EventDraftField } from './lib/api'
   import { eventWhen } from './event-time'
   import { m } from './paraglide/messages.js'
 

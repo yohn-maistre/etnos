@@ -4,7 +4,7 @@
   import { Input } from '$lib/components/ui/input/index.js'
   import { Textarea } from '$lib/components/ui/textarea/index.js'
   import { Label } from '$lib/components/ui/label/index.js'
-  import { request, type Community } from './api'
+  import { request, type Community } from './lib/api'
 
   let { community, onSaved }: { community: Community; onSaved?: (c: Community) => void } = $props()
 

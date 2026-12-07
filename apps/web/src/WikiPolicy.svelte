@@ -1,8 +1,8 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
-  import { notify } from './notifications.svelte'
-  import { request } from './api'
-  import Choice from './Choice.svelte'
+  import { notify } from './lib/notifications.svelte'
+  import { request } from './lib/api'
+  import Choice from './components/Choice.svelte'
   import { Button } from '$lib/components/ui/button/index.js'
   import { Switch } from '$lib/components/ui/switch/index.js'
   let { communityId }: { communityId: string } = $props()

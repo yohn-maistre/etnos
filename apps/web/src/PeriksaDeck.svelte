@@ -5,7 +5,7 @@
   import { onMount, tick } from 'svelte'
   import { Dialog } from 'bits-ui'
   import { Check, X, ChevronDown, PencilLine, ListChecks } from '@lucide/svelte'
-  import { request } from './api'
+  import { request } from './lib/api'
 
   type Claim = { id: string; kind: string; subject: string; statement: string; evidence: { text: string; source?: string }[]; proposer: { name: string; kind: string }; state: string; origin?: string; ask?: Ask }
   type Queue = { quorum: number; waiting: number; claims: Claim[] }

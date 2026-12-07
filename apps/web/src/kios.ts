@@ -1,7 +1,7 @@
 // Kios (the internal note "one-page-system" §7): shared helpers for the profile, lembaga and place blocks.
-import type { Post } from './api'
+import type { Post } from './lib/api'
 import { m } from './paraglide/messages.js'
-import { intlLocale } from './i18n.ts'
+import { intlLocale } from './lib/i18n.ts'
 
 export type KiosOwner = { kind: 'actor' | 'group'; id: string }
 export type KiosView = {

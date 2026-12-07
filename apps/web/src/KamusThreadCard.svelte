@@ -8,7 +8,7 @@
   import { Sparkle, ChevronLeft, ChevronRight, LoaderCircle, Check } from '@lucide/svelte'
   import { Badge } from '$lib/components/ui/badge/index.js'
   import { Button } from '$lib/components/ui/button/index.js'
-  import { request, type KamusCardWord } from './api'
+  import { request, type KamusCardWord } from './lib/api'
 
   let { communityId, postId, text, words, lines }: {
     communityId: string

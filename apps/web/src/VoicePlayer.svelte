@@ -2,7 +2,7 @@
   // Waveform voice player with 0.75x learner speed, speaker credit, cultural protocol badge,
   // and inline "Bantu tulis" community transcription.
   import { Play, Pause, LockKeyhole, PencilLine, Sparkles } from '@lucide/svelte'
-  import { request, type VoiceAttachment } from './api'
+  import { request, type VoiceAttachment } from './lib/api'
   import { formatDuration, resamplePeaks } from './voice'
   import { m } from './paraglide/messages.js'
 

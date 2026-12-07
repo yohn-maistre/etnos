@@ -20,7 +20,7 @@
     type Auth,
     type ActivityInbox,
     type ActivityItem,
-  } from './api'
+  } from './lib/api'
   let {
     auth,
     navigate,

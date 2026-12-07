@@ -1,7 +1,7 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
   import { NC_LABEL } from './licence.ts'
-  import { intlLocale } from './i18n.ts'
+  import { intlLocale } from './lib/i18n.ts'
   // One entry page for every kind (the internal note "one-page-system" §3), read from /v1/entri/<slug>: a place,
   // a wilayah adat, a language, a topic, a people, a species, a landform, an object or a page. Four tabs at most:
   // Tentang (the reviewed article with the kind's own module and the label basis at the foot), Percakapan, Riset dan
@@ -12,7 +12,7 @@
   import { SvelteURLSearchParams } from 'svelte/reactivity'
   import { ArrowUpRight, BookOpen, CheckCircle2, ChevronDown, Clock, Expand, Link2, MapPin, PenLine, RotateCcw, Tag, Users } from '@lucide/svelte'
   import { Switch } from '$lib/components/ui/switch/index.js'
-  import LandscapePrint from './LandscapePrint.svelte'
+  import LandscapePrint from './components/LandscapePrint.svelte'
   import JelajahCrumbs from './JelajahCrumbs.svelte'
   import PlaceLocator from './PlaceLocator.svelte'
   import LanguageSpecimen, { type SpecimenGroup } from './LanguageSpecimen.svelte'
@@ -26,13 +26,13 @@
   import KiosPlace from './KiosPlace.svelte'
   import PlaceEvents from './PlaceEvents.svelte'
   import EntryStewardTools from './EntryStewardTools.svelte'
-  import { communityArtwork } from './site-branding'
-  import { markdown } from './markdown'
+  import { communityArtwork } from './lib/site-branding'
+  import { markdown } from './lib/markdown'
   import { languageName } from './wiki-diff'
   import { placeNews } from './place-layers'
   import { newsDate, type NewsItem } from './news.svelte'
   import { loadAtlasLangs, loadContexts, regionTitle, type Ctx } from './explore-data'
-  import { request, relativeDate, ApiError, type Auth, type Community, type Post } from './api'
+  import { request, relativeDate, ApiError, type Auth, type Community, type Post } from './lib/api'
   import { loadEntry, type Entry } from './entri'
   import { entryRail } from './entry-rail.svelte'
   import { tabsFor, tabHref, type EntryTab } from './entry-routes.ts'

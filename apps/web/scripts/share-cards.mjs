@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url'
 const { chromium } = createRequire(import.meta.url)('playwright')
 const here = (p) => fileURLToPath(new URL('../' + p, import.meta.url))
 const atlas = JSON.parse(readFileSync(here('src/papua-atlas.json'), 'utf8'))
-const wordmark = readFileSync(here('src/BrandWordmark.svelte'), 'utf8').match(/<svg[\s\S]*<\/svg>/)[0].replace(/class="[^"]*"|class:reveal=\{animate\}/g, '')
+const wordmark = readFileSync(here('src/components/BrandWordmark.svelte'), 'utf8').match(/<svg[\s\S]*<\/svg>/)[0].replace(/class="[^"]*"|class:reveal=\{animate\}/g, '')
 const font = (p) => 'data:font/woff2;base64,' + readFileSync(here(p)).toString('base64')
 const img = (p) => 'data:image/webp;base64,' + readFileSync(here(p)).toString('base64')
 const prints = { tigi: [img('public/branding/tigi-print.webp'), 'Danau Tigi, Papua Tengah'], raja: [img('public/branding/raja-ampat-print.webp'), 'Raja Ampat, Papua Barat Daya'] }

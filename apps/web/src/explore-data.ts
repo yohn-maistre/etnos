@@ -1,7 +1,7 @@
 // Shared data for the places, languages and topics blocks: Jelajah shows them whole, a thing page shows the one
 // it belongs to. Both build from the same public context list and the bundled atlas, so a layer, a language group
 // or a topic branch reads the same in both places.
-import { request } from './api'
+import { request } from './lib/api'
 import { contextTree } from './context-tree'
 import type { MapData } from './observatory'
 /** One customary region on Jelajah, with its kabupaten and counts. */

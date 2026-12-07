@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { replyTree } from '../src/thread.ts'
-import type { Post } from '../src/api.ts'
+import type { Post } from '../src/lib/api.ts'
 test('reply order keeps descendants with their parent and retains missing-parent context across pages', () => {
   const make = (id: string, parent: string, created: number, score: number) =>
     ({ id, parent_id: parent, created, score }) as Post

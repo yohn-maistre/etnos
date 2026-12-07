@@ -1,16 +1,16 @@
 <script lang="ts">
-  import { sitePlace } from './site-place.ts'
+  import { sitePlace } from './lib/site-place.ts'
   import * as Card from '$lib/components/ui/card/index.js'
   import { Button } from '$lib/components/ui/button/index.js'
   import { Input } from '$lib/components/ui/input/index.js'
   import { Label } from '$lib/components/ui/label/index.js'
   import { Check, Moon, Sun } from '@lucide/svelte'
-  import { appearance, palettes } from './appearance.svelte'
-  import { bases } from './appearance-bases'
-  import { fontPairs } from './font-pairs'
-  import Choice from './Choice.svelte'
+  import { appearance, palettes } from './lib/appearance.svelte'
+  import { bases } from './lib/appearance-bases'
+  import { fontPairs } from './lib/font-pairs'
+  import Choice from './components/Choice.svelte'
   import NotificationPreferences from './NotificationPreferences.svelte'
-  import LanguageChoice from './LanguageChoice.svelte'
+  import LanguageChoice from './components/LanguageChoice.svelte'
   import { m } from './paraglide/messages.js'
   let custom = $state(appearance.accent),
     invalid = $state(false)

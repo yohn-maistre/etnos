@@ -4,7 +4,7 @@
   // maplibre-gl and its CSS are imported dynamically, only once the map
   // scrolls into view, so they never reach the main bundle.
   import { onMount } from 'svelte'
-  import { appearance } from './appearance.svelte'
+  import { appearance } from './lib/appearance.svelte'
   import { BASEMAPS, OUTLINES, type BasemapId } from './map-basemaps.ts'
 
   type Place = {

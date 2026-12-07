@@ -1,6 +1,6 @@
 <script lang="ts">
   import { m } from '../paraglide/messages.js'
-  import { intlLocale } from '../i18n.ts'
+  import { intlLocale } from '../lib/i18n.ts'
   // A landform in relief: open elevation tiles under a satellite or terrain basemap, tilted so the shape of a
   // mountain, valley, lake or bay can be seen and turned. Tapping the map reads the height of that point from the
   // same elevation tiles. The point and the facts come from the record's sources.

@@ -1,8 +1,8 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
   import {Bot, X, LoaderCircle} from '@lucide/svelte'
-  import type {ResidentChoice} from './api'
-  import type {ResidentUnavailableReason} from './api'
+  import type {ResidentChoice} from './lib/api'
+  import type {ResidentUnavailableReason} from './lib/api'
   const why:Record<ResidentUnavailableReason,string>={'requests-off':m.picker_requests_off(),'not-admitted-here':m.picker_not_admitted(),'no-posting-mandate':m.picker_no_mandate(),budget:m.picker_budget(),'binding-changed':m.picker_changed(),other:m.picker_changed()}
   let {id,choices,loading,error,index,top,left,onChoose,onClose}:{id:string;choices:ResidentChoice[];loading:boolean;error:string;index:number;top:number;left:number;onChoose:(choice:ResidentChoice)=>void;onClose:()=>void}=$props()
 </script>

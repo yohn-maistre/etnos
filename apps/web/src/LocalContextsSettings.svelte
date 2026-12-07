@@ -5,7 +5,7 @@
   // communities on the Hub, and the pages link to the project to show them (docs/decisions/local-contexts-2026-11-28.md).
   import { onMount } from 'svelte'
   import { ArrowUpRight } from '@lucide/svelte'
-  import { request } from './api'
+  import { request } from './lib/api'
   import { reloadLocalContexts, type LcCollection } from './local-contexts.ts'
 
   const EXTRA: [string, string][] = [['attribution-incomplete', 'Attribution Incomplete Notice'], ['open-to-collaborate', 'Open to Collaborate Notice'], ['tk', 'TK Notice'], ['bc', 'BC Notice']]

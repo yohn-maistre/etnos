@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { accentRoles, contrast } from '../src/appearance-color.ts'
+import { accentRoles, contrast } from '../src/lib/appearance-color.ts'
 
 test('palette presets and custom seeds retain readable accent text and button labels in both themes', () => {
   const seeds = [
@@ -33,7 +33,7 @@ test('palette presets and custom seeds retain readable accent text and button la
     }
 })
 
-import { bases, baseRoles } from '../src/appearance-bases.ts'
+import { bases, baseRoles } from '../src/lib/appearance-bases.ts'
 test('every base ramp has readable body and secondary text in both themes', () => {
   for (const base of bases)
     for (const dark of [false, true]) {
@@ -55,8 +55,8 @@ test('every base ramp has readable body and secondary text in both themes', () =
     }
 })
 
-import { scheduledTheme, solarDarkness } from '../src/appearance-schedule.ts'
-import { themeFrame, THEME_SHIFT_MS } from '../src/appearance-transition.ts'
+import { scheduledTheme, solarDarkness } from '../src/lib/appearance-schedule.ts'
+import { themeFrame, THEME_SHIFT_MS } from '../src/lib/appearance-transition.ts'
 test('automatic theme follows the sun over the site, blends through twilight, and manual choices override it', () => {
   // Jayapura (UTC+9). Sunset on 15 Nov 2026 is close to 08:45 UTC.
   for (const [iso, expected] of [
@@ -102,7 +102,7 @@ test('slow automatic shifts preserve body and action contrast through both direc
 })
 
 test('Catatan lapangan: plum by day, ochre by night, every text role readable on its surfaces', async () => {
-  const { bases, baseRoles, accentSeed, DEFAULT_ACCENT, DEFAULT_BASE } = await import('../src/appearance-bases.ts')
+  const { bases, baseRoles, accentSeed, DEFAULT_ACCENT, DEFAULT_BASE } = await import('../src/lib/appearance-bases.ts')
   assert.equal(bases[0].id, DEFAULT_BASE)
   assert.equal(bases[1].id, 'graphite')
   assert.equal(accentSeed(DEFAULT_ACCENT, DEFAULT_BASE, false), DEFAULT_ACCENT)

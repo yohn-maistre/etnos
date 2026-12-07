@@ -1,12 +1,12 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
-  import { intlLocale } from './i18n.ts'
+  import { intlLocale } from './lib/i18n.ts'
   // The founder's waiting room: the community opens when one more person accepts the link, and lapses after
   // 14 days. Until then only the founder sees it, whatever it was set to become.
   import { Copy, Check, MessageCircle, RefreshCw } from '@lucide/svelte'
   import { Button } from '$lib/components/ui/button/index.js'
   import * as AlertDialog from '$lib/components/ui/alert-dialog/index.js'
-  import { request, type Community } from './api'
+  import { request, type Community } from './lib/api'
   import { knownLink, rememberLink, forgetLink, linkFor } from './founding-links'
 
   let { community, onChanged }: { community: Community; onChanged: () => void | Promise<void> } = $props()

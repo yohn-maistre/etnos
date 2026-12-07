@@ -1,7 +1,7 @@
 // Percakapan in the web app (the internal note "one-page-system" §4, src/tentang.ts on the server): the names
 // the composer matches against, loaded once per page, and the one "Tandai …?" prompt that follows a public post.
 import { m } from './paraglide/messages.js'
-import { request } from './api'
+import { request } from './lib/api'
 import { nameIndex, type NameEntry, type NameIndex } from './shared/tentang-match.ts'
 
 export type Tag = { slug: string; title: string; label: string }

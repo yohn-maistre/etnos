@@ -8,10 +8,10 @@
   import { Input } from '$lib/components/ui/input/index.js'
   import { Field, FieldLabel, FieldDescription } from '$lib/components/ui/field/index.js'
   import { Checkbox } from '$lib/components/ui/checkbox/index.js'
-  import { ApiError, request, type Actor } from './api'
+  import { ApiError, request, type Actor } from './lib/api'
   import InviteRequestForm from './InviteRequestForm.svelte'
   import { m } from './paraglide/messages.js'
-  import { intlLocale } from './i18n.ts'
+  import { intlLocale } from './lib/i18n.ts'
 
   let { actor }: { actor: Actor | null } = $props()
   const KEY = 'etnos-invite-pending'

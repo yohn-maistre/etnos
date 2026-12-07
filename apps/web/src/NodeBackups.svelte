@@ -1,12 +1,12 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
-  import { intlLocale } from './i18n.ts'
+  import { intlLocale } from './lib/i18n.ts'
   // Dasbor, Sistem: backups of the whole node (src/node-backup.ts). Operator only; the files hold private data,
   // so they are downloaded straight from the node and never get a public address.
   import { Download, DatabaseBackup, CircleAlert } from '@lucide/svelte'
   import { Button } from '$lib/components/ui/button/index.js'
-  import { request, relativeDate } from './api'
-  import { notify } from './notifications.svelte'
+  import { request, relativeDate } from './lib/api'
+  import { notify } from './lib/notifications.svelte'
 
   type Item = { id: string; size: number; created: number; rows: number }
   type Info = { configured: boolean; keepDays: number; last: Item | null; error: string | null; backups: Item[] }

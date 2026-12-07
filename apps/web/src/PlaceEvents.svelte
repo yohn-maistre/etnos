@@ -4,7 +4,7 @@
   // only: upcoming events linked to this place or a place below it, and the notes their authors wrote after.
   import EventList from './EventList.svelte'
   import { eventWhen } from './event-time'
-  import type { EventItem, EventNote } from './api'
+  import type { EventItem, EventNote } from './lib/api'
   let { events, notes, place }: { events: EventItem[]; notes: EventNote[]; place: string } = $props()
   const uid = $props.id()
 </script>

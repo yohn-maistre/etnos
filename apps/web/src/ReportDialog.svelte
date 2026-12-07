@@ -6,8 +6,8 @@
   import { Button } from '$lib/components/ui/button/index.js'
   import { Label } from '$lib/components/ui/label/index.js'
   import { Textarea } from '$lib/components/ui/textarea/index.js'
-  import { request } from './api'
-  import { notify } from './notifications.svelte'
+  import { request } from './lib/api'
+  import { notify } from './lib/notifications.svelte'
 
   let { open = $bindable(false), kind, target }: { open?: boolean; kind: 'profile' | 'community'; target: string } = $props()
   let reason = $state(''),

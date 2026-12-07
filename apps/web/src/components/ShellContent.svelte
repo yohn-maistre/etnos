@@ -1,6 +1,6 @@
 <script lang="ts">
-  import PlaceScopeSwitch from './PlaceScopeSwitch.svelte'
-  import {avatarTone} from './avatar-tone'
+  import PlaceScopeSwitch from '../PlaceScopeSwitch.svelte'
+  import {avatarTone} from '../lib/avatar-tone'
   import { type Snippet } from 'svelte'
   import * as Sidebar from '$lib/components/ui/sidebar/index.js'
   import * as Avatar from '$lib/components/ui/avatar/index.js'
@@ -26,9 +26,9 @@
     RefreshCw,
     Info,
   } from '@lucide/svelte'
-  import { appearance } from './appearance.svelte'
-  import { initials, type Auth } from './api'
-  import { m } from './paraglide/messages.js'
+  import { appearance } from '../lib/appearance.svelte'
+  import { initials, type Auth } from '../lib/api'
+  import { m } from '../paraglide/messages.js'
   import LanguageChoice from './LanguageChoice.svelte'
   let {
     children,

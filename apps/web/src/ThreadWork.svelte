@@ -1,6 +1,6 @@
 <script lang="ts">
   import { FileText, ListTodo, ArrowUpRight } from '@lucide/svelte'
-  import { request } from './api'
+  import { request } from './lib/api'
   import { m } from './paraglide/messages.js'
   let { postId }: { postId: string } = $props()
   let works = $state<

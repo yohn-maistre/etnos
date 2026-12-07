@@ -1,5 +1,5 @@
 import { beginRequest } from './network.svelte'
-import { m } from './paraglide/messages.js'
+import { m } from '../paraglide/messages.js'
 import { intlLocale } from './i18n.ts'
 export type Actor = {
   id: string

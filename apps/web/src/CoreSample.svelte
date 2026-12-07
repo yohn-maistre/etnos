@@ -4,11 +4,11 @@
   // lower down, and the archive layer honestly marked as not yet indexed.
   // Every item is a real public record; nothing here is a placeholder.
   import { ArrowLeft, ArrowUpRight } from '@lucide/svelte'
-  import LandscapePrint from './LandscapePrint.svelte'
-  import { communityArtwork } from './site-branding'
+  import LandscapePrint from './components/LandscapePrint.svelte'
+  import { communityArtwork } from './lib/site-branding'
   import { newsDate, type NewsItem } from './news.svelte'
   import { placeNews, openWorkStates } from './place-layers'
-  import { request, relativeDate, type Auth, type Post } from './api'
+  import { request, relativeDate, type Auth, type Post } from './lib/api'
   let {
     context,
     posts,

@@ -1,5 +1,5 @@
-import { beginRequest } from './network.svelte'
-import { intlLocale } from './i18n.ts'
+import { beginRequest } from './lib/network.svelte'
+import { intlLocale } from './lib/i18n.ts'
 export type NewsPlace = {
   name: string
   slug: string

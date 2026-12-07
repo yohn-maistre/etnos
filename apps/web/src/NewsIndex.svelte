@@ -1,19 +1,19 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
-  import { intlLocale } from './i18n.ts'
+  import { intlLocale } from './lib/i18n.ts'
   import {
     ArrowLeft,
     ArrowRight,
     ArrowUpRight,
     RefreshCw,
   } from '@lucide/svelte'
-  import Choice from './Choice.svelte'
-  import { tabScroll } from './tab-scroll'
+  import Choice from './components/Choice.svelte'
+  import { tabScroll } from './lib/tab-scroll'
   import { SvelteURLSearchParams } from 'svelte/reactivity'
-  import ContentSkeleton from './ContentSkeleton.svelte'
+  import ContentSkeleton from './components/ContentSkeleton.svelte'
   import { Button } from '$lib/components/ui/button/index.js'
   import { newsDate, type NewsFeed } from './news.svelte'
-  import { beginRequest } from './network.svelte'
+  import { beginRequest } from './lib/network.svelte'
   let {
     search,
     navigate,

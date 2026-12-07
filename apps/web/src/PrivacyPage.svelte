@@ -3,7 +3,7 @@
   // /privasi: a plain privacy page. The operator's contact comes from etnos.yaml (operator.name, email, url),
   // read from GET /v1/privasi. Each statement describes what the code does (the internal note "private-alpha").
   import { Mail, Globe } from '@lucide/svelte'
-  import { request } from './api'
+  import { request } from './lib/api'
 
   type Info = { name: string; operator: { name: string; email: string; url: string }; minimumAge: number }
   let info = $state<Info | null>(null)

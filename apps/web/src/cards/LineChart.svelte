@@ -1,6 +1,6 @@
 <script lang="ts">
   import { m } from '../paraglide/messages.js'
-  import { intlLocale } from '../i18n.ts'
+  import { intlLocale } from '../lib/i18n.ts'
   import { LineChart } from 'layerchart'
   import type { ComponentRenderProps } from '@openuidev/svelte-lang'
   import * as Chart from '$lib/components/ui/chart/index.js'

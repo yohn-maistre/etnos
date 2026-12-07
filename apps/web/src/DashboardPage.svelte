@@ -1,15 +1,15 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
-  import { intlLocale } from './i18n.ts'
+  import { intlLocale } from './lib/i18n.ts'
   // The Dasbor (the internal note "dasbor"): home for anyone who looks after something. The operator sees the
   // whole node in sections; every steward sees one card per community they look after. The server checks access on
   // every request (src/angka.ts); this page only decides what to ask for.
   import { CircleAlert, ChevronRight, LockKeyhole, ArrowUpRight, LayoutDashboard } from '@lucide/svelte'
   import { Button } from '$lib/components/ui/button/index.js'
   import DasborTabs from './DasborTabs.svelte'
-  import ContentSkeleton from './ContentSkeleton.svelte'
+  import ContentSkeleton from './components/ContentSkeleton.svelte'
   import AngkaView from './AngkaView.svelte'
-  import { request, relativeDate, type Auth } from './api'
+  import { request, relativeDate, type Auth } from './lib/api'
   import { num, percent, range, LIMIT_LABELS, type DasborSection, type NodeNumbers, type StewardCard } from './dasbor'
 
   let { auth, section = 'ringkasan' }: { auth: Auth; section?: DasborSection } = $props()

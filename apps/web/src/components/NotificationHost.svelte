@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { m } from './paraglide/messages.js'
+  import { m } from '../paraglide/messages.js'
   import { Toaster } from '@yusufceng1z/ding-svelte'
-  import { appearance } from './appearance.svelte'
-  import { configureNotifications } from './notifications.svelte'
+  import { appearance } from '../lib/appearance.svelte'
+  import { configureNotifications } from '../lib/notifications.svelte'
 
   // Top-center on phones (clear of the thumb dock), bottom-center on wider screens.
   let compact = $state(

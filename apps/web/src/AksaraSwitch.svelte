@@ -1,13 +1,13 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
-  import { intlLocale } from './i18n.ts'
+  import { intlLocale } from './lib/i18n.ts'
   // One switch for Aksara across every public community the operator looks after. On sets Aksara up where it is
   // new (30-day permissions that renew while it stays on, questions through @aksara, the daily schedule) and wakes
   // a paused one; off pauses it everywhere. Each community shows what Aksara did today and anything that stopped it.
   import { onMount } from 'svelte'
   import { Switch } from '$lib/components/ui/switch/index.js'
   import { Eye, EyeOff, ClipboardPaste, ArrowUpRight } from '@lucide/svelte'
-  import { request } from './api'
+  import { request } from './lib/api'
 
   type Room = { id: string; title: string; configured: boolean; enabled: boolean; ready: boolean; reason: string | null; expires: number | null; mine: boolean; jobsToday: number; dailyLimit: number | null; wikiLive?: boolean }
   type Overview = { budget: { modelCalls: number }; provider: string | null; model: { keyless: string | null; keyed: { host: string; fast: string } | null } | null; communities: Room[] }

@@ -1,4 +1,4 @@
-import { m } from './paraglide/messages.js'
+import { m } from '../paraglide/messages.js'
 /** Presentation only. No identity, membership or institution preferences live here. */
 export const palettes = [
   { id: 'catatan', name: m.base_catatan(), color: '#6b2550' },

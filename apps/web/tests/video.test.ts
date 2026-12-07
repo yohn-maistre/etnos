@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { videoEmbed, directVideo } from '../src/markdown.ts'
+import { videoEmbed, directVideo } from '../src/lib/markdown.ts'
 test('video previews accept fixed iframe providers and bounded native file types', () => {
   assert.equal(
     videoEmbed('https://youtu.be/ZWp5904RkJY'),

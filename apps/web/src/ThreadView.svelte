@@ -4,7 +4,7 @@
   import PostCard from './PostCard.svelte'
   import ThreadBranch from './ThreadBranch.svelte'
   import PostComposer from './PostComposer.svelte'
-  import Choice from './Choice.svelte'
+  import Choice from './components/Choice.svelte'
   import ThreadWork from './ThreadWork.svelte'
   import ThreadEnd from './ThreadEnd.svelte'
   import DecisionSuggestions from './DecisionSuggestions.svelte'
@@ -15,7 +15,7 @@
   import { Button } from '$lib/components/ui/button/index.js'
   import { LoaderCircle, ArrowUpLeft } from '@lucide/svelte'
   import { replyTree } from './thread'
-  import { request, type Post, type Community, type Actor, type KamusThreadCards } from './api'
+  import { request, type Post, type Community, type Actor, type KamusThreadCards } from './lib/api'
   let {
     post,
     replies,

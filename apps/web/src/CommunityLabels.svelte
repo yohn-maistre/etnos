@@ -10,8 +10,8 @@
   // m.cl_languages() picks the languages people write in, and a Papuan language switches the Kamus on;
   // m.ep_managed_label() shows only to a steward of a lembaga. A hidden community carries no public labels.
   import { X, MapPin, Hash, Languages, Building2 } from '@lucide/svelte'
-  import Choice from './Choice.svelte'
-  import { request } from './api'
+  import Choice from './components/Choice.svelte'
+  import { request } from './lib/api'
 
   type Lembaga = { id: string; title: string; kind: string; visibility: string }
   let {

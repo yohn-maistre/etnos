@@ -1,8 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import { Play, ExternalLink } from '@lucide/svelte'
-  import { videoEmbed, directVideo } from './markdown'
-  import { appearance } from './appearance.svelte'
+  import { videoEmbed, directVideo } from './lib/markdown'
+  import { appearance } from './lib/appearance.svelte'
   import { m } from './paraglide/messages.js'
   let { url }: { url: string } = $props()
   let element = $state<HTMLDivElement>(),

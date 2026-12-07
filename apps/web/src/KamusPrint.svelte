@@ -1,14 +1,14 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
-  import { intlLocale } from './i18n.ts'
+  import { intlLocale } from './lib/i18n.ts'
   // Cetak kamus & Lembar Ajar: the community's checked Kamus as a printable page or QR school worksheet,
   // for schools and kampung with poor signal. Every sense keeps its source and licence.
   import { isNonCommercial } from './licence.ts'
   import { onMount } from 'svelte'
   import { Printer, X, QrCode, BookOpen } from '@lucide/svelte'
   import { Portal } from 'bits-ui'
-  import { request } from './api'
-  import { qrSvg } from './qr'
+  import { request } from './lib/api'
+  import { qrSvg } from './lib/qr'
   type Entry = { id: string; lemma: string; gloss: string; pos: string; context: string; source: string; licence: string; page: number | null; variants: { form: string; dialect: string }[]; dialect: string; examples: { postId: string; text: string }[] }
   let { communityId, title, onClose }: { communityId: string; title: string; onClose: () => void } = $props()
   let entries = $state<Entry[] | null>(null),

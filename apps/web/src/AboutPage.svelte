@@ -1,7 +1,7 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
   import { ArrowUpRight } from '@lucide/svelte'
-  import { request } from './api'
+  import { request } from './lib/api'
 
   const live = [
     m.ab_live_1(),

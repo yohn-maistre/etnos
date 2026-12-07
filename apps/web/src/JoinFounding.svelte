@@ -1,12 +1,12 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
-  import { intlLocale } from './i18n.ts'
+  import { intlLocale } from './lib/i18n.ts'
   // The page a founding link opens. The token rides in the URL fragment, which never reaches the server;
   // it is kept for this tab across signing in, then sent in a request body.
   import { onMount } from 'svelte'
   import { Users } from '@lucide/svelte'
   import { Button } from '$lib/components/ui/button/index.js'
-  import { request, type Actor } from './api'
+  import { request, type Actor } from './lib/api'
 
   let { actor, onJoined, onSignIn }: { actor: Actor | null; onJoined: (communityId: string) => void | Promise<void>; onSignIn: () => void } = $props()
   type Preview = { community: { id: string; title: string; description: string; visibility: string }; founder: { name: string }; forming: boolean; expires: number; member: boolean }

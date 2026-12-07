@@ -1,7 +1,7 @@
 <script lang="ts">
   import { m } from './paraglide/messages.js'
   // Contents of the open wiki page, for the side rail. Marks the section in view.
-  import { markdown } from './markdown'
+  import { markdown } from './lib/markdown'
   let { text, pageId, inline = false }: { text: string; pageId: string; inline?: boolean } = $props()
   const headings = $derived.by(() => {
     const template = document.createElement('template')

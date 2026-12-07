@@ -5,9 +5,9 @@
   import * as Dialog from '$lib/components/ui/dialog/index.js'
   import { Button } from '$lib/components/ui/button/index.js'
   import LoginForm from '$lib/components/login-form.svelte'
-  import BrandWordmark from './BrandWordmark.svelte'
-  import LandscapePrint from './LandscapePrint.svelte'
-  import { chooseWelcomeArtwork, type WelcomeArtwork } from './site-branding'
+  import BrandWordmark from './components/BrandWordmark.svelte'
+  import LandscapePrint from './components/LandscapePrint.svelte'
+  import { chooseWelcomeArtwork, type WelcomeArtwork } from './lib/site-branding'
   import { m } from './paraglide/messages.js'
   let {
     mode = 'welcome', intro = false, ready = true, exiting = false, handle = $bindable(''),

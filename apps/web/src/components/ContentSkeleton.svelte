@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { m } from './paraglide/messages.js'
+  import { m } from '../paraglide/messages.js'
   let { rows = 3 }: { rows?: number } = $props()
 </script>
 

@@ -1,9 +1,9 @@
 <script lang="ts">
-  import {avatarTone} from './avatar-tone'
-  import NotificationHost from './NotificationHost.svelte'
+  import {avatarTone} from './lib/avatar-tone'
+  import NotificationHost from './components/NotificationHost.svelte'
   import TandaiPrompt from './TandaiPrompt.svelte'
-  import { notify, notifyError, dismissNotifications } from './notifications.svelte'
-  import { tabScroll } from './tab-scroll'
+  import { notify, notifyError, dismissNotifications } from './lib/notifications.svelte'
+  import { tabScroll } from './lib/tab-scroll'
   import { onMount, tick, untrack } from 'svelte'
   import { SvelteURLSearchParams } from 'svelte/reactivity'
   import {
@@ -29,9 +29,9 @@
   } from '@lucide/svelte'
   import DiscoveryPage from './DiscoveryPage.svelte'
   import CommunityDirectory from './CommunityDirectory.svelte'
-  import { pulse } from './network.svelte'
-  import RouteProgress from './RouteProgress.svelte'
-  import ContentSkeleton from './ContentSkeleton.svelte'
+  import { pulse } from './lib/network.svelte'
+  import RouteProgress from './components/RouteProgress.svelte'
+  import ContentSkeleton from './components/ContentSkeleton.svelte'
   import FeedRefresh from './FeedRefresh.svelte'
   import NewsSection from './NewsSection.svelte'
   import WikiSourceNotes from './WikiSourceNotes.svelte'
@@ -43,9 +43,9 @@
   import SearchPage from './SearchPage.svelte'
   import ThreadView from './ThreadView.svelte'
   import PostComposer from './PostComposer.svelte'
-  import SkyStrip from './SkyStrip.svelte'
+  import SkyStrip from './components/SkyStrip.svelte'
   import PostCard from './PostCard.svelte'
-  import PlatformShell from './PlatformShell.svelte'
+  import PlatformShell from './components/PlatformShell.svelte'
   import SpacesLab from './SpacesLab.svelte'
   import ActivityPage from './ActivityPage.svelte'
   import AppearancePanel from './AppearancePanel.svelte'
@@ -61,10 +61,10 @@
   import CommunityPlaces from './CommunityPlaces.svelte'
   import KiosBlock from './KiosBlock.svelte'
   import CommunityLabels, { type LabelCtx } from './CommunityLabels.svelte'
-  import LandscapePrint from './LandscapePrint.svelte'
+  import LandscapePrint from './components/LandscapePrint.svelte'
   import ThreadEnd from './ThreadEnd.svelte'
   import ProfileCover from './ProfileCover.svelte'
-  import { communityArtwork } from './site-branding'
+  import { communityArtwork } from './lib/site-branding'
   import { hasSeenWelcome, rememberWelcome, safeBrowsePath, hasBootedThisSession, rememberBoot } from './welcome'
   import FeaturePages from './FeaturePages.svelte'
   import EntryPage from './EntryPage.svelte'
@@ -73,12 +73,12 @@
   import { contextRedirect, entryTab, isEntrySegment, isPageId } from './entry-routes.ts'
   import { OBSERVATORY_NAME } from './observatory-name.ts'
   import { m } from './paraglide/messages.js'
-  import { videoEmbed, directVideo } from './markdown'
+  import { videoEmbed, directVideo } from './lib/markdown'
   import {
     applyAppearance,
     restoreAppearance,
     startAppearanceClock,
-  } from './appearance.svelte'
+  } from './lib/appearance.svelte'
   import {
     readWikiDraft,
     saveWikiDraft,
@@ -94,7 +94,7 @@
   import FoundingRoom from './FoundingRoom.svelte'
   import JoinFounding from './JoinFounding.svelte'
   import { rememberLink } from './founding-links'
-  import Choice from './Choice.svelte'
+  import Choice from './components/Choice.svelte'
   import { kamus as kamusWords, setKamusViewer } from './kamus-posts.svelte.ts'
   import CommunityKindPicker from './CommunityKindPicker.svelte'
   import * as Card from '$lib/components/ui/card/index.js'
@@ -117,7 +117,7 @@
     type Capabilities,
     type ActivityInbox,
     writeCount,
-  } from './api'
+  } from './lib/api'
   let searchQuery = $state(''),
     searchDialogOpen = $state(false),
     profileTab = $state('posts'),

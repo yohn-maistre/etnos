@@ -1,6 +1,6 @@
 <script lang="ts">
   import { m } from '../paraglide/messages.js'
-  import { intlLocale } from '../i18n.ts'
+  import { intlLocale } from '../lib/i18n.ts'
   // A species: licensed photos, the places where it has been recorded in Tanah Papua (GBIF occurrences with an open
   // licence, rounded so that no exact nest or roost can be read from the map), and a recording when there is one.
   import { onMount } from 'svelte'
