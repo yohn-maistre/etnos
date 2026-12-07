@@ -361,6 +361,17 @@ export type ActivityInbox = {
   unread: number
   window: number
 }
+/** GET /v1/bootstrap (src/core/bootstrap.ts): the separate first-load routes' answers in one response. */
+export type Bootstrap = {
+  me: Auth
+  communities: Community[]
+  wiki: WikiPage[]
+  capabilities: Capabilities
+  feed: { items: Post[]; pinned?: Post[]; nextCursor: string | null }
+  memberships: Membership[]
+  following: Actor[]
+  unread: number
+}
 
 /** An upcoming or past event, as listed by GET /v1/events (src/events/events.ts). */
 export type EventItem = {

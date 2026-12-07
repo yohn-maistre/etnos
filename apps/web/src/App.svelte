@@ -98,6 +98,7 @@
     type Auth,
     type Capabilities,
     type ActivityInbox,
+    type Bootstrap,
     writeCount,
   } from './lib/api'
   let searchQuery = $state(''),
@@ -571,8 +572,38 @@
     error = ''
     errorStatus = 0
     try {
-      const identity = await request<Auth>('/auth/me')
+      // Lists that rarely change are reused for a minute across screens and
+      // refreshed after any write. Thread and wiki pages do not show the feed.
+      let shared =
+        fresh || !sharedCache || sharedCache.writes !== writeCount() || sharedCache.actor !== (auth.actor?.id ?? '') || Date.now() - sharedCache.at > 60_000
+      const showsFeed =
+        path === '/' || path === '/find' || (['communities', 'people'].includes(parts[0]) && !!parts[1])
+      const filters = new SvelteURLSearchParams({ roots: 'true', limit: '30' })
+      if (parts[0] === 'communities' && parts[1])
+        filters.set('community', parts[1])
+      if (path === '/' && placeScope.slug) filters.set('context', placeScope.slug)
+      if (path === '/') homeFilterParams(filters)
+      if (parts[0] === 'people' && parts[1]) {
+        filters.set('author', parts[1])
+        filters.set('roots', 'false')
+      }
+      if (parts[0] === 'find')
+        filters.set('q', new SvelteURLSearchParams(search).get('q') ?? '')
+      // A screen that needs the shared lists and the feed reads them in one request (src/core/bootstrap.ts). A node
+      // without that route answers 404, and the separate requests below run as before.
+      let boot: Bootstrap | null = null
+      if (shared && showsFeed && !(path === '/' && feedTab === 'following')) {
+        try {
+          boot = await request<Bootstrap>('/v1/bootstrap?' + filters)
+        } catch (e) {
+          if (!(e instanceof ApiError && e.status === 404)) throw e
+        }
+        if (mine !== generation) return
+      }
+      const identity = boot?.me ?? (await request<Auth>('/auth/me'))
       if (mine !== generation) return
+      // A session that ended or changed since the last screen refreshes the shared lists too.
+      if (sharedCache && sharedCache.actor !== (identity.actor?.id ?? '')) shared = true
       auth = identity
       if (authDialogOpen && authDialogMode === 'welcome') {
         rememberWelcome()
@@ -589,51 +620,36 @@
         void renewPush().catch(() => {})
       }
       profile = null
-      const filters = new SvelteURLSearchParams({ roots: 'true', limit: '30' })
-      if (parts[0] === 'communities' && parts[1])
-        filters.set('community', parts[1])
       if (path === '/' && feedTab === 'following' && identity.actor)
         filters.set('following', 'true')
-      if (path === '/' && placeScope.slug) filters.set('context', placeScope.slug)
-      if (path === '/') homeFilterParams(filters)
-      if (parts[0] === 'people' && parts[1]) {
-        filters.set('author', parts[1])
-        filters.set('roots', 'false')
-      }
-      if (parts[0] === 'find')
-        filters.set('q', new SvelteURLSearchParams(search).get('q') ?? '')
-      // Lists that rarely change are reused for a minute across screens and
-      // refreshed after any write. Thread and wiki pages do not show the feed.
-      const shared =
-        fresh || !sharedCache || sharedCache.writes !== writeCount() || sharedCache.actor !== (identity.actor?.id ?? '') || Date.now() - sharedCache.at > 60_000
-      const showsFeed =
-        path === '/' || path === '/find' || (['communities', 'people'].includes(parts[0]) && !!parts[1])
-      const [cs, feed, pages, roles, features, followed] = await Promise.all([
-        shared ? request<Community[]>('/v1/communities') : Promise.resolve(communities),
-        !showsFeed
-          ? Promise.resolve({
-              items: [] as Post[],
-              pinned: [] as Post[],
-              nextCursor: null,
-            })
-          : request<{
-              items: Post[]
-              pinned?: Post[]
-              nextCursor: string | null
-            }>('/v1/feed/page?' + filters),
-        shared ? request<WikiPage[]>('/v1/wiki') : Promise.resolve(wiki),
-        !shared
-          ? Promise.resolve(memberships)
-          : identity.actor
-            ? request<Membership[]>('/v1/memberships')
-            : Promise.resolve([]),
-        shared ? request<Capabilities>('/v1/capabilities') : Promise.resolve(cap!),
-        !shared
-          ? Promise.resolve(following)
-          : identity.actor
-            ? request<Actor[]>('/v1/following')
-            : Promise.resolve([]),
-      ])
+      const [cs, feed, pages, roles, features, followed] = boot
+        ? [boot.communities, boot.feed, boot.wiki, boot.memberships, boot.capabilities, boot.following]
+        : await Promise.all([
+            shared ? request<Community[]>('/v1/communities') : Promise.resolve(communities),
+            !showsFeed
+              ? Promise.resolve({
+                  items: [] as Post[],
+                  pinned: [] as Post[],
+                  nextCursor: null,
+                })
+              : request<{
+                  items: Post[]
+                  pinned?: Post[]
+                  nextCursor: string | null
+                }>('/v1/feed/page?' + filters),
+            shared ? request<WikiPage[]>('/v1/wiki') : Promise.resolve(wiki),
+            !shared
+              ? Promise.resolve(memberships)
+              : identity.actor
+                ? request<Membership[]>('/v1/memberships')
+                : Promise.resolve([]),
+            shared ? request<Capabilities>('/v1/capabilities') : Promise.resolve(cap!),
+            !shared
+              ? Promise.resolve(following)
+              : identity.actor
+                ? request<Actor[]>('/v1/following')
+                : Promise.resolve([]),
+          ])
       if (mine !== generation) return
       if (shared) sharedCache = { at: Date.now(), writes: writeCount(), actor: identity.actor?.id ?? '' }
       communities = cs
@@ -650,9 +666,11 @@
       nextCursor = feed.nextCursor
       unread = !identity.actor
         ? 0
-        : shared
-          ? (await request<ActivityInbox>('/v1/notifications')).unread
-          : unread
+        : boot
+          ? boot.unread
+          : shared
+            ? (await request<ActivityInbox>('/v1/notifications')).unread
+            : unread
       if (mine !== generation) return
       selectedPost = null
       replies = []
