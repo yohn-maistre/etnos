@@ -127,3 +127,4 @@
 2026-12-07a W4b English for every surface, sky strip fix, phone layout fixes
 2026-12-07b W5b file structure by domain (moves only)
 2026-12-07c Settings read as ETNOS_* (STRATA_* fallback), words renamed
+2026-12-07d Speed: lazy screens, /v1/bootstrap, edge cache for visitors, phone-sized welcome art
