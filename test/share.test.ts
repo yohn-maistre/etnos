@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Etnos} from '../src/core/store.ts'
 import {api} from '../src/core/api.ts'
-import {Wiki} from '../src/wiki.ts'
+import {Wiki} from '../src/knowledge/wiki.ts'
 import {Groups} from '../src/community/groups.ts'
 import {resolveShare,shareTags,articleHTML,articleLD} from '../src/share.ts'
 test('sharing reads only anonymous public views; protected identities, groups and wiki drafts stay generic',async()=>{
@@ -41,7 +41,7 @@ test('wiki text for crawlers is escaped, keeps headings and sources, and marks u
   assert.equal(JSON.parse(ld.replace(/^<script type="application\/ld\+json">|<\/script>$/g, '')).headline, '</script><script>alert(1)')
 })
 test('a dataset record shares only when an anonymous reader can see it',async()=>{
- const {KnowledgeModel}=await import('../src/knowledge-model.ts'),{Datasets,datasetId}=await import('../src/datasets.ts')
+ const {KnowledgeModel}=await import('../src/knowledge/knowledge-model.ts'),{Datasets,datasetId}=await import('../src/knowledge/datasets.ts')
  const knowledge=(await import('../src/catalogues/tanah-papua-knowledge-seed.json',{with:{type:'json'}})).default
  const shipped=(await import('../src/catalogues/tanah-papua-datasets.json',{with:{type:'json'}})).default as {datasets:{key:string;title:string}[]}
  const s=new Etnos(':memory:','https://etnos.space'),steward=s.provision('did:web:share-steward.example','Steward'),member=s.provision('did:web:share-member.example','Member'),handler=api(s)

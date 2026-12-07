@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {rng} from '../src/knowledge-graph.ts'
-import {buildIndex,search,storeIndex,loadIndex,vectorOf} from '../src/vector-index.ts'
+import {rng} from '../src/knowledge/knowledge-graph.ts'
+import {buildIndex,search,storeIndex,loadIndex,vectorOf} from '../src/knowledge/vector-index.ts'
 
 // Synthetic clustered vectors: 12 centres in 64 dimensions, 50 noisy points each.
 function data(seed:number){

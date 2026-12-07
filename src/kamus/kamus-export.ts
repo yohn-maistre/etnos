@@ -2,8 +2,8 @@
  * entries, senses and examples. Every row keeps its source and licence. Rows under a NonCommercial licence
  * (Steltenpool 1969, Papuan Voices) may be in a free export, and the README in the zip says that the export may
  * not be used in anything paid while those rows are in it. An export that is offered for sale goes through
- * `forSale`, which leaves those rows out (src/licence.ts). */
-import {forPaidOutput,assertPaidSafe,isNonCommercial} from './licence.ts'
+ * `forSale`, which leaves those rows out (src/knowledge/licence.ts). */
+import {forPaidOutput,assertPaidSafe,isNonCommercial} from '../knowledge/licence.ts'
 type Row={id:string;headword:string;variants:string[];forms:string[];gloss:string;definition:string;wordClass:string;domain:string;dialect:string;examples:{postId:string;text:string}[];source:string;licence:string;status:string;sensitive:boolean}
 export type KamusExport={language:string;languageName:string;community:string;rows:Row[];forSale?:boolean}
 

@@ -15,12 +15,12 @@
  * sentences are re-checked against their posts when read, so a deleted or hidden post stops counting at once. Only
  * a public community's checked picture answers ever leave it, as a species' local name (`localNames`). */
 import {randomUUID} from 'node:crypto'
-import {EtnosCore,Fault} from './core/core.ts'
-import {Periksa,type Evidence} from './periksa.ts'
+import {EtnosCore,Fault} from '../core/core.ts'
+import {Periksa,type Evidence} from '../knowledge/periksa.ts'
 import {Kamus,norm as kamusNorm,type KamusLexicon} from './kamus.ts'
-import {Voice} from './voice.ts'
-import {tokenize,matchWord,stripSuffix,chooseUnderlines,align,indonesianWords,guessClass,normWord,DEFAULT_SUFFIXES,WORD_CLASSES,CLASS_LABEL,type Token,type Candidate,type WordClass,type Pair} from '../apps/web/src/kamus-text.ts'
-import type {ViewerRecord} from './entri.ts'
+import {Voice} from '../voice.ts'
+import {tokenize,matchWord,stripSuffix,chooseUnderlines,align,indonesianWords,guessClass,normWord,DEFAULT_SUFFIXES,WORD_CLASSES,CLASS_LABEL,type Token,type Candidate,type WordClass,type Pair} from '../../apps/web/src/kamus-text.ts'
+import type {ViewerRecord} from '../knowledge/entri.ts'
 
 export type Concept={n:number;concepticon:number;gloss:string;english:string;id:string;class:WordClass}
 export type ConceptList={list:string;title:string;source:string;url:string;licence:string;concepts:Concept[]}
@@ -365,7 +365,7 @@ export class KamusAsk{
  }
  /** A member's own meaning becomes an entry with its own claim. If someone already proposed the same meaning for
   * the same word, this counts as agreeing with it instead. */
- /** For the Kamus card in a thread (src/kamus-card.ts): the claim behind a written source's meaning, made the first
+ /** For the Kamus card in a thread (src/kamus/kamus-card.ts): the claim behind a written source's meaning, made the first
   * time anyone answers it, and a member's meaning for today with the source's citation beside it. Membership and the
   * card's own scope are checked by the caller. */
  claimFor(actor:string,communityId:string,key:string,postId?:string){return this.ensureClaim(actor,communityId,key,postId)}

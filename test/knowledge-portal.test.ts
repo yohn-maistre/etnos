@@ -6,7 +6,7 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {Etnos} from '../src/core/store.ts'
 import {Groups} from '../src/community/groups.ts'
-import {KnowledgeModel,type KnowledgeSeed} from '../src/knowledge-model.ts'
+import {KnowledgeModel,type KnowledgeSeed} from '../src/knowledge/knowledge-model.ts'
 import shipped from '../src/catalogues/tanah-papua-knowledge-seed.json' with {type:'json'}
 
 const script=new URL('../scripts/observatory/build-knowledge-portal.ts',import.meta.url).pathname

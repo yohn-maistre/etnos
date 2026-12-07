@@ -2,7 +2,7 @@
  * knowledge (a word's meaning, a grammar note, a place name, a date). It settles when enough members agree,
  * and a split result stays visible as a split instead of failing. Claims never leave their community. */
 import {randomUUID} from 'node:crypto'
-import {EtnosCore,Fault} from './core/core.ts'
+import {EtnosCore,Fault} from '../core/core.ts'
 
 export const CLAIM_KINDS=['word','sense','grammar','name','place','date','wiki','other'] as const
 export type ClaimKind=typeof CLAIM_KINDS[number]

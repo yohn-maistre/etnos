@@ -10,7 +10,7 @@ import {Etnos} from '../../../src/core/store.ts'
 import {Resident,type ResidentInput,type ResidentProvider} from '../../../src/aksara/resident.ts'
 import {residentPromptContext} from '../../../src/aksara/resident-prompt.ts'
 import {AgentAccess} from '../../../src/agents/agent-access.ts'
-import {Wiki} from '../../../src/wiki.ts'
+import {Wiki} from '../../../src/knowledge/wiki.ts'
 import {jobProvider} from '../src/gateway-models.ts'
 import {residentRegistry,webExtension} from '../src/extensions.ts'
 

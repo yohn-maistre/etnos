@@ -4,7 +4,7 @@
 Reads four Lexibank CLDF datasets and writes seed/kamus/tanah-papua-wordlists.json. Three are CC BY 4.0
 (TransNewGuinea.org, ABVD, Berry & Berry 1987). Papuan Voices is CC BY-NC 4.0: its forms are marked
 non-commercial through their dataset, are capped on their own so the CC BY forms stay as they were, and must
-stay out of anything paid (src/licence.ts). The output holds
+stay out of anything paid (src/knowledge/licence.ts). The output holds
 one entry per language of the Tanah Papua catalogue (src/catalogues/tanah-papua.json, matched by Glottocode)
 and per concept of a basic list of about 100 concepts. Every form keeps its dataset, the form exactly as the
 dataset gives it, the value as given when it differs, the variety and the original publication.

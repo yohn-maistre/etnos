@@ -2,8 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Etnos } from '../src/core/store.ts'
 import { api } from '../src/core/api.ts'
-import { kamusLexicon } from '../src/kamus-data.ts'
-import { SemanticMap, pca2d, pca3d } from '../src/semantic-map.ts'
+import { kamusLexicon } from '../src/kamus/kamus-data.ts'
+import { SemanticMap, pca2d, pca3d } from '../src/kamus/semantic-map.ts'
 
 test('SemanticMap extracts real Papuan colexifications, runs deterministic fallback, and honors privacy isolation', async () => {
   const s = new Etnos(':memory:', 'https://etnos.example')

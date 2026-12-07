@@ -6,20 +6,20 @@
  *    (e.g. Ekari `noyawü` = makan/minum, `buna` = hitam/tua, `kipo` = tangan/kaki, `wagii` = membuat/memukul).
  * 2. Semantic concept space: Workers AI `@cf/baai/bge-m3` multilingual embeddings (when `embedTexts`
  *    is available) with a deterministic zero-AI semantic-domain + trigram + colexification fallback,
- *    indexed via `src/vector-index.ts`, projected to 2D via deterministic PCA, and grouped via `leiden()`.
+ *    indexed via `src/knowledge/vector-index.ts`, projected to 2D via deterministic PCA, and grouped via `leiden()`.
  *
  * Hard privacy invariant:
  * - Only public communities (`c.visibility = 'public'`), non-sensitive entries (`e.sensitive = 0`),
  *   non-restricted voice clips, and published seed lexicons are ever read.
  * - Private rooms, sensitive words, and rejected/withdrawn claims NEVER enter colexifications or embeddings. */
 
-import conceptsFile from '../seed/kamus/leipzig-jakarta-100.json' with { type: 'json' }
-import tanahPapua from './catalogues/tanah-papua.json' with { type: 'json' }
-import wordlists from '../seed/kamus/tanah-papua-wordlists.json' with { type: 'json' }
-import { EtnosCore } from './core/core.ts'
+import conceptsFile from '../../seed/kamus/leipzig-jakarta-100.json' with { type: 'json' }
+import tanahPapua from '../catalogues/tanah-papua.json' with { type: 'json' }
+import wordlists from '../../seed/kamus/tanah-papua-wordlists.json' with { type: 'json' }
+import { EtnosCore } from '../core/core.ts'
 import { norm, type KamusLexicon } from './kamus.ts'
-import { leiden, type WeightedEdge } from './knowledge-graph.ts'
-import { buildIndex, normalise, search as vectorSearch } from './vector-index.ts'
+import { leiden, type WeightedEdge } from '../knowledge/knowledge-graph.ts'
+import { buildIndex, normalise, search as vectorSearch } from '../knowledge/vector-index.ts'
 
 export type Embedder = (texts: string[]) => Promise<number[][] | null>
 
@@ -723,7 +723,7 @@ export class SemanticMap {
       vectors = deterministicVectors(CONCEPTS, conceptSamples, colexAdj)
     }
 
-    // 4. Build IVF vector index (src/vector-index.ts) and find top-3 nearest semantic neighbors per concept.
+    // 4. Build IVF vector index (src/knowledge/vector-index.ts) and find top-3 nearest semantic neighbors per concept.
     const ids = CONCEPTS.map((c) => String(c.n))
     const vIndex = buildIndex(ids, vectors, { lists: 8, seed: 42 })
     const semanticEdgeMap = new Map<string, SemanticEdge>()

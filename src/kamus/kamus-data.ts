@@ -3,10 +3,10 @@
 // The Indonesian list joins words from this repo's own texts with the 20,000 most frequent Indonesian word forms
 // (FrequencyWords, CC BY-SA 4.0). Papuan Malay forms are listed by hand.
 // Steltenpool 1969 is CC BY-NC: fine for this non-commercial service, never for anything paid.
-import ekari from '../seed/kamus/ekari.json' with {type:'json'}
-import idWords from '../seed/kamus/id-words.json' with {type:'json'}
-import idFrequency from '../seed/kamus/id-frequency.json' with {type:'json'}
-import wordlists from '../seed/kamus/tanah-papua-wordlists.json' with {type:'json'}
+import ekari from '../../seed/kamus/ekari.json' with {type:'json'}
+import idWords from '../../seed/kamus/id-words.json' with {type:'json'}
+import idFrequency from '../../seed/kamus/id-frequency.json' with {type:'json'}
+import wordlists from '../../seed/kamus/tanah-papua-wordlists.json' with {type:'json'}
 import type {KamusLexicon,SeedSet} from './kamus.ts'
 
 // Everyday Papuan Malay forms missing from both lists.

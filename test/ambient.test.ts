@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {publicQuakes} from '../src/ambient.ts'
+import {publicQuakes} from '../src/knowledge/ambient.ts'
 
 const bounds={west:128.6,south:-9.4,east:141.3,north:1.0}
 const row=(DateTime:string,Coordinates:string,extra:Record<string,string>={})=>({DateTime,Coordinates,Magnitude:'5.1',Kedalaman:'10 km',Wilayah:'Synthetic place',...extra})

@@ -18,10 +18,10 @@
  * as "Kabupaten Paniai"), else the only labelled page that starts with that kind word; for a thing of the model or a
  * record, a public page with exactly its title. Contexts choose first, in slug order, so one page has one entry.
  */
-import viewerIndexJson from './catalogues/tanah-papua-viewer-index.json' with { type: 'json' }
+import viewerIndexJson from '../catalogues/tanah-papua-viewer-index.json' with { type: 'json' }
 import { SUKU, SUKU_BY_LANGUAGE, SUKU_SOURCE, sukuWhere } from './suku.ts'
-import { WORDLIST_CODES } from './peta-kata.ts'
-import { indonesianOnly } from './aksara/aksara-voice.ts'
+import { WORDLIST_CODES } from '../kamus/peta-kata.ts'
+import { indonesianOnly } from '../aksara/aksara-voice.ts'
 
 export type EntryKind = 'tempat' | 'bentang-alam' | 'bahasa' | 'suku' | 'makhluk' | 'benda' | 'lembaga' | 'topik' | 'peristiwa' | 'gagasan' | 'praktik' | 'orang' | 'musim' | 'cerita' | 'halaman'
 export const KIND_LABEL: Record<EntryKind, string> = {
@@ -90,7 +90,7 @@ export interface EntrySource {
   kamus(): Promise<KamusRef[]>
   groups(): Promise<{ id: string; title: string; kind: string; description: string }[]>
   records: ViewerRecord[]
-  /** Checked local names of a species from public communities' Kamus (P2, src/kamus-ask.ts). */
+  /** Checked local names of a species from public communities' Kamus (P2, src/kamus/kamus-ask.ts). */
   localNames?(recordId: string): Promise<LocalName[]>
   /** The public lembaga that claimed one of these addresses (P3, src/community/lembaga.ts). */
   managedBy?(slugs: string[]): Promise<{ id: string; title: string } | null>
@@ -354,7 +354,7 @@ export async function readEntry(source: EntrySource, asked: string) {
     const label = PREDICATE_LABEL[s.predicate] ?? [s.predicate.replace(/-/g, ' '), 'Terhubung dengan']
     relations.push({ predicate: s.predicate, label: mine ? label[0] : label[1], entry: refOf(other) })
   }
-  // A people and its language from Wikipedia's list (src/suku.ts), both ways.
+  // A people and its language from Wikipedia's list (src/knowledge/suku.ts), both ways.
   const people = n.kind === 'suku' ? SUKU.get(n.slug) ?? SUKU.get(n.things[0] ?? '') : undefined
   const peopleLang = people?.language ? cat.nodes.get(people.language.slug) : undefined
   if (peopleLang) relations.push({ predicate: 'dituturkan-oleh', label: 'Bahasa yang dipakai', entry: refOf(peopleLang) })
@@ -381,7 +381,7 @@ export async function readEntry(source: EntrySource, asked: string) {
   if (n.record?.entry?.scientificName) facts.push({ label: 'Nama ilmiah', value: n.record.entry.scientificName })
   else if (n.media.find((m) => m.kind === 'audio')?.subtitle && n.kind === 'makhluk' && !n.record) facts.push({ label: 'Nama ilmiah', value: n.media.find((m) => m.kind === 'audio')!.subtitle! })
   for (const f of primary?.facts ?? []) if (!['Model', 'Koordinat'].includes(f.label)) facts.push({ label: f.label, value: f.value })
-  // Peoples from Wikipedia's list (src/suku.ts): where the list puts them, their language and the source link.
+  // Peoples from Wikipedia's list (src/knowledge/suku.ts): where the list puts them, their language and the source link.
   if (people) {
     facts.push({ label: 'Tercantum di', value: sukuWhere(people) })
     const lang = peopleLang

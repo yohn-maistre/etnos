@@ -13,8 +13,8 @@
  * Nothing here leaves the community: entries are read with the community's own read rule, and example sentences
  * are re-checked against their posts at read time, so a deleted or hidden post stops counting at once. */
 import {randomUUID} from 'node:crypto'
-import {EtnosCore,Fault} from './core/core.ts'
-import {Periksa,type Claim} from './periksa.ts'
+import {EtnosCore,Fault} from '../core/core.ts'
+import {Periksa,type Claim} from '../knowledge/periksa.ts'
 
 export const KAMUS_CONTEXTS=['Kebun','Hutan','Rumah','Adat','Tubuh','Alam','Keluarga','Gereja','Jual beli','Lainnya'] as const
 export type KamusContext=typeof KAMUS_CONTEXTS[number]

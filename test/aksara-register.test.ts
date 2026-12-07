@@ -5,7 +5,7 @@ import {Groups} from '../src/community/groups.ts'
 import {registerFor,usesCasualPronouns,playfulMarkers,REGISTER_RULE} from '../src/aksara/aksara-register.ts'
 import {gateAksaraPost,voiceFor} from '../src/aksara/aksara-voice.ts'
 import {EVENT_LINES} from '../src/events/events.ts'
-import {CARD_LINES} from '../src/kamus-card.ts'
+import {CARD_LINES} from '../src/kamus/kamus-card.ts'
 import {residentPromptContext} from '../src/aksara/resident-prompt.ts'
 
 // Aksara's register by context (the internal note "kamus card voice" §2). Every name here is test data.

@@ -6,7 +6,7 @@ import {randomUUID} from 'node:crypto'
 import {Etnos} from '../src/core/store.ts'
 import {Discovery} from '../src/discovery.ts'
 import {Resident,type ResidentProvider} from '../src/aksara/resident.ts'
-import {Knowledge} from '../src/knowledge.ts'
+import {Knowledge} from '../src/knowledge/knowledge.ts'
 
 export async function simulateSteward(database=':memory:',base='http://127.0.0.1:7351'){
  if(!['127.0.0.1','localhost'].includes(new URL(base).hostname))throw Error('Simulation is loopback-only')

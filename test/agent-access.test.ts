@@ -8,7 +8,7 @@ import { generateKeyPair, exportJWK, SignJWT } from "jose";
 import { Etnos } from "../src/core/store.ts";
 import { AgentAccess } from "../src/agents/agent-access.ts";
 import { agentRoutes } from "../src/agents/agent-mcp.ts";
-import { Wiki } from "../src/wiki.ts";
+import { Wiki } from "../src/knowledge/wiki.ts";
 import { api } from "../src/core/api.ts";
 async function fixture(file = ":memory:") {
   let now = Date.now();

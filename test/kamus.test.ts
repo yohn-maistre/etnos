@@ -1,10 +1,10 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Etnos} from '../src/core/store.ts'
-import {Kamus,trigramScore,parseGlosses,glossPrompt,type KamusLexicon} from '../src/kamus.ts'
-import {Periksa} from '../src/periksa.ts'
+import {Kamus,trigramScore,parseGlosses,glossPrompt,type KamusLexicon} from '../src/kamus/kamus.ts'
+import {Periksa} from '../src/knowledge/periksa.ts'
 import {api} from '../src/core/api.ts'
-import {kamusLexicon} from '../src/kamus-data.ts'
+import {kamusLexicon} from '../src/kamus/kamus-data.ts'
 
 // A synthetic lexicon: a few contact-language words and a tiny seed. Not real dictionary data.
 const lexicon:KamusLexicon={

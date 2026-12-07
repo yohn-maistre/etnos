@@ -7,7 +7,7 @@ import { body, json } from "../core/api.ts";
 import { Forum } from "../community/forum.ts";
 import { Search } from "../search.ts";
 import { Groups } from "../community/groups.ts";
-import { Wiki } from "../wiki.ts";
+import { Wiki } from "../knowledge/wiki.ts";
 import { Desk, deskKinds, type DeskModel } from "../desk.ts";
 const protectedTools = new Set([
   "etnos_my_grants",

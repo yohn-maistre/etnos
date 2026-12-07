@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {Etnos} from '../src/core/store.ts'
 import {Groups} from '../src/community/groups.ts'
 import {Forum} from '../src/community/forum.ts'
-import {KnowledgeModel,type KnowledgeSeed} from '../src/knowledge-model.ts'
+import {KnowledgeModel,type KnowledgeSeed} from '../src/knowledge/knowledge-model.ts'
 import {api} from '../src/core/api.ts'
 import shipped from '../src/catalogues/tanah-papua-knowledge-seed.json' with {type:'json'}
 

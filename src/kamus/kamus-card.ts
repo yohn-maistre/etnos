@@ -1,7 +1,7 @@
 /**
  * The Kamus card in a thread (the internal note "kamus card voice" §1).
  *
- * Kamus in posts (src/kamus-ask.ts) underlines words one at a time. The card is its thread form: under a post that
+ * Kamus in posts (src/kamus/kamus-ask.ts) underlines words one at a time. The card is its thread form: under a post that
  * holds words from a written source (Steltenpool 1969, a TransNewGuinea.org list), members see **one** card that
  * swipes through those words. Each word shows the source's meaning with its citation and asks whether that meaning
  * is still used today: Ya, Bukan (with today's meaning written in the card) or Tidak tahu.
@@ -17,13 +17,13 @@
  *   paid, and the meanings members send belong to their community.
  */
 import { randomUUID } from 'node:crypto'
-import { EtnosCore, Fault } from './core/core.ts'
-import { Periksa, type Evidence } from './periksa.ts'
+import { EtnosCore, Fault } from '../core/core.ts'
+import { Periksa, type Evidence } from '../knowledge/periksa.ts'
 import { Kamus, CONTACT_LANGUAGES, norm as kamusNorm, type KamusLexicon, type SeedEntry } from './kamus.ts'
 import { KamusAsk, sourceLabel, sentenceAround, plainOfMarkdown } from './kamus-ask.ts'
-import { isNonCommercial } from './licence.ts'
-import { registerFor, type Register } from './aksara/aksara-register.ts'
-import { tokenize } from '../apps/web/src/kamus-text.ts'
+import { isNonCommercial } from '../knowledge/licence.ts'
+import { registerFor, type Register } from '../aksara/aksara-register.ts'
+import { tokenize } from '../../apps/web/src/kamus-text.ts'
 
 /** Most words on one card, and most cards in one thread. */
 export const CARD_WORDS = 5

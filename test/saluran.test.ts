@@ -4,8 +4,8 @@ import {Buffer} from 'node:buffer'
 import {Etnos} from '../src/core/store.ts'
 import {api} from '../src/core/api.ts'
 import {contentInput} from '../src/post-content.ts'
-import {safeExternalHttpsUrl} from '../src/saluran.ts'
-import {kamusLexicon} from '../src/kamus-data.ts'
+import {safeExternalHttpsUrl} from '../src/knowledge/saluran.ts'
+import {kamusLexicon} from '../src/kamus/kamus-data.ts'
 import {image as TINY_WEBP} from './media-fixture.ts'
 
 const ORIGIN='https://etnos.test'
@@ -210,7 +210,7 @@ test('Peta Kata: published wordlists by concept and language, honest coverage, l
  try{
   const handler=api(store)
   const concepts=await (await handler(jsonReq('GET','/v1/peta-kata/concepts'))).json() as {datasets:{key:string;licence:string}[];concepts:{key:string;count:number}[];languages:{code:string;name:string;glottologName:string;concepts:number}[]}
-  // Papuan Voices is the one NonCommercial dataset, and it says so (src/licence.ts keeps it out of anything paid).
+  // Papuan Voices is the one NonCommercial dataset, and it says so (src/knowledge/licence.ts keeps it out of anything paid).
   assert.deepEqual(concepts.datasets.map(d=>d.licence),['CC BY 4.0','CC BY 4.0','CC BY 4.0','CC BY-NC 4.0'])
   assert.deepEqual(concepts.datasets.filter(d=>(d as {nonCommercial?:boolean}).nonCommercial).map(d=>d.key),['papuanvoices'])
   assert.equal(concepts.languages.length,256)

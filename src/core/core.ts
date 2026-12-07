@@ -331,7 +331,7 @@ export class EtnosCore {
     const counts=this.all<{id:string;kind:string;n:number}>("SELECT root_id id,'root' kind,COUNT(*) n FROM posts WHERE root_id IN(SELECT value FROM json_each(?)) AND id!=root_id AND hidden=0 GROUP BY root_id UNION ALL SELECT parent_id id,'direct' kind,COUNT(*) n FROM posts WHERE parent_id IN(SELECT value FROM json_each(?)) AND hidden=0 GROUP BY parent_id",roots,ids)
     const rootCounts=new Map(counts.filter(c=>c.kind==='root').map(c=>[c.id,c.n])),directCounts=new Map(counts.filter(c=>c.kind==='direct').map(c=>[c.id,c.n]))
     const contexts=this.all<{post_id:string;id:string;slug:string;title:string;kind:string}>("SELECT * FROM(SELECT l.record_id post_id,c.id,c.slug,c.title,c.kind,ROW_NUMBER() OVER(PARTITION BY l.record_id ORDER BY c.title) rank FROM record_contexts l JOIN contexts c ON c.id=l.context_id WHERE l.record_kind='post' AND l.record_id IN(SELECT value FROM json_each(?)) AND c.active=1) WHERE rank<=10",ids)
-    // Entries a post is about that are not contexts (a lake, a species): Percakapan, src/tentang.ts.
+    // Entries a post is about that are not contexts (a lake, a species): Percakapan, src/knowledge/tentang.ts.
     const entries=this.all<{post_id:string;slug:string;title:string;label:string}>('SELECT post_id,slug,title,label FROM post_entries WHERE post_id IN(SELECT value FROM json_each(?)) ORDER BY created,slug',ids)
     const media=this.all<MediaView&{post_id:string}>('SELECT id,post_id,alt,width,height FROM media WHERE post_id IN(SELECT value FROM json_each(?)) ORDER BY position',ids)
     const voices=new Voice(this).forPosts(viewer,posts.filter(p=>!p.deleted).map(p=>p.id),new Set(roles.keys()))

@@ -4,7 +4,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { Etnos } from '../src/core/store.ts'
 import { Groups } from '../src/community/groups.ts'
-import { Periksa } from '../src/periksa.ts'
+import { Periksa } from '../src/knowledge/periksa.ts'
 import { api } from '../src/core/api.ts'
 
 // The privacy boundary for etnos.space accounts in Bluesky apps (the internal note "bluesky apps").

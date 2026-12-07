@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { Etnos } from "../src/core/store.ts";
 import { Groups } from "../src/community/groups.ts";
 import { api } from "../src/core/api.ts";
-import { catalogue, catalogueSummary } from "../src/catalogue.ts";
+import { catalogue, catalogueSummary } from "../src/knowledge/catalogue.ts";
 
 const shipped = catalogue("tanah-papua").catalogue;
 
@@ -179,7 +179,7 @@ test("community kinds are shipped as labels with defaults a form can use", () =>
 
 test("every shipped label belongs to a family that says what it was adapted from", async () => {
   const { catalogue: shipped } = catalogue();
-  const { contextFamily } = await import("../src/catalogue.ts");
+  const { contextFamily } = await import("../src/knowledge/catalogue.ts");
   for (const e of shipped.entries) assert.ok(contextFamily(e)?.basis, e.slug);
   assert.equal(contextFamily({ kind: "place", facet: "city" })?.key, "regency");
   assert.equal(contextFamily({ kind: "topic", facet: "unknown-facet" }), null);

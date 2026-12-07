@@ -4,14 +4,14 @@
  * - Published wordlists (seed/kamus/tanah-papua-wordlists.json, built by scripts/kamus/build-wordlists.py from
  *   TransNewGuinea.org, ABVD and Berry & Berry 1987, all CC BY 4.0, and Papuan Voices, CC BY-NC 4.0). Each form
  *   keeps its dataset, licence, original publication, variety and dataset row. None of them has been checked by
- *   speakers yet. Papuan Voices forms carry `nc: true` and stay out of anything paid (src/licence.ts).
+ *   speakers yet. Papuan Voices forms carry `nc: true` and stay out of anything paid (src/knowledge/licence.ts).
  * - Public, non-sensitive community Kamus entries (never private communities, never sensitive words), with their
  *   public voice clips. Their state comes from Periksa.
  *
  * Languages without data stay on the map as faint points; nothing is filled in for them. */
-import wordlists from '../seed/kamus/tanah-papua-wordlists.json' with {type:'json'}
-import tanahPapua from './catalogues/tanah-papua.json' with {type:'json'}
-import {EtnosCore} from './core/core.ts'
+import wordlists from '../../seed/kamus/tanah-papua-wordlists.json' with {type:'json'}
+import tanahPapua from '../catalogues/tanah-papua.json' with {type:'json'}
+import {EtnosCore} from '../core/core.ts'
 import {norm,type KamusLexicon} from './kamus.ts'
 
 type WordlistConcept={key:string;concepticon:number;id:string;english:string;leipzigJakarta:number|null}

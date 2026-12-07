@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { Buffer } from 'node:buffer'
 import { Etnos } from '../src/core/store.ts'
 import { api } from '../src/core/api.ts'
-import { inspect3dCapture, signSplatWebhook } from '../src/captures.ts'
+import { inspect3dCapture, signSplatWebhook } from '../src/knowledge/captures.ts'
 
 function makeGlb(size = 64): Buffer {
   const b = Buffer.alloc(size, 0)

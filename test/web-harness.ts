@@ -2,7 +2,7 @@
 import worker,{StrataNode} from '../src/web-worker.ts'
 import {EtnosCore} from '../src/core/core.ts'
 import {Offerings} from '../src/community/offerings.ts'
-import {Knowledge} from '../src/knowledge.ts'
+import {Knowledge} from '../src/knowledge/knowledge.ts'
 import {CloudflareDatabase} from '../src/core/cloudflare-database.ts'
 export class TestWebNode extends StrataNode{
  seed(){

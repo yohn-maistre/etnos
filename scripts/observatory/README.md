@@ -22,7 +22,7 @@ python3 -c "t=open('/path/to/etnos/scripts/observatory/map-template.html').read(
 
 - `graph.json`: entities with layout, Leiden cluster, role, voices, Hill numbers and gaps; typed statements; co-mentions; clusters; the null model; link suggestions phrased as questions; coverage per customary region.
 - `excerpts.json`: the verified excerpts behind every node and statement, with their witnesses.
-- `similar.json` and `index.json` (only with `--vectors`): nearest entities by evidence, sentences close to an entity that do not name it, and the int8 IVF index (`src/vector-index.ts`).
+- `similar.json` and `index.json` (only with `--vectors`): nearest entities by evidence, sentences close to an entity that do not name it, and the int8 IVF index (`src/knowledge/vector-index.ts`).
 
 Only commons witnesses (the verified seed sources and the catalogue) go into these files. Statements resting on community posts are served live by the API, where withdrawal is checked on every read.
 

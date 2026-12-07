@@ -1,11 +1,11 @@
-// P4: Percakapan (the internal note "one page system" §4, src/tentang.ts). Every place, page, person and post
+// P4: Percakapan (the internal note "one page system" §4, src/knowledge/tentang.ts). Every place, page, person and post
 // here is a fixture with an invented name; none is a real place or record.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { Etnos } from '../src/core/store.ts'
 import { Groups } from '../src/community/groups.ts'
-import { Wiki } from '../src/wiki.ts'
+import { Wiki } from '../src/knowledge/wiki.ts'
 import { Forum } from '../src/community/forum.ts'
 import { api } from '../src/core/api.ts'
 

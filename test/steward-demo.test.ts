@@ -1,8 +1,8 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {simulateSteward} from '../scripts/simulate-steward.ts'
-import {Wiki} from '../src/wiki.ts'
-import {Knowledge} from '../src/knowledge.ts'
+import {Wiki} from '../src/knowledge/wiki.ts'
+import {Knowledge} from '../src/knowledge/knowledge.ts'
 
 test('labelled researched steward simulation creates a sourced provisional Wiki note and one native announcement, not a fabricated hosted run',async()=>{
  const demo=await simulateSteward();try{

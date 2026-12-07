@@ -4,8 +4,8 @@ import { randomUUID } from "node:crypto";
 import { Etnos } from "../src/core/store.ts";
 import { Groups } from "../src/community/groups.ts";
 import { PublicWork } from "../src/community/public-work.ts";
-import { Wiki, newsStoryId } from "../src/wiki.ts";
-import { Knowledge } from "../src/knowledge.ts";
+import { Wiki, newsStoryId } from "../src/knowledge/wiki.ts";
+import { Knowledge } from "../src/knowledge/knowledge.ts";
 import { api } from "../src/core/api.ts";
 
 function fixture() {

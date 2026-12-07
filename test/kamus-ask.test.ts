@@ -1,13 +1,13 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Etnos} from '../src/core/store.ts'
-import {Kamus,type KamusLexicon} from '../src/kamus.ts'
-import {KamusAsk,type ConceptList} from '../src/kamus-ask.ts'
-import {Periksa} from '../src/periksa.ts'
+import {Kamus,type KamusLexicon} from '../src/kamus/kamus.ts'
+import {KamusAsk,type ConceptList} from '../src/kamus/kamus-ask.ts'
+import {Periksa} from '../src/knowledge/periksa.ts'
 import {Forum} from '../src/community/forum.ts'
-import {kamusCsv,kamusCldf} from '../src/kamus-export.ts'
+import {kamusCsv,kamusCldf} from '../src/kamus/kamus-export.ts'
 import {api} from '../src/core/api.ts'
-import type {ViewerRecord} from '../src/entri.ts'
+import type {ViewerRecord} from '../src/knowledge/entri.ts'
 
 // Local fixtures only. The seed words and sentences are written for these tests and are not dictionary data.
 const lexicon:KamusLexicon={

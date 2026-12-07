@@ -2,8 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Etnos} from '../src/core/store.ts'
 import {Groups} from '../src/community/groups.ts'
-import {KnowledgeModel,type KnowledgeSeed} from '../src/knowledge-model.ts'
-import {worldByRule,depthByRule,bandOf,bands,placeOf} from '../src/world-model.ts'
+import {KnowledgeModel,type KnowledgeSeed} from '../src/knowledge/knowledge-model.ts'
+import {worldByRule,depthByRule,bandOf,bands,placeOf} from '../src/knowledge/world-model.ts'
 import {api} from '../src/core/api.ts'
 import shipped from '../src/catalogues/tanah-papua-knowledge-seed.json' with {type:'json'}
 import places from '../src/catalogues/tanah-papua-places.json' with {type:'json'}

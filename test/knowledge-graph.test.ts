@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {leiden,modularity,nullModel,strategicRoles,hill,predictLinks,layout,rng,type WeightedEdge} from '../src/knowledge-graph.ts'
+import {leiden,modularity,nullModel,strategicRoles,hill,predictLinks,layout,rng,type WeightedEdge} from '../src/knowledge/knowledge-graph.ts'
 
 /** Planted partition: g groups of size n, dense inside, sparse between. */
 function planted(g:number,n:number,pIn:number,pOut:number,seed:number){

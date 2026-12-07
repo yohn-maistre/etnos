@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {Etnos} from '../src/core/store.ts'
 import {Search} from '../src/search.ts'
 import {Groups} from '../src/community/groups.ts'
-import {Wiki} from '../src/wiki.ts'
+import {Wiki} from '../src/knowledge/wiki.ts'
 import {Forum} from '../src/community/forum.ts'
 import {api} from '../src/core/api.ts'
 function fixture() {

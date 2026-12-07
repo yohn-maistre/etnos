@@ -5,7 +5,7 @@ import {Etnos} from '../src/core/store.ts'
 import {Resident,type ResidentInput,type ResidentOutput,type ResidentProvider} from '../src/aksara/resident.ts'
 import {AgentAccess} from '../src/agents/agent-access.ts'
 import {Discovery,sourceFetcher} from '../src/discovery.ts'
-import {Wiki} from '../src/wiki.ts'
+import {Wiki} from '../src/knowledge/wiki.ts'
 
 type Draft=(input:ResidentInput,f:Fixture)=>Promise<ResidentOutput>|ResidentOutput
 type Fixture={s:Etnos;owner:{actor:{id:string}};person:{actor:{id:string}};room:{id:string};access:AgentAccess;r:Resident;a:{agent_id:string};grant:string;page:{id:string};draftPage:{id:string};secret:{id:string};ask:(text?:string)=>{post:{id:string};job:string}}

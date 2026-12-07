@@ -3,7 +3,7 @@ import { Buffer } from 'node:buffer'
 import { EtnosCore, Fault, type Community, type Actor } from './core.ts'
 import { Social } from '../accounts/social.ts'
 import { Search } from '../search.ts'
-import { Wiki } from '../wiki.ts'
+import { Wiki } from '../knowledge/wiki.ts'
 import {Seasons} from '../events/seasons.ts'
 import {Founding} from '../community/founding.ts'
 import {Lembaga} from '../community/lembaga.ts'
@@ -24,24 +24,24 @@ import {AksaraRequests} from '../aksara/aksara-requests.ts'
 import {Forum} from '../community/forum.ts'
 import {Events} from '../events/events.ts'
 import {eventIntent} from '../events/event-parse.ts'
-import {Periksa} from '../periksa.ts'
-import {Kamus,glossPrompt,parseGlosses} from '../kamus.ts'
-import {kamusLexicon} from '../kamus-data.ts'
-import {KamusAsk,type ConceptList} from '../kamus-ask.ts'
-import {KamusCards} from '../kamus-card.ts'
-import {kamusCsv,kamusCldf,forSale} from '../kamus-export.ts'
+import {Periksa} from '../knowledge/periksa.ts'
+import {Kamus,glossPrompt,parseGlosses} from '../kamus/kamus.ts'
+import {kamusLexicon} from '../kamus/kamus-data.ts'
+import {KamusAsk,type ConceptList} from '../kamus/kamus-ask.ts'
+import {KamusCards} from '../kamus/kamus-card.ts'
+import {kamusCsv,kamusCldf,forSale} from '../kamus/kamus-export.ts'
 import leipzigJakarta from '../../seed/kamus/leipzig-jakarta-100.json' with { type: 'json' }
 import type {Models} from '../aksara/models.ts'
 import { Media } from '../media.ts'
 import { Voice, type VoiceBucket } from '../voice.ts'
 import { AtSpaces } from '../community/spaces.ts'
-import { Captures3d } from '../captures.ts'
-import { Saluran } from '../saluran.ts'
-import { PetaKata, seedSource } from '../peta-kata.ts'
-import { withSuku } from '../suku.ts'
-import { LocalContexts } from '../local-contexts.ts'
-import { SemanticMap, type Embedder } from '../semantic-map.ts'
-import { TopicClassifier } from '../topic-classifier.ts'
+import { Captures3d } from '../knowledge/captures.ts'
+import { Saluran } from '../knowledge/saluran.ts'
+import { PetaKata, seedSource } from '../kamus/peta-kata.ts'
+import { withSuku } from '../knowledge/suku.ts'
+import { LocalContexts } from '../knowledge/local-contexts.ts'
+import { SemanticMap, type Embedder } from '../kamus/semantic-map.ts'
+import { TopicClassifier } from '../knowledge/topic-classifier.ts'
 import {Decisions,type DecisionProvider} from '../aksara/decisions.ts'
 import {Desk} from '../desk.ts'
 import {AgentAccess} from '../agents/agent-access.ts'
@@ -49,18 +49,18 @@ import { capabilities } from './capabilities.ts'
 import {Discovery,type SourceFetcher} from '../discovery.ts'
 import {Offerings} from '../community/offerings.ts'
 import {Ranking} from '../ranking.ts'
-import {Clustering} from '../clustering.ts'
-import {Knowledge} from '../knowledge.ts'
+import {Clustering} from '../knowledge/clustering.ts'
+import {Knowledge} from '../knowledge/knowledge.ts'
 import {Resident,type ResidentBudget,type ResidentProvider,type ResidentSkill} from '../aksara/resident.ts'
-import {catalogue,catalogueSummary,contextFamily} from '../catalogue.ts'
+import {catalogue,catalogueSummary,contextFamily} from '../knowledge/catalogue.ts'
 import seedLabels from '../catalogues/tanah-papua-seed-labels.json' with { type: 'json' }
 import knowledgeSeed from '../catalogues/tanah-papua-knowledge-seed.json' with { type: 'json' }
-import {KnowledgeModel,type KnowledgeSeed} from '../knowledge-model.ts'
-import {Datasets,type DatasetSeed} from '../datasets.ts'
+import {KnowledgeModel,type KnowledgeSeed} from '../knowledge/knowledge-model.ts'
+import {Datasets,type DatasetSeed} from '../knowledge/datasets.ts'
 import datasetSeed from '../catalogues/tanah-papua-datasets.json' with { type: 'json' }
-import {entryIndex,readEntry,viewerRecords,catalogue as entryCatalogue,resolve} from '../entri.ts'
-import {storeSource} from '../entri-store.ts'
-import {Tentang,entryNames} from '../tentang.ts'
+import {entryIndex,readEntry,viewerRecords,catalogue as entryCatalogue,resolve} from '../knowledge/entri.ts'
+import {storeSource} from '../knowledge/entri-store.ts'
+import {Tentang,entryNames} from '../knowledge/tentang.ts'
 
 const MAX_BODY = 1500000
 export async function body(req: Request,maximum=MAX_BODY): Promise<Record<string, unknown>> {
@@ -151,7 +151,7 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
         else if(parts.length===4&&parts[1]==='posts'&&parts[3]==='events')result=events.thread(actor?.id,parts[2])
         else if(path==='/v1/translate')result=translations.status(actor?.id,!!(await options.models?.()))
         else if(parts.length===4&&parts[1]==='posts'&&parts[3]==='translation')result=translations.read(parts[2],url.searchParams.get('to'))
-        // The Kamus card in a thread (src/kamus-card.ts): members of a community linked to a language only.
+        // The Kamus card in a thread (src/kamus/kamus-card.ts): members of a community linked to a language only.
         else if(parts.length===4&&parts[1]==='posts'&&parts[3]==='kamus-cards')result=kamusCards.thread(actor?.id,parts[2])
         else if(parts.length===4&&parts[1]==='posts'&&parts[3]==='event.ics')return new Response(events.ics(actor?.id,parts[2]),{status:200,headers:{'content-type':'text/calendar; charset=utf-8','content-disposition':`attachment; filename="acara-${parts[2].slice(0,8)}.ics"`,'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}})
         else if(path==='/v1/discovery/posts')result=new Ranking(store).explore({sort:url.searchParams.get('sort')??undefined,limit:url.searchParams.has('limit')?Number(url.searchParams.get('limit')):undefined,communityId:url.searchParams.get('community')??undefined})
@@ -240,7 +240,7 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
         else if(path==='/v1/contexts')result=groups.contexts()
         // One public shape for every entry page (the internal note "one page system" §3); always read as an anonymous reader.
         else if(path==='/v1/entri')result=await entryIndex(entrySource())
-        // Percakapan (the internal note "one page system" §4, src/tentang.ts): names for the composer, an entry's tab, the prompt after posting.
+        // Percakapan (the internal note "one page system" §4, src/knowledge/tentang.ts): names for the composer, an entry's tab, the prompt after posting.
         else if(path==='/v1/tentang/names')result={entries:entryNames(await entryCat())}
         else if(parts.length===4&&parts[1]==='entri'&&parts[3]==='percakapan')result=tentang.percakapan(actor?.id,await entryCat(),decodeURIComponent(parts[2]),{inside:url.searchParams.get('inside')==='1',cursor:url.searchParams.get('cursor')??undefined,limit:url.searchParams.has('limit')?Number(url.searchParams.get('limit')):undefined})
         else if(parts.length===4&&parts[1]==='posts'&&parts[3]==='tandai')result=tentang.suggest(authenticated(),parts[2],await entryCat())
@@ -277,7 +277,7 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
         else if (parts.length === 4 && parts[1] === 'communities' && parts[3] === 'wiki') result=wiki.list(parts[2],actor?.id)
         else if(parts.length===4&&parts[1]==='communities'&&parts[3]==='periksa')result=periksa.queue(authenticated(),parts[2])
         else if(parts.length===4&&parts[1]==='communities'&&parts[3]==='kamus')result=kamus.list(actor?.id,parts[2],{q:url.searchParams.get('q')??undefined,state:url.searchParams.get('state')??undefined,context:url.searchParams.get('context')??undefined,limit:url.searchParams.has('limit')?Number(url.searchParams.get('limit')):undefined})
-        // Kamus in posts (src/kamus-ask.ts): underlines, the word card, the deck, Kata saya, Kata hari ini, export.
+        // Kamus in posts (src/kamus/kamus-ask.ts): underlines, the word card, the deck, Kata saya, Kata hari ini, export.
         else if(path==='/v1/kamus/annotate')result=ask.annotate(actor?.id,(url.searchParams.get('posts')??'').split(',').filter(Boolean))
         else if(parts.length===5&&parts[1]==='communities'&&parts[3]==='kamus'&&parts[4]==='word')result=ask.word(actor?.id,parts[2],url.searchParams.get('w')??'',url.searchParams.get('post')??undefined)
         else if(parts.length===5&&parts[1]==='communities'&&parts[3]==='kamus'&&parts[4]==='voice')result={voices:voice.forWord(actor?.id,parts[2],url.searchParams.get('w')??'')}
@@ -286,7 +286,7 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
         else if(parts.length===5&&parts[1]==='communities'&&parts[3]==='kamus'&&parts[4]==='today')result=ask.today(authenticated(),parts[2])
         else if(parts.length===5&&parts[1]==='communities'&&parts[3]==='kamus'&&parts[4]==='suffixes'){store.requireSteward(authenticated(),parts[2]);result=ask.suffixes(parts[2])}
         else if(parts.length===5&&parts[1]==='communities'&&parts[3]==='kamus'&&parts[4]==='export'){
-          // ?dijual=1 is the copy that may be offered for sale: NonCommercial rows are left out (src/licence.ts).
+          // ?dijual=1 is the copy that may be offered for sale: NonCommercial rows are left out (src/knowledge/licence.ts).
           const all=ask.exportRows(authenticated(),parts[2]),x=url.searchParams.get('dijual')==='1'?forSale(all):all,day=new Date(store.clock()).toISOString().slice(0,10),name='kamus-'+(x.languageName||'komunitas').toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-'+day
           const cldf=url.searchParams.get('format')==='cldf'
           return new Response(cldf?kamusCldf(x,store.base,day):kamusCsv(x,store.base),{status:200,headers:{'content-type':cldf?'application/zip':'text/csv; charset=utf-8','content-disposition':`attachment; filename="${name}${cldf?'-cldf.zip':'.csv'}"`,'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}})

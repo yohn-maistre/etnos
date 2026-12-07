@@ -1,6 +1,6 @@
 # Local Contexts Notices and Labels (28 November 2026)
 
-The owner accepted this on 27 November 2026. It sets how ETNOS shows [Local Contexts](https://localcontexts.org/) Notices and Labels on the word data and the services it runs. The code is `src/local-contexts.ts`, the migration that creates `local_contexts_collections` in `src/core/schema.ts`, the routes `GET /v1/local-contexts` and `POST /v1/local-contexts/<key>` in `src/core/api.ts`, the badges in `apps/web/src/LocalContextsNotices.svelte`, the Studio form in `apps/web/src/LocalContextsSettings.svelte` and the test in `test/local-contexts.test.ts`.
+The owner accepted this on 27 November 2026. It sets how ETNOS shows [Local Contexts](https://localcontexts.org/) Notices and Labels on the word data and the services it runs. The code is `src/knowledge/local-contexts.ts`, the migration that creates `local_contexts_collections` in `src/core/schema.ts`, the routes `GET /v1/local-contexts` and `POST /v1/local-contexts/<key>` in `src/core/api.ts`, the badges in `apps/web/src/LocalContextsNotices.svelte`, the Studio form in `apps/web/src/LocalContextsSettings.svelte` and the test in `test/local-contexts.test.ts`.
 
 ## The rule
 

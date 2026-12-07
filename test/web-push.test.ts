@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Etnos} from '../src/core/store.ts'
-import {Periksa} from '../src/periksa.ts'
+import {Periksa} from '../src/knowledge/periksa.ts'
 import {PushCenter,pushInput,PUSH_SUBSCRIPTION_DAYS} from '../src/accounts/push.ts'
 import {b64u,encryptPayload,pushEndpointAllowed,sendPush,unb64u,vapidAuthorization,vapidKeys,type VapidKeys} from '../src/accounts/web-push.ts'
 

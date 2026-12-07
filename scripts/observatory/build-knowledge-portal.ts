@@ -17,9 +17,9 @@
 //   index.json     (with --vectors) the int8 IVF index over entity and excerpt vectors
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import {createHash} from 'node:crypto'
-import {leiden,modularity,nullModel,strategicRoles,hill,predictLinks,layout,type WeightedEdge} from '../../src/knowledge-graph.ts'
-import {buildIndex,search,storeIndex,vectorOf} from '../../src/vector-index.ts'
-import {worldByRule,type World} from '../../src/world-model.ts'
+import {leiden,modularity,nullModel,strategicRoles,hill,predictLinks,layout,type WeightedEdge} from '../../src/knowledge/knowledge-graph.ts'
+import {buildIndex,search,storeIndex,vectorOf} from '../../src/knowledge/vector-index.ts'
+import {worldByRule,type World} from '../../src/knowledge/world-model.ts'
 
 type Export={nodes:{id:string;class:string;title:string;context:string|null;world?:World;statements:number;excerpts:number;voices:Record<string,number>}[];statements:{source:string;target:string|null;value:string|null;predicate:string;family:string;layer:string;logical:string;rank:string;origin:string;voices:string[];support:{digest:string;witness:string}[]}[];comentions:{a:string;b:string;weight:number;voices:Record<string,number>}[];witnesses:{key:string;kind:string;title:string;url:string|null;publisher:string;licence:string|null;voice:string;scope:'commons'|'community'}[];excerpts?:{digest:string;witness:string;section:string;text:string;mentions:string[]}[]}
 const root=new URL('../../',import.meta.url).pathname
@@ -30,7 +30,7 @@ async function load():Promise<Export>{
  const from=arg('--from')
  if(from?.startsWith('https://'))return await (await fetch(from)).json() as Export
  if(from)return JSON.parse(readFileSync(from,'utf8')) as Export
- const {Etnos}=await import('../../src/core/store.ts'),{Groups}=await import('../../src/community/groups.ts'),{KnowledgeModel}=await import('../../src/knowledge-model.ts')
+ const {Etnos}=await import('../../src/core/store.ts'),{Groups}=await import('../../src/community/groups.ts'),{KnowledgeModel}=await import('../../src/knowledge/knowledge-model.ts')
  const seed=JSON.parse(readFileSync(root+'src/catalogues/tanah-papua-knowledge-seed.json','utf8'))
  const s=new Etnos(':memory:','https://observatory.invalid'),steward=s.provision('did:web:observatory.invalid','Build')
  const model=new KnowledgeModel(s,new Groups(s,{stewardDid:steward.actor.did}))

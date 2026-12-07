@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Etnos} from '../src/core/store.ts'
-import {Periksa,settle,QUEUE_SIZE} from '../src/periksa.ts'
+import {Periksa,settle,QUEUE_SIZE} from '../src/knowledge/periksa.ts'
 
 function fixture(visibility:'public'|'hidden-private'='hidden-private'){
  const s=new Etnos(':memory:','https://forum.example'),p=new Periksa(s)

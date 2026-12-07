@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { Etnos } from "../src/core/store.ts";
 import { Groups } from "../src/community/groups.ts";
 import { PublicWork } from "../src/community/public-work.ts";
-import { Wiki } from "../src/wiki.ts";
+import { Wiki } from "../src/knowledge/wiki.ts";
 import { api } from "../src/core/api.ts";
 
 function fixture() {

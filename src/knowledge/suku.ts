@@ -7,8 +7,8 @@
  * leaves existing rows alone. A stub's description is replaced on a later import only while it still holds a
  * description that this seed shipped (`previous`), so a steward's edit stays. The entry pages read the place,
  * the language and the source link from the seed file itself. */
-import suku from '../seed/suku/tanah-papua-suku.json' with { type: 'json' }
-import tanahPapua from './catalogues/tanah-papua.json' with { type: 'json' }
+import suku from '../../seed/suku/tanah-papua-suku.json' with { type: 'json' }
+import tanahPapua from '../catalogues/tanah-papua.json' with { type: 'json' }
 import type { KnowledgeSeed } from './knowledge-model.ts'
 
 export type SukuPeople = {

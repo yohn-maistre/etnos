@@ -64,7 +64,7 @@ export async function resolveShare(path:string,read:Read,news:(id:string)=>Promi
   }else if(kind==='groups'&&uuid.test(id)){
    const g=await read('/v1/groups/'+id);if(g.visibility!=='public')return fallback;title=g.title;body=g.description;image=card('communities')
   }else if((kind==='contexts'||kind==='wiki')&&!uuid.test(id)&&/^[-a-z0-9]{1,120}$/.test(id)&&!['notes','data','peta','lihat','jenis'].includes(id)){
-   // An entry of the Ensiklopedia (src/entri.ts). Old /contexts links share under the entry's own address.
+   // An entry of the Ensiklopedia (src/knowledge/entri.ts). Old /contexts links share under the entry's own address.
    const e=await read('/v1/entri/'+id),slug=String(e.slug)
    title=e.title+' · Ensiklopedia';body=e.description||e.article?.text||'';image=card(regionCards.has(slug)?'region-'+slug:'wiki')
    const path='/wiki/'+slug

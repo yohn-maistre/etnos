@@ -1,7 +1,7 @@
 import {randomUUID,createHash} from 'node:crypto'
-import {EtnosCore,Fault,MANDATE_MAX_MS} from './core/core.ts'
-import {canonical} from './core/transport.ts'
-import {checkPage,type PageBasis} from './desk.ts'
+import {EtnosCore,Fault,MANDATE_MAX_MS} from '../core/core.ts'
+import {canonical} from '../core/transport.ts'
+import {checkPage,type PageBasis} from '../desk.ts'
 
 type Page={id:string;community_id:string;title:string;revision_id:string|null;created:number;draft:number}
 type Proposal={id:string;page_id:string;author_id:string;base_revision_id:string|null;text:string;citations:string;language:string;perspective:string;digest:string;state:'pending'|'accepted'|'rejected';created:number;editorial_mandate_id:string|null;basis:string|null}

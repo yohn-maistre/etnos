@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Etnos} from '../src/core/store.ts'
-import {Wiki} from '../src/wiki.ts'
+import {Wiki} from '../src/knowledge/wiki.ts'
 import {api} from '../src/core/api.ts'
 
 test('Wiki discovery projects only accepted public revisions, never drafts or protected page metadata',async()=>{

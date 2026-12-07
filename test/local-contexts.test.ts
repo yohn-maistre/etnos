@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Etnos } from '../src/core/store.ts'
 import { api } from '../src/core/api.ts'
-import { SHIPPED } from '../src/local-contexts.ts'
+import { SHIPPED } from '../src/knowledge/local-contexts.ts'
 import wordlists from '../seed/kamus/tanah-papua-wordlists.json' with { type: 'json' }
 
 type View = { key: string; notices: { kind: string; name: string; url: string; text: string; by: string }[]; hub: { projectId: string; url: string } | null }

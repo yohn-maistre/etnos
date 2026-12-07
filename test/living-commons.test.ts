@@ -3,10 +3,10 @@ import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
 import {Etnos} from '../src/core/store.ts'
 import {Discovery,parseFeed,sourceFetcher} from '../src/discovery.ts'
-import {Knowledge} from '../src/knowledge.ts'
+import {Knowledge} from '../src/knowledge/knowledge.ts'
 import {Resident,type ResidentProvider} from '../src/aksara/resident.ts'
 import {AgentAccess} from '../src/agents/agent-access.ts'
-import {Wiki} from '../src/wiki.ts'
+import {Wiki} from '../src/knowledge/wiki.ts'
 import {api} from '../src/core/api.ts'
 const feed=(title='Public source title')=>`<?xml version="1.0"?><rss version="2.0"><channel><title>Test</title><item><title>${title}</title><link>https://news.example.org/story?utm_source=test</link><description><![CDATA[<p>A permitted excerpt.</p>]]></description><pubDate>Wed, 11 Nov 2026 01:00:00 GMT</pubDate></item></channel></rss>`
 function fixture(provider?:ResidentProvider){let now=Date.now();const s=new Etnos(':memory:','https://commons.example.org',()=>now),owner=s.provision('did:web:owner.example','Human operator'),outside=s.provision('did:web:outsider.example','Outside'),c=s.createCommunity(owner.actor.id,'Source room','Public commons','public',true,'open'),access=new AgentAccess(s),agent=access.enroll(owner.actor.id,{name:'Test Aksara',communityId:c.id,role:'steward',family:'aksara'});access.admit(owner.actor.id,agent.agent_id);const postGrant=s.mandate(owner.actor.id,agent.agent_id,c.id,'Public source digest',now+86400000),editorial=new Wiki(s).grant(owner.actor.id,agent.agent_id,c.id,'Working knowledge',now+86400000);let xml=feed();const d=new Discovery(s,sourceFetcher(['https://news.example.org'],async()=>new Response(xml,{headers:{'content-type':'application/rss+xml'}}))),k=new Knowledge(s),r=new Resident(s,access,provider);const source=d.add(owner.actor.id,{communityId:c.id,title:'Public reference',url:'https://news.example.org/rss',rights:'excerpt-permitted',mode:'review',requestKey:randomUUID()});return {s,owner,outside,c,agent,access,d,k,r,source,advance:(n=61000)=>{now+=n},setFeed:(v:string)=>xml=v,configure:()=>r.configure(owner.actor.id,{communityId:c.id,agentId:agent.agent_id,postingMandateId:postGrant,editorialMandateId:editorial.id,enabled:true,dailyLimit:5,intervalMinutes:360,requestKey:randomUUID()}),postGrant}}

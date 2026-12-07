@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Etnos } from '../src/core/store.ts'
 import { api } from '../src/core/api.ts'
-import { TopicClassifier } from '../src/topic-classifier.ts'
+import { TopicClassifier } from '../src/knowledge/topic-classifier.ts'
 
 test('TopicClassifier routes Indonesian posts to accurate topics and supports cross-community semantic search', async () => {
   const s = new Etnos(':memory:', 'https://etnos.example')

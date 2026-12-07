@@ -6,7 +6,7 @@
  *   public discovery always works offline and without any LLM.
  * - Persists quantised int8 vectors (1 KB/post for 1024-dim) in `public_post_vectors`, a
  *   rebuildable projection table.
- * - Runs IVF + spherical k-means++ nearest-neighbor search using `src/vector-index.ts`.
+ * - Runs IVF + spherical k-means++ nearest-neighbor search using `src/knowledge/vector-index.ts`.
  *
  * Hard privacy & authority invariants:
  * - Private communities (`visibility != 'public'`), archived communities (`archived != 0`),
@@ -14,8 +14,8 @@
  * - Every read rechecks current community visibility, archive status, and post hidden/deleted
  *   flags in SQL before returning results; withdrawn/hidden/private items vanish immediately. */
 
-import { EtnosCore, Fault, type Post } from './core/core.ts'
-import type { Embedder } from './semantic-map.ts'
+import { EtnosCore, Fault, type Post } from '../core/core.ts'
+import type { Embedder } from '../kamus/semantic-map.ts'
 import { buildIndex, normalise, quantise, search as vectorSearch } from './vector-index.ts'
 
 export type PostView = ReturnType<EtnosCore['postViews']>[number]
@@ -512,7 +512,7 @@ export class TopicClassifier {
     return new Map(views.map((v) => [v.id, v]))
   }
 
-  /** Cross-community semantic search over public root posts using `src/vector-index.ts` IVF + spherical k-means++. */
+  /** Cross-community semantic search over public root posts using `src/knowledge/vector-index.ts` IVF + spherical k-means++. */
   async searchSemantic(opts: { query: string; topic?: string; limit?: number }): Promise<{
     query: string
     topic: string | null

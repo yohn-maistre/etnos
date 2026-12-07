@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {publicLiterature,literatureQuery} from '../src/literature.ts'
-import {catalogue} from '../src/catalogue.ts'
+import {publicLiterature,literatureQuery} from '../src/knowledge/literature.ts'
+import {catalogue} from '../src/knowledge/catalogue.ts'
 
 const c=catalogue('tanah-papua').catalogue
 

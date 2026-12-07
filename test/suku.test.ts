@@ -2,10 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Etnos } from '../src/core/store.ts'
 import { api } from '../src/core/api.ts'
-import { SUKU, SUKU_SOURCE, withSuku, sukuDescription } from '../src/suku.ts'
+import { SUKU, SUKU_SOURCE, withSuku, sukuDescription } from '../src/knowledge/suku.ts'
 import knowledgeSeed from '../src/catalogues/tanah-papua-knowledge-seed.json' with { type: 'json' }
 import tanahPapua from '../src/catalogues/tanah-papua.json' with { type: 'json' }
-import type { KnowledgeSeed } from '../src/knowledge-model.ts'
+import type { KnowledgeSeed } from '../src/knowledge/knowledge-model.ts'
 
 const seed = knowledgeSeed as KnowledgeSeed
 const slugs = new Set((tanahPapua.entries as { slug: string }[]).map((e) => e.slug))
@@ -68,7 +68,7 @@ test('peoples show as suku entries before and after the seed import, and the imp
     const shipped = s.get<{ description: string }>("SELECT description FROM km_entities WHERE slug='suku-borai'")!.description
     const fixed = withSuku(seed)
     for (const e of fixed.entities) { if (e.slug === 'suku-berik' || e.slug === 'suku-borai') { e.previous = [shipped]; e.description = 'Perbaikan data (fixture).' } }
-    const { KnowledgeModel } = await import('../src/knowledge-model.ts')
+    const { KnowledgeModel } = await import('../src/knowledge/knowledge-model.ts')
     const { Groups } = await import('../src/community/groups.ts')
     new KnowledgeModel(s, new Groups(s, { stewardDid: steward.actor.did })).importSeed(steward.actor.id, fixed)
     assert.equal(s.get<{ description: string }>("SELECT description FROM km_entities WHERE slug='suku-berik'")!.description, 'Ditulis steward (fixture).')

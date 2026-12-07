@@ -1,11 +1,11 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Etnos} from '../src/core/store.ts'
-import {Kamus} from '../src/kamus.ts'
-import {PetaKata} from '../src/peta-kata.ts'
-import {kamusLexicon} from '../src/kamus-data.ts'
-import {forSale,kamusCsv,kamusCldf,type KamusExport} from '../src/kamus-export.ts'
-import {isNonCommercial,paidSafe,forPaidOutput,assertPaidSafe,NC_LABEL} from '../src/licence.ts'
+import {Kamus} from '../src/kamus/kamus.ts'
+import {PetaKata} from '../src/kamus/peta-kata.ts'
+import {kamusLexicon} from '../src/kamus/kamus-data.ts'
+import {forSale,kamusCsv,kamusCldf,type KamusExport} from '../src/kamus/kamus-export.ts'
+import {isNonCommercial,paidSafe,forPaidOutput,assertPaidSafe,NC_LABEL} from '../src/knowledge/licence.ts'
 import wordlists from '../seed/kamus/tanah-papua-wordlists.json' with {type:'json'}
 
 type WL={datasets:{key:string;licence:string;nonCommercial?:boolean}[];languages:Record<string,{forms:(string|number)[][]}>}

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Etnos } from "../src/core/store.ts";
 import { Activity } from "../src/accounts/activity.ts";
-import { Wiki } from "../src/wiki.ts";
+import { Wiki } from "../src/knowledge/wiki.ts";
 import { api } from "../src/core/api.ts";
 
 test("activity rechecks private admission, hidden posts and per-account read state without content snapshots", () => {

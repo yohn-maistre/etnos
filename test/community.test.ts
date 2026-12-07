@@ -7,7 +7,7 @@ import {join} from 'node:path'
 import {Etnos,LocalDatabase} from '../src/core/store.ts'
 import {schema} from '../src/core/schema.ts'
 import {Social} from '../src/accounts/social.ts'
-import {Wiki} from '../src/wiki.ts'
+import {Wiki} from '../src/knowledge/wiki.ts'
 import {api} from '../src/core/api.ts'
 
 function fixture() {

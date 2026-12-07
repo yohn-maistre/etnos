@@ -5,7 +5,7 @@ import {Etnos} from '../src/core/store.ts'
 import {Discovery,sourceFetcher} from '../src/discovery.ts'
 import {Resident} from '../src/aksara/resident.ts'
 import {AgentAccess} from '../src/agents/agent-access.ts'
-import {Wiki} from '../src/wiki.ts'
+import {Wiki} from '../src/knowledge/wiki.ts'
 import {api} from '../src/core/api.ts'
 import {parseJadwal,defaultJadwal,localTime,localInstant,jadwalSkills,type Jadwal} from '../src/aksara/jadwal.ts'
 import shipped from '../seed/jadwal-aksara.json' with {type:'json'}

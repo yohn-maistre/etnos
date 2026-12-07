@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {bands,worldByRule} from '../src/world-model.ts'
+import {bands,worldByRule} from '../src/knowledge/world-model.ts'
 import {BANDS} from '../apps/web/src/world-scale.ts'
 import places from '../src/catalogues/tanah-papua-places.json' with {type:'json'}
 
