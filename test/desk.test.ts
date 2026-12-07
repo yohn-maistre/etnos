@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { Etnos } from "../src/core/store.ts";
 import { AgentAccess } from "../src/agents/agent-access.ts";
 import { Forum } from "../src/community/forum.ts";
-import { Desk, verifyQuotes, checkDraft, checkPage, parseNumbered, runDesk, type DeskModel } from "../src/desk.ts";
+import { Desk, verifyQuotes, checkDraft, checkPage, parseNumbered, runDesk, type DeskModel } from "../src/news/desk.ts";
 
 const source =
   "Synthetic field note for tests. In a long season of hunger there lived a poor family in the valley. " +

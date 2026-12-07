@@ -48,7 +48,7 @@ Making a launch video, a deck or other media? Read `../abstraksi/projects/etnos/
 - Strip EXIF location from uploads by default. Show hunted or traded species (cenderawasih, kakatua, some orchids) at regency level at most.
 - No fabricated content anywhere: no invented users, numbers, quotes or testimonials. Test data carries visible markers such as *(fixture)* or *data uji*.
 - Do not scrape Threads or Facebook. Do not copy posts by Papuan people without their consent. For demos use consented test accounts, Bluesky posts shared with attribution, or fixtures.
-- Never name the owner's earlier news-watch and map project anywhere on the site, and keep its name out of this repository except where code must reach it (the news source in `src/news.ts`). Its name is in the private Abstraksi standing rules; `test/catalogue.test.ts` checks the shipped catalogue.
+- Never name the owner's earlier news-watch and map project anywhere on the site, and keep its name out of this repository except where code must reach it (the news source in `src/news/news.ts`). Its name is in the private Abstraksi standing rules; `test/catalogue.test.ts` checks the shipped catalogue.
 - Do not edit or delete Aksara's first "Halo…" post on etnos.space.
 
 ### Secrets and accounts

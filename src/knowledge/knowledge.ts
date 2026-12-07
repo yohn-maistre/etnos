@@ -2,7 +2,7 @@ import {randomUUID} from 'node:crypto'
 import {EtnosCore,Fault} from '../core/core.ts'
 import {Wiki} from './wiki.ts'
 import {text,citations,readScope,transition,expected,emit,invalidateContext} from '../core/commons.ts'
-import {Discovery} from '../discovery.ts'
+import {Discovery} from '../news/discovery.ts'
 export type KnowledgeNote={id:string;community_id:string;author_id:string;title:string;text:string;kind:'note'|'question'|'memory'|'source-comparison';citations:string;language:string;state:'working'|'promoted'|'withdrawn';revision:number;created:number;updated:number;editorial_mandate_id:string|null;wiki_page_id:string|null}
 export class Knowledge{
  readonly store:EtnosCore

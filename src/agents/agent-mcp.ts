@@ -8,7 +8,7 @@ import { Forum } from "../community/forum.ts";
 import { Search } from "../search.ts";
 import { Groups } from "../community/groups.ts";
 import { Wiki } from "../knowledge/wiki.ts";
-import { Desk, deskKinds, type DeskModel } from "../desk.ts";
+import { Desk, deskKinds, type DeskModel } from "../news/desk.ts";
 const protectedTools = new Set([
   "etnos_my_grants",
   "etnos_create_post",

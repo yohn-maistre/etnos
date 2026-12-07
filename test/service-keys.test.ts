@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {SERVICES,service,serviceStatus,validServiceKey,effectiveServiceKey} from '../src/service-keys.ts'
+import {SERVICES,service,serviceStatus,validServiceKey,effectiveServiceKey} from '../src/ops/service-keys.ts'
 
 const openalex=service('openalex')!
 

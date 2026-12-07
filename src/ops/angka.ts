@@ -16,7 +16,7 @@
  * Counts in a community scope below MIN_SHOWN show as "<5".
  */
 import { createHmac, randomBytes } from 'node:crypto'
-import { Fault, type EtnosCore } from './core/core.ts'
+import { Fault, type EtnosCore } from '../core/core.ts'
 import { FREE_TIER } from './usage.ts'
 
 export const ACTIVITY_KEEP_DAYS = 31
@@ -36,7 +36,7 @@ export type Scope = { kind: 'node' } | { kind: 'community'; id: string }
 export const METRICS = ['people', 'members', 'posts', 'replies', 'reactions', 'rsvps', 'uploads', 'upload_bytes', 'voice', 'aksara_jobs', 'model_calls', 'invite_requests', 'reports'] as const
 export type Metric = typeof METRICS[number]
 
-/** The meter's days (src/usage.ts report()), newest first. */
+/** The meter's days (src/ops/usage.ts report()), newest first. */
 export type CostDay = { day: string; requests: number; alarms: number; rowsRead: number; rowsWritten: number; errors: number; percent: { requests: number; rowsRead: number; rowsWritten: number } }
 export type CostReport = { limits: typeof FREE_TIER; note: string; days: CostDay[] }
 

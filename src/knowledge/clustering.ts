@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto'
 import {EtnosCore,Fault} from '../core/core.ts'
-import {Discovery} from '../discovery.ts'
+import {Discovery} from '../news/discovery.ts'
 import {hash,publicSteward,text,transition} from '../core/commons.ts'
 
 /** Optional public candidate index. Cluster labels never establish identity or authority. */

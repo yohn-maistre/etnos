@@ -1,7 +1,7 @@
 // Check seed pages against their basis the way the server does on proposal.
 // Usage: node --experimental-strip-types scripts/check-wiki-pages.ts seed/wiki/pages/saireri.json
 import { readFileSync } from "node:fs";
-import { checkPage, type PageBasis } from "../src/desk.ts";
+import { checkPage, type PageBasis } from "../src/news/desk.ts";
 
 type SeedPage = { slug: string; title: string; text: string; citations: string[]; basis: PageBasis[] };
 let failed = 0;

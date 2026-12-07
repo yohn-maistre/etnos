@@ -10,7 +10,7 @@ import {Lembaga} from '../community/lembaga.ts'
 import {Kios,type KiosOwner} from '../community/kios.ts'
 import {activeRules,kiosRules} from '../community/kios-rules.ts'
 import {Situs} from '../situs.ts'
-import {Deployment} from '../deployment.ts'
+import {Deployment} from '../ops/deployment.ts'
 import {renderSitus} from '../situs-render.ts'
 import {SITUS_STYLE_VERSION} from '../situs-style.ts'
 import {updateProfile} from '../accounts/profile.ts'
@@ -43,10 +43,10 @@ import { LocalContexts } from '../knowledge/local-contexts.ts'
 import { SemanticMap, type Embedder } from '../kamus/semantic-map.ts'
 import { TopicClassifier } from '../knowledge/topic-classifier.ts'
 import {Decisions,type DecisionProvider} from '../aksara/decisions.ts'
-import {Desk} from '../desk.ts'
+import {Desk} from '../news/desk.ts'
 import {AgentAccess} from '../agents/agent-access.ts'
 import { capabilities } from './capabilities.ts'
-import {Discovery,type SourceFetcher} from '../discovery.ts'
+import {Discovery,type SourceFetcher} from '../news/discovery.ts'
 import {Offerings} from '../community/offerings.ts'
 import {Ranking} from '../ranking.ts'
 import {Clustering} from '../knowledge/clustering.ts'
@@ -213,7 +213,7 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
         else if(path==='/v1/my-lembaga')result=groups.stewarded(authenticated())
         else if(path==='/v1/kios/rules')result=kiosRules(activeRules(store))
         else if(parts.length===4&&parts[1]==='kios'&&['actor','group'].includes(parts[2]))result={kios:kios.view({kind:parts[2] as KiosOwner['kind'],id:parts[3]},actor?.id)}
-        // etnos.yaml (src/deployment.ts), for the node operator in Studio.
+        // etnos.yaml (src/ops/deployment.ts), for the node operator in Studio.
         else if(path==='/v1/deployment/etnos-yaml')result=deployment.view(authenticated())
         // The privacy page (/privasi): the operator contact the operator chose to publish in etnos.yaml.
         else if(path==='/v1/privasi')result=deployment.publicInfo()

@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {Meter,routeShape,FREE_TIER} from '../src/usage.ts'
+import {Meter,routeShape,FREE_TIER} from '../src/ops/usage.ts'
 
 test('route shapes keep only known route words, never ids, slugs or queries',()=>{
   assert.equal(routeShape('/v1/communities/c_8f3a/posts'),'/v1/communities/:id/posts')

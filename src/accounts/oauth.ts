@@ -7,7 +7,7 @@ import {EtnosCore,Fault,type Actor} from '../core/core.ts'
 import {json,body as readBody} from '../core/api.ts'
 import {signGrant,linkKeyBytes} from '../../packages/pds/src/host/link-grant.ts'
 import {PushCenter,pushInput,type PushInput} from './push.ts'
-import {signupMinimumAge} from '../deployment.ts'
+import {signupMinimumAge} from '../ops/deployment.ts'
 
 const SESSION_COOKIE='__Host-strata',FLOW_COOKIE='__Host-strata_flow'
 const token=()=>randomBytes(32).toString('base64url')

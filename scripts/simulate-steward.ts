@@ -4,7 +4,7 @@ import {dirname,resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {randomUUID} from 'node:crypto'
 import {Etnos} from '../src/core/store.ts'
-import {Discovery} from '../src/discovery.ts'
+import {Discovery} from '../src/news/discovery.ts'
 import {Resident,type ResidentProvider} from '../src/aksara/resident.ts'
 import {Knowledge} from '../src/knowledge/knowledge.ts'
 

@@ -6,7 +6,7 @@
  * (schemas/etnos.schema.json): `(a|b)` offers a choice, so `(jual|sewa) tanah` matches "jual tanah" and
  * "sewa tanah". A phrase matches whole words only. There are no regular expressions in the file, so an operator
  * cannot write a pattern that hangs the server. DEFAULT_KIOS_RULES apply until an operator applies an etnos.yaml
- * with its own `kios.rules` (src/deployment.ts).
+ * with its own `kios.rules` (src/ops/deployment.ts).
  *
  * The land rule waits for the owner's confirmation (§12, question 3). To drop it, delete the `tanah` entry.
  */

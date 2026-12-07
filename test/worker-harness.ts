@@ -14,7 +14,7 @@ import {DirectMessages} from '../src/accounts/dm.ts'
 import {fixture,issuer,did} from './oauth-fixture.ts'
 import {AgentAccess} from '../src/agents/agent-access.ts'
 import {Resident} from '../src/aksara/resident.ts'
-import {Discovery,sourceFetcher} from '../src/discovery.ts'
+import {Discovery,sourceFetcher} from '../src/news/discovery.ts'
 import {api} from '../src/core/api.ts'
 import {migrations} from '../src/core/schema.ts'
 

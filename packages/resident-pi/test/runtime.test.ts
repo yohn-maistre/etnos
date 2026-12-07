@@ -8,7 +8,7 @@ import {Etnos} from '../../../src/core/store.ts'
 import {Resident,type ResidentInput,type ResidentProvider} from '../../../src/aksara/resident.ts'
 import {AgentAccess} from '../../../src/agents/agent-access.ts'
 import {Wiki} from '../../../src/knowledge/wiki.ts'
-import {Discovery,sourceFetcher} from '../../../src/discovery.ts'
+import {Discovery,sourceFetcher} from '../../../src/news/discovery.ts'
 import {jobProvider} from '../src/gateway-models.ts'
 import {residentRegistry} from '../src/extensions.ts'
 function fixture(){const s=new Etnos(':memory:','https://pi.example.org'),owner=s.provision('did:web:pi-owner.example','Synthetic operator'),room=s.createCommunity(owner.actor.id,'Pi room','Test','public',true,'open'),access=new AgentAccess(s),agent=access.enroll(owner.actor.id,{name:'Synthetic Aksara',family:'aksara',role:'steward',communityId:room.id});access.admit(owner.actor.id,agent.agent_id);const posting=s.mandate(owner.actor.id,agent.agent_id,room.id,'Read sources',Date.now()+3600000),editorial=new Wiki(s).grant(owner.actor.id,agent.agent_id,room.id,'Knowledge proposals',Date.now()+3600000);return {s,owner,room,access,agent,posting,editorial}}

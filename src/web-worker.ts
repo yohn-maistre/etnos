@@ -1,6 +1,6 @@
 import backend,{StrataNode,ResidentAuthority,ModelGateway} from './worker.ts'
 import {json} from './core/api.ts'
-import {publicNews,publicStory,publicNewsImage,newsQuery} from './news.ts'
+import {publicNews,publicStory,publicNewsImage,newsQuery} from './news/news.ts'
 import {publicQuakes} from './knowledge/ambient.ts'
 import {publicLiterature,literatureQuery} from './knowledge/literature.ts'
 import {catalogue} from './knowledge/catalogue.ts'

@@ -7,7 +7,7 @@ import {AgentAccess} from '../../../src/agents/agent-access.ts'
 import {Wiki} from '../../../src/knowledge/wiki.ts'
 import {Resident} from '../../../src/aksara/resident.ts'
 import {piResidentProvider} from '../../../src/aksara/resident-provider.ts'
-import {Discovery,sourceFetcher} from '../../../src/discovery.ts'
+import {Discovery,sourceFetcher} from '../../../src/news/discovery.ts'
 test('actual workerd Pi Lifecycle, SQLite storage, named entrypoint and current ETNOS inference authority',async()=>{
  const s=new Etnos(':memory:','https://pi-runtime.example.org'),owner=s.provision('did:web:workerd-pi.example','Synthetic Pi operator'),room=s.createCommunity(owner.actor.id,'Workerd resident','Fixture','public',true,'open'),access=new AgentAccess(s),agent=access.enroll(owner.actor.id,{name:'Test Pi Aksara',communityId:room.id,role:'steward',family:'aksara'});access.admit(owner.actor.id,agent.agent_id)
  let resident,calls=0,maxInputBytes=0;const prompts=[];const mf=new Miniflare(convertV4MiniflareOptions({workers:[

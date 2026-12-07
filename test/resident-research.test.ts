@@ -4,7 +4,7 @@ import {randomUUID} from 'node:crypto'
 import {Etnos} from '../src/core/store.ts'
 import {Resident,type ResidentInput,type ResidentOutput,type ResidentProvider} from '../src/aksara/resident.ts'
 import {AgentAccess} from '../src/agents/agent-access.ts'
-import {Discovery,sourceFetcher} from '../src/discovery.ts'
+import {Discovery,sourceFetcher} from '../src/news/discovery.ts'
 import {Wiki} from '../src/knowledge/wiki.ts'
 
 type Draft=(input:ResidentInput,f:Fixture)=>Promise<ResidentOutput>|ResidentOutput

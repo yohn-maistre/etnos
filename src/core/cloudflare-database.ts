@@ -1,5 +1,5 @@
 import type { Database, Binding } from './database.ts'
-import type { SqlUsage } from '../usage.ts'
+import type { SqlUsage } from '../ops/usage.ts'
 
 /** SQL is colocated with the node authority; never run BEGIN/COMMIT via sql.exec. */
 

@@ -3,7 +3,7 @@
  *
  * Every program runs inside Resident's existing authority, mandate, daily-limit and
  * model-budget checks. It reads public communities and open public sources only,
- * verifies wiki prose against verbatim fetched sentences (src/desk.ts checkPage),
+ * verifies wiki prose against verbatim fetched sentences (src/news/desk.ts checkPage),
  * publishes to live-wiki when the community enables it (marked unreviewed until a
  * person reviews or reverts it), tags matching entries for Percakapan, and feeds
  * bite-sized verification cards into Periksa.
@@ -14,8 +14,8 @@ import { Wiki } from '../knowledge/wiki.ts'
 import { Periksa } from '../knowledge/periksa.ts'
 import { Kamus } from '../kamus/kamus.ts'
 import { kamusLexicon } from '../kamus/kamus-data.ts'
-import { checkPage, type PageBasis } from '../desk.ts'
-import { publicNews, type NewsFeed, type NewsItem } from '../news.ts'
+import { checkPage, type PageBasis } from '../news/desk.ts'
+import { publicNews, type NewsFeed, type NewsItem } from '../news/news.ts'
 import { redactPublicModelText } from '../core/redaction.ts'
 import type { Models } from './models.ts'
 import type { AutonomousSkill } from './resident-contract.ts'

@@ -1,11 +1,11 @@
 import { createHash, randomUUID } from "node:crypto";
-import { EtnosCore, Fault } from "./core/core.ts";
+import { EtnosCore, Fault } from "../core/core.ts";
 
 /** The desk turns one stored source into one reviewed-before-posting draft.
  * Code plans and checks. The model does two small jobs: copy, then retell.
  * Nothing here posts, fetches or grants authority. */
 
-import { keylessModel } from "./aksara/models.ts";
+import { keylessModel } from "../aksara/models.ts";
 /** Recorded when the host does not report which model answered. */
 export const deskModel = keylessModel;
 export const deskKinds = ["cerita", "kata", "tempat", "riset", "arsip"] as const;

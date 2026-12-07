@@ -1,5 +1,5 @@
 /**
- * Dasbor routes (the internal note "dasbor"). Every answer is built by Angka (src/angka.ts), which checks access
+ * Dasbor routes (the internal note "dasbor"). Every answer is built by Angka (src/ops/angka.ts), which checks access
  * at the moment of the request: the node section for the operator only, a community for its current owners and
  * moderators (and the operator).
  *
@@ -8,8 +8,8 @@
  *   GET /v1/dashboard/communities/:id          one community's numbers
  *   GET /v1/dashboard/communities/:id/members  its members, for its stewards
  */
-import { Fault } from './core/core.ts'
-import { json } from './core/api.ts'
+import { Fault } from '../core/core.ts'
+import { json } from '../core/api.ts'
 import type { Angka } from './angka.ts'
 
 export type Broken = { kind: 'backup' | 'model-key' | 'free-plan'; message: string; since: number | null }
