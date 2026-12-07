@@ -19,7 +19,7 @@ export const BACKUP_FORMAT='etnos-node-backup'
 /** Tables never copied: sessions and tokens are tied to this deployment's keys, buckets are throwaway counters, and
  * push subscriptions are bound to this deployment's VAPID key (a device subscribes again after a move). */
 export const SKIPPED_TABLES=new Set(['oauth_records','browser_sessions','auth_buckets','invite_request_buckets','push_subscriptions','push_outbox',
-  // Dasbor (src/angka.ts, src/push.ts): the monthly activity key and its hashes stay on this node and expire there; only
+  // Dasbor (src/angka.ts, src/accounts/push.ts): the monthly activity key and its hashes stay on this node and expire there; only
   // the daily counts move. Steward pushes waiting to be sent belong to this deployment's push keys.
   'activity_keys','activity_seen','steward_alerts','steward_alert_sent','broke_days'])
 /** Studio-held secrets in the node's key-value storage. Never exported; the operator adds them again. */

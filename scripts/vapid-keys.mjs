@@ -1,4 +1,4 @@
-// Makes a VAPID key pair for web push (src/web-push.ts) and prints the two Worker secret commands.
+// Makes a VAPID key pair for web push (src/accounts/web-push.ts) and prints the two Worker secret commands.
 // The private key is printed once to this terminal only; put it straight into the Worker secret and never commit it.
 //   node scripts/vapid-keys.mjs
 import { webcrypto as crypto } from "node:crypto";

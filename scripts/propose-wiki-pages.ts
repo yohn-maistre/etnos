@@ -4,7 +4,7 @@
 //   node --experimental-strip-types scripts/propose-wiki-pages.ts seed/wiki/pages/saireri.json [slug ...]
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
-import { connectAgent } from "../src/agent-client.ts";
+import { connectAgent } from "../src/agents/agent-client.ts";
 
 type SeedPage = { slug: string; title: string; text: string; citations: string[]; basis: { source: number; text: string }[] };
 const [file, ...only] = process.argv.slice(2);

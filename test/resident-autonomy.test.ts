@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
 import {Etnos} from '../src/core/store.ts'
 import {Resident,residentBudget,keylessBudget} from '../src/resident.ts'
-import {AgentAccess} from '../src/agent-access.ts'
+import {AgentAccess} from '../src/agents/agent-access.ts'
 
 const DAY=86400000
 function fixture(){

@@ -2,8 +2,8 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Etnos} from '../src/core/store.ts'
 import {Periksa} from '../src/periksa.ts'
-import {PushCenter,pushInput,PUSH_SUBSCRIPTION_DAYS} from '../src/push.ts'
-import {b64u,encryptPayload,pushEndpointAllowed,sendPush,unb64u,vapidAuthorization,vapidKeys,type VapidKeys} from '../src/web-push.ts'
+import {PushCenter,pushInput,PUSH_SUBSCRIPTION_DAYS} from '../src/accounts/push.ts'
+import {b64u,encryptPayload,pushEndpointAllowed,sendPush,unb64u,vapidAuthorization,vapidKeys,type VapidKeys} from '../src/accounts/web-push.ts'
 
 // Web push (W1): RFC 8291 encryption, VAPID, the endpoint allowlist, and the queue's access and privacy rules.
 const did=(c:string)=>'did:plc:'+c.repeat(24)

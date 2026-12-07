@@ -172,7 +172,7 @@ test('operator reset links for the identity host: steward only, signed for one h
 })
 
 test('a request may ask to hear back by notification: one generic message on approval, nothing kept after a decline',async()=>{
- const {PushCenter}=await import('../src/push.ts')
+ const {PushCenter}=await import('../src/accounts/push.ts')
  const sub=(id:string)=>({endpoint:'https://fcm.googleapis.com/fcm/send/request-'+id,expirationTime:null,keys:{p256dh:'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4',auth:'BTBZMqHH6r4Tts7J_aSIgg'}})
  const off=await setup()
  try{

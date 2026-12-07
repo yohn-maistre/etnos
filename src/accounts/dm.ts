@@ -1,6 +1,6 @@
 import { Buffer } from "node:buffer";
 import { randomUUID } from "node:crypto";
-import { EtnosCore, Fault } from "./core/core.ts";
+import { EtnosCore, Fault } from "../core/core.ts";
 
 type Device = {
   actor_id: string;

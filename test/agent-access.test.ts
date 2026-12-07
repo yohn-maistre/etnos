@@ -6,8 +6,8 @@ import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { generateKeyPair, exportJWK, SignJWT } from "jose";
 import { Etnos } from "../src/core/store.ts";
-import { AgentAccess } from "../src/agent-access.ts";
-import { agentRoutes } from "../src/agent-mcp.ts";
+import { AgentAccess } from "../src/agents/agent-access.ts";
+import { agentRoutes } from "../src/agents/agent-mcp.ts";
 import { Wiki } from "../src/wiki.ts";
 import { api } from "../src/core/api.ts";
 async function fixture(file = ":memory:") {

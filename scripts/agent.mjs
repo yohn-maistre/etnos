@@ -3,7 +3,7 @@ import { generateKeyPair, exportJWK } from "jose";
 import { writeFile } from "node:fs/promises";
 import { McpServer } from "@modelcontextprotocol/server";
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
-import { connectAgent } from "../src/agent-client.ts";
+import { connectAgent } from "../src/agents/agent-client.ts";
 const [command, ...args] = process.argv.slice(2);
 try {
   if (command === "keygen") {

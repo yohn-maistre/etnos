@@ -30,7 +30,7 @@ test('only the post outbox can write to an AT repository, and nothing in product
   const core = readFileSync('src/core/core.ts', 'utf8')
   assert.match(core, /const uri = c\.visibility === 'public' && c\.publication==='atproto'/, 'a post gets an AT URI only in a public AT community')
   assert.match(core, /community\.visibility !== 'public' \|\| community\.publication !== 'atproto'\) throw/, 'delivery checks the community again at send time')
-  const oauth = readFileSync('src/oauth.ts', 'utf8')
+  const oauth = readFileSync('src/accounts/oauth.ts', 'utf8')
   assert.match(oauth, /scope=body\.mode!=='signup' && body\.publishing===true && this\.config\.publishingEnabled\?this\.client\.clientMetadata\.scope:'atproto'/, 'sign-in asks only for identity unless publishing is switched on')
   for (const config of ['wrangler.jsonc', 'wrangler.web.jsonc'])
     assert.match(readFileSync(config, 'utf8'), /"STRATA_PUBLISHING_ENABLED": "false"/, `${config} keeps publishing off`)

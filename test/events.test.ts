@@ -4,8 +4,8 @@ import {Etnos} from '../src/core/store.ts'
 import {Groups} from '../src/groups.ts'
 import {api} from '../src/core/api.ts'
 import {Events,icsText,fold} from '../src/events.ts'
-import {PushCenter,pushInput} from '../src/push.ts'
-import {b64u,vapidKeys,type VapidKeys} from '../src/web-push.ts'
+import {PushCenter,pushInput} from '../src/accounts/push.ts'
+import {b64u,vapidKeys,type VapidKeys} from '../src/accounts/web-push.ts'
 
 // Acara from a thread (the internal note "events"). Every name and place here is test data.
 const did=(c:string)=>'did:plc:'+c.repeat(24)

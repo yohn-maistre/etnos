@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
 import {Etnos} from '../src/core/store.ts'
 import {Resident} from '../src/resident.ts'
-import {AgentAccess} from '../src/agent-access.ts'
+import {AgentAccess} from '../src/agents/agent-access.ts'
 
 function fixture(){
  const s=new Etnos(':memory:','https://limits.example.org'),owner=s.provision('did:web:limits-owner.example','Synthetic operator'),room=s.createCommunity(owner.actor.id,'Public room','Synthetic','public',true,'open'),access=new AgentAccess(s),r=new Resident(s,access,{label:'synthetic',draft:async()=>({text:'x',model:'synthetic'})}),a=access.enroll(owner.actor.id,{communityId:room.id,name:'Synthetic Aksara',role:'steward',family:'aksara'});access.admit(owner.actor.id,a.agent_id)

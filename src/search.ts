@@ -1,4 +1,4 @@
-import {agentLabels} from './agent-labels.ts'
+import {agentLabels} from './agents/agent-labels.ts'
 import { EtnosCore, Fault } from './core/core.ts'
 
 /** Permission-filtered local discovery. Never indexes private proposals or memberships. */

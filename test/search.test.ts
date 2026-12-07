@@ -66,7 +66,7 @@ test('search HTTP is anonymous-readable, bounded, literal for wildcard input, an
 })
 test('following is local, private to the caller, idempotent, and never grants private access',async()=>{
  const{s,a,b,o,q,c,h,p,secret}=fixture();try{
- const {Social}=await import('../src/social.ts'),social=new Social(s)
+ const {Social}=await import('../src/accounts/social.ts'),social=new Social(s)
  s.setMember(a.actor.id,c.id,b.actor.id,true);s.createPost(b.actor.id,c.id,'Public participant')
  social.follow(o.actor.id,a.actor.id,true);social.follow(o.actor.id,a.actor.id,true)
  assert.equal(social.following(o.actor.id).length,1);assert.equal(social.following(a.actor.id).length,0)

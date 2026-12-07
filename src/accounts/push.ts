@@ -1,14 +1,14 @@
 /**
- * Push notifications (src/web-push.ts does the sending). SQLite triggers (schema.ts) queue a row in push_outbox
+ * Push notifications (src/accounts/web-push.ts does the sending). SQLite triggers (schema.ts) queue a row in push_outbox
  * when someone with a subscription gets a reply, is mentioned, or sees a member's Kamus question cite their post
  * (event reminders and the note request after an event are queued by src/events.ts);
  * the node's alarm sends the queue. A message carries one fixed line and a link, never post text, a name or a
  * community. Access is checked again when the message is sent, so a post that was hidden, deleted or moved out of
  * the reader's reach is never announced.
  */
-import type { EtnosCore } from './core/core.ts'
-import { Fault } from './core/core.ts'
-import { json } from './core/api.ts'
+import type { EtnosCore } from '../core/core.ts'
+import { Fault } from '../core/core.ts'
+import { json } from '../core/api.ts'
 import { pushEndpointAllowed, sendPush, unb64u, type PushMessage, type VapidKeys } from './web-push.ts'
 
 /** A subscription not renewed by its device for this long stops. The app renews it each time it starts. */

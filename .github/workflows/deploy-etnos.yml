@@ -53,7 +53,7 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      # The node's sign-in keys (src/oauth.ts): the OAuth client key and the key that seals OAuth records. Made only
+      # The node's sign-in keys (src/accounts/oauth.ts): the OAuth client key and the key that seals OAuth records. Made only
       # when the Worker lacks them, as on a fresh account. New keys cost only a sign-in, since sealed OAuth records
       # never leave the node (they are not in backups).
       - name: Sign-in keys
@@ -62,7 +62,7 @@ jobs:
           names=$( (npx wrangler secret list --config wrangler.web.jsonc --format json 2>/dev/null || true) | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const a=JSON.parse(s);console.log(" "+(Array.isArray(a)?a.map(x=>x.name).join(" "):"")+" ")}catch{console.log(" ")}})')
           case "$names" in *" STRATA_AUTH_SEAL_KEY "*) echo "The seal key exists." ;; *)
             node -e 'process.stdout.write(require("node:crypto").randomBytes(32).toString("base64url"))' | npx wrangler secret put STRATA_AUTH_SEAL_KEY --config wrangler.web.jsonc ;; esac
-          # src/oauth.ts reads the key as "strata-signing-1"; a key with another kid stops the node at start. A key made
+          # src/accounts/oauth.ts reads the key as "strata-signing-1"; a key with another kid stops the node at start. A key made
           # by this step before 5 December carried another kid, so any key without the STRATA_OAUTH_JWK_KID marker is
           # replaced once. A new key costs only a sign-in.
           case "$names" in *" STRATA_OAUTH_JWK_KID "*) echo "The OAuth key exists." ;; *)
@@ -132,7 +132,7 @@ jobs:
           OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      # Web push keys (src/web-push.ts). Repository secrets ETNOS_VAPID_PUBLIC_KEY and ETNOS_VAPID_PRIVATE_KEY
+      # Web push keys (src/accounts/web-push.ts). Repository secrets ETNOS_VAPID_PUBLIC_KEY and ETNOS_VAPID_PRIVATE_KEY
       # are used when set, so a new account keeps the same pair. Without them, a pair is made only when the
       # Worker lacks one; the app renews each subscription on start, so a new pair costs nobody their opt-in.
       - name: Web push keys

@@ -14,7 +14,7 @@ import {
   resourceName,
   type HostingInput,
   type Usage,
-} from "./pds-hosting.ts";
+} from "./accounts/pds-hosting.ts";
 const args = process.argv.slice(2),
   command = args.shift() ?? "capabilities",
   options: Record<string, string | boolean> = {};

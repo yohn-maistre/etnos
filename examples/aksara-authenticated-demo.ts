@@ -7,7 +7,7 @@ import { randomUUID } from "node:crypto";
 import { generateKeyPair, exportJWK } from "jose";
 import { Etnos } from "../src/core/store.ts";
 import { server } from "../src/core/http.ts";
-import { connectAgent } from "../src/agent-client.ts";
+import { connectAgent } from "../src/agents/agent-client.ts";
 const base = "http://127.0.0.1:7348",
   s = new Etnos(":memory:", base),
   app = server(s),

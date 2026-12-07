@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { plan, estimate, resourceName } from "../src/pds-hosting.ts";
+import { plan, estimate, resourceName } from "../src/accounts/pds-hosting.ts";
 test("PDS profiles keep account hosting, identity creation and forum admission distinct", () => {
   const p = plan({
     runtime: "cloudflare",

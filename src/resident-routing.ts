@@ -1,5 +1,5 @@
 import {EtnosCore,Fault} from './core/core.ts'
-import {AgentAccess} from './agent-access.ts'
+import {AgentAccess} from './agents/agent-access.ts'
 import {publicSteward,text,hash,expected,transition,emit} from './core/commons.ts'
 import type {ResidentConfig} from './resident.ts'
 

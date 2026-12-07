@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Etnos} from '../src/core/store.ts'
-import {AgentAccess} from '../src/agent-access.ts'
+import {AgentAccess} from '../src/agents/agent-access.ts'
 import {Ranking,spreadAgentPosts} from '../src/ranking.ts'
 
 const isAgent=(x:string)=>x.startsWith('A')

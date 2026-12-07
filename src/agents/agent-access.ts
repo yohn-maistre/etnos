@@ -1,9 +1,9 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { Buffer } from "node:buffer";
 import { importJWK, jwtVerify, type JWK } from "jose";
-import { EtnosCore, Fault, type Actor } from "./core/core.ts";
-import { Groups, text } from "./groups.ts";
-import { Wiki } from "./wiki.ts";
+import { EtnosCore, Fault, type Actor } from "../core/core.ts";
+import { Groups, text } from "../groups.ts";
+import { Wiki } from "../wiki.ts";
 
 export type AgentRole = "guest" | "worker" | "steward";
 type Registration = {

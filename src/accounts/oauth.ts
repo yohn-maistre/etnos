@@ -3,11 +3,11 @@ import {Buffer} from 'node:buffer'
 import {NodeOAuthClient,JoseKey,type NodeSavedState,type NodeSavedSession,type RuntimeLock,type Fetch} from '@atproto/oauth-client-node'
 import {Agent} from '@atproto/api'
 import {DidResolverCommon,DidPlcMethod,DidWebMethod} from '@atproto-labs/did-resolver'
-import {EtnosCore,Fault,type Actor} from './core/core.ts'
-import {json,body as readBody} from './core/api.ts'
-import {signGrant,linkKeyBytes} from '../packages/pds/src/host/link-grant.ts'
+import {EtnosCore,Fault,type Actor} from '../core/core.ts'
+import {json,body as readBody} from '../core/api.ts'
+import {signGrant,linkKeyBytes} from '../../packages/pds/src/host/link-grant.ts'
 import {PushCenter,pushInput,type PushInput} from './push.ts'
-import {signupMinimumAge} from './deployment.ts'
+import {signupMinimumAge} from '../deployment.ts'
 
 const SESSION_COOKIE='__Host-strata',FLOW_COOKIE='__Host-strata_flow'
 const token=()=>randomBytes(32).toString('base64url')
@@ -324,7 +324,7 @@ export class BrowserAuth {
           this.store.run('INSERT INTO invite_requests(id,name,contact,reason,created) VALUES(?,?,?,?,?)',id,name,contact,reason,this.store.clock())
         })
         if(push)this.push.subscribe({requestId:id},push)
-        // The operator hears about it by push, batched (src/push.ts).
+        // The operator hears about it by push, batched (src/accounts/push.ts).
         const operator=this.store.get<{id:string}>("SELECT id FROM actors WHERE did=? AND kind='human'",this.config.stewardDid)
         if(operator)this.push.queueSteward(operator.id,'invite',id)
         return json(200,{ok:true,notify:!!push})

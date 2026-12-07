@@ -4,7 +4,7 @@ import {randomUUID} from 'node:crypto'
 import {Etnos} from '../src/core/store.ts'
 import {Resident,residentAbstentionText,type ResidentInput,type ResidentProvider} from '../src/resident.ts'
 import {ResidentFailure} from '../src/resident-failure.ts'
-import {AgentAccess} from '../src/agent-access.ts'
+import {AgentAccess} from '../src/agents/agent-access.ts'
 import {Forum} from '../src/forum.ts'
 import {api} from '../src/core/api.ts'
 

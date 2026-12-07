@@ -5,7 +5,7 @@ import {Etnos} from '../src/core/store.ts'
 import {Discovery,parseFeed,sourceFetcher} from '../src/discovery.ts'
 import {Knowledge} from '../src/knowledge.ts'
 import {Resident,type ResidentProvider} from '../src/resident.ts'
-import {AgentAccess} from '../src/agent-access.ts'
+import {AgentAccess} from '../src/agents/agent-access.ts'
 import {Wiki} from '../src/wiki.ts'
 import {api} from '../src/core/api.ts'
 const feed=(title='Public source title')=>`<?xml version="1.0"?><rss version="2.0"><channel><title>Test</title><item><title>${title}</title><link>https://news.example.org/story?utm_source=test</link><description><![CDATA[<p>A permitted excerpt.</p>]]></description><pubDate>Wed, 11 Nov 2026 01:00:00 GMT</pubDate></item></channel></rss>`

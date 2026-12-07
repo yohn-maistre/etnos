@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { generateKeyPairSync, randomBytes } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
-import { BrowserAuth } from "../../../src/oauth.ts";
+import { BrowserAuth } from "../../../src/accounts/oauth.ts";
 import { Etnos } from "../../../src/core/store.ts";
 const cfg = parseConfig(
     readFileSync("wrangler.test.jsonc", "utf8").replace(/^\/\/[^\n]*\n/, ""),

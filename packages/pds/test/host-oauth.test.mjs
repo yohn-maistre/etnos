@@ -7,7 +7,7 @@ import { createHash, generateKeyPairSync, randomBytes } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { BrowserAuth } from "../../../src/oauth.ts";
+import { BrowserAuth } from "../../../src/accounts/oauth.ts";
 import { Etnos } from "../../../src/core/store.ts";
 import { FakePlc, call, domain, hostRuntime, invite, migrate, origin, signup } from "./host-harness.mjs";
 

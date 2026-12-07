@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
 import {Etnos} from '../src/core/store.ts'
 import {Resident,type ResidentInput,type ResidentOutput,type ResidentProvider} from '../src/resident.ts'
-import {AgentAccess} from '../src/agent-access.ts'
+import {AgentAccess} from '../src/agents/agent-access.ts'
 import {Discovery,sourceFetcher} from '../src/discovery.ts'
 import {Wiki} from '../src/wiki.ts'
 

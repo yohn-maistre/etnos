@@ -1,8 +1,8 @@
 import { createServer } from 'node:http'
 import { Readable } from 'node:stream'
 import { api, json } from './api.ts'
-import {AgentAccess} from '../agent-access.ts'
-import {agentRoutes} from '../agent-mcp.ts'
+import {AgentAccess} from '../agents/agent-access.ts'
+import {agentRoutes} from '../agents/agent-mcp.ts'
 import type { EtnosCore } from './core.ts'
 
 /** Loopback HTTP transport; the application handler is shared with Workers. */
