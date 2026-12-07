@@ -5,7 +5,7 @@ import { AgentAccess } from "./agent-access.ts";
 import { EtnosCore, Fault } from "../core/core.ts";
 import { body, json } from "../core/api.ts";
 import { Forum } from "../community/forum.ts";
-import { Search } from "../search.ts";
+import { Search } from "../posts/search.ts";
 import { Groups } from "../community/groups.ts";
 import { Wiki } from "../knowledge/wiki.ts";
 import { Desk, deskKinds, type DeskModel } from "../news/desk.ts";

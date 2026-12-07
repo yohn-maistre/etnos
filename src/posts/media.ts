@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { Buffer } from 'node:buffer'
-import { Fault, type EtnosCore } from './core/core.ts'
+import { Fault, type EtnosCore } from '../core/core.ts'
 
 // Deliberately bounded preview store. Originals belong in a custodial store.
 export const MEDIA_MAX_BYTES=512*1024

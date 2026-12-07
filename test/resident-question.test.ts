@@ -8,7 +8,7 @@ import {AgentAccess} from '../src/agents/agent-access.ts'
 import {Discovery,sourceFetcher} from '../src/news/discovery.ts'
 import {Forum} from '../src/community/forum.ts'
 import {api} from '../src/core/api.ts'
-import {Media} from '../src/media.ts'
+import {Media} from '../src/posts/media.ts'
 import {image} from './media-fixture.ts'
 async function fixture(provider?:ResidentProvider){
  const s=new Etnos(':memory:','https://commons.example.org'),owner=s.provision('did:web:question-owner.example','Synthetic operator'),person=s.provision('did:web:question-person.example','Synthetic neighbor'),room=s.createCommunity(owner.actor.id,'Public questions','Synthetic','public',true,'open'),hidden=s.createCommunity(owner.actor.id,'Protected questions','Synthetic','hidden-private',true),access=new AgentAccess(s,{stewardDid:owner.actor.did}),r=new Resident(s,access,provider),a=access.enroll(owner.actor.id,{communityId:room.id,name:'Synthetic Aksara',role:'steward',family:'aksara'});access.admit(owner.actor.id,a.agent_id);s.join(person.actor.id,room.id)

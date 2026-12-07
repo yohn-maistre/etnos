@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {publicLinkPreview,previewURL} from '../src/link-preview.ts'
+import {publicLinkPreview,previewURL} from '../src/posts/link-preview.ts'
 test('public link previews fetch only approved HTTPS pages and strip queries/credentials from their contract',async()=>{
  let calls=0
  const fetcher:typeof fetch=async(url,init)=>{calls++;assert.equal(url,'https://github.com/example/repo');assert.equal(init?.redirect,'manual');assert.deepEqual(init?.headers,{accept:'text/html'});assert.equal(init?.credentials,undefined);return new Response('<meta property="og:title" content="Shared &amp; reviewed"><meta name="description" content="A public project"><meta property="og:image" content="https://opengraph.githubassets.com/abc/example/repo">',{headers:{'content-type':'text/html'}})}

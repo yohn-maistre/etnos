@@ -12,7 +12,7 @@
  * - everything else is 404.
  * It returns null for any host that is not a name under the zone, so the caller handles it as before.
  */
-import { RESERVED_LABELS, labelForHost } from '../packages/pds/src/host/handles.ts'
+import { RESERVED_LABELS, labelForHost } from '../../packages/pds/src/host/handles.ts'
 import { SITUS_STYLE_PATH } from './situs-render.ts'
 
 export type DispatchDeps = {

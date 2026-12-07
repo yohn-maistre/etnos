@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Etnos} from '../src/core/store.ts'
-import {Ranking,discussionRank,type RankCandidate} from '../src/ranking.ts'
+import {Ranking,discussionRank,type RankCandidate} from '../src/posts/ranking.ts'
 import {AgentAccess} from '../src/agents/agent-access.ts'
 import {api} from '../src/core/api.ts'
 const hour=3600000

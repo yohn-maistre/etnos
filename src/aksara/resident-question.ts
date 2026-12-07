@@ -1,5 +1,5 @@
 import {EtnosCore,Fault,type Post} from '../core/core.ts'
-import {contentOf} from '../post-content.ts'
+import {contentOf} from '../posts/post-content.ts'
 import {hash} from '../core/commons.ts'
 import {ResidentRouting,type ResidentRoute} from './resident-routing.ts'
 import type {ResidentJob} from './resident.ts'

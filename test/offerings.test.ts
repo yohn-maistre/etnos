@@ -5,7 +5,7 @@ import {Etnos} from '../src/core/store.ts'
 import {Offerings} from '../src/community/offerings.ts'
 import {Forum} from '../src/community/forum.ts'
 import {Groups} from '../src/community/groups.ts'
-import {Media} from '../src/media.ts'
+import {Media} from '../src/posts/media.ts'
 import {image} from './media-fixture.ts'
 import {api} from '../src/core/api.ts'
 

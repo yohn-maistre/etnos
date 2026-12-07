@@ -5,12 +5,12 @@ import {publicQuakes} from './knowledge/ambient.ts'
 import {publicLiterature,literatureQuery} from './knowledge/literature.ts'
 import {catalogue} from './knowledge/catalogue.ts'
 import {etnosEnv} from './core/env.ts'
-import {publicVideo} from './video.ts'
-import {publicLinkPreview,previewURL} from './link-preview.ts'
-import {resolveShare,shareTags,articleHTML,articleLD,escapeMeta} from './share.ts'
-import {dispatchSubdomain} from './situs-dispatch.ts'
-import {SITUS_CSS,SITUS_STYLE_VERSION} from './situs-style.ts'
-import {SITUS_STYLE_PATH} from './situs-render.ts'
+import {publicVideo} from './posts/video.ts'
+import {publicLinkPreview,previewURL} from './posts/link-preview.ts'
+import {resolveShare,shareTags,articleHTML,articleLD,escapeMeta} from './posts/share.ts'
+import {dispatchSubdomain} from './situs/situs-dispatch.ts'
+import {SITUS_CSS,SITUS_STYLE_VERSION} from './situs/situs-style.ts'
+import {SITUS_STYLE_PATH} from './situs/situs-render.ts'
 import {cachedPublicApi} from './core/edge-cache.ts'
 export {StrataNode,ResidentAuthority,ModelGateway}
 type WebEnv=Cloudflare.Env & {ASSETS:Fetcher;WATCH_NEWS?:Fetcher;IDENTITY_HOST?:Fetcher;ETNOS_SITUS_SUBDOMAINS?:string;STRATA_SITUS_SUBDOMAINS?:string}
@@ -142,7 +142,7 @@ export default {
       await edgeCache().put(key,response.clone())
       return response
     }
-    // Situs: a lembaga's own website, server-rendered from its published snapshot (src/situs.ts).
+    // Situs: a lembaga's own website, server-rendered from its published snapshot (src/situs/situs.ts).
     if(url.pathname===SITUS_STYLE_PATH)return situsStyle()
     const situsRoute=url.pathname.match(/^\/situs\/([a-z0-9-]{3,20})\/?$/)
     if(situsRoute){

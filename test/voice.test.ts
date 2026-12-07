@@ -4,7 +4,7 @@ import { Buffer } from 'node:buffer'
 import { randomUUID } from 'node:crypto'
 import { Etnos } from '../src/core/store.ts'
 import { api } from '../src/core/api.ts'
-import { inspectAudio, type VoiceBucket } from '../src/voice.ts'
+import { inspectAudio, type VoiceBucket } from '../src/posts/voice.ts'
 
 /** Builds minimal valid audio containers matching magic-byte inspection. */
 function makeOggOpus(size = 128): Buffer {

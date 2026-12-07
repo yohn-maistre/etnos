@@ -1,10 +1,10 @@
 /**
- * Renders a Situs page (src/situs.ts) to HTML on the server: no JavaScript, no inline styles, one stylesheet
- * (src/situs-style.ts). Every word a lembaga wrote is escaped, and every link is built here from data the lembaga
+ * Renders a Situs page (src/situs/situs.ts) to HTML on the server: no JavaScript, no inline styles, one stylesheet
+ * (src/situs/situs-style.ts). Every word a lembaga wrote is escaped, and every link is built here from data the lembaga
  * or ETNOS already checked (an https address, an email, a phone number, an ETNOS path), so a block can never carry
  * HTML, CSS or script of its own. Two templates share the blocks and differ in layout and voice of the type.
  */
-import type { Contact } from './community/lembaga.ts'
+import type { Contact } from '../community/lembaga.ts'
 import type { Picture, SitusBlock, SitusPage, Snapshot } from './situs.ts'
 import { BLOCK_LABELS } from './situs-theme.ts'
 

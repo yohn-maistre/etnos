@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 import {resolve} from 'node:path'
 import {chromium,origin,Etnos,api,artifactDir} from './environment.mjs'
-const {Media}=await import(pathToFileURL(resolve(process.env.ETNOS_REPO,'src/media.ts')).href)
+const {Media}=await import(pathToFileURL(resolve(process.env.ETNOS_REPO,'src/posts/media.ts')).href)
 let now=Date.now();const s=new Etnos(':memory:',origin,()=>now),owner=s.provision('did:web:shell-fixture.example','Synthetic neighbor'),room=s.createCommunity(owner.actor.id,'Synthetic public commons','A public description for the independent context rail.','public',false,'open'),hidden=s.createCommunity(owner.actor.id,'Protected community','Must stay out of public highlights.','hidden-private')
 for(let i=0;i<7;i++)s.createCommunity(owner.actor.id,'Synthetic community '+i,'A visible public community.','public',false,'open')
 const art=readFileSync(resolve(process.env.ETNOS_REPO,'apps/web/public/branding/tigi-print.webp')).toString('base64')

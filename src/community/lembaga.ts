@@ -15,7 +15,7 @@ import { randomUUID } from 'node:crypto'
 import { Buffer } from 'node:buffer'
 import { Fault, type EtnosCore } from '../core/core.ts'
 import { text, type Groups } from './groups.ts'
-import { inspectWebP } from '../media.ts'
+import { inspectWebP } from '../posts/media.ts'
 
 export type Contact = { label: string; value: string }
 export type Recognition = { by: string; source: string }

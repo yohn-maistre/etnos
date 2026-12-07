@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto'
 import {EtnosCore,Fault,type Post} from '../core/core.ts'
-import {Search} from '../search.ts'
+import {Search} from '../posts/search.ts'
 
 function text(value:string,max:number) { if(typeof value!=='string' || !value.trim() || value.length>max) throw new Fault(400,'Invalid input');return value.trim() }
 export class Social {

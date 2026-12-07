@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
-import {publicVideo} from '../src/video.ts'
+import {publicVideo} from '../src/posts/video.ts'
 test('video cards fetch only fixed-provider oEmbed metadata, never a player or caller URL',async()=>{
  const calls:string[]=[]
  const fetcher:typeof fetch=async(url,options)=>{calls.push(String(url));assert.equal(options?.redirect,'manual');assert.equal(options?.credentials,undefined);assert.equal(new Headers(options?.headers).has('cookie'),false);assert.equal(new Headers(options?.headers).has('authorization'),false);return Response.json({title:'A title',thumbnail_url:'https://evil.example/tracker',html:'<iframe src=evil></iframe>'})}

@@ -1,6 +1,6 @@
 /**
  * The one stylesheet of every Situs (served at /situs/_/situs.css). Colours and fonts come from the fixed lists in
- * src/situs-theme.ts as classes on <html>, so a page needs no inline style and a lembaga never writes CSS. Light
+ * src/situs/situs-theme.ts as classes on <html>, so a page needs no inline style and a lembaga never writes CSS. Light
  * and dark follow the reader's system setting. Grafit (DESIGN.md) gives the neutrals, the radii and the row
  * rhythm; the lembaga's palette leads on colour.
  */

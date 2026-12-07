@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Etnos} from '../src/core/store.ts'
-import {Search} from '../src/search.ts'
+import {Search} from '../src/posts/search.ts'
 import {api} from '../src/core/api.ts'
 import {updateProfile} from '../src/accounts/profile.ts'
 test('optional profile fields preserve discovery boundaries and cannot edit another actor or grant membership',async()=>{

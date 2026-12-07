@@ -78,7 +78,7 @@ export class StrataNode extends DurableObject<Cloudflare.Env> {
       }
       const models=async()=>this.watchModels(nodeModels((await this.modelState()).env))
       const autoDeps={models,newsFetcher,fetcher:fetch}
-      const voiceBucket=(rawEnv as unknown as {VOICE_BUCKET?:import('./voice.ts').VoiceBucket}).VOICE_BUCKET
+      const voiceBucket=(rawEnv as unknown as {VOICE_BUCKET?:import('./posts/voice.ts').VoiceBucket}).VOICE_BUCKET
       const splatWorkerUrl=(rawEnv as unknown as {ETNOS_SPLAT_WORKER_URL?:string}).ETNOS_SPLAT_WORKER_URL
       const splatSecret=(rawEnv as unknown as {ETNOS_SPLAT_SECRET?:string}).ETNOS_SPLAT_SECRET
       const aiBinding=(rawEnv as unknown as {AI?:{run:(m:string,input:unknown)=>Promise<unknown>}}).AI

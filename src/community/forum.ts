@@ -1,9 +1,9 @@
 import {createHash,randomUUID} from 'node:crypto'
 import {activeRules,brokenRule} from './kios-rules.ts'
 import {EtnosCore,Fault,type Post} from '../core/core.ts'
-import {contentInput,contentOf,checkInlineMedia} from '../post-content.ts'
+import {contentInput,contentOf,checkInlineMedia} from '../posts/post-content.ts'
 import {checkSeason} from '../events/seasons.ts'
-import {dropTranslations} from '../post-translation.ts'
+import {dropTranslations} from '../posts/post-translation.ts'
 import {Groups,strings} from './groups.ts'
 
 /** Local forum lifecycle. Public PDS mutation requires its own qualified workflow. */

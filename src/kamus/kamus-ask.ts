@@ -18,7 +18,7 @@ import {randomUUID} from 'node:crypto'
 import {EtnosCore,Fault} from '../core/core.ts'
 import {Periksa,type Evidence} from '../knowledge/periksa.ts'
 import {Kamus,norm as kamusNorm,type KamusLexicon} from './kamus.ts'
-import {Voice} from '../voice.ts'
+import {Voice} from '../posts/voice.ts'
 import {tokenize,matchWord,stripSuffix,chooseUnderlines,align,indonesianWords,guessClass,normWord,DEFAULT_SUFFIXES,WORD_CLASSES,CLASS_LABEL,type Token,type Candidate,type WordClass,type Pair} from '../../apps/web/src/kamus-text.ts'
 import type {ViewerRecord} from '../knowledge/entri.ts'
 

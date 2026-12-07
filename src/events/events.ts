@@ -11,7 +11,7 @@ import { randomUUID } from 'node:crypto'
 import { EtnosCore, Fault, type Post, type Community } from '../core/core.ts'
 import { Forum } from '../community/forum.ts'
 import { Groups } from '../community/groups.ts'
-import { contentOf } from '../post-content.ts'
+import { contentOf } from '../posts/post-content.ts'
 import { registerFor, type Register } from '../aksara/aksara-register.ts'
 import {
   eventIntent, readThread, witDate, witInstant, addDays, parseYmd, parseHm, ymdText, hmText,

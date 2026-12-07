@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 import {Etnos} from '../src/core/store.ts'
 import {Forum} from '../src/community/forum.ts'
 import {api} from '../src/core/api.ts'
-import {parseTranslation,TRANSLATE_INSTRUCTION,TRANSLATION_LIMITS} from '../src/post-translation.ts'
+import {parseTranslation,TRANSLATE_INSTRUCTION,TRANSLATION_LIMITS} from '../src/posts/post-translation.ts'
 import {guessLanguage,translationTarget} from '../apps/web/src/post-language.ts'
 import type {ChatRequest} from '../src/aksara/models.ts'
 

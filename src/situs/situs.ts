@@ -2,7 +2,7 @@
  * Situs (the internal note "one page system" §8): a lembaga's own website, built only from what the lembaga
  * already shows in public. A Situs is a `situs.yaml` draft (template, theme, navigation, typed blocks) plus
  * published versions. Publishing copies what the blocks point at into a snapshot, so a page view never asks a
- * PDS or anything private; the page is rendered from that snapshot (src/situs-render.ts).
+ * PDS or anything private; the page is rendered from that snapshot (src/situs/situs-render.ts).
  *
  * Boundaries, each tested in test/situs.test.ts:
  * - Only a public lembaga has a Situs, and only its stewards edit it. Only the node operator switches `situs_aktif`;
@@ -12,18 +12,18 @@
  *   is saved, when it is published and again on every page view: anything that is no longer public, or a post
  *   whose text changed since publishing, drops out of the page until the next publish.
  * - The address name follows the handle rules of the identity host and its reserved list (one shared list), so
- *   `<name>.etnos.space` can serve the Situs once the owner switches the subdomains on (src/situs-dispatch.ts).
+ *   `<name>.etnos.space` can serve the Situs once the owner switches the subdomains on (src/situs/situs-dispatch.ts).
  */
-import { Fault, type EtnosCore } from './core/core.ts'
-import type { Groups } from './community/groups.ts'
-import type { Lembaga, Contact } from './community/lembaga.ts'
-import type { Kios } from './community/kios.ts'
-import { contentOf } from './post-content.ts'
-import { check } from './core/schema-check.ts'
-import { stringify } from './core/yaml.ts'
-import { checkHandle } from '../packages/pds/src/host/handles.ts'
-import situsSchema from '../schemas/situs.schema.json' with { type: 'json' }
-import lembagaSchema from '../schemas/lembaga.schema.json' with { type: 'json' }
+import { Fault, type EtnosCore } from '../core/core.ts'
+import type { Groups } from '../community/groups.ts'
+import type { Lembaga, Contact } from '../community/lembaga.ts'
+import type { Kios } from '../community/kios.ts'
+import { contentOf } from '../posts/post-content.ts'
+import { check } from '../core/schema-check.ts'
+import { stringify } from '../core/yaml.ts'
+import { checkHandle } from '../../packages/pds/src/host/handles.ts'
+import situsSchema from '../../schemas/situs.schema.json' with { type: 'json' }
+import lembagaSchema from '../../schemas/lembaga.schema.json' with { type: 'json' }
 import { BLOCK_LABELS, BLOCK_TYPES, FONTS, PALETTE, TEMPLATES, type BlockType, type FontId, type TemplateId } from './situs-theme.ts'
 
 // situs.yaml and lembaga.yaml as types (the JSON Schemas in schemas/ are the rule; these follow them).
@@ -343,7 +343,7 @@ export class Situs {
       versions: versions.map((v) => ({ ...v, by: this.s.get<{ name: string }>('SELECT name FROM actors WHERE id=?', v.created_by)?.name ?? '' })),
       canManage: this.canManage(actorId, groupId),
       canActivate: operator,
-      // The fixed lists the editor offers, from src/situs-theme.ts, so the web app keeps no copy of them.
+      // The fixed lists the editor offers, from src/situs/situs-theme.ts, so the web app keeps no copy of them.
       choices: {
         templates: TEMPLATES,
         palette: PALETTE.map((p) => ({ id: p.id, label: p.label, light: p.light.fill, dark: p.dark.fill })),

@@ -1,18 +1,18 @@
-import {PostTranslations} from '../post-translation.ts'
+import {PostTranslations} from '../posts/post-translation.ts'
 import { Buffer } from 'node:buffer'
 import { EtnosCore, Fault, type Community, type Actor } from './core.ts'
 import { Social } from '../accounts/social.ts'
-import { Search } from '../search.ts'
+import { Search } from '../posts/search.ts'
 import { Wiki } from '../knowledge/wiki.ts'
 import {Seasons} from '../events/seasons.ts'
 import {Founding} from '../community/founding.ts'
 import {Lembaga} from '../community/lembaga.ts'
 import {Kios,type KiosOwner} from '../community/kios.ts'
 import {activeRules,kiosRules} from '../community/kios-rules.ts'
-import {Situs} from '../situs.ts'
+import {Situs} from '../situs/situs.ts'
 import {Deployment} from '../ops/deployment.ts'
-import {renderSitus} from '../situs-render.ts'
-import {SITUS_STYLE_VERSION} from '../situs-style.ts'
+import {renderSitus} from '../situs/situs-render.ts'
+import {SITUS_STYLE_VERSION} from '../situs/situs-style.ts'
 import {updateProfile} from '../accounts/profile.ts'
 import {Groups,strings,type Group,type Context,type SeedLabels} from '../community/groups.ts'
 import {suggestCommunities} from '../community/first-run.ts'
@@ -32,8 +32,8 @@ import {KamusCards} from '../kamus/kamus-card.ts'
 import {kamusCsv,kamusCldf,forSale} from '../kamus/kamus-export.ts'
 import leipzigJakarta from '../../seed/kamus/leipzig-jakarta-100.json' with { type: 'json' }
 import type {Models} from '../aksara/models.ts'
-import { Media } from '../media.ts'
-import { Voice, type VoiceBucket } from '../voice.ts'
+import { Media } from '../posts/media.ts'
+import { Voice, type VoiceBucket } from '../posts/voice.ts'
 import { AtSpaces } from '../community/spaces.ts'
 import { Captures3d } from '../knowledge/captures.ts'
 import { Saluran } from '../knowledge/saluran.ts'
@@ -48,7 +48,7 @@ import {AgentAccess} from '../agents/agent-access.ts'
 import { capabilities } from './capabilities.ts'
 import {Discovery,type SourceFetcher} from '../news/discovery.ts'
 import {Offerings} from '../community/offerings.ts'
-import {Ranking} from '../ranking.ts'
+import {Ranking} from '../posts/ranking.ts'
 import {Clustering} from '../knowledge/clustering.ts'
 import {Knowledge} from '../knowledge/knowledge.ts'
 import {Resident,type ResidentBudget,type ResidentProvider,type ResidentSkill} from '../aksara/resident.ts'
@@ -227,7 +227,7 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
         else if(parts.length===4&&parts[1]==='situs'&&parts[3]==='page'){
           const draft=url.searchParams.get('versi')==='draf',cat=draft?await entryCat():null
           const page=situs.page(parts[2],{draft,actorId:actor?.id,entryTitle:slug=>cat?.nodes.get(slug)?.title??null})
-          // On <name>.etnos.space (src/situs-dispatch.ts) the page names its own host as the canonical address.
+          // On <name>.etnos.space (src/situs/situs-dispatch.ts) the page names its own host as the canonical address.
           const base=new URL(store.base),canonical=url.searchParams.get('alamat')==='sub'?base.protocol+'//'+page.name+'.'+base.host+'/':store.base+'/situs/'+page.name
           const html=renderSitus(page,{origin:store.base,canonical,siteName:siteName(),styleVersion:SITUS_STYLE_VERSION})
           return new Response(html,{headers:{'content-type':'text/html; charset=utf-8','cache-control':draft?'private, no-store':'public, max-age=60','x-content-type-options':'nosniff','referrer-policy':'strict-origin-when-cross-origin',...(draft?{'x-robots-tag':'noindex, nofollow'}:{})}})
