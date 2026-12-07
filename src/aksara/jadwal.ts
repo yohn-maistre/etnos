@@ -1,8 +1,8 @@
-import type {EtnosCore} from './core/core.ts'
-import {hash,key} from './core/commons.ts'
+import type {EtnosCore} from '../core/core.ts'
+import {hash,key} from '../core/commons.ts'
 import type {ResidentSkill} from './resident-contract.ts'
 import type {ResidentConfig,ResidentJob} from './resident.ts'
-import shipped from '../seed/jadwal-aksara.json' with {type:'json'}
+import shipped from '../../seed/jadwal-aksara.json' with {type:'json'}
 
 /** Jadwal Aksara: named posting slots at local times. The file only chooses
  * when a skill may run. Every run still goes through the ordinary job path, so

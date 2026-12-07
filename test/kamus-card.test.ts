@@ -6,7 +6,7 @@ import {Kamus,type KamusLexicon} from '../src/kamus.ts'
 import {KamusAsk,type ConceptList} from '../src/kamus-ask.ts'
 import {KamusCards,CARD_LINES,unstretched,shownGloss} from '../src/kamus-card.ts'
 import {Periksa} from '../src/periksa.ts'
-import {Resident} from '../src/resident.ts'
+import {Resident} from '../src/aksara/resident.ts'
 import {api} from '../src/core/api.ts'
 
 // The Kamus card in a thread (the internal note "kamus card voice" §1). The seed below is written for these

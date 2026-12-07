@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
 import {Etnos} from '../src/core/store.ts'
-import {Decisions,type DecisionInput,type DecisionProvider} from '../src/decisions.ts'
+import {Decisions,type DecisionInput,type DecisionProvider} from '../src/aksara/decisions.ts'
 import {api} from '../src/core/api.ts'
 const stories=[{id:'42',title:'Public reporting',publishedAt:null}]
 const output=(p=.95,confidence=.95)=>({answers:{story:{choice:'s0',confidence,probabilities:{s0:p,none:1-p}},wiki:{noul:.9}}})

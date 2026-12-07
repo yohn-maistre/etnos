@@ -4,10 +4,10 @@ import {webSearchTool} from 'agents/websearch/pi'
 import {webFetchTool} from 'agents/webfetch/pi'
 import type {WebSearchSource} from 'agents/websearch'
 import type {WebFetchSource} from 'agents/webfetch'
-import type {ResidentWork} from '../../../src/resident-contract.ts'
+import type {ResidentWork} from '../../../src/aksara/resident-contract.ts'
 import {redactPublicModelText} from '../../../src/core/redaction.ts'
-import {residentPromptContext} from '../../../src/resident-prompt.ts'
-import {REGISTER_RULE_EN} from '../../../src/aksara-register.ts'
+import {residentPromptContext} from '../../../src/aksara/resident-prompt.ts'
+import {REGISTER_RULE_EN} from '../../../src/aksara/aksara-register.ts'
 import {authority,type ServicePort} from './authority.ts'
 type WorkLookup=(provider:string)=>ResidentWork
 const refusal=(text:string)=>({output:[{type:'text' as const,text}],isError:true})

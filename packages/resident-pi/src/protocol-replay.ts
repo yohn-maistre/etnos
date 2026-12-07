@@ -1,4 +1,4 @@
-import {ResidentFailure} from '../../../src/resident-failure.ts'
+import {ResidentFailure} from '../../../src/aksara/resident-failure.ts'
 export type ProtocolSignature={id:string;name:string;argumentsHash:string;model:string;signature:string}
 export type ProtocolReplay={get:(id:string)=>ProtocolSignature|undefined;put:(row:ProtocolSignature)=>void}
 async function argumentHash(name:string,raw:string){

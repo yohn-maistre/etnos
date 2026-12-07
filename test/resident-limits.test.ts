@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
 import {Etnos} from '../src/core/store.ts'
-import {Resident} from '../src/resident.ts'
+import {Resident} from '../src/aksara/resident.ts'
 import {AgentAccess} from '../src/agents/agent-access.ts'
 
 function fixture(){

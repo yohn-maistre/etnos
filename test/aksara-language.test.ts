@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { gateAksaraPost, indonesianOnly, looksEnglish } from '../src/aksara-voice.ts'
+import { gateAksaraPost, indonesianOnly, looksEnglish } from '../src/aksara/aksara-voice.ts'
 
 const id = 'Semenanjung Bomberai adalah sebuah semenanjung yang terletak di Papua Barat, di seberang selatan Semenanjung Doberai. [1]'
 const en = 'Bomberai Peninsula (Indonesian: Semenanjung Bomberai) is located in the Western New Guinea region. It is south of the Bird\'s Head Peninsula, and Bintuni Bay separates the two peninsulas. [2]'

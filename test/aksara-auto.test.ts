@@ -3,13 +3,13 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { Etnos } from '../src/core/store.ts'
 import { AgentAccess } from '../src/agents/agent-access.ts'
-import { Resident } from '../src/resident.ts'
+import { Resident } from '../src/aksara/resident.ts'
 import { Wiki } from '../src/wiki.ts'
 import { Groups } from '../src/groups.ts'
 import { Periksa } from '../src/periksa.ts'
 import { api } from '../src/core/api.ts'
-import { nodeModels, OPENROUTER_OPENAI_BASE, validKeyInput, defaultModel } from '../src/models.ts'
-import { parseJadwal } from '../src/jadwal.ts'
+import { nodeModels, OPENROUTER_OPENAI_BASE, validKeyInput, defaultModel } from '../src/aksara/models.ts'
+import { parseJadwal } from '../src/aksara/jadwal.ts'
 
 const WIKI_EXTRACT =
   'Kabupaten Jayapura adalah salah satu kabupaten di Provinsi Papua, Indonesia. ' +
@@ -266,7 +266,7 @@ test('POST /v1/resident/run-now executes immediately for stewards and rejects no
 })
 
 test('Aksara quality gate: texting voice passes; URLs, dashes, warga, slang, announcements, cut-offs, invented names and repeats fail', async () => {
-  const { gateAksaraPost, isSensitive, ungrounded } = await import('../src/aksara-voice.ts')
+  const { gateAksaraPost, isSensitive, ungrounded } = await import('../src/aksara/aksara-voice.ts')
   const basis = 'Festival Danau Sentani kembali digelar di Kabupaten Jayapura. Perahu hias dari 24 kampung ikut.'
   const good = 'Festival Danau Sentani jalan lagi, ada perahu hias dari 24 kampung. Ko pernah ikut atau nonton langsung?'
   assert.deepEqual(gateAksaraPost(good, basis, []).reasons, [])

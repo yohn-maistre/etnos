@@ -11,7 +11,7 @@
  * - Answers go into Periksa. The source's meaning becomes a claim the first time anyone answers it; *Bukan* adds the
  *   member's meaning as a new claim beside it (its parent), carrying the citation, and never edits the source entry.
  * - It is a card, not a post. Aksara has no posting mandate in most communities, so the node writes the card's lines
- *   in code, in the register of the thread (src/aksara-register.ts), and no model reads anything here. That is why
+ *   in code, in the register of the thread (src/aksara/aksara-register.ts), and no model reads anything here. That is why
  *   the card works the same in a private community.
  * - Rights. Non-commercial sources may be shown here because this is community use; the card never feeds anything
  *   paid, and the meanings members send belong to their community.
@@ -22,7 +22,7 @@ import { Periksa, type Evidence } from './periksa.ts'
 import { Kamus, CONTACT_LANGUAGES, norm as kamusNorm, type KamusLexicon, type SeedEntry } from './kamus.ts'
 import { KamusAsk, sourceLabel, sentenceAround, plainOfMarkdown } from './kamus-ask.ts'
 import { isNonCommercial } from './licence.ts'
-import { registerFor, type Register } from './aksara-register.ts'
+import { registerFor, type Register } from './aksara/aksara-register.ts'
 import { tokenize } from '../apps/web/src/kamus-text.ts'
 
 /** Most words on one card, and most cards in one thread. */

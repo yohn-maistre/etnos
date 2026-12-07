@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {residentPromptContext} from '../src/resident-prompt.ts'
+import {residentPromptContext} from '../src/aksara/resident-prompt.ts'
 
 test('resident model context minimizes authority/identifiers and redacts public contact details before drafting',()=>{
  const result=residentPromptContext({skill:'thread-reply',community:'Public commons',language:'id',evidence:[{id:'internal-item',revision:7,title:'Public source',url:'https://example.org/reference',summary:'Contact reader@example.org.',sources:[{id:'internal-source',revision:8}]}],question:{postId:'question-id',revision:3,title:'A question',text:'What does this say?',context:[{postId:'parent-id',revision:4,text:'An earlier public question.'}]}})

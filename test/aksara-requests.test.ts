@@ -5,7 +5,7 @@ import { Etnos } from "../src/core/store.ts";
 import { Groups } from "../src/groups.ts";
 import { PublicWork } from "../src/public-work.ts";
 import { Forum } from "../src/forum.ts";
-import { AksaraRequests } from "../src/aksara-requests.ts";
+import { AksaraRequests } from "../src/aksara/aksara-requests.ts";
 
 function fixture() {
   let now = Date.parse("2026-11-20T00:00:00Z");

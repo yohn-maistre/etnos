@@ -6,7 +6,7 @@ import {Forum} from '../src/forum.ts'
 import {api} from '../src/core/api.ts'
 import {parseTranslation,TRANSLATE_INSTRUCTION,TRANSLATION_LIMITS} from '../src/post-translation.ts'
 import {guessLanguage,translationTarget} from '../apps/web/src/post-language.ts'
-import type {ChatRequest} from '../src/models.ts'
+import type {ChatRequest} from '../src/aksara/models.ts'
 
 // Translating a public post (the internal note "english interface", part 2). People and posts carry "(data uji)".
 

@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {providerModels,validModelChoice,withChoice,keyedProvider,type ModelEnv} from '../src/models.ts'
+import {providerModels,validModelChoice,withChoice,keyedProvider,type ModelEnv} from '../src/aksara/models.ts'
 
 const keyed:ModelEnv={ETNOS_MODEL_KEY:'k',ETNOS_MODEL_BASE_URL:'https://generativelanguage.googleapis.com/v1beta/openai',ETNOS_MODEL_FAST:'from-env'}
 
@@ -32,7 +32,7 @@ test('the provider list is read from GET /models with the key, names only, dedup
  assert.equal(await providerModels({},fetcher),null,'no key, no list')
 })
 
-import {validKeyInput,effectiveEnv,defaultModel,listingEnv,GOOGLE_OPENAI_BASE} from '../src/models.ts'
+import {validKeyInput,effectiveEnv,defaultModel,listingEnv,GOOGLE_OPENAI_BASE} from '../src/aksara/models.ts'
 
 test('a Studio key is trimmed, must look like a key, and defaults to Google AI Studio',()=>{
  assert.deepEqual(validKeyInput({key:'  AIzaSyExampleExample12345  '}),{key:'AIzaSyExampleExample12345',baseUrl:GOOGLE_OPENAI_BASE})

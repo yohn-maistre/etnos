@@ -8,20 +8,20 @@
  * person reviews or reverts it), tags matching entries for Percakapan, and feeds
  * bite-sized verification cards into Periksa.
  */
-import type { EtnosCore } from './core/core.ts'
-import { Fault } from './core/core.ts'
-import { Wiki } from './wiki.ts'
-import { Periksa } from './periksa.ts'
-import { Kamus } from './kamus.ts'
-import { kamusLexicon } from './kamus-data.ts'
-import { checkPage, type PageBasis } from './desk.ts'
-import { publicNews, type NewsFeed, type NewsItem } from './news.ts'
-import { redactPublicModelText } from './core/redaction.ts'
+import type { EtnosCore } from '../core/core.ts'
+import { Fault } from '../core/core.ts'
+import { Wiki } from '../wiki.ts'
+import { Periksa } from '../periksa.ts'
+import { Kamus } from '../kamus.ts'
+import { kamusLexicon } from '../kamus-data.ts'
+import { checkPage, type PageBasis } from '../desk.ts'
+import { publicNews, type NewsFeed, type NewsItem } from '../news.ts'
+import { redactPublicModelText } from '../core/redaction.ts'
 import type { Models } from './models.ts'
 import type { AutonomousSkill } from './resident-contract.ts'
 import { voiceFor, SENSITIVE_RULE, DAILY_POSTS, gateAksaraPost, indonesianOnly, isSensitive, looksEnglish, sourceLabel, tidyPost } from './aksara-voice.ts'
 import { registerFor, REGISTER_RULE, type Register } from './aksara-register.ts'
-import concepts from '../seed/kamus/leipzig-jakarta-100.json' with { type: 'json' }
+import concepts from '../../seed/kamus/leipzig-jakarta-100.json' with { type: 'json' }
 
 export const AUTONOMOUS_SKILLS: readonly AutonomousSkill[] = [
   'kabar-harian',
@@ -322,7 +322,7 @@ async function runKabarHarian(
   const places = story.places.map((p) => p.name).slice(0, 4)
   const basis = [story.title, story.summary, ...places, target.communityTitle].join(' ')
 
-  // The register comes from the community (src/aksara-register.ts); heavy news keeps its own calm rule as well.
+  // The register comes from the community (src/aksara/aksara-register.ts); heavy news keeps its own calm rule as well.
   const register = registerFor(store, { communityId: target.communityId }).register
   const voiced = await writeVoiced(await deps.models?.(), reserveModel, {
     register,

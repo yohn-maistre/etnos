@@ -3,11 +3,11 @@ import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
 import {Etnos} from '../src/core/store.ts'
 import {Discovery,sourceFetcher} from '../src/discovery.ts'
-import {Resident} from '../src/resident.ts'
+import {Resident} from '../src/aksara/resident.ts'
 import {AgentAccess} from '../src/agents/agent-access.ts'
 import {Wiki} from '../src/wiki.ts'
 import {api} from '../src/core/api.ts'
-import {parseJadwal,defaultJadwal,localTime,localInstant,jadwalSkills,type Jadwal} from '../src/jadwal.ts'
+import {parseJadwal,defaultJadwal,localTime,localInstant,jadwalSkills,type Jadwal} from '../src/aksara/jadwal.ts'
 import shipped from '../seed/jadwal-aksara.json' with {type:'json'}
 
 const feed=`<?xml version="1.0"?><rss version="2.0"><channel><title>Test</title><item><title>Public source title</title><link>https://news.example.org/story</link><description><![CDATA[<p>A permitted excerpt.</p>]]></description><pubDate>Wed, 11 Nov 2026 01:00:00 GMT</pubDate></item></channel></rss>`

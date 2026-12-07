@@ -1,5 +1,5 @@
 import type {ResidentProvider,ResidentInput} from './resident.ts'
-import {redactPublicModelText} from './core/redaction.ts'
+import {redactPublicModelText} from '../core/redaction.ts'
 import {residentPromptContext} from './resident-prompt.ts'
 import {REGISTER_RULE_EN} from './aksara-register.ts'
 import {ResidentFailure,serviceFailure} from './resident-failure.ts'

@@ -1,7 +1,7 @@
 import {createHash} from 'node:crypto'
 import {Fault,type EtnosCore,type Post} from './core/core.ts'
 import {contentOf} from './post-content.ts'
-import type {Models} from './models.ts'
+import type {Models} from './aksara/models.ts'
 import {dayOf} from './angka.ts'
 import {guessLanguage,postBody,type PostLanguage} from '../apps/web/src/post-language.ts'
 

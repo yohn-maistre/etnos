@@ -23,6 +23,6 @@
     "test/worker-harness.ts",
     "src/web-worker.ts",
     "test/web-harness.ts",
-    "src/worker-decisions.ts"
+    "src/aksara/worker-decisions.ts"
   ]
 }

@@ -21,7 +21,7 @@
 import viewerIndexJson from './catalogues/tanah-papua-viewer-index.json' with { type: 'json' }
 import { SUKU, SUKU_BY_LANGUAGE, SUKU_SOURCE, sukuWhere } from './suku.ts'
 import { WORDLIST_CODES } from './peta-kata.ts'
-import { indonesianOnly } from './aksara-voice.ts'
+import { indonesianOnly } from './aksara/aksara-voice.ts'
 
 export type EntryKind = 'tempat' | 'bentang-alam' | 'bahasa' | 'suku' | 'makhluk' | 'benda' | 'lembaga' | 'topik' | 'peristiwa' | 'gagasan' | 'praktik' | 'orang' | 'musim' | 'cerita' | 'halaman'
 export const KIND_LABEL: Record<EntryKind, string> = {

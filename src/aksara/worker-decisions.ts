@@ -1,8 +1,8 @@
-import {publicNews,type NewsFeed} from './news.ts'
+import {publicNews,type NewsFeed} from '../news.ts'
 import {decisionModel,type DecisionProvider} from './decisions.ts'
-import {type DeskModel} from './desk.ts'
+import {type DeskModel} from '../desk.ts'
 import {nodeModels,ModelError,type ModelEnv} from './models.ts'
-import {type EtnosEnv} from './core/env.ts'
+import {type EtnosEnv} from '../core/env.ts'
 /** Fixed AI binding and public-news service. No caller-selected model, URL or credentials. */
 export function workerDecisions(env:EtnosEnv<Cloudflare.Env>):DecisionProvider|undefined{
  if(env.ETNOS_DECISIONS_ENABLED!=='true'||!env.AI)return undefined

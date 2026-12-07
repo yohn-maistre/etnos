@@ -12,7 +12,7 @@ import { EtnosCore, Fault, type Post, type Community } from './core/core.ts'
 import { Forum } from './forum.ts'
 import { Groups } from './groups.ts'
 import { contentOf } from './post-content.ts'
-import { registerFor, type Register } from './aksara-register.ts'
+import { registerFor, type Register } from './aksara/aksara-register.ts'
 import {
   eventIntent, readThread, witDate, witInstant, addDays, parseYmd, parseHm, ymdText, hmText,
   type DraftField, type Ymd,
@@ -165,7 +165,7 @@ export class Events {
   thread(viewer: string | undefined, postId: string) {
     const s = this.store, seen = s.getPost(viewer, postId), root = seen.rootId === seen.id ? seen : s.getPost(viewer, seen.rootId)
     const asks = s.all<AskRow>('SELECT * FROM event_asks WHERE root_post_id=? ORDER BY created,post_id', root.id)
-    // The fixed lines follow the thread's register (src/aksara-register.ts): casual talk, or a calm civic thread.
+    // The fixed lines follow the thread's register (src/aksara/aksara-register.ts): casual talk, or a calm civic thread.
     const register = registerFor(s, { communityId: root.community_id, postId: root.id }).register, line = EVENT_LINES[register]
     const visible = (id: string) => { try { const p = s.getPost(viewer, id); return p.deleted ? null : p } catch { return null } }
     const lists = asks.filter(a => a.kind === 'list' && visible(a.post_id)).map(a => {

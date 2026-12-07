@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {nodeModels,keyedProvider,modelRoute,modelGateway,normalize,keylessModel,type ModelEnv} from '../src/models.ts'
+import {nodeModels,keyedProvider,modelRoute,modelGateway,normalize,keylessModel,type ModelEnv} from '../src/aksara/models.ts'
 
 const studio={ETNOS_MODEL_BASE_URL:'https://generativelanguage.googleapis.com/v1beta/openai/',ETNOS_MODEL_KEY:'test-key',ETNOS_MODEL_FAST:'fast-model',ETNOS_MODEL_SYNTHESIS:'long-model'}
 const ai=(reply:unknown=({response:'dari gemma',usage:{prompt_tokens:3,completion_tokens:2}}))=>{const calls:{model:string;input:any}[]=[];return {calls,AI:{run:async(model:string,input:unknown)=>{calls.push({model,input});return reply}}}}

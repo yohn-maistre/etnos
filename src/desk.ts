@@ -5,7 +5,7 @@ import { EtnosCore, Fault } from "./core/core.ts";
  * Code plans and checks. The model does two small jobs: copy, then retell.
  * Nothing here posts, fetches or grants authority. */
 
-import { keylessModel } from "./models.ts";
+import { keylessModel } from "./aksara/models.ts";
 /** Recorded when the host does not report which model answered. */
 export const deskModel = keylessModel;
 export const deskKinds = ["cerita", "kata", "tempat", "riset", "arsip"] as const;

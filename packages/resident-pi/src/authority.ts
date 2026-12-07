@@ -1,5 +1,5 @@
-import type {ResidentWork} from '../../../src/resident-contract.ts'
-import {ResidentFailure} from '../../../src/resident-failure.ts'
+import type {ResidentWork} from '../../../src/aksara/resident-contract.ts'
+import {ResidentFailure} from '../../../src/aksara/resident-failure.ts'
 export type ServicePort={fetch(request:Request):Promise<Response>}
 export type AuthorityPath='work'|'context'|'inference'|'wiki-search'|'web-call'|'web-read'
 /** Bounded fields only; ETNOS re-validates the work capability on every call. */

@@ -5,7 +5,7 @@ import {pathToFileURL} from 'node:url'
 import {randomUUID} from 'node:crypto'
 import {Etnos} from '../src/core/store.ts'
 import {Discovery} from '../src/discovery.ts'
-import {Resident,type ResidentProvider} from '../src/resident.ts'
+import {Resident,type ResidentProvider} from '../src/aksara/resident.ts'
 import {Knowledge} from '../src/knowledge.ts'
 
 export async function simulateSteward(database=':memory:',base='http://127.0.0.1:7351'){

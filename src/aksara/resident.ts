@@ -1,17 +1,17 @@
 import {randomUUID,randomBytes,timingSafeEqual} from 'node:crypto'
 import {Buffer} from 'node:buffer'
-import {EtnosCore,Fault} from './core/core.ts'
-import {AgentAccess} from './agents/agent-access.ts'
-import {Wiki} from './wiki.ts'
-import {Discovery} from './discovery.ts'
-import {Knowledge} from './knowledge.ts'
-import {Forum} from './forum.ts'
-import {Groups} from './groups.ts'
+import {EtnosCore,Fault} from '../core/core.ts'
+import {AgentAccess} from '../agents/agent-access.ts'
+import {Wiki} from '../wiki.ts'
+import {Discovery} from '../discovery.ts'
+import {Knowledge} from '../knowledge.ts'
+import {Forum} from '../forum.ts'
+import {Groups} from '../groups.ts'
 import {ResidentRouting} from './resident-routing.ts'
 import {ResidentQuestions} from './resident-question.ts'
 import {residentFailureCode,ResidentFailure} from './resident-failure.ts'
 import {JadwalRunner,defaultJadwal,localTime,slotRequestKey,jadwalSkills,type Jadwal} from './jadwal.ts'
-import {text,key,transition,expected,emit,hash,publicSteward,contextEpoch} from './core/commons.ts'
+import {text,key,transition,expected,emit,hash,publicSteward,contextEpoch} from '../core/commons.ts'
 import {isAutonomousSkill,legacySkillOf,runAutonomousSkill,type AutoDeps} from './aksara-auto.ts'
 import type {ResidentSkill,ResidentEvidence,ResidentWork,ResidentInput,ResidentOutput} from './resident-contract.ts'
 import {registerFor} from './aksara-register.ts'
@@ -351,7 +351,7 @@ ${body}`:job.skill==='research-question'?`Dari kabar berikut, apa yang perlu kit
   if(j.generation!==work.generation||j.community_id!==work.communityId||j.agent_id!==work.agentId||j.context_epoch!==work.contextEpoch||work.sessionKey!==(j.trigger_post_id??j.skill))throw new Fault(409,'Stale runtime work capability')
   this.recheck(j);return j
  }
- /** The register is chosen here, from the community and the thread, never by a model (src/aksara-register.ts). */
+ /** The register is chosen here, from the community and the thread, never by a model (src/aksara/aksara-register.ts). */
  private register(job:ResidentJob,skill:ResidentSkill){return registerFor(this.store,{communityId:job.community_id,postId:job.trigger_post_id??undefined,ensiklopedia:skill==='knowledge-draft'||skill==='riset-ensiklopedia'}).register}
  runtimeContext(work:ResidentWork){const j=this.validateRuntime(work),thread=this.thread(j),skill=this.effectiveSkill(j);return {skill,register:this.register(j,skill),community:this.store.community(j.community_id).title,evidence:JSON.parse(j.evidence) as ResidentEvidence[],...(thread?{question:thread.question}:{})}}
  authorizeInference(work:ResidentWork,requestKey:string){return this.store.tx(()=>{

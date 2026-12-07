@@ -13,7 +13,7 @@ import {Activity} from '../src/accounts/activity.ts'
 import {DirectMessages} from '../src/accounts/dm.ts'
 import {fixture,issuer,did} from './oauth-fixture.ts'
 import {AgentAccess} from '../src/agents/agent-access.ts'
-import {Resident} from '../src/resident.ts'
+import {Resident} from '../src/aksara/resident.ts'
 import {Discovery,sourceFetcher} from '../src/discovery.ts'
 import {api} from '../src/core/api.ts'
 import {migrations} from '../src/core/schema.ts'
@@ -38,7 +38,7 @@ export class TestNode extends StrataNode {
   async residentQuestionContract(){
     const s=this.core(),owner=s.provision('did:web:workerd-question.example','Synthetic question operator'),home=s.createCommunity(owner.actor.id,'Public reference home','Synthetic','public',true,'open'),target=s.createCommunity(owner.actor.id,'Public question room','Synthetic','public',true,'open'),access=new AgentAccess(s,{stewardDid:owner.actor.did}),agent=access.enroll(owner.actor.id,{communityId:home.id,name:'Synthetic global Aksara',role:'steward',family:'aksara'})
     access.admit(owner.actor.id,agent.agent_id);let calls=0
-    const provider={label:'synthetic-workerd-question',draft:async(input:import('../src/resident-contract.ts').ResidentInput)=>{calls++;return {text:'A synthetic answer through actual workerd.',model:'synthetic-workerd-question',questionReceipt:{postId:input.question!.postId,revision:input.question!.revision}}}},resident=new Resident(s,access,provider),grant=s.mandate(owner.actor.id,agent.agent_id,home.id,'Synthetic questions',s.clock()+86400000)
+    const provider={label:'synthetic-workerd-question',draft:async(input:import('../src/aksara/resident-contract.ts').ResidentInput)=>{calls++;return {text:'A synthetic answer through actual workerd.',model:'synthetic-workerd-question',questionReceipt:{postId:input.question!.postId,revision:input.question!.revision}}}},resident=new Resident(s,access,provider),grant=s.mandate(owner.actor.id,agent.agent_id,home.id,'Synthetic questions',s.clock()+86400000)
     resident.configure(owner.actor.id,{communityId:home.id,agentId:agent.agent_id,postingMandateId:grant,enabled:true,mentionsEnabled:true,requestKey:crypto.randomUUID()})
     const d=new Discovery(s,sourceFetcher(['https://reference.example.org'],async()=>new Response('<rss><channel><item><title>Synthetic current reference</title><link>https://reference.example.org/report</link></item></channel></rss>',{headers:{'content-type':'application/rss+xml'}}))),source=d.add(owner.actor.id,{communityId:home.id,title:'Synthetic reference',url:'https://reference.example.org/rss',mode:'news',requestKey:crypto.randomUUID()});await d.refresh(owner.actor.id,source.id)
     resident.routing.setGlobal(owner.actor.id,{agentId:agent.agent_id,homeCommunityId:home.id,coverage:[home.id],enabled:true,revision:0,requestKey:crypto.randomUUID()})
