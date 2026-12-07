@@ -19,7 +19,19 @@ const PUBLIC_GET_PATTERNS: Array<{ match: (path: string) => boolean; ttl: number
   { match: (p) => p === '/v1/peta-kata/semantic', ttl: 120 },
   { match: (p) => p === '/v1/search/semantic' || /^\/v1\/posts\/[0-9a-f-]{36}\/related-public$/.test(p), ttl: 30 },
   { match: (p) => p === '/v1/feed/page', ttl: 30 },
+  // The first-load bundle (src/core/bootstrap.ts) and the Kamus marks of the posts it lists: for a visitor they are
+  // the same answer as the feed's, so they keep the feed's lifetime.
+  { match: (p) => p === '/v1/bootstrap' || p === '/v1/kamus/annotate', ttl: 30 },
+  { match: (p) => p === '/v1/communities' || p === '/v1/wiki' || /^\/v1\/wiki\/[0-9a-f-]{36}$/.test(p), ttl: 60 },
+  { match: (p) => p === '/v1/events', ttl: 60 },
+  { match: (p) => p === '/v1/capabilities', ttl: 300 },
+  // Without a session cookie the answer is always {actor:null}: the same for every visitor.
+  { match: (p) => p === '/auth/me', ttl: 300 },
 ]
+
+/** The anonymous reads a visitor's first load makes, emptied in this location after a write passes through it, so a
+ * new post, a hidden one or a changed community shows here at once. Other locations follow within the TTL above. */
+export const FIRST_LOAD_KEYS = ['/v1/bootstrap?roots=true&limit=30', '/v1/feed/page?roots=true&limit=30', '/v1/communities', '/v1/wiki']
 
 /** Returns the cache TTL (seconds) if and only if the request is strictly anonymous and allowlisted. */
 export function publicCacheTtl(request: Request): number | null {
@@ -41,6 +53,14 @@ export function publicCacheKey(request: Request): Request {
 export type CacheStore = {
   match(key: Request): Promise<Response | undefined>
   put(key: Request, response: Response): Promise<void>
+  delete?(key: Request): Promise<boolean>
+}
+
+/** After a write that worked (any method but GET and HEAD on /v1), drop this location's copies of the first-load reads. */
+export async function purgeAfterWrite(request: Request, response: Response, cache: CacheStore): Promise<void> {
+  if (request.method === 'GET' || request.method === 'HEAD' || !response.ok || !cache.delete) return
+  const origin = new URL(request.url).origin
+  await Promise.all(FIRST_LOAD_KEYS.map((path) => cache.delete!(new Request(origin + path, { method: 'GET' })).catch(() => false)))
 }
 
 /** Serve an anonymous public API read via edge cache; authenticated or non-allowlisted requests pass straight through. */

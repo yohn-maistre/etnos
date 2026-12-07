@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {cachedPublicApi,publicCacheTtl,type CacheStore} from '../src/core/edge-cache.ts'
+import {cachedPublicApi,publicCacheTtl,purgeAfterWrite,FIRST_LOAD_KEYS,type CacheStore} from '../src/core/edge-cache.ts'
 
 const ORIGIN='https://etnos.space'
 
@@ -14,6 +14,7 @@ function memCache():CacheStore & {size:()=>number}{
   async put(key:Request,res:Response){
    map.set(key.url,res.clone())
   },
+  async delete(key:Request){return map.delete(key.url)},
   size:()=>map.size,
  }
 }
@@ -85,5 +86,40 @@ test('edge cache: non-allowlisted routes, POSTs, errors, and Set-Cookie response
 
  const cookieRes=await cachedPublicApi(new Request(ORIGIN+'/v1/aksara/jadwal'),cache,async()=>new Response('{"ok":true}',{status:200,headers:{'set-cookie':'a=b'}}))
  assert.equal(cookieRes.status,200)
+ assert.equal(cache.size(),0)
+})
+
+test('edge cache: the first-load reads are cached for visitors with short lifetimes; reader-specific routes are not',async()=>{
+ const ttl=(path:string)=>publicCacheTtl(new Request(ORIGIN+path))
+ assert.equal(ttl('/v1/bootstrap?roots=true&limit=30'),30)
+ assert.equal(ttl('/v1/kamus/annotate?posts=a,b'),30)
+ assert.equal(ttl('/v1/communities'),60)
+ assert.equal(ttl('/v1/wiki'),60)
+ assert.equal(ttl('/v1/wiki/0f1e2d3c-4b5a-4968-8776-655443322110'),60)
+ assert.equal(ttl('/v1/wiki/0f1e2d3c-4b5a-4968-8776-655443322110/proposals'),null)
+ assert.equal(ttl('/v1/capabilities'),300)
+ assert.equal(ttl('/auth/me'),300)
+ for(const path of ['/auth/logout','/auth/options','/auth/start'])assert.equal(ttl(path),null,path)
+ assert.equal(ttl('/v1/contexts/talked?days=7'),120)
+ assert.equal(ttl('/v1/events?public=1&limit=6'),60)
+ for(const path of ['/v1/memberships','/v1/following','/v1/notifications','/v1/bookmarks','/v1/ops/usage'])assert.equal(ttl(path),null,path)
+ // A signed-in reader's first load never reads or fills the visitors' copy.
+ const cache=memCache()
+ const upstream=async(req:Request)=>Response.json({signedIn:req.headers.has('cookie')})
+ await cachedPublicApi(new Request(ORIGIN+'/v1/bootstrap?roots=true&limit=30'),cache,upstream)
+ const member=await cachedPublicApi(new Request(ORIGIN+'/v1/bootstrap?roots=true&limit=30',{headers:{cookie:'__Host-strata=x'}}),cache,upstream)
+ assert.deepEqual(await member.json(),{signedIn:true})
+ assert.equal(member.headers.get('x-etnos-edge-cache'),null)
+})
+
+test('edge cache: a write that worked empties this location\'s first-load copies; reads and failed writes do not',async()=>{
+ const cache=memCache()
+ const fill=async()=>{for(const path of FIRST_LOAD_KEYS)await cachedPublicApi(new Request(ORIGIN+path),cache,async()=>Response.json({path}))}
+ await fill();assert.equal(cache.size(),FIRST_LOAD_KEYS.length)
+ const post=new Request(ORIGIN+'/v1/posts',{method:'POST'})
+ await purgeAfterWrite(new Request(ORIGIN+'/v1/feed/page'),new Response('{}'),cache)
+ await purgeAfterWrite(post,new Response('{}',{status:403}),cache)
+ assert.equal(cache.size(),FIRST_LOAD_KEYS.length)
+ await purgeAfterWrite(post,Response.json({id:'new'}),cache)
  assert.equal(cache.size(),0)
 })
