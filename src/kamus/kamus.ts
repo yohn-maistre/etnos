@@ -15,6 +15,7 @@
 import {randomUUID} from 'node:crypto'
 import {EtnosCore,Fault} from '../core/core.ts'
 import {Periksa,type Claim} from '../knowledge/periksa.ts'
+import {modelMayRead,postState} from '../posts/visibility.ts'
 
 export const KAMUS_CONTEXTS=['Kebun','Hutan','Rumah','Adat','Tubuh','Alam','Keluarga','Gereja','Jual beli','Lainnya'] as const
 export type KamusContext=typeof KAMUS_CONTEXTS[number]
@@ -128,7 +129,7 @@ export class Kamus{
    s.requireSteward(actor,communityId)
    if(!this.settings(communityId).machineReading)throw new Fault(409,'Machine reading is off for this community')
    const lang=this.settings(communityId).language,seed=this.lexicon.seeds[lang]
-   const posts=s.all<{id:string;author_id:string;text:string}>(`SELECT p.id,p.author_id,p.text FROM posts p JOIN actors a ON a.id=p.author_id WHERE p.community_id=? AND p.deleted=0 AND p.hidden=0 AND a.kind='human' ORDER BY p.created DESC LIMIT ?`,communityId,limit)
+   const posts=s.all<{id:string;author_id:string;text:string}>(`SELECT p.id,p.author_id,p.text FROM posts p JOIN actors a ON a.id=p.author_id WHERE p.community_id=? AND ${postState('live')} AND a.kind='human' ORDER BY p.created DESC LIMIT ?`,communityId,limit)
    const seen=new Map<string,{uses:number;authors:Set<string>;examples:Example[]}>()
    const seedNorms=new Set((seed?.entries??[]).map(e=>norm(e.modern||e.lemma)))
    for(const p of posts){
@@ -180,7 +181,7 @@ export class Kamus{
  }
  /** Owner decision (20 November): a hosted model never reads a private community. Until a community runs a
   * model on a machine it trusts (Aksara Node), only public communities get model descriptions. */
- modelAllowed(communityId:string){return this.store.community(communityId).visibility==='public'}
+ modelAllowed(communityId:string){return modelMayRead(this.store.community(communityId))}
  /** Turn model descriptions into Periksa cards written by the community's Aksara. */
  applyGlosses(actor:string,communityId:string,glosses:{id:string;gloss:string;pos:string;context:string;isName?:boolean}[]){
   const s=this.store;return s.tx(()=>{
@@ -223,7 +224,7 @@ export class Kamus{
  }
  private visibleExamples(raw:string){
   const list=JSON.parse(raw) as Example[]
-  return list.filter(e=>!!this.store.get("SELECT 1 FROM posts WHERE id=? AND deleted=0 AND hidden=0",e.postId))
+  return list.filter(e=>!!this.store.get(`SELECT 1 FROM posts WHERE id=? AND ${postState('live','')}`,e.postId))
  }
  private view(r:Row):KamusEntry{
   let state=r.state as KamusEntry['state']

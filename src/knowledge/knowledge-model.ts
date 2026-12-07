@@ -17,6 +17,7 @@
  */
 import {randomUUID} from 'node:crypto'
 import {EtnosCore,Fault,type Community} from '../core/core.ts'
+import { canSeePost, readerOf, stateAllows } from '../posts/visibility.ts'
 import {Groups} from '../community/groups.ts'
 import {Wiki} from './wiki.ts'
 import {hash,text,expected,transition} from '../core/commons.ts'
@@ -120,7 +121,7 @@ export class KnowledgeModel{
   const out=new Map<string,ExcerptView>()
   for(const r of rows){
    if(!(publicOnly?see.publicScope(r.community_id):see.scope(r.community_id)))continue
-   if(r.post_id&&(r.deleted!==0||r.hidden!==0||r.prev!==r.post_revision||r.pcommunity!==r.community_id))continue
+   if(r.post_id&&(r.deleted==null||r.hidden==null||!stateAllows({hidden:r.hidden,deleted:r.deleted})||r.prev!==r.post_revision||r.pcommunity!==r.community_id))continue
    out.set(r.id,{id:r.id,digest:r.digest,text:r.text,section:r.section,witness:{id:r.wid,key:r.key,kind:r.kind,title:r.title,url:r.url,publisher:r.publisher,licence:r.licence,year:r.year,voice:r.voice,communityId:r.community_id}})
   }
   return out
@@ -405,7 +406,7 @@ export class KnowledgeModel{
   const postId=text(b.postId,100),section=text(b.section??'tuturan',60)
   return transition(this.store,actorId,b.requestKey,'knowledge-model.cite-post',{postId,section},()=>{
    const p=this.store.get<{community_id:string;deleted:number;hidden:number}>('SELECT community_id,deleted,hidden FROM posts WHERE id=?',postId)
-   if(!p||p.deleted||p.hidden||!this.store.canRead(actorId,this.store.community(p.community_id)))throw new Fault(404,'Not found')
+   if(!p||!canSeePost(this.store,readerOf(actorId),p))throw new Fault(404,'Not found')
    this.store.requireSteward(actorId,p.community_id)
   },()=>{
    const s=this.store,p=s.get<{id:string;community_id:string;author_id:string;text:string;revision:number}>('SELECT id,community_id,author_id,text,revision FROM posts WHERE id=?',postId)!

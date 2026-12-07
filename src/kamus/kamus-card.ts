@@ -22,6 +22,7 @@ import { Periksa, type Evidence } from '../knowledge/periksa.ts'
 import { Kamus, CONTACT_LANGUAGES, norm as kamusNorm, type KamusLexicon, type SeedEntry } from './kamus.ts'
 import { KamusAsk, sourceLabel, sentenceAround, plainOfMarkdown } from './kamus-ask.ts'
 import { isNonCommercial } from '../knowledge/licence.ts'
+import { postState } from '../posts/visibility.ts'
 import { registerFor, type Register } from '../aksara/aksara-register.ts'
 import { tokenize } from '../../apps/web/src/shared/kamus-text.ts'
 
@@ -162,7 +163,7 @@ export class KamusCards {
     // A thread about a disaster or a death is no place for a vocabulary question, so it gets no card at all.
     const quiet = choice.reason === 'bencana' || choice.reason === 'berita-berat'
     const posts = s.all<{ id: string; text: string; content: string }>(
-      "SELECT p.id,p.text,p.content FROM posts p JOIN actors a ON a.id=p.author_id WHERE p.root_id=? AND p.community_id=? AND p.deleted=0 AND p.hidden=0 AND a.kind='human' ORDER BY p.created,p.id LIMIT 300", rootId, communityId)
+      `SELECT p.id,p.text,p.content FROM posts p JOIN actors a ON a.id=p.author_id WHERE p.root_id=? AND p.community_id=? AND ${postState('live')} AND a.kind='human' ORDER BY p.created,p.id LIMIT 300`, rootId, communityId)
     const used = new Set<string>(), cards: (Card & { text: string })[] = []
     for (const p of posts) {
       if (quiet || cards.length >= THREAD_CARDS) break
@@ -186,7 +187,7 @@ export class KamusCards {
       if (answer !== 'yes' && answer !== 'no' && answer !== 'skip') throw new Fault(400, 'Invalid answer')
       const text = typeof b.text === 'string' ? b.text.replace(/\s+/g, ' ').trim().slice(0, 160) : ''
       // The post gives the example sentence; it must be a visible post of this community that holds the word.
-      const post = typeof b.postId === 'string' ? s.get<{ id: string; text: string }>('SELECT id,text FROM posts WHERE id=? AND community_id=? AND deleted=0 AND hidden=0', b.postId, communityId) : undefined
+      const post = typeof b.postId === 'string' ? s.get<{ id: string; text: string }>(`SELECT id,text FROM posts WHERE id=? AND community_id=? AND ${postState('live', '')}`, b.postId, communityId) : undefined
       const sense = this.resolve(language.code, b.key)
       let entry = this.entryFor(communityId, sense)
       if (!entry) {

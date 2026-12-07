@@ -16,6 +16,7 @@
  */
 import { Buffer } from 'node:buffer'
 import { Fault, type Post, type EtnosCore } from '../core/core.ts'
+import { postState, visiblePosts, VISITOR } from '../posts/visibility.ts'
 import { FACET_PREFIX, KIND_LABEL, resolve, type Catalogue } from './entri.ts'
 import { MAX_TENTANG, nameIndex, normName, suggestions, type NameEntry } from '../../apps/web/src/shared/tentang-match.ts'
 
@@ -72,8 +73,8 @@ export class Tentang {
 
   /** The post as its author may tag it: a root post, not hidden or deleted, in a public community, by this person. */
   private ownPost(actorId: string, postId: string) {
-    const p = this.s.get<Post>('SELECT * FROM posts WHERE id=? AND hidden=0', postId)
-    if (!p || p.deleted) throw new Fault(404, 'Not found')
+    const p = this.s.get<Post>(`SELECT * FROM posts p WHERE p.id=? AND ${postState('live')}`, postId)
+    if (!p) throw new Fault(404, 'Not found')
     if (p.author_id !== actorId) {
       // Someone else's post: no hint whether it exists when they cannot read it.
       if (!this.s.canRead(actorId, this.s.community(p.community_id))) throw new Fault(404, 'Not found')
@@ -159,7 +160,7 @@ export class Tentang {
     for (const [from, to] of cat.alias) { const n = byAddress.get(to); if (n && !n.ctx) byAddress.set(from, n) }
     const slugs = [...byAddress.keys()], ctxIds = nodes.filter((n) => n.ctx).map((n) => n.ctx!.id)
     const links = [this.s.base + '/wiki/' + me.slug, ...(me.page ? [this.s.base + '/wiki/' + me.page.id] : [])]
-    const reaches = `p.parent_id IS NULL AND p.hidden=0 AND p.deleted=0 AND c.visibility='public' AND (
+    const reaches = `p.parent_id IS NULL AND ${visiblePosts(VISITOR).sql} AND (
       EXISTS(SELECT 1 FROM post_entries e WHERE e.post_id=p.id AND e.slug IN (SELECT value FROM json_each(?)))
       OR EXISTS(SELECT 1 FROM record_contexts rc JOIN contexts x ON x.id=rc.context_id AND x.active=1 WHERE rc.record_kind='post' AND rc.record_id=p.id AND rc.context_id IN (SELECT value FROM json_each(?)))
       OR EXISTS(SELECT 1 FROM community_contexts cc JOIN contexts x ON x.id=cc.context_id AND x.active=1 WHERE cc.community_id=p.community_id AND cc.role='about' AND cc.context_id IN (SELECT value FROM json_each(?)))

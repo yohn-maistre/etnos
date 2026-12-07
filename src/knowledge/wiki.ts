@@ -1,5 +1,6 @@
 import {randomUUID,createHash} from 'node:crypto'
 import {EtnosCore,Fault,MANDATE_MAX_MS} from '../core/core.ts'
+import { visiblePosts, VISITOR } from '../posts/visibility.ts'
 import {canonical} from '../core/transport.ts'
 import {checkPage,type PageBasis} from '../news/desk.ts'
 
@@ -328,7 +329,7 @@ export class Wiki {
     const note=s.get<{id:string;title:string;author_id:string;created:number;kind:string}>("SELECT id,title,author_id,created,kind FROM knowledge_notes WHERE wiki_page_id=? AND community_id=? AND state='promoted' ORDER BY created LIMIT 1",page.id,page.community_id)
     if(note){
       steps.push({kind:'note',at:note.created,label:note.title,actor:this.attribution(note.author_id),href:'/wiki/notes/'+note.id})
-      const told=s.get<{id:string;created:number}>("SELECT p.id,p.created FROM knowledge_announcements a JOIN posts p ON p.id=a.post_id JOIN communities c ON c.id=p.community_id WHERE a.note_id=? AND p.hidden=0 AND p.deleted=0 AND c.visibility='public' ORDER BY a.created LIMIT 1",note.id)
+      const told=s.get<{id:string;created:number}>(`SELECT p.id,p.created FROM knowledge_announcements a JOIN posts p ON p.id=a.post_id JOIN communities c ON c.id=p.community_id WHERE a.note_id=? AND ${visiblePosts(VISITOR).sql} ORDER BY a.created LIMIT 1`,note.id)
       if(told)steps.push({kind:'announced',at:told.created,label:'Diumumkan di percakapan',href:'/square/'+told.id})
     }
     const revisions=s.all<{author_id:string;reviewer_id:string;created:number}>('SELECT author_id,reviewer_id,created FROM wiki_revisions WHERE page_id=? ORDER BY created,id LIMIT 100',page.id)

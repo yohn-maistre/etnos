@@ -3,6 +3,7 @@
  * and a split result stays visible as a split instead of failing. Claims never leave their community. */
 import {randomUUID} from 'node:crypto'
 import {EtnosCore,Fault} from '../core/core.ts'
+import {postState} from '../posts/visibility.ts'
 
 export const CLAIM_KINDS=['word','sense','grammar','name','place','date','wiki','other'] as const
 export type ClaimKind=typeof CLAIM_KINDS[number]
@@ -38,7 +39,7 @@ export class Periksa{
   const p=s.actor(r.proposer_id),mine=actor?s.get<{answer:'yes'|'no'}>('SELECT answer FROM claim_answers WHERE claim_id=? AND actor_id=?',r.id,actor)?.answer??null:null
   // Evidence from a post counts while the post is live and in this card's own community; a post of another
   // community, private or not, never shows on this card (docs/architecture/post-visibility.md).
-  const evidence=(JSON.parse(r.evidence) as Evidence[]).filter(e=>!e.postId||!!s.get('SELECT 1 FROM posts WHERE id=? AND community_id=? AND deleted=0 AND hidden=0',e.postId,r.community_id))
+  const evidence=(JSON.parse(r.evidence) as Evidence[]).filter(e=>!e.postId||!!s.get(`SELECT 1 FROM posts WHERE id=? AND community_id=? AND ${postState('live','')}`,e.postId,r.community_id))
   return {id:r.id,communityId:r.community_id,kind:r.kind,subject:r.subject,statement:r.statement,evidence,proposer:{id:p.id,name:p.name,kind:p.kind},origin:r.origin??'member',parentId:r.parent_id,state:r.state,yes:count('yes'),no:count('no'),mine,created:r.created}
  }
  /** A claim is read with its community: members of a private one, anyone for a public one. */

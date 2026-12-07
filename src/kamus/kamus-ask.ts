@@ -19,6 +19,7 @@ import {EtnosCore,Fault} from '../core/core.ts'
 import {Periksa,type Evidence} from '../knowledge/periksa.ts'
 import {Kamus,norm as kamusNorm,type KamusLexicon} from './kamus.ts'
 import {Voice} from '../posts/voice.ts'
+import {postState} from '../posts/visibility.ts'
 import {tokenize,matchWord,stripSuffix,chooseUnderlines,align,indonesianWords,guessClass,normWord,DEFAULT_SUFFIXES,WORD_CLASSES,CLASS_LABEL,type Token,type Candidate,type WordClass,type Pair} from '../../apps/web/src/shared/kamus-text.ts'
 import type {ViewerRecord} from '../knowledge/entri.ts'
 
@@ -84,7 +85,7 @@ export class KamusAsk{
  private heavy(communityId:string):Heavy{
   const s=this.s,v=[
    s.get<{n:number;u:number}>('SELECT COUNT(*) n,COALESCE(MAX(updated),0) u FROM kamus_entries WHERE community_id=?',communityId)!,
-   s.get<{n:number;u:number}>('SELECT COUNT(*) n,COALESCE(MAX(COALESCE(updated,created)),0) u FROM posts WHERE community_id=? AND deleted=0 AND hidden=0',communityId)!,
+   s.get<{n:number;u:number}>(`SELECT COUNT(*) n,COALESCE(MAX(COALESCE(updated,created)),0) u FROM posts WHERE community_id=? AND ${postState('live','')}`,communityId)!,
    s.get<{n:number;u:number}>('SELECT COUNT(*) n,COALESCE(MAX(updated),0) u FROM kamus_artinya WHERE community_id=?',communityId)!,
   ]
   const reading=this.reading(communityId),version=JSON.stringify([v,reading,this.suffixes(communityId).list])
@@ -102,7 +103,7 @@ export class KamusAsk{
   const aligned:Heavy['aligned']=new Map()
   if(reading){
    freq=new Map()
-   const posts=s.all<{id:string;author_id:string;text:string;created:number}>("SELECT p.id,p.author_id,p.text,p.created FROM posts p JOIN actors a ON a.id=p.author_id WHERE p.community_id=? AND p.deleted=0 AND p.hidden=0 AND a.kind='human' ORDER BY p.created DESC LIMIT 800",communityId)
+   const posts=s.all<{id:string;author_id:string;text:string;created:number}>(`SELECT p.id,p.author_id,p.text,p.created FROM posts p JOIN actors a ON a.id=p.author_id WHERE p.community_id=? AND ${postState('live')} AND a.kind='human' ORDER BY p.created DESC LIMIT 800`,communityId)
    for(const p of posts){
     const tokens=tokenize(p.text),seen=new Set<string>()
     for(const t of tokens){
@@ -116,7 +117,7 @@ export class KamusAsk{
    }
    // Artinya pairs: the post's own local words against each translation's Indonesian words, by a Dice count.
    const pairs:(Pair&{postId:string;localText:string;idText:string})[]=[]
-   for(const r of s.all<{post_id:string;text:string;ptext:string}>("SELECT t.post_id,t.text,p.text ptext FROM kamus_artinya t JOIN posts p ON p.id=t.post_id JOIN actors a ON a.id=t.author_id WHERE t.community_id=? AND p.deleted=0 AND p.hidden=0 AND a.kind='human' ORDER BY t.created DESC LIMIT 1000",communityId))
+   for(const r of s.all<{post_id:string;text:string;ptext:string}>(`SELECT t.post_id,t.text,p.text ptext FROM kamus_artinya t JOIN posts p ON p.id=t.post_id JOIN actors a ON a.id=t.author_id WHERE t.community_id=? AND ${postState('live')} AND a.kind='human' ORDER BY t.created DESC LIMIT 1000`,communityId))
     pairs.push({postId:r.post_id,localText:r.ptext,idText:r.text,local:tokenize(r.ptext).filter(t=>!t.skip&&t.norm.length>=3&&!this.contact(t.norm)).map(t=>t.norm),indonesian:indonesianWords(r.text)})
    for(const a of align(pairs)){
     if(forms.has(a.local))continue
@@ -203,8 +204,8 @@ export class KamusAsk{
   const out:Record<string,{u:[string,string,QuestionKind][];c:[string,string][];a:number}>={}
   const byCommunity=new Map<string,{id:string;text:string;tokens:Token[]}[]>()
   for(const id of [...new Set(postIds)].slice(0,60)){
-   const p=this.s.get<{id:string;community_id:string;text:string;deleted:number;content:string;kind:string}>("SELECT p.id,p.community_id,p.text,p.deleted,p.content,a.kind FROM posts p JOIN actors a ON a.id=p.author_id WHERE p.id=? AND p.hidden=0",id)
-   if(!p||p.deleted||p.kind!=='human')continue
+   const p=this.s.get<{id:string;community_id:string;text:string;deleted:number;content:string;kind:string}>(`SELECT p.id,p.community_id,p.text,p.deleted,p.content,a.kind FROM posts p JOIN actors a ON a.id=p.author_id WHERE p.id=? AND ${postState('live')}`,id)
+   if(!p||p.kind!=='human')continue
    if(!this.s.canRead(actor,this.s.community(p.community_id))||!this.on(p.community_id))continue
    const markdown=(JSON.parse(p.content||'{}') as {format?:string}).format==='markdown'
    byCommunity.set(p.community_id,[...(byCommunity.get(p.community_id)??[]),{id:p.id,text:p.text,tokens:tokenize(markdown?plainOfMarkdown(p.text):p.text)}])
@@ -278,7 +279,7 @@ export class KamusAsk{
  private evidence(communityId:string,norm:string,postId?:string):Evidence[]{
   const out:Evidence[]=[]
   if(postId){
-   const p=this.s.get<{id:string;text:string}>('SELECT id,text FROM posts WHERE id=? AND community_id=? AND deleted=0 AND hidden=0',postId,communityId)
+   const p=this.s.get<{id:string;text:string}>(`SELECT id,text FROM posts WHERE id=? AND community_id=? AND ${postState('live','')}`,postId,communityId)
    const t=p&&tokenize(p.text).find(x=>x.norm===norm)
    if(p&&t)out.push({text:sentenceAround(p.text,t).slice(0,240),postId:p.id})
   }
@@ -391,7 +392,7 @@ export class KamusAsk{
   for(const [n,u] of h.freq??[]){
    const q=this.question(n,n,h,l,suffixes,true)
    if(!q||!this.openFor(q,l)||seen.has(q.key))continue
-   seen.add(q.key);open.push({...q,recent:u.last>=week,examples:u.examples.filter(e=>!!this.s.get('SELECT 1 FROM posts WHERE id=? AND deleted=0 AND hidden=0',e.postId))})
+   seen.add(q.key);open.push({...q,recent:u.last>=week,examples:u.examples.filter(e=>!!this.s.get(`SELECT 1 FROM posts WHERE id=? AND ${postState('live','')}`,e.postId))})
   }
   open.sort((a,b)=>b.weight-a.weight||a.form.localeCompare(b.form))
   // Answers others gave to Kata hari ini, picture questions and written meanings wait in the deck too.
@@ -408,7 +409,7 @@ export class KamusAsk{
   this.readable(actor,communityId);if(!this.isMember(actor,communityId))throw new Fault(404,'Not found')
   const h=this.heavy(communityId),l=this.light(actor,communityId),suffixes=this.suffixes(communityId).list
   return this.s.all<{norm:string;form:string;gloss:string;word_class:string;post_id:string|null;saved:number;updated:number}>('SELECT norm,form,gloss,word_class,post_id,saved,updated FROM kamus_mine WHERE actor_id=? AND community_id=? ORDER BY saved DESC,updated DESC LIMIT 400',actor,communityId).map(r=>{
-   const c=this.classify(r.norm,h,l,suffixes,true),post=r.post_id?this.s.get<{id:string;text:string}>('SELECT id,text FROM posts WHERE id=? AND deleted=0 AND hidden=0',r.post_id):undefined
+   const c=this.classify(r.norm,h,l,suffixes,true),post=r.post_id?this.s.get<{id:string;text:string}>(`SELECT id,text FROM posts WHERE id=? AND ${postState('live','')}`,r.post_id):undefined
    const t=post&&tokenize(post.text).find(x=>x.norm===r.norm)
    return {norm:r.norm,form:r.form,gloss:r.gloss,wordClass:r.word_class,saved:!!r.saved,updated:r.updated,kamus:c.state==='checked'?{gloss:c.ref.gloss,wordClass:c.cls}:null,example:post&&t?{postId:post.id,text:sentenceAround(post.text,t).slice(0,200)}:null}
   })
@@ -432,8 +433,8 @@ export class KamusAsk{
   * someone else's post. A translation is edited by its writer and removed by its writer, the post's author or a
   * steward. */
  private post(actor:string|undefined,postId:string){
-  const p=this.s.get<{id:string;community_id:string;author_id:string;deleted:number}>('SELECT id,community_id,author_id,deleted FROM posts WHERE id=? AND hidden=0',postId)
-  if(!p||p.deleted||!this.s.canRead(actor,this.s.community(p.community_id)))throw new Fault(404,'Not found')
+  const p=this.s.get<{id:string;community_id:string;author_id:string;deleted:number}>(`SELECT id,community_id,author_id,deleted FROM posts WHERE id=? AND ${postState('live','')}`,postId)
+  if(!p||!this.s.canRead(actor,this.s.community(p.community_id)))throw new Fault(404,'Not found')
   return p
  }
  artinya(actor:string|undefined,postId:string){
@@ -535,7 +536,7 @@ export class KamusAsk{
   const rows=this.s.all<EntryRow>('SELECT * FROM kamus_entries WHERE community_id=? AND claim_id IS NOT NULL ORDER BY norm,created',communityId).filter(r=>l.claims.get(r.claim_id!)==='checked')
   return {language:set.language,languageName:set.languageName,community:this.s.community(communityId).title,rows:rows.map(r=>{
    const claim=this.s.get<{evidence:string}>('SELECT evidence FROM claims WHERE id=?',r.claim_id!)!
-   const examples=(JSON.parse(claim.evidence) as Evidence[]).filter(e=>e.postId&&!!this.s.get('SELECT 1 FROM posts WHERE id=? AND community_id=? AND deleted=0 AND hidden=0',e.postId,communityId))
+   const examples=(JSON.parse(claim.evidence) as Evidence[]).filter(e=>e.postId&&!!this.s.get(`SELECT 1 FROM posts WHERE id=? AND community_id=? AND ${postState('live','')}`,e.postId,communityId))
    return {id:r.id,headword:r.lemma,variants:(JSON.parse(r.variants||'[]') as {form:string}[]).map(v=>v.form),forms:forms.get(r.id)??[],gloss:r.gloss,definition:r.definition,wordClass:l.classes.get(r.norm)??'',domain:r.context,dialect:r.dialect,examples:examples.map(e=>({postId:e.postId!,text:e.text})),source:sourceLabel(r.source),licence:r.licence||(r.source.startsWith('seed:')?'':'Komunitas'),status:'diperiksa',sensitive:!!r.sensitive}
   })}
  }
