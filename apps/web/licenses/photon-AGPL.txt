@@ -1,4 +1,4 @@
-Photon — Web client for Lemmy and PieFed
+Photon - Web client for Lemmy and PieFed
 Source: https://github.com/Xyphyn/photon
 Licence: GNU Affero General Public License v3.0 (AGPL-3.0-only)
 
