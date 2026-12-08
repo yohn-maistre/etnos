@@ -55,13 +55,14 @@ export class PushCenter {
   queueSteward(actorId: string, kind: 'invite' | 'report' | 'broke', target: string) {
     this.s.run('INSERT OR IGNORE INTO steward_alerts(actor_id,kind,target,created) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM push_subscriptions WHERE actor_id=?)', actorId, kind, target, this.s.clock(), actorId)
   }
-  /** "Something broke", to the operator, at most once a day for each kind. */
-  queueBroke(operatorId: string | undefined, kind: BrokeKind) {
+  /** "Something broke", to every operator, at most once a day for each kind. */
+  queueBroke(operatorIds: string | readonly string[] | undefined, kind: BrokeKind) {
     const day = new Date(this.s.clock()).toISOString().slice(0, 10)
     if (this.s.get('SELECT 1 FROM broke_days WHERE kind=? AND day=?', kind, day)) return false
     this.s.run('INSERT OR IGNORE INTO broke_days(kind,day) VALUES(?,?)', kind, day)
     this.s.run('DELETE FROM broke_days WHERE day<?', new Date(this.s.clock() - 7 * DAY).toISOString().slice(0, 10))
-    if (operatorId) this.queueSteward(operatorId, 'broke', kind + ':' + day)
+    const ids = typeof operatorIds === 'string' ? [operatorIds] : (operatorIds ?? [])
+    for (const id of ids) if (id) this.queueSteward(id, 'broke', kind + ':' + day)
     return true
   }
   /** When the next steward push may go: ten minutes after the person's last one. */

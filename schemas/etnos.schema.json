@@ -39,7 +39,7 @@
         "name": { "type": "string", "maxLength": 120 },
         "email": { "type": "string", "maxLength": 200, "pattern": "^$|^[^@\\s]+@[^@\\s]+\\.[A-Za-z]{2,}$", "description": "an email address" },
         "url": { "type": "string", "maxLength": 2048, "pattern": "^$|^https://", "description": "a complete https address" },
-        "did": { "type": "string", "maxLength": 200 }
+        "did": { "type": "string", "maxLength": 1000 }
       }
     },
     "signup": {

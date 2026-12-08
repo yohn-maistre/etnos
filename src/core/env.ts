@@ -16,3 +16,10 @@ export function etnosEnv<T extends object>(env: T): EtnosEnv<T> {
   }
   return out as EtnosEnv<T>
 }
+
+/** Parse one or more comma-separated operator DIDs, trimmed, deduplicated, and preserving order. */
+export function stewardDids(raw?: string): string[] {
+  if (!raw) return []
+  return [...new Set(raw.split(',').map((s) => s.trim()).filter(Boolean))]
+}
+

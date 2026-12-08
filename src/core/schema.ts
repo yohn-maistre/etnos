@@ -889,6 +889,16 @@ CREATE TABLE IF NOT EXISTS situs_domains(
  updated_by TEXT NOT NULL REFERENCES actors(id)
 );
 CREATE INDEX IF NOT EXISTS situs_domains_hostname ON situs_domains(hostname);
+`,`
+-- Indexes for Dasbor node and community aggregation queries (src/ops/angka.ts).
+CREATE INDEX IF NOT EXISTS activity_seen_day_scope ON activity_seen(day, scope, hash);
+CREATE INDEX IF NOT EXISTS metric_days_day_scope ON metric_days(day, scope, metric);
+CREATE INDEX IF NOT EXISTS metric_days_scope_day ON metric_days(scope, day, metric);
+CREATE INDEX IF NOT EXISTS invite_requests_state ON invite_requests(state);
+CREATE INDEX IF NOT EXISTS reports_state_post ON reports(state, post_id);
+CREATE INDEX IF NOT EXISTS join_requests_community_state ON join_requests(community_id, state);
+CREATE INDEX IF NOT EXISTS actors_kind ON actors(kind);
+CREATE INDEX IF NOT EXISTS push_subscriptions_expires ON push_subscriptions(expires, actor_id);
 `]
 
 export const schemaVersion=migrations.length

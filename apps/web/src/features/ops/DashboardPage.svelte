@@ -14,28 +14,76 @@
   import { num, percent, range, LIMIT_LABELS, type DasborSection, type NodeNumbers, type StewardCard } from './dasbor'
 
   let { auth, section = 'ringkasan' }: { auth: Auth; section?: DasborSection } = $props()
+  const LOAD_TIMEOUT_MS = 15_000
   let home = $state<{ operator: boolean; communities: StewardCard[] } | null>(null),
+    homeState = $state<'loading' | 'ready' | 'error'>('loading'),
+    homeError = $state(''),
+    homeAttempt = $state(0),
     node = $state<NodeNumbers | null>(null),
-    error = $state('')
+    nodeState = $state<'idle' | 'loading' | 'ready' | 'error'>('idle'),
+    nodeError = $state(''),
+    nodeAttempt = $state(0)
   const operator = $derived(auth.steward)
   const needsNode = $derived(operator && ['ringkasan', 'angka', 'sistem'].includes(section))
 
+  function retryHome() { homeAttempt += 1 }
+  function retryNode() { nodeAttempt += 1 }
+
   $effect(() => {
+    void homeAttempt
     if (!auth.actor) return
     const controller = new AbortController()
-    error = ''
+    let timedOut = false
+    const timer = setTimeout(() => { timedOut = true; controller.abort() }, LOAD_TIMEOUT_MS)
+    homeState = 'loading'
+    homeError = ''
     request<{ operator: boolean; communities: StewardCard[] }>('/v1/dashboard', undefined, controller.signal)
-      .then((h) => { home = h })
-      .catch((e) => { if (!controller.signal.aborted) error = e instanceof Error ? e.message : m.dp_load_failed() })
-    return () => controller.abort()
+      .then((h) => {
+        home = h
+        homeState = 'ready'
+      })
+      .catch((e) => {
+        if (timedOut) {
+          homeState = 'error'
+          homeError = m.dp_load_timeout()
+        } else if (!controller.signal.aborted) {
+          homeState = 'error'
+          homeError = e instanceof Error ? e.message : m.dp_load_failed()
+        }
+      })
+      .finally(() => clearTimeout(timer))
+    return () => {
+      clearTimeout(timer)
+      controller.abort()
+    }
   })
   $effect(() => {
+    void nodeAttempt
     if (!auth.actor || !needsNode) return
     const controller = new AbortController()
+    let timedOut = false
+    const timer = setTimeout(() => { timedOut = true; controller.abort() }, LOAD_TIMEOUT_MS)
+    nodeState = 'loading'
+    nodeError = ''
     request<NodeNumbers>('/v1/dashboard/node', undefined, controller.signal)
-      .then((n) => { node = n })
-      .catch((e) => { if (!controller.signal.aborted) error = e instanceof Error ? e.message : m.dp_node_failed() })
-    return () => controller.abort()
+      .then((n) => {
+        node = n
+        nodeState = 'ready'
+      })
+      .catch((e) => {
+        if (timedOut) {
+          nodeState = 'error'
+          nodeError = m.dp_node_timeout()
+        } else if (!controller.signal.aborted) {
+          nodeState = 'error'
+          nodeError = e instanceof Error ? e.message : m.dp_node_failed()
+        }
+      })
+      .finally(() => clearTimeout(timer))
+    return () => {
+      clearTimeout(timer)
+      controller.abort()
+    }
   })
 
   // The free plan's fullest limit today, for the summary line.
@@ -53,6 +101,16 @@
   })()
 </script>
 
+{#snippet loadError(message: string, onRetry: () => void)}
+  <div class="dasbor-retry" role="alert">
+    <CircleAlert size={18} />
+    <div class="dasbor-retry-body">
+      <p>{message}</p>
+      <Button variant="outline" size="sm" onclick={onRetry}>{m.common_retry()}</Button>
+    </div>
+  </div>
+{/snippet}
+
 {#snippet broken(n: NodeNumbers)}
   {#if n.system?.broken.length}
     <div class="dasbor-broken" role="alert">
@@ -68,7 +126,9 @@
 {#snippet cards()}
   <section class="dasbor-section" aria-labelledby="dasbor-mine">
     <h2 id="dasbor-mine">{m.dp_mine()}</h2>
-    {#if !home}
+    {#if !home && homeState === 'error'}
+      {@render loadError(homeError || m.dp_load_failed(), retryHome)}
+    {:else if !home}
       <ContentSkeleton />
     {:else if !home.communities.length}
       <p class="dasbor-muted">{m.dp_mine_none()}</p>
@@ -111,6 +171,11 @@
       </dl>
       <p class="dasbor-muted">{m.dp_keys_note_a()} <a href="/dashboard/aksara">Aksara</a>{m.dp_keys_note_b()}</p>
     </section>
+  {:else if node === null && nodeState === 'error'}
+    <section class="dasbor-section" aria-labelledby="dasbor-health">
+      <h2 id="dasbor-health">{m.dp_health()}</h2>
+      {@render loadError(nodeError || m.dp_node_failed(), retryNode)}
+    </section>
   {:else if node === null}
     <ContentSkeleton />
   {/if}
@@ -121,7 +186,6 @@
     <section class="etnos-nodata"><LayoutDashboard size={28} /><h1>{m.page_dashboard()}</h1><p>{m.dp_sign_in_hint()}</p><Button href="/login">{m.shell_login()}</Button></section>
   {:else}
     <DasborTabs current={section} {operator} />
-    {#if error}<p class="commons-alert" role="alert">{error}</p>{/if}
     {#if !operator && !['ringkasan', 'konten'].includes(section)}
       <section class="etnos-nodata"><h1>{m.page_dashboard()}</h1><p>{m.dp_node_only()}</p><Button variant="outline" href="/dashboard">{m.dp_back()}</Button></section>
     {:else if section === 'ringkasan'}
@@ -129,7 +193,9 @@
       {#if operator}
         <section class="dasbor-section" aria-labelledby="dasbor-node">
           <h2 id="dasbor-node">{m.dp_whole()}</h2>
-          {#if !node}
+          {#if !node && nodeState === 'error'}
+            {@render loadError(nodeError || m.dp_node_failed(), retryNode)}
+          {:else if !node}
             <ContentSkeleton />
           {:else}
             {@render broken(node)}
@@ -151,7 +217,13 @@
       {@render cards()}
     {:else if section === 'angka'}
       <div class="commons-page-head"><div><h1>{m.db_tab_numbers()}</h1><p class="cx-hint">{m.dp_numbers_lede()}</p></div></div>
-      {#if node}<AngkaView data={node} node />{:else}<ContentSkeleton />{/if}
+      {#if node}
+        <AngkaView data={node} node />
+      {:else if nodeState === 'error'}
+        <section class="dasbor-section">{@render loadError(nodeError || m.dp_node_failed(), retryNode)}</section>
+      {:else}
+        <ContentSkeleton />
+      {/if}
     {:else if section === 'undangan'}
       {#await import('./StudioInvites.svelte')}<ContentSkeleton />{:then module}<module.default {auth} />{/await}
     {:else if section === 'moderasi'}
@@ -178,12 +250,16 @@
   .dasbor-section h2 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.015em; line-height: 1.15; }
   .dasbor-muted { margin: 0; font-size: 13.5px; color: var(--muted-foreground); line-height: 1.45; max-width: 68ch; }
   .dasbor-muted a { color: var(--foreground); text-underline-offset: 3px; }
-  .dasbor-broken { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; color: var(--destructive); background: color-mix(in oklab, var(--destructive) 9%, transparent); }
+  .dasbor-retry { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--r-card); background: color-mix(in oklab, var(--foreground) 3%, transparent); }
+  .dasbor-retry :global(svg) { flex: none; margin-top: 2px; color: var(--muted-foreground); }
+  .dasbor-retry-body { display: grid; gap: 10px; justify-items: start; }
+  .dasbor-retry-body p { margin: 0; font-size: 14.5px; line-height: 1.45; color: var(--foreground); }
+  .dasbor-broken { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: var(--r-field); color: var(--destructive); background: color-mix(in oklab, var(--destructive) 9%, transparent); }
   .dasbor-broken :global(svg) { flex: none; margin-top: 2px; }
   .dasbor-broken div { display: grid; gap: 4px; }
   .dasbor-broken p { margin: 0; font-size: 14.5px; font-weight: 600; line-height: 1.4; }
   .dasbor-broken a { display: inline-flex; align-items: center; gap: 2px; font-size: 13.5px; color: inherit; width: fit-content; text-underline-offset: 3px; }
-  .dasbor-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+  .dasbor-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; border: 1px solid var(--border); border-radius: var(--r-card); overflow: hidden; }
   .dasbor-stats div { padding: 12px 16px 14px; display: grid; gap: 2px; }
   .dasbor-stats div + div { border-left: 1px solid var(--border); }
   .dasbor-stats dt, .dasbor-cards dt { font-size: 13.5px; color: var(--muted-foreground); }
@@ -200,7 +276,7 @@
   .dasbor-rows :global(svg) { color: var(--muted-foreground); flex: none; }
   strong.waiting, .waiting dd { color: var(--brand, var(--foreground)); }
   .dasbor-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
-  .dasbor-cards a { display: grid; gap: 14px; padding: 16px; border: 1px solid var(--border); border-radius: 16px; color: var(--foreground); text-decoration: none; height: 100%; }
+  .dasbor-cards a { display: grid; gap: 14px; padding: 16px; border: 1px solid var(--border); border-radius: var(--r-card); color: var(--foreground); text-decoration: none; height: 100%; }
   .dasbor-cards a:hover { background: color-mix(in oklab, var(--foreground) 4%, transparent); }
   .dasbor-card-head { display: grid; gap: 2px; }
   .dasbor-card-head strong { font-size: 16px; font-weight: 700; letter-spacing: -0.012em; line-height: 1.3; }

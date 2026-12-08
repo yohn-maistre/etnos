@@ -1,6 +1,7 @@
 import {PostTranslations} from '../posts/post-translation.ts'
 import { Buffer } from 'node:buffer'
 import { EtnosCore, Fault, type Community, type Actor } from './core.ts'
+import { stewardDids } from './env.ts'
 import { Social } from '../accounts/social.ts'
 import { Search } from '../posts/search.ts'
 import { Wiki } from '../knowledge/wiki.ts'
@@ -94,10 +95,12 @@ export function json(code: number, data: unknown) {
 }
 export type ApiOptions={models?:()=>Promise<Models|undefined>;newsFetcher?:typeof fetch;researchFetcher?:typeof fetch;voiceBucket?:VoiceBucket;transcribeVoice?:(bytes:Uint8Array,mime:string)=>Promise<string>;embedTexts?:Embedder;splatWorkerUrl?:string;splatSecret?:string;plantNetKey?:()=>Promise<string|undefined>|string|undefined;saluranFetcher?:typeof fetch;handleTaken?:(label:string)=>Promise<boolean|null>;situsSaas?:CfSaasClient;situsCnameTarget?:string;sourceFetcher?:SourceFetcher;residentProvider?:ResidentProvider;residentBudget?:ResidentBudget;modelRoute?:{keyless:string|null;keyed:{host:string;fast:string;synthesis:string}|null};agentAccess?:AgentAccess;decisions?:DecisionProvider;custodyFixture?:boolean;sources?:string[];runtime?:string;stewardDid?:string;catalogue?:string;authMode?:'atproto'|'local';enrollmentMode?:'open'|'invite'|'closed';principal?:(request:Request)=>Actor|undefined;writeGuard?:(request:Request)=>void}
 export function api(store: EtnosCore, options: ApiOptions = {}) {
+  const operatorDids=new Set(stewardDids(options.stewardDid))
+  const isOperator=(id:string)=>{const a=store.actor(id);return a.kind==='human'&&operatorDids.has(a.did)}
   const agents=options.agentAccess??new AgentAccess(store,{stewardDid:options.stewardDid})
   const forum=new Forum(store)
-  const periksa=new Periksa(store),kamus=new Kamus(store,kamusLexicon(),{operator:id=>!!options.stewardDid&&store.actor(id).did===options.stewardDid})
-  const localContexts=new LocalContexts(store,{operator:id=>!!options.stewardDid&&store.actor(id).did===options.stewardDid})
+  const periksa=new Periksa(store),kamus=new Kamus(store,kamusLexicon(),{operator:isOperator})
+  const localContexts=new LocalContexts(store,{operator:isOperator})
   const ask=new KamusAsk(store,kamus,kamusLexicon(),leipzigJakarta as ConceptList,viewerRecords)
   const kamusCards=new KamusCards(store,kamus,ask,kamusLexicon())
   const decisions=new Decisions(store,options.decisions),desk=new Desk(store)
@@ -122,7 +125,7 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
   const entrySource=()=>storeSource({store,groups,wiki,model,datasets,kamus,seed:withSuku(knowledgeSeed as KnowledgeSeed),catalogue:options.catalogue,localNames:id=>ask.localNames(id),lembaga,kios,events})
   const operatorReports=new OperatorReports(store,groups)
   const cetak=new Cetak(store,{kamus,wiki})
-  const silsilah=new Silsilah(store,groups,{operator:id=>!!options.stewardDid&&store.actor(id).did===options.stewardDid})
+  const silsilah=new Silsilah(store,groups,{operator:isOperator})
   cetak.register('marga',(id,printed)=>margaBook(silsilah.graph(undefined),id,store.base,printed))
   cetak.register('suku',(id,printed)=>sukuBook(silsilah.graph(undefined),id,store.base,printed))
   const deployment=new Deployment(store,groups,()=>({origin:store.base,catalogue:options.catalogue,enrollment:options.enrollmentMode,sources:options.sources,stewardDid:options.stewardDid,model:options.modelRoute?.keyed??null}))

@@ -4,7 +4,7 @@ This guide covers day-to-day operation of an ETNOS deployment: operator access, 
 
 ## Operator access
 
-One account acts as the node operator, identified by `ETNOS_STEWARD_DID` in `wrangler.web.jsonc`. Sign in with that account on the site to unlock the *Dasbor* (`/dashboard`) and operator controls on institution pages.
+One or more accounts act as node operators, listed in `ETNOS_STEWARD_DID` in `wrangler.web.jsonc` as a single DID or a comma-separated list of DIDs. Sign in with any listed account on the site to unlock the *Dasbor* (`/dashboard`) and operator controls on institution pages.
 
 Never store secrets, operator tokens, invite codes, or key files in the repository. Keep them in Cloudflare Worker secrets, GitHub Actions secrets, or the Dasbor service-keys screen.
 

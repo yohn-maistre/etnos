@@ -628,4 +628,49 @@ test('first-run readiness tracks public logo, about, contacts, 3 photos and 1 ev
   }
 })
 
+test('comma-separated operator DIDs allow any listed operator to activate and rename Situs and refuse others', async () => {
+  const s = new Etnos(':memory:', 'https://situs.example')
+  try {
+    const op1 = s.provision('did:web:op1.example', 'Operator 1 fixture')
+    const op2 = s.provision('did:web:op2.example', 'Operator 2 fixture')
+    const steward = s.provision('did:web:steward.example', 'Steward fixture')
+    const visitor = s.provision('did:web:visitor.example', 'Visitor fixture')
+    const rawDids = `  ${op1.actor.did} , , ${op2.actor.did} , ${op1.actor.did}  `
+    const handler = api(s, { stewardDid: rawDids })
+    const call = async (token: string | null, path: string, body?: unknown) => {
+      const r = await handler(
+        new Request(
+          s.base + path,
+          body === undefined
+            ? { headers: token ? { authorization: 'Bearer ' + token } : {} }
+            : { method: 'POST', headers: { ...(token ? { authorization: 'Bearer ' + token } : {}), 'content-type': 'application/json' }, body: JSON.stringify(body) },
+        ),
+      )
+      return { status: r.status, body: await r.json().catch(() => null) as Record<string, any> }
+    }
+    const created = await call(steward.token, '/v1/groups', { title: 'Sanggar Multi Operator', description: 'Fixture', kind: 'institution', visibility: 'public' })
+    assert.equal(created.status, 200)
+    const gid = created.body.id as string
+    assert.equal((await call(steward.token, `/v1/groups/${gid}/situs`, { name: 'sanggar-multi', config: config() })).status, 200)
 
+    // Non-operators (steward and visitor) cannot activate or rename.
+    assert.equal((await call(steward.token, `/v1/groups/${gid}/situs/active`, { active: true })).status, 403)
+    assert.equal((await call(visitor.token, `/v1/groups/${gid}/situs/active`, { active: true })).status, 403)
+
+    // First operator activates, second operator renames and reads deployment etnos.yaml.
+    const activated = await call(op1.token, `/v1/groups/${gid}/situs/active`, { active: true })
+    assert.equal(activated.status, 200)
+    assert.equal(activated.body.active, true)
+    assert.equal((await call(steward.token, `/v1/groups/${gid}/situs/rename`, { name: 'sanggar-baru' })).status, 403)
+    const renamed = await call(op2.token, `/v1/groups/${gid}/situs/rename`, { name: 'sanggar-baru' })
+    assert.equal(renamed.status, 200)
+    assert.equal(renamed.body.name, 'sanggar-baru')
+
+    const yaml = await call(op2.token, '/v1/deployment/etnos-yaml')
+    assert.equal(yaml.status, 200)
+    assert.equal(yaml.body.file.operator.did, `${op1.actor.did}, ${op2.actor.did}`)
+    assert.equal((await call(steward.token, '/v1/deployment/etnos-yaml')).status, 403)
+  } finally {
+    s.close()
+  }
+})

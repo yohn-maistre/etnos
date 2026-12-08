@@ -4,6 +4,7 @@ import {NodeOAuthClient,JoseKey,type NodeSavedState,type NodeSavedSession,type R
 import {Agent} from '@atproto/api'
 import {DidResolverCommon,DidPlcMethod,DidWebMethod} from '@atproto-labs/did-resolver'
 import {EtnosCore,Fault,type Actor} from '../core/core.ts'
+import {stewardDids} from '../core/env.ts'
 import {json,body as readBody} from '../core/api.ts'
 import {signGrant,linkKeyBytes} from '../../packages/pds/src/host/link-grant.ts'
 import {PushCenter,pushInput,type PushInput} from './push.ts'
@@ -141,11 +142,13 @@ export class OAuthRecords {
 export class BrowserAuth {
   private store:EtnosCore
   private config:OAuthConfiguration
+  private readonly stewardDids:string[]
+  private readonly stewardSet:Set<string>
   readonly records:OAuthRecords
   readonly client:NodeOAuthClient
   /** Request-side push only (subscribe, forget, queue); the node's PushCenter sends. */
   private push:PushCenter
-  private constructor(store:EtnosCore,config:OAuthConfiguration,records:OAuthRecords,client:NodeOAuthClient){this.store=store;this.config=config;this.records=records;this.client=client;this.push=new PushCenter(store,()=>null)}
+  private constructor(store:EtnosCore,config:OAuthConfiguration,records:OAuthRecords,client:NodeOAuthClient){this.store=store;this.config=config;this.stewardDids=stewardDids(config.stewardDid);this.stewardSet=new Set(this.stewardDids);this.records=records;this.client=client;this.push=new PushCenter(store,()=>null)}
   static async create(store:EtnosCore,config:OAuthConfiguration,fetcher?:Fetch){
     if(new URL(config.origin).protocol!=='https:' || new URL(config.origin).origin!==store.base)throw Error('OAuth requires the canonical HTTPS origin')
     const records=new OAuthRecords(store,config.sealKey),key=await JoseKey.fromJWK(config.privateJwk,'strata-signing-1')
@@ -175,7 +178,14 @@ export class BrowserAuth {
     inst.syncBootstrappedSpaces()
     return inst
   }
-  private allowed(did:string){return !!this.config.stewardDid && (did===this.config.stewardDid || !!this.store.get('SELECT 1 FROM enrollment_allowlist WHERE did=?',did))}
+  private allowed(did:string){return this.stewardDids.length>0 && (this.stewardSet.has(did) || !!this.store.get('SELECT 1 FROM enrollment_allowlist WHERE did=?',did))}
+  private operatorActors():Actor[]{
+    if(!this.stewardDids.length)return []
+    const qs=this.stewardDids.map(()=>'?').join(',')
+    const rows=this.store.all<Actor>(`SELECT * FROM actors WHERE kind='human' AND did IN (${qs})`,...this.stewardDids)
+    const byDid=new Map(rows.map(a=>[a.did,a]))
+    return this.stewardDids.map(d=>byDid.get(d)).filter((a):a is Actor=>!!a)
+  }
   private enrollmentMode(){return this.config.enrollmentMode??'invite'}
   /** Whether a DID document names this node's own identity host as its PDS. */
   private onOwnHost(doc:{service?:unknown}){
@@ -191,7 +201,7 @@ export class BrowserAuth {
     return url.origin
   }
   private enrollmentSteward(){
-    const actor=this.store.get<Actor>("SELECT * FROM actors WHERE did=? AND kind='human'",this.config.stewardDid)
+    const actor=this.operatorActors()[0]
     if(!actor)throw new Fault(503,'Enrollment is being configured')
     return actor
   }
@@ -247,11 +257,11 @@ export class BrowserAuth {
     })
     return done?{...made,requestId:id,name:row.name,contact:row.contact}:undefined
   }
-  /** The node's operator: the steward DID, a person. Signing in (operatorAllowed) is not enough. */
-  isOperator(actorId:string){const a=this.store.get<Actor>('SELECT * FROM actors WHERE id=?',actorId);return !!a&&a.kind==='human'&&!!this.config.stewardDid&&a.did===this.config.stewardDid}
+  /** The node's operator: any configured steward DID, a person. Signing in (operatorAllowed) is not enough. */
+  isOperator(actorId:string){const a=this.store.get<Actor>('SELECT * FROM actors WHERE id=?',actorId);return !!a&&a.kind==='human'&&this.stewardSet.has(a.did)}
   private steward(request:Request){
     this.writeGuard(request);const current=this.session(request)!
-    if(current.actor.did!==this.config.stewardDid)throw new Fault(403,'Node steward required')
+    if(!this.stewardSet.has(current.actor.did))throw new Fault(403,'Node steward required')
     return current
   }
   /** Reads need the steward's session only: a browser sends no Origin or confirmation header on a plain GET,
@@ -259,7 +269,7 @@ export class BrowserAuth {
   private readSteward(request:Request){
     const current=this.session(request)
     if(!current)throw new Fault(401,'Authentication required')
-    if(current.actor.did!==this.config.stewardDid)throw new Fault(403,'Node steward required')
+    if(!this.stewardSet.has(current.actor.did))throw new Fault(403,'Node steward required')
     return current
   }
   private session(request:Request){
@@ -299,7 +309,7 @@ export class BrowserAuth {
     if(path==='/oauth/jwks.json' && request.method==='GET')return json(200,this.client.jwks)
     if(!path.startsWith('/auth/'))return undefined
     try{
-      if(path==='/auth/options' && request.method==='GET')return json(200,{provider:'bluesky',enrollment:this.config.stewardDid?this.enrollmentMode():'closed',accountHost:this.accountHost()??null,hostInvites:this.hostLinks(),minimumAge:signupMinimumAge(this.store)})
+      if(path==='/auth/options' && request.method==='GET')return json(200,{provider:'bluesky',enrollment:this.stewardDids.length?this.enrollmentMode():'closed',accountHost:this.accountHost()??null,hostInvites:this.hostLinks(),minimumAge:signupMinimumAge(this.store)})
       // The /gabung page asks whether its link still works before showing the ways to join. Nothing else is told.
       if(path==='/auth/invite-check' && request.method==='POST'){
         if(request.headers.get('origin')!==this.config.origin)throw new Fault(403,'Origin not allowed')
@@ -324,9 +334,8 @@ export class BrowserAuth {
           this.store.run('INSERT INTO invite_requests(id,name,contact,reason,created) VALUES(?,?,?,?,?)',id,name,contact,reason,this.store.clock())
         })
         if(push)this.push.subscribe({requestId:id},push)
-        // The operator hears about it by push, batched (src/accounts/push.ts).
-        const operator=this.store.get<{id:string}>("SELECT id FROM actors WHERE did=? AND kind='human'",this.config.stewardDid)
-        if(operator)this.push.queueSteward(operator.id,'invite',id)
+        // Operators hear about it by push, batched (src/accounts/push.ts).
+        for(const operator of this.operatorActors())this.push.queueSteward(operator.id,'invite',id)
         return json(200,{ok:true,notify:!!push})
       }
       if(path==='/auth/invite-requests' && request.method==='GET'){
@@ -375,7 +384,7 @@ export class BrowserAuth {
       if(path==='/auth/me' && request.method==='GET'){
         const current=this.session(request)
         const firstRun=!!current&&current.actor.kind==='human'&&!this.store.get('SELECT 1 FROM first_run_done WHERE actor_id=?',current.actor.id)
-        return json(200,current?{actor:{id:current.actor.id,did:current.actor.did,name:current.actor.name,kind:current.actor.kind},csrf:current.session.csrf,expires:current.session.expires,steward:current.actor.did===this.config.stewardDid,firstRun}:{actor:null,csrf:null,steward:false})
+        return json(200,current?{actor:{id:current.actor.id,did:current.actor.did,name:current.actor.name,kind:current.actor.kind},csrf:current.session.csrf,expires:current.session.expires,steward:this.stewardSet.has(current.actor.did),firstRun}:{actor:null,csrf:null,steward:false})
       }
       // The first-run screen was shown (finished or skipped); it does not come back for this account.
       if(path==='/auth/first-run' && request.method==='POST'){
@@ -386,7 +395,7 @@ export class BrowserAuth {
       if(path==='/auth/start' && request.method==='POST'){
         if(request.headers.get('origin')!==this.config.origin)throw new Fault(403,'Origin not allowed')
         this.limit(request);this.records.cleanup()
-        if(!this.config.stewardDid)throw new Fault(503,'Steward identity has not been configured')
+        if(!this.stewardDids.length)throw new Fault(503,'Steward identity has not been configured')
         if(request.headers.get('content-type')?.split(';')[0]!=='application/json')throw new Fault(415,'JSON required')
         const body=await readBody(request,1000)
         const context:FlowContext={browser:'',returnTo:returnPath(body.returnTo)}
@@ -491,7 +500,7 @@ export class BrowserAuth {
           try{await this.client.revoke(session.did)}catch{/* Local denial still applies. */}
           this.records.del('session',session.did);throw error
         }
-        if(actor.did===this.config.stewardDid)this.bootstrap(actor.id)
+        if(this.stewardSet.has(actor.did))this.bootstrap(actor.id)
         this.joinDefaultSquare(actor.id)
         const response=new Response(null,{status:303,headers:{location:returnPath(context.returnTo), 'cache-control':'no-store','referrer-policy':'no-referrer'}})
         response.headers.append('set-cookie',setCookie(SESSION_COOKIE,sid,86400));response.headers.append('set-cookie',setCookie(FLOW_COOKIE,'',0));return response
@@ -505,7 +514,7 @@ export class BrowserAuth {
       }
       if(path==='/auth/invite' && request.method==='POST'){
         this.writeGuard(request);const current=this.session(request)!
-        if(current.actor.did!==this.config.stewardDid)throw new Fault(403,'Node steward required')
+        if(!this.stewardSet.has(current.actor.did))throw new Fault(403,'Node steward required')
         const body=await readBody(request,1000)
         if(typeof body.handle!=='string'||body.handle.length>253)throw new Fault(400,'Full AT handle required')
         const identity=await this.client.identityResolver.resolve(body.handle)

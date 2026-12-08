@@ -13,6 +13,7 @@
  * - changed in Studio, Agen & koneksi: the model provider and model names. The key itself is added there too.
  */
 import { Fault, type EtnosCore } from '../core/core.ts'
+import { stewardDids } from '../core/env.ts'
 import type { Groups } from '../community/groups.ts'
 import { check } from '../core/schema-check.ts'
 import { parse, stringify, YamlError } from '../core/yaml.ts'
@@ -145,7 +146,7 @@ export class Deployment {
       ...(i.enrollment ? { enrollment: i.enrollment } : {}),
       news: { sources: i.sources ?? [] },
       model: { provider: i.model?.host ?? 'workers-ai', fast: i.model?.fast ?? null, synthesis: i.model?.synthesis ?? null },
-      operator: { name: operator.name ?? '', email: operator.email ?? '', url: operator.url ?? '', did: i.stewardDid ?? '' },
+      operator: { name: operator.name ?? '', email: operator.email ?? '', url: operator.url ?? '', did: stewardDids(i.stewardDid).join(', ') },
       signup: { minimumAge: (st.get('signup.minimumAge') as number) ?? DEFAULT_MINIMUM_AGE },
       kios: { rules: (st.get('kios.rules') as KiosRuleWords[]) ?? DEFAULT_KIOS_RULES },
     }

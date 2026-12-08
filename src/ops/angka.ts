@@ -44,16 +44,51 @@ export const dayOf = (t: number) => new Date(t).toISOString().slice(0, 10)
 const monthOf = (t: number) => new Date(t).toISOString().slice(0, 7)
 const scopeKey = (scope: Scope) => scope.kind === 'node' ? 'node' : 'c:' + scope.id
 
+type NodeSqlSnapshot = {
+  at: number
+  day: string
+  version: number | undefined
+  communities: { id: string; title: string; visibility: string; activeWeek: Range; postsWeek: Count }[]
+  shaped: {
+    active: { day: Range; week: Range; month: Range }
+    series: { day: string; people: Count }[]
+    week: Record<Metric, Count>
+    month: Record<Metric, Count>
+    totals: { members: Count; pushSubscribers: Count }
+  }
+  series: { day: string; people: number }[]
+  members: number
+  waiting: { inviteRequests: number; reports: number }
+}
+
+const SQL_CHUNK = 200
+
+function chunks<T>(items: readonly T[], size = SQL_CHUNK): T[][] {
+  const out: T[][] = []
+  for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size))
+  return out
+}
+
 export class Angka {
   private s: EtnosCore
   private isOperator: (actorId: string) => boolean
   private cost: () => CostReport | null
+  private cacheTtlMs: number
+  private cacheVersion?: () => number
+  private nodeCache: NodeSqlSnapshot | null = null
   private key: { month: string; secret: string } | null = null
   private seen = new Set<string>()
   private maintained = ''
-  constructor(s: EtnosCore, options: { isOperator: (actorId: string) => boolean; cost?: () => CostReport | null }) {
-    this.s = s; this.isOperator = options.isOperator; this.cost = options.cost ?? (() => null)
+  constructor(s: EtnosCore, options: { isOperator: (actorId: string) => boolean; cost?: () => CostReport | null; cache?: { ttlMs: number; version?: () => number } }) {
+    this.s = s
+    this.isOperator = options.isOperator
+    this.cost = options.cost ?? (() => null)
+    this.cacheTtlMs = Math.max(0, options.cache?.ttlMs ?? 0)
+    this.cacheVersion = options.cache?.version
   }
+
+  /** Clear cached node snapshot (called on local writes or externally if needed). */
+  invalidate() { this.nodeCache = null }
 
   // ---- Recording -------------------------------------------------------------------------------------------------
 
@@ -76,19 +111,23 @@ export class Angka {
     const now = this.s.clock(), day = dayOf(now)
     if (this.maintained !== day) { this.maintain(); this.seen.clear() }
     const secret = this.secret(now)
+    let wrote = false
     for (const scope of communityId ? ['node', 'c:' + communityId] : ['node']) {
       const hash = createHmac('sha256', secret).update(scope + '\n' + actorId).digest('base64url').slice(0, 22)
       const mark = scope + '\n' + hash
       if (this.seen.has(mark)) continue
       this.s.run('INSERT OR IGNORE INTO activity_seen(scope,day,hash) VALUES(?,?,?)', scope, day, hash)
+      wrote = true
       if (this.seen.size > 20000) this.seen.clear()
       this.seen.add(mark)
     }
+    if (wrote) this.nodeCache = null
   }
 
   /** A model call through the node's own model route (node scope only: the call names no community). */
   countModelCall() {
     this.s.run("INSERT INTO metric_days VALUES('node','model_calls',?,1) ON CONFLICT(scope,metric,day) DO UPDATE SET n=n+1", dayOf(this.s.clock()))
+    this.nodeCache = null
   }
 
   /** Once a day: keep the finished days' counts, then delete hashes and keys older than 31 days. */
@@ -103,6 +142,7 @@ export class Angka {
     })
     if (this.key && !s.get('SELECT 1 FROM activity_keys WHERE month=?', this.key.month)) this.key = null
     this.maintained = today
+    this.nodeCache = null
   }
 
   // ---- Access ----------------------------------------------------------------------------------------------------
@@ -132,19 +172,23 @@ export class Angka {
     const rows = this.s.all<{ m: string; n: number }>('SELECT substr(day,1,7) m,count(DISTINCT hash) n FROM activity_seen WHERE scope=? AND day>=? GROUP BY m', scopeKey(scope), dayOf(now - (days - 1) * DAY))
     return { low: Math.max(0, ...rows.map(r => r.n)), high: rows.reduce((n, r) => n + r.n, 0) }
   }
-  /** People active each day, oldest first, for the last `days` days (today so far last). */
-  private daily(scope: Scope, days: number) {
-    const now = this.s.clock(), since = dayOf(now - (days - 1) * DAY), key = scopeKey(scope)
+  /** People active each day, oldest first, for the last `days` days (today so far last), plus today's live count. */
+  private dailyWithLive(scope: Scope, days: number) {
+    const now = this.s.clock(), today = dayOf(now), since = dayOf(now - (days - 1) * DAY), key = scopeKey(scope)
     const live = new Map(this.s.all<{ day: string; n: number }>('SELECT day,count(*) n FROM activity_seen WHERE scope=? AND day>=? GROUP BY day', key, since).map(r => [r.day, r.n]))
     const kept = new Map(this.s.all<{ day: string; people: number }>('SELECT day,people FROM activity_days WHERE scope=? AND day>=?', key, since).map(r => [r.day, r.people]))
-    const out: { day: string; people: number }[] = []
-    for (let i = days - 1; i >= 0; i--) { const d = dayOf(now - i * DAY); out.push({ day: d, people: live.get(d) ?? kept.get(d) ?? 0 }) }
-    return out
+    const series: { day: string; people: number }[] = []
+    for (let i = days - 1; i >= 0; i--) { const d = dayOf(now - i * DAY); series.push({ day: d, people: live.get(d) ?? kept.get(d) ?? 0 }) }
+    let hasFuture = false
+    for (const d of live.keys()) if (d > today) { hasFuture = true; break }
+    return { series, todayLive: live.get(today) ?? 0, hasFuture }
   }
+  private daily(scope: Scope, days: number) { return this.dailyWithLive(scope, days).series }
   private sums(scope: Scope) {
     const now = this.s.clock(), week = dayOf(now - 6 * DAY), month = dayOf(now - 29 * DAY)
     const rows = this.s.all<{ metric: string; w: number; m: number }>('SELECT metric,sum(CASE WHEN day>=? THEN n ELSE 0 END) w,sum(n) m FROM metric_days WHERE scope=? AND day>=? GROUP BY metric', week, scopeKey(scope), month)
-    const pick = (field: 'w' | 'm') => Object.fromEntries(METRICS.map(k => [k, rows.find(r => r.metric === k)?.[field] ?? 0])) as Record<Metric, number>
+    const byMetric = new Map(rows.map(r => [r.metric, r]))
+    const pick = (field: 'w' | 'm') => Object.fromEntries(METRICS.map(k => [k, byMetric.get(k)?.[field] ?? 0])) as Record<Metric, number>
     return { week: pick('w'), month: pick('m') }
   }
 
@@ -158,16 +202,18 @@ export class Angka {
     const pushSubscribers = communityId
       ? s.get<{ n: number }>('SELECT count(DISTINCT p.actor_id) n FROM push_subscriptions p JOIN memberships m ON m.actor_id=p.actor_id AND m.community_id=? AND m.active=1 WHERE p.expires>?', communityId, now)!.n
       : s.get<{ n: number }>('SELECT count(DISTINCT actor_id) n FROM push_subscriptions WHERE actor_id IS NOT NULL AND expires>?', now)!.n
+    const { series, todayLive, hasFuture } = this.dailyWithLive(scope, 30)
+    const dayActive = hasFuture ? this.uniques(scope, 1) : { low: todayLive, high: todayLive }
     return {
-      active: { day: this.uniques(scope, 1), week: this.uniques(scope, 7), month: this.uniques(scope, 30) },
-      series: this.daily(scope, 30),
+      active: { day: dayActive, week: this.uniques(scope, 7), month: this.uniques(scope, 30) },
+      series,
       sums: this.sums(scope),
       totals: { members, pushSubscribers },
     }
   }
 
-  private shape(scope: Scope) {
-    const m = this.mask(scope), r = this.raw(scope)
+  private shapeFrom(scope: Scope, r: ReturnType<Angka['raw']>) {
+    const m = this.mask(scope)
     const range = (x: { low: number; high: number }): Range => ({ low: m(x.low), high: m(x.high) })
     const counts = (x: Record<Metric, number>) => Object.fromEntries(Object.entries(x).filter(([k]) => scope.kind === 'node' || !['people', 'model_calls', 'invite_requests'].includes(k)).map(([k, v]) => [k, m(v)])) as Record<Metric, Count>
     return {
@@ -176,6 +222,19 @@ export class Angka {
       week: counts(r.sums.week), month: counts(r.sums.month),
       totals: { members: m(r.totals.members), pushSubscribers: m(r.totals.pushSubscribers) },
     }
+  }
+
+  private shape(scope: Scope) { return this.shapeFrom(scope, this.raw(scope)) }
+
+  /** Open report counts per community, for current stewards only. */
+  private openReportsByCommunity(ids: readonly string[]) {
+    const out = new Map<string, number>()
+    for (const part of chunks(ids)) {
+      const qs = part.map(() => '?').join(',')
+      for (const r of this.s.all<{ community_id: string; n: number }>(`SELECT p.community_id,count(*) n FROM reports r JOIN posts p ON p.id=r.post_id WHERE p.community_id IN (${qs}) AND r.state='open' GROUP BY p.community_id`, ...part))
+        out.set(r.community_id, r.n)
+    }
+    return out
   }
 
   /** What waits for a decision. Exact numbers: the steward can open each queue and read every item in it. */
@@ -187,20 +246,63 @@ export class Angka {
     }
     return {
       joinRequests: s.get<{ n: number }>("SELECT count(*) n FROM join_requests WHERE community_id=? AND state='pending'", scope.id)!.n,
-      reports: s.get<{ n: number }>("SELECT count(*) n FROM reports r JOIN posts p ON p.id=r.post_id WHERE p.community_id=? AND r.state='open'", scope.id)!.n,
+      reports: this.openReportsByCommunity([scope.id]).get(scope.id) ?? 0,
     }
+  }
+
+  /** Fold per-month unique rows into a { low, high } range per scope. */
+  private foldUniques(rows: { scope: string; m: string; n: number }[]) {
+    const byScope = new Map<string, { low: number; high: number }>()
+    for (const r of rows) {
+      const cur = byScope.get(r.scope)
+      if (!cur) byScope.set(r.scope, { low: r.n, high: r.n })
+      else { cur.low = Math.max(cur.low, r.n); cur.high += r.n }
+    }
+    return byScope
+  }
+
+  /** Build the SQL-derived node snapshot in O(1) batched queries instead of 2N per-community scans. */
+  private computeNodeSql(now: number, version: number | undefined): NodeSqlSnapshot {
+    const scope: Scope = { kind: 'node' }, s = this.s, week = dayOf(now - 6 * DAY)
+    const rows = s.all<{ id: string; title: string; visibility: string }>('SELECT id,title,visibility FROM communities WHERE COALESCE(archived,0)=0 ORDER BY title')
+    const activeByScope = rows.length
+      ? this.foldUniques(s.all<{ scope: string; m: string; n: number }>("SELECT scope,substr(day,1,7) m,count(DISTINCT hash) n FROM activity_seen WHERE day>=? AND scope>='c:' AND scope<'c;' GROUP BY scope,m", week))
+      : new Map<string, { low: number; high: number }>()
+    const postsByScope = rows.length
+      ? new Map(s.all<{ scope: string; n: number }>("SELECT scope,sum(n) n FROM metric_days WHERE day>=? AND scope>='c:' AND scope<'c;' AND metric IN ('posts','replies') GROUP BY scope", week).map(r => [r.scope, r.n]))
+      : new Map<string, number>()
+    const communities = rows.map(c => {
+      const one: Scope = { kind: 'community', id: c.id }, key = 'c:' + c.id, m = this.mask(one)
+      const w = activeByScope.get(key) ?? { low: 0, high: 0 }
+      const posts = postsByScope.get(key) ?? 0
+      return { id: c.id, title: c.title, visibility: c.visibility, activeWeek: { low: m(w.low), high: m(w.high) }, postsWeek: m(posts) }
+    })
+    const rawNode = this.raw(scope)
+    const shaped = this.shapeFrom(scope, rawNode)
+    const waiting = this.waiting(scope) as { inviteRequests: number; reports: number }
+    return { at: now, day: dayOf(now), version, communities, shaped, series: rawNode.series, members: rawNode.totals.members, waiting }
   }
 
   /** The whole node, for the operator: every count, the free plan's meter, the capacity estimate, every community. */
   node(viewerId: string | undefined) {
     this.requireOperator(viewerId)
-    const scope: Scope = { kind: 'node' }, s = this.s
+    const now = this.s.clock(), today = dayOf(now), version = this.cacheVersion?.()
+    let snap = this.nodeCache
+    const valid = !!snap && this.cacheTtlMs > 0 && now >= snap.at && now - snap.at < this.cacheTtlMs && snap.day === today && (!this.cacheVersion || snap.version === version)
+    if (!valid) {
+      snap = this.computeNodeSql(now, version)
+      if (this.cacheTtlMs > 0) this.nodeCache = snap
+    }
     const cost = this.cost()
-    const communities = s.all<{ id: string; title: string; visibility: string }>('SELECT id,title,visibility FROM communities WHERE COALESCE(archived,0)=0 ORDER BY title').map(c => {
-      const one: Scope = { kind: 'community', id: c.id }, m = this.mask(one), w = this.uniques(one, 7), sums = this.sums(one).week
-      return { id: c.id, title: c.title, visibility: c.visibility, activeWeek: { low: m(w.low), high: m(w.high) }, postsWeek: m(sums.posts + sums.replies) }
-    })
-    return { scope: { kind: 'node' as const }, asOf: s.clock(), ...this.shape(scope), waiting: this.waiting(scope), cost, capacity: this.capacity(cost), communities }
+    return {
+      scope: { kind: 'node' as const },
+      asOf: now,
+      ...snap!.shaped,
+      waiting: snap!.waiting,
+      cost,
+      capacity: this.capacity(cost, { series: snap!.series, members: snap!.members }),
+      communities: snap!.communities,
+    }
   }
 
   /** One community, for its current stewards and the operator. Small counts show as "<5". */
@@ -210,15 +312,42 @@ export class Angka {
     return { scope: { kind: 'community' as const, id: c.id, title: c.title, visibility: c.visibility }, asOf: this.s.clock(), ...this.shape(scope), waiting: this.waiting(scope) }
   }
 
-  /** One card per community the viewer looks after now. */
+  /** One card per community the viewer looks after now. Batched across communities to avoid N+1 scans. */
   stewarded(viewerId: string | undefined) {
     if (!viewerId) throw new Fault(401, 'Authentication required')
     const s = this.s
     if (s.actor(viewerId).kind !== 'human') return []
-    return s.all<{ id: string; title: string; visibility: string; role: string }>(`SELECT c.id,c.title,c.visibility,m.role FROM communities c JOIN memberships m ON m.community_id=c.id
-      WHERE m.actor_id=? AND m.active=1 AND m.role IN ('owner','moderator') AND COALESCE(c.archived,0)=0 ORDER BY c.title`, viewerId).map(c => {
-      const scope: Scope = { kind: 'community', id: c.id }, m = this.mask(scope), w = this.uniques(scope, 7), sums = this.sums(scope).week
-      return { id: c.id, title: c.title, visibility: c.visibility, role: c.role, activeWeek: { low: m(w.low), high: m(w.high) }, newMembersWeek: m(sums.members), waiting: this.waiting(scope) }
+    const rows = s.all<{ id: string; title: string; visibility: string; role: string }>(`SELECT c.id,c.title,c.visibility,m.role FROM communities c JOIN memberships m ON m.community_id=c.id
+      WHERE m.actor_id=? AND m.active=1 AND m.role IN ('owner','moderator') AND COALESCE(c.archived,0)=0 ORDER BY c.title`, viewerId)
+    if (!rows.length) return []
+    const week = dayOf(s.clock() - 6 * DAY)
+    const activeByScope = new Map<string, { low: number; high: number }>()
+    const membersByScope = new Map<string, number>()
+    const joinsById = new Map<string, number>()
+    const reportsById = this.openReportsByCommunity(rows.map(r => r.id))
+    for (const part of chunks(rows)) {
+      const ids = part.map(r => r.id)
+      const scopes = ids.map(id => 'c:' + id)
+      const qs = ids.map(() => '?').join(',')
+      for (const [k, v] of this.foldUniques(s.all<{ scope: string; m: string; n: number }>(`SELECT scope,substr(day,1,7) m,count(DISTINCT hash) n FROM activity_seen WHERE scope IN (${qs}) AND day>=? GROUP BY scope,m`, ...scopes, week)))
+        activeByScope.set(k, v)
+      for (const r of s.all<{ scope: string; n: number }>(`SELECT scope,sum(n) n FROM metric_days WHERE scope IN (${qs}) AND metric='members' AND day>=? GROUP BY scope`, ...scopes, week))
+        membersByScope.set(r.scope, r.n)
+      for (const r of s.all<{ community_id: string; n: number }>(`SELECT community_id,count(*) n FROM join_requests WHERE community_id IN (${qs}) AND state='pending' GROUP BY community_id`, ...ids))
+        joinsById.set(r.community_id, r.n)
+    }
+    return rows.map(c => {
+      const scope: Scope = { kind: 'community', id: c.id }, key = 'c:' + c.id, m = this.mask(scope)
+      const w = activeByScope.get(key) ?? { low: 0, high: 0 }
+      return {
+        id: c.id,
+        title: c.title,
+        visibility: c.visibility,
+        role: c.role,
+        activeWeek: { low: m(w.low), high: m(w.high) },
+        newMembersWeek: m(membersByScope.get(key) ?? 0),
+        waiting: { joinRequests: joinsById.get(c.id) ?? 0, reports: reportsById.get(c.id) ?? 0 },
+      }
     })
   }
 
@@ -226,10 +355,11 @@ export class Angka {
    * How many daily visitors and members fit the free plan and Workers Paid, from the requests and rows each active
    * person needed on each of the last 7 full days. A range: the lowest and highest of the 7 days.
    */
-  capacity(cost: CostReport | null) {
+  capacity(cost: CostReport | null, precomputed?: { series: { day: string; people: number }[]; members: number }) {
     const s = this.s, today = dayOf(s.clock())
     if (!cost) return { ready: false as const, days: 0 }
-    const people = new Map(this.daily({ kind: 'node' }, 8).map(d => [d.day, d.people]))
+    const series = precomputed ? precomputed.series.slice(-8) : this.daily({ kind: 'node' }, 8)
+    const people = new Map(series.map(d => [d.day, d.people]))
     const days = cost.days.filter(d => d.day < today && (people.get(d.day) ?? 0) > 0).slice(0, 7)
     if (days.length < 7) return { ready: false as const, days: days.length }
     const per = days.map(d => { const n = people.get(d.day)!; return { requests: (d.requests + d.alarms) / n, rowsRead: d.rowsRead / n, rowsWritten: d.rowsWritten / n, people: n } })
@@ -240,7 +370,7 @@ export class Angka {
       const by = { requests: limits.requests / worst.requests, rowsRead: limits.rowsRead / Math.max(worst.rowsRead, 1e-9), rowsWritten: limits.rowsWritten / Math.max(worst.rowsWritten, 1e-9) }
       return (Object.entries(by).sort((a, b) => a[1] - b[1])[0][0]) as 'requests' | 'rowsRead' | 'rowsWritten'
     }
-    const members = s.get<{ n: number }>("SELECT count(*) n FROM actors WHERE kind='human'")!.n
+    const members = precomputed ? precomputed.members : s.get<{ n: number }>("SELECT count(*) n FROM actors WHERE kind='human'")!.n
     const averageActive = per.reduce((n, p) => n + p.people, 0) / per.length
     const membersPerActive = Math.max(1, members / averageActive)
     const free = FREE_TIER, paidDaily = { requests: PAID_PLAN.included.requests / 30, rowsRead: PAID_PLAN.included.rowsRead / 30, rowsWritten: PAID_PLAN.included.rowsWritten / 30 }

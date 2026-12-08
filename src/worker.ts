@@ -12,7 +12,7 @@ import {Discovery,sourceFetcher} from './news/discovery.ts'
 import {Resident,parseResidentWork,residentBudget,type ResidentWork} from './aksara/resident.ts'
 import {piResidentProvider} from './aksara/resident-provider.ts'
 import {defaultModel,effectiveEnv,keyedProvider,listingEnv,modelGateway,modelRoute,nodeModels,providerModels,validKeyInput,validModelChoice,type ModelChoice,type ModelEnv,type StoredKey} from './aksara/models.ts'
-import {etnosEnv,type EtnosEnv} from './core/env.ts'
+import {etnosEnv,stewardDids,type EtnosEnv} from './core/env.ts'
 import {SERVICES,service,serviceStatus,storageName,validServiceKey,effectiveServiceKey,type ServiceKey} from './ops/service-keys.ts'
 import {PushCenter,type BrokeKind} from './accounts/push.ts'
 import {Angka,requestCommunity} from './ops/angka.ts'
@@ -58,7 +58,7 @@ export class StrataNode extends DurableObject<Cloudflare.Env> {
       const core=this.nodeCore=new EtnosCore(database,env.ETNOS_ORIGIN,()=>Date.now(),{collection:env.ETNOS_COLLECTION})
       this.push=new PushCenter(core,()=>vapidKeys(env))
       this.push.isOperator=id=>this.isOperator(id)
-      this.angka=new Angka(core,{isOperator:id=>this.isOperator(id),cost:()=>this.meter.report()})
+      this.angka=new Angka(core,{isOperator:id=>this.isOperator(id),cost:()=>this.meter.report(),cache:{ttlMs:15000,version:()=>database.usage.rowsWritten}})
       this.events=new Events(core)
       const sourceOrigins=(env.ETNOS_SOURCE_ORIGINS??'').split(',').map(x=>x.trim()).filter(Boolean)
       const acquire=sourceOrigins.length?sourceFetcher(sourceOrigins):undefined
@@ -246,10 +246,15 @@ export class StrataNode extends DurableObject<Cloudflare.Env> {
   /** For the model gateway (a binding, never a public route): the Studio key and the model choice. */
   async modelSettings():Promise<{stored:StoredKey|null;choice:ModelChoice|null}>{return {stored:(await this.ctx.storage.get<StoredKey>('model-key'))??null,choice:await this.modelChoice()}}
   private async modelState(){const {stored,choice}=await this.modelSettings();return {stored,choice,env:effectiveEnv(this.config as unknown as ModelEnv,stored,choice)}}
-  /** The operator's actor, for pushes about the node. */
-  private operatorId(){const did=this.config.ETNOS_STEWARD_DID;return did?this.nodeCore?.get<{id:string}>("SELECT id FROM actors WHERE did=? AND kind='human'",did)?.id:undefined}
-  /** "Something broke": a push to the operator, at most once a day per kind (src/accounts/push.ts). Never breaks the caller. */
-  private broke(kind:BrokeKind){try{this.push?.queueBroke(this.operatorId(),kind)}catch{/* A failed alert must not fail what it reports on. */}}
+  /** The operators' actors, for pushes about the node. */
+  private operatorIds(){
+    const dids=stewardDids(this.config.ETNOS_STEWARD_DID)
+    if(!dids.length||!this.nodeCore)return []
+    const qs=dids.map(()=>'?').join(',')
+    return this.nodeCore.all<{id:string}>(`SELECT id FROM actors WHERE kind='human' AND did IN (${qs})`,...dids).map(r=>r.id)
+  }
+  /** "Something broke": a push to every operator, at most once a day per kind (src/accounts/push.ts). Never breaks the caller. */
+  private broke(kind:BrokeKind){try{this.push?.queueBroke(this.operatorIds(),kind)}catch{/* A failed alert must not fail what it reports on. */}}
   /** Counts model calls and notices a model key that the provider refuses (401 or 403). */
   private watchModels(models:Models|undefined):Models|undefined{
     if(!models)return undefined

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { EtnosCore, Fault, type Community } from "../core/core.ts";
+import { stewardDids } from "../core/env.ts";
 import { postState, visiblePosts, VISITOR } from "../posts/visibility.ts";
 import type { Catalogue } from "../knowledge/catalogue.ts";
 
@@ -79,13 +80,17 @@ function excerpt(text: string, max = 120) {
 export class Groups implements GroupAuthority {
   readonly store: EtnosCore;
   readonly stewardDid?: string;
+  readonly stewardDids: readonly string[];
+  private readonly stewardSet: Set<string>;
   constructor(store: EtnosCore, options: { stewardDid?: string } = {}) {
     this.store = store;
-    this.stewardDid = options.stewardDid;
+    this.stewardDids = stewardDids(options.stewardDid);
+    this.stewardDid = this.stewardDids[0];
+    this.stewardSet = new Set(this.stewardDids);
   }
   nodeSteward(actorId: string) {
     const a = this.store.actor(actorId);
-    if (a.kind !== "human" || !this.stewardDid || a.did !== this.stewardDid)
+    if (a.kind !== "human" || !this.stewardSet.has(a.did))
       throw new Fault(403, "Node steward required");
   }
   group(id: string) {

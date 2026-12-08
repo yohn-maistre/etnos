@@ -2,6 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {Etnos} from '../src/core/store.ts'
+import {stewardDids} from '../src/core/env.ts'
 import {Angka,ACTIVITY_KEEP_DAYS,requestCommunity,type CostReport} from '../src/ops/angka.ts'
 import {dasborRoute} from '../src/ops/dasbor.ts'
 import {PushCenter,pushInput,STEWARD_BATCH_MS} from '../src/accounts/push.ts'
@@ -303,3 +304,127 @@ test('invite requests: the operator is told by push, approves many at once, and 
   assert.equal((await list()).find(x=>x.id===approved[0].requestId)!.url,null)
  }finally{s.close()}
 })
+
+test('comma-separated operator DIDs grant Dasbor, OAuth and push access to every listed operator and refuse others',async()=>{
+ assert.deepEqual(stewardDids(undefined),[])
+ assert.deepEqual(stewardDids(' ,  , '),[])
+ assert.deepEqual(stewardDids(pid('a')),[pid('a')])
+ assert.deepEqual(stewardDids(`  ${pid('a')} , , ${pid('b')} , ${pid('a')}  `),[pid('a'),pid('b')])
+
+ const s=new Etnos(':memory:',origin)
+ const op1=s.provision(pid('x'),'Operator 1 (data uji)')
+ const op2=s.provision(pid('y'),'Operator 2 (data uji)')
+ const other=s.provision(pid('z'),'Anggota (data uji)')
+ const rawDids=` ${op1.actor.did} , , ${op2.actor.did} , ${op1.actor.did} `
+ const f=await fixture(s,{stewardDid:rawDids,enrollmentMode:'invite',pushEnabled:true})
+ try{
+  s.run('INSERT INTO enrollment_allowlist VALUES(?,?)',other.actor.did,op1.actor.id)
+  assert.equal(f.auth.isOperator(op1.actor.id),true)
+  assert.equal(f.auth.isOperator(op2.actor.id),true)
+  assert.equal(f.auth.operatorAllowed(other.actor.id),true)
+  assert.equal(f.auth.isOperator(other.actor.id),false)
+
+  // Both operators get steward: true on /auth/me and can read /auth/invite-requests; non-operator is refused.
+  const sess=(actorId:string,ch:string)=>{
+   const sid=ch.repeat(43)
+   s.run('INSERT INTO browser_sessions VALUES(?,?,?,?,?,0)',createHash('sha256').update(sid).digest('hex'),actorId,'csrf-'+ch,s.clock(),s.clock()+86400000)
+   return {cookie:'__Host-strata='+sid,csrf:'csrf-'+ch}
+  }
+  const s1=sess(op1.actor.id,'a'),s2=sess(op2.actor.id,'b'),sOther=sess(other.actor.id,'c')
+  const authGet=async(cookie:string,path:string)=>{
+   const r=(await f.auth.route(new Request(origin+path,{headers:{origin,cookie}})))!
+   return {status:r.status,body:await r.json() as Record<string,unknown>}
+  }
+  assert.equal((await authGet(s1.cookie,'/auth/me')).body.steward,true)
+  assert.equal((await authGet(s2.cookie,'/auth/me')).body.steward,true)
+  assert.equal((await authGet(sOther.cookie,'/auth/me')).body.steward,false)
+  assert.equal((await authGet(s1.cookie,'/auth/invite-requests')).status,200)
+  assert.equal((await authGet(s2.cookie,'/auth/invite-requests')).status,200)
+  assert.equal((await authGet(sOther.cookie,'/auth/invite-requests')).status,403)
+
+  // Invite request notifies every subscribed operator; breakage alert also reaches every operator.
+  const push=new PushCenter(s,()=>null)
+  push.isOperator=id=>f.auth.isOperator(id)
+  push.subscribe({actorId:op1.actor.id},await subscription('https://fcm.googleapis.com/fcm/send/op1'))
+  push.subscribe({actorId:op2.actor.id},await subscription('https://fcm.googleapis.com/fcm/send/op2'))
+  push.subscribe({actorId:other.actor.id},await subscription('https://fcm.googleapis.com/fcm/send/other'))
+  const reqRes=(await f.auth.route(new Request(origin+'/auth/invite-requests',{method:'POST',headers:{origin,'content-type':'application/json','cf-connecting-ip':'203.0.113.99'},body:JSON.stringify({name:'Tamu (data uji)',contact:'0812-111',reason:''})})))!
+  assert.equal(reqRes.status,200)
+  assert.deepEqual(s.all<{actor_id:string}>("SELECT actor_id FROM steward_alerts WHERE kind='invite' ORDER BY actor_id").map(r=>r.actor_id),[op1.actor.id,op2.actor.id].sort())
+  assert.equal(push.queueBroke([op1.actor.id,op2.actor.id],'backup'),true)
+  assert.equal(push.queueBroke([op1.actor.id,op2.actor.id],'backup'),false)
+  assert.deepEqual(push.stewardMessages().map(m=>m.actorId).sort(),[op1.actor.id,op2.actor.id].sort())
+
+  // Dasbor route grants /v1/dashboard/node to both operators and refuses the non-operator.
+  const angka=new Angka(s,{isOperator:id=>f.auth.isOperator(id)})
+  const byToken=(r:Request)=>{const t=r.headers.get('authorization')?.slice(7);return t?s.authenticate(t):undefined}
+  const dash=async(token:string,path:string)=>{
+   const r=(await dasborRoute(new Request(origin+path,{headers:{authorization:'Bearer '+token}}),new URL(origin+path),{angka,principal:byToken}))!
+   return {status:r.status,body:await r.json() as Record<string,unknown>}
+  }
+  assert.equal((await dash(op1.token,'/v1/dashboard/node')).status,200)
+  assert.equal((await dash(op2.token,'/v1/dashboard/node')).status,200)
+  assert.equal((await dash(other.token,'/v1/dashboard/node')).status,403)
+  assert.equal((await dash(op2.token,'/v1/dashboard')).body.operator,true)
+  assert.equal((await dash(other.token,'/v1/dashboard')).body.operator,false)
+ }finally{s.close()}
+})
+
+test('populated /v1/dashboard/node aggregates many communities cleanly and respects write-invalidated caching',async()=>{
+ let now=Date.UTC(2026,11,8,9),writeVersion=0
+ const s=new Etnos(':memory:',origin,()=>now)
+ try{
+  const op=s.provision(pid('o'),'Pengelola (data uji)')
+  const members=Array.from({length:8},(_,i)=>s.provision(pid(String.fromCharCode(97+i)),'Anggota '+i+' (data uji)'))
+  const angka=new Angka(s,{isOperator:id=>s.actor(id).did===op.actor.did,cache:{ttlMs:15000,version:()=>writeVersion}})
+  const rooms:{id:string;visibility:string}[]=[]
+  for(let i=0;i<40;i++){
+   const vis=i%5===0?'hidden-private':'public'
+   const c=s.createCommunity(op.actor.id,`Komunitas ${String(i).padStart(2,'0')} (data uji)`,'Uji',vis,false,vis==='public'?'open':'invite')
+   rooms.push({id:c.id,visibility:vis})
+   if(i<3){
+    for(const m of members){
+     if(vis==='public')s.join(m.actor.id,c.id)
+     else s.setMember(op.actor.id,c.id,m.actor.id,true)
+     angka.touch(m.actor.id,c.id)
+     s.createPost(m.actor.id,c.id,'Tulisan '+i+' (data uji)')
+    }
+   }else if(i<10){
+    if(vis==='public')s.join(members[0].actor.id,c.id)
+    else s.setMember(op.actor.id,c.id,members[0].actor.id,true)
+    angka.touch(members[0].actor.id,c.id)
+    s.createPost(members[0].actor.id,c.id,'Sedikit '+i+' (data uji)')
+   }
+  }
+  const byToken=(r:Request)=>{const t=r.headers.get('authorization')?.slice(7);return t?s.authenticate(t):undefined}
+  const t0=Date.now()
+  const res=(await dasborRoute(new Request(origin+'/v1/dashboard/node',{headers:{authorization:'Bearer '+op.token}}),new URL(origin+'/v1/dashboard/node'),{angka,principal:byToken}))!
+  const elapsed=Date.now()-t0
+  assert.equal(res.status,200)
+  assert.ok(elapsed<2000,`expected fast node aggregation, took ${elapsed}ms`)
+  const body=await res.json() as {communities:{id:string;activeWeek:{low:number|'<5';high:number|'<5'};postsWeek:number|'<5'}[];week:{posts:number};active:{week:{low:number;high:number}}}
+  assert.equal(body.communities.length,40)
+  const big=body.communities.find(c=>c.id===rooms[0].id)!
+  assert.deepEqual(big.activeWeek,{low:8,high:8})
+  assert.equal(big.postsWeek,8)
+  const small=body.communities.find(c=>c.id===rooms[4].id)!
+  assert.deepEqual(small.activeWeek,{low:'<5',high:'<5'})
+  assert.equal(small.postsWeek,'<5')
+  assert.equal(body.week.posts,3*8+7)
+  assert.deepEqual(body.active.week,{low:8,high:8})
+
+  // Batched stewarded cards match the same counts for all 40 communities.
+  const cards=angka.stewarded(op.actor.id)
+  assert.equal(cards.length,40)
+  assert.deepEqual(cards.find(c=>c.id===rooms[0].id)!.activeWeek,{low:8,high:8})
+  assert.deepEqual(cards.find(c=>c.id===rooms[4].id)!.activeWeek,{low:'<5',high:'<5'})
+
+  // Warm cache still refuses non-operators, and invalidates as soon as writeVersion bumps.
+  assert.throws(()=>angka.node(members[0].actor.id),(e:{status:number})=>e.status===403)
+  s.createPost(members[0].actor.id,rooms[0].id,'Tambahan (data uji)')
+  assert.equal(angka.node(op.actor.id).week.posts,3*8+7,'cached until write version advances')
+  writeVersion++
+  assert.equal(angka.node(op.actor.id).week.posts,3*8+8,'recomputes immediately after write version advances')
+ }finally{s.close()}
+})
+
