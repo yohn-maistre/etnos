@@ -62,6 +62,9 @@ import {entryIndex,readEntry,viewerRecords,catalogue as entryCatalogue,resolve} 
 import {storeSource} from '../knowledge/entri-store.ts'
 import {Tentang,entryNames} from '../knowledge/tentang.ts'
 import {Cetak} from '../cetak/cetak-api.ts'
+import {Silsilah} from '../silsilah/silsilah.ts'
+import {silsilahGet,silsilahPost} from '../silsilah/silsilah-api.ts'
+import {margaBook,sukuBook} from '../silsilah/books.ts'
 
 const MAX_BODY = 1500000
 export async function body(req: Request,maximum=MAX_BODY): Promise<Record<string, unknown>> {
@@ -118,6 +121,9 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
   const entrySource=()=>storeSource({store,groups,wiki,model,datasets,kamus,seed:withSuku(knowledgeSeed as KnowledgeSeed),catalogue:options.catalogue,localNames:id=>ask.localNames(id),lembaga,kios,events})
   const operatorReports=new OperatorReports(store,groups)
   const cetak=new Cetak(store,{kamus,wiki})
+  const silsilah=new Silsilah(store,groups,{operator:id=>!!options.stewardDid&&store.actor(id).did===options.stewardDid})
+  cetak.register('marga',(id,printed)=>margaBook(silsilah.graph(undefined),id,store.base,printed))
+  cetak.register('suku',(id,printed)=>sukuBook(silsilah.graph(undefined),id,store.base,printed))
   const deployment=new Deployment(store,groups,()=>({origin:store.base,catalogue:options.catalogue,enrollment:options.enrollmentMode,sources:options.sources,stewardDid:options.stewardDid,model:options.modelRoute?.keyed??null}))
   const siteName=()=>deployment.name()
   const programSkill=(id:string|null)=>{if(id===null)return undefined;const slot=resident.slots.jadwal.slots.find(x=>x.id===id);if(!slot)throw new Fault(400,'Unknown program');return slot.skill}
@@ -182,6 +188,8 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
         else if(path==='/v1/local-contexts')result=localContexts.list()
         // Cetak (src/cetak/): public books and their takeout, always built as a visitor reads them.
         else if(parts.length===4&&parts[1]==='cetak'){const r=cetak.respond(parts[2],decodeURIComponent(parts[3]),url.searchParams.get('unduh'));if(r instanceof Response)return r;result=r}
+        // Silsilah (src/silsilah/): the public clan-history graph.
+        else if(parts[1]==='silsilah'&&(result=silsilahGet(silsilah,parts,url,actor?.id))!==undefined){if(result instanceof Response)return result}
         else if(path==='/v1/peta-kata/concepts')result=petaKata.concepts()
         else if(path==='/v1/peta-kata/semantic')result=await semanticMap.build()
         else if(path==='/v1/peta-kata')result=petaKata.lookup({concept:url.searchParams.get('concept')??undefined,q:url.searchParams.get('q')??undefined})
@@ -478,6 +486,7 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
       else if(path==='/v1/contexts/seed-labels')result=groups.applySeedLabels(caller,seedLabels as SeedLabels)
       else if(path==='/v1/knowledge-model/seed')result=model.importSeed(caller,withSuku(knowledgeSeed as KnowledgeSeed))
       else if(parts.length===3&&parts[1]==='local-contexts')result=localContexts.set(caller,decodeURIComponent(parts[2]),b)
+      else if(parts[1]==='silsilah'&&(result=silsilahPost(silsilah,parts,caller,b))!==undefined){}
       else if(path==='/v1/knowledge-model/entities')result=model.proposeEntity(caller,b)
       else if(parts.length===5&&parts[1]==='knowledge-model'&&parts[2]==='entities'&&parts[4]==='coordinates')result=model.setCoordinates(caller,parts[3],b)
       else if(path==='/v1/datasets/seed')result=datasets.importSeed(caller,datasetSeed as DatasetSeed)

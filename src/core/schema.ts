@@ -848,6 +848,30 @@ CREATE TABLE IF NOT EXISTS post_translation_log(
  day TEXT NOT NULL, created INTEGER NOT NULL, input_tokens INTEGER NOT NULL DEFAULT 0, output_tokens INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS post_translation_log_day ON post_translation_log(day,actor_id);
+`,`
+-- Silsilah (src/silsilah/): what people add beside the shipped seeds. A claim always names its source; a withdrawn
+-- claim or story keeps its row without its text, so a page can say that a version was withdrawn. A restricted story
+-- is readable only by the active members of its community. A lembaga adat signs its own version as a group.
+CREATE TABLE IF NOT EXISTS silsilah_claims(
+ id TEXT PRIMARY KEY, subject TEXT NOT NULL, relation TEXT NOT NULL, object TEXT, value TEXT,
+ basis TEXT NOT NULL CHECK(basis IN ('cerita','tulisan','ingatan-keluarga','pernyataan-lembaga')),
+ source TEXT NOT NULL, holder TEXT NOT NULL, qualifier TEXT, note TEXT,
+ state TEXT NOT NULL DEFAULT 'belum-diperiksa' CHECK(state IN ('belum-diperiksa','diperiksa','dipersoalkan')),
+ proposer_id TEXT NOT NULL REFERENCES actors(id), created INTEGER NOT NULL, withdrawn INTEGER
+);
+CREATE INDEX IF NOT EXISTS silsilah_claims_subject ON silsilah_claims(subject);
+CREATE INDEX IF NOT EXISTS silsilah_claims_object ON silsilah_claims(object);
+CREATE TABLE IF NOT EXISTS silsilah_stories(
+ id TEXT PRIMARY KEY, about TEXT NOT NULL, title TEXT NOT NULL, text TEXT NOT NULL,
+ access TEXT NOT NULL CHECK(access IN ('publik','terbatas')), community_id TEXT NOT NULL REFERENCES communities(id),
+ mark TEXT, source TEXT NOT NULL, author_id TEXT NOT NULL REFERENCES actors(id), created INTEGER NOT NULL, withdrawn INTEGER
+);
+CREATE INDEX IF NOT EXISTS silsilah_stories_about ON silsilah_stories(about);
+CREATE TABLE IF NOT EXISTS silsilah_attestations(
+ id TEXT PRIMARY KEY, group_id TEXT NOT NULL REFERENCES groups(id), subject TEXT NOT NULL, claims TEXT NOT NULL, note TEXT NOT NULL,
+ signer_id TEXT NOT NULL REFERENCES actors(id), created INTEGER NOT NULL, withdrawn INTEGER
+);
+CREATE INDEX IF NOT EXISTS silsilah_attestations_subject ON silsilah_attestations(subject);
 `]
 
 export const schemaVersion=migrations.length

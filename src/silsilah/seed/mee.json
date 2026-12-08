@@ -1,0 +1,4165 @@
+{
+ "format": "etnos-silsilah",
+ "version": 1,
+ "suku": "mee",
+ "about": "Kerangka awal silsilah marga Mee dari empat sumber tertulis. Semua klaim belum diperiksa. Ejaan yang hanya berbeda di huruf akhir y/i atau huruf hidup ganda digabung oleh penyusun data awal ETNOS dan perlu diperiksa.",
+ "sources": [
+  {
+   "id": "nawipa",
+   "author": "Demianus Nawipa",
+   "title": "Suku Mee & Marga Makii (Tanah) di Paniai, Papua",
+   "kind": "blog",
+   "year": "t.t.",
+   "published": "blog demimaki.wordpress.com; dibaca dari salinan Fransiskus Degei di blog Sa Belajar Sa Berbagi, 28 Maret 2018",
+   "url": "https://sabelajar-saberbagi.blogspot.com/2018/03/suku-mee-marga-makii-tanah-di-paniai.html",
+   "original": "https://demimaki.wordpress.com/kabar-geosains/suku-mee-marga-makii-tanah-di-paniai-papua/",
+   "rights": "Hak cipta penulis. ETNOS hanya mencatat fakta dengan rujukan bagian.",
+   "basis": "tulisan"
+  },
+  {
+   "id": "aweida2026",
+   "author": "Jach T. Gobai",
+   "title": "Jaga dan Pelihara Hubungan Satu Leluhur",
+   "kind": "blog",
+   "year": "2026",
+   "published": "Aweida Papua, 22 Februari 2026",
+   "url": "http://aweidanews.blogspot.com/2026/02/jaga-dan-pelihara-hubungan-satu-leluhur.html",
+   "rights": "Hak cipta penulis. ETNOS hanya mencatat fakta dengan rujukan bagian.",
+   "basis": "tulisan"
+  },
+  {
+   "id": "goo2023",
+   "author": "A. Andreas Goo",
+   "title": "Aspek Luar Owaadaa Orang Mee",
+   "kind": "jurnal",
+   "year": "2023",
+   "published": "Cenderawasih: Jurnal Antropologi Papua 4(2), hlm. 60-70. DOI 10.31957/jap.v4i2.3609",
+   "url": "https://doi.org/10.31957/jap.v4i2.3609",
+   "rights": "Hak cipta jurnal. ETNOS hanya mencatat fakta dengan rujukan bagian.",
+   "basis": "tulisan"
+  },
+  {
+   "id": "suroto2019",
+   "author": "Hari Suroto",
+   "title": "Mengenal suku Mee di Kabupaten Dogiyai",
+   "kind": "berita",
+   "year": "2019",
+   "published": "Jubi, 23 Januari 2019",
+   "url": "https://arsip.jubi.id/mengenal-suku-mee-di-kabupaten-dogiyai/",
+   "rights": "Hak cipta penerbit. ETNOS hanya mencatat fakta dengan rujukan paragraf.",
+   "basis": "tulisan"
+  }
+ ],
+ "kinship": {
+  "descent": {
+   "value": "garis bapak",
+   "term": "naitai",
+   "cite": [
+    {
+     "source": "suroto2019",
+     "at": "paragraf 5"
+    }
+   ]
+  },
+  "exogamy": {
+   "value": "kelompok",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I.c"
+    },
+    {
+     "source": "aweida2026",
+     "at": "daftar kelompok"
+    }
+   ]
+  },
+  "mothersLine": "selalu dicatat",
+  "terms": [
+   {
+    "term": "epa",
+    "meaning": "fratri, kelompok marga yang tidak saling kawin",
+    "cite": [
+     {
+      "source": "suroto2019",
+      "at": "paragraf 14"
+     }
+    ]
+   },
+   {
+    "term": "keneka",
+    "relation": "saudara-cerita",
+    "meaning": "saudara yang terpisah menurut mitos",
+    "cite": [
+     {
+      "source": "suroto2019",
+      "at": "paragraf 14"
+     }
+    ]
+   },
+   {
+    "term": "wiyetumaa",
+    "relation": "satu-darah",
+    "meaning": "hubungan darah dari nenek moyang",
+    "cite": [
+     {
+      "source": "nawipa",
+      "at": "bagian I.c"
+     }
+    ]
+   },
+   {
+    "term": "wijee",
+    "relation": "totem",
+    "meaning": "totem klen, dengan lambang dan pantangannya",
+    "cite": [
+     {
+      "source": "suroto2019",
+      "at": "paragraf 7"
+     }
+    ]
+   },
+   {
+    "term": "maki okogoo",
+    "meaning": "kampung adat",
+    "cite": [
+     {
+      "source": "goo2023",
+      "at": "§3.1"
+     }
+    ]
+   },
+   {
+    "term": "yame kopaa",
+    "relation": "mendirikan-kampung",
+    "meaning": "klen pendiri sebuah kampung adat",
+    "cite": [
+     {
+      "source": "goo2023",
+      "at": "§3.1"
+     }
+    ]
+   },
+   {
+    "term": "api kopaa",
+    "relation": "bergabung-kampung",
+    "meaning": "klen yang bergabung di kampung adat milik klen lain",
+    "cite": [
+     {
+      "source": "goo2023",
+      "at": "§3.1"
+     }
+    ]
+   },
+   {
+    "term": "didee makii",
+    "meaning": "tanah milik klen yang diwariskan leluhur",
+    "cite": [
+     {
+      "source": "goo2023",
+      "at": "§3.1"
+     }
+    ]
+   },
+   {
+    "term": "naitai",
+    "meaning": "garis bapak",
+    "cite": [
+     {
+      "source": "suroto2019",
+      "at": "paragraf 5"
+     }
+    ]
+   }
+  ]
+ },
+ "things": [
+  {
+   "slug": "mee",
+   "kind": "suku",
+   "name": "Mee",
+   "wiki": "suku-mee",
+   "language": "bahasa-mee"
+  },
+  {
+   "slug": "bahasa-mee",
+   "kind": "bahasa",
+   "name": "Bahasa Mee",
+   "spellings": [
+    {
+     "form": "bahasa Mee",
+     "sources": [
+      "nawipa"
+     ]
+    },
+    {
+     "form": "Mee Mana",
+     "sources": [
+      "goo2023"
+     ]
+    }
+   ],
+   "wiki": "bahasa-ekari"
+  },
+  {
+   "slug": "makituma",
+   "kind": "kelompok",
+   "name": "Makituma",
+   "spellings": [
+    {
+     "form": "Makituma",
+     "sources": [
+      "nawipa",
+      "aweida2026"
+     ]
+    },
+    {
+     "form": "maki tumaa",
+     "sources": [
+      "goo2023"
+     ]
+    },
+    {
+     "form": "marga tanah",
+     "sources": [
+      "nawipa"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "wodatuma",
+   "kind": "kelompok",
+   "name": "Wodatuma",
+   "spellings": [
+    {
+     "form": "Wodatuma",
+     "sources": [
+      "nawipa"
+     ]
+    },
+    {
+     "form": "Wodapa",
+     "sources": [
+      "aweida2026"
+     ]
+    },
+    {
+     "form": "marga kus-kus",
+     "sources": [
+      "nawipa"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "yinatuma",
+   "kind": "kelompok",
+   "name": "Yinatuma",
+   "spellings": [
+    {
+     "form": "Yinatuma",
+     "sources": [
+      "nawipa"
+     ]
+    },
+    {
+     "form": "yina tumaa",
+     "sources": [
+      "goo2023"
+     ]
+    },
+    {
+     "form": "marga ular",
+     "sources": [
+      "nawipa"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "yinatuma-umagi",
+   "kind": "kelompok",
+   "name": "Yinatuma Umagi",
+   "spellings": [
+    {
+     "form": "Yinatuma Umagi",
+     "sources": [
+      "aweida2026"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "yinatuma-eguwai",
+   "kind": "kelompok",
+   "name": "Yinatuma Eguwai",
+   "spellings": [
+    {
+     "form": "Yinatuma Eguwai",
+     "sources": [
+      "aweida2026"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "mogopiya",
+   "kind": "kelompok",
+   "name": "Mogopiya",
+   "spellings": [
+    {
+     "form": "Mogopiya",
+     "sources": [
+      "nawipa"
+     ]
+    },
+    {
+     "form": "Mogopia",
+     "sources": [
+      "aweida2026"
+     ]
+    },
+    {
+     "form": "mogo piyaa tumaa",
+     "sources": [
+      "goo2023"
+     ]
+    },
+    {
+     "form": "marga batu",
+     "sources": [
+      "nawipa"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "nawipa",
+   "kind": "marga",
+   "name": "Nawipa",
+   "spellings": [
+    {
+     "form": "Nawipa",
+     "sources": [
+      "nawipa",
+      "aweida2026"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "muyapa",
+   "kind": "marga",
+   "name": "Muyapa",
+   "spellings": [
+    {
+     "form": "Muyapa",
+     "sources": [
+      "nawipa",
+      "aweida2026"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "kayame",
+   "kind": "marga",
+   "name": "Kayame",
+   "spellings": [
+    {
+     "form": "Kayame",
+     "sources": [
+      "nawipa",
+      "aweida2026"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "kadepa",
+   "kind": "marga",
+   "name": "Kadepa",
+   "spellings": [
+    {
+     "form": "Kadepa",
+     "sources": [
+      "nawipa",
+      "aweida2026"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "pigai",
+   "kind": "marga",
+   "name": "Pigai",
+   "spellings": [
+    {
+     "form": "Pigai",
+     "sources": [
+      "nawipa",
+      "aweida2026"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "yatipai",
+   "kind": "marga",
+   "name": "Yatipai",
+   "spellings": [
+    {
+     "form": "Yatipai",
+     "sources": [
+      "nawipa",
+      "aweida2026"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "ogetai",
+   "kind": "marga",
+   "name": "Ogetai",
+   "spellings": [
+    {
+     "form": "Ogetai",
+     "sources": [
+      "nawipa"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "bobi",
+   "kind": "marga",
+   "name": "Bobi",
+   "spellings": [
+    {
+     "form": "Bobi",
+     "sources": [
+      "nawipa"
+     ]
+    },
+    {
+     "form": "Bobii",
+     "sources": [
+      "suroto2019"
+     ]
+    }
+   ],
+   "suku": "mee",
+   "joined": true
+  },
+  {
+   "slug": "badii",
+   "kind": "marga",
+   "name": "Badii",
+   "spellings": [
+    {
+     "form": "Badii",
+     "sources": [
+      "nawipa"
+     ]
+    },
+    {
+     "form": "Badi",
+     "sources": [
+      "nawipa"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "tenouye",
+   "kind": "marga",
+   "name": "Tenouye",
+   "spellings": [
+    {
+     "form": "Tenouye",
+     "sources": [
+      "nawipa",
+      "aweida2026"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "yeimo",
+   "kind": "marga",
+   "name": "Yeimo",
+   "spellings": [
+    {
+     "form": "Yeimo",
+     "sources": [
+      "nawipa",
+      "aweida2026"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "yogi",
+   "kind": "marga",
+   "name": "Yogi",
+   "spellings": [
+    {
+     "form": "Yogi",
+     "sources": [
+      "nawipa",
+      "aweida2026"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "you",
+   "kind": "marga",
+   "name": "You",
+   "spellings": [
+    {
+     "form": "You",
+     "sources": [
+      "nawipa"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "dogopiya",
+   "kind": "marga",
+   "name": "Dogopiya",
+   "spellings": [
+    {
+     "form": "Dogopiya",
+     "sources": [
+      "nawipa"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "kobepa",
+   "kind": "marga",
+   "name": "Kobepa",
+   "spellings": [
+    {
+     "form": "Kobepa",
+     "sources": [
+      "nawipa"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "kogi",
+   "kind": "marga",
+   "name": "Kogi",
+   "spellings": [
+    {
+     "form": "Kogi",
+     "sources": [
+      "nawipa"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "kedepa",
+   "kind": "marga",
+   "name": "Kedepa",
+   "spellings": [
+    {
+     "form": "Kedepa",
+     "sources": [
+      "nawipa",
+      "aweida2026"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "nakapa",
+   "kind": "marga",
+   "name": "Nakapa",
+   "spellings": [
+    {
+     "form": "Nakapa",
+     "sources": [
+      "nawipa",
+      "aweida2026"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "yobe",
+   "kind": "marga",
+   "name": "Yobe",
+   "spellings": [
+    {
+     "form": "Yobe",
+     "sources": [
+      "nawipa",
+      "suroto2019"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "dou",
+   "kind": "marga",
+   "name": "Dou",
+   "spellings": [
+    {
+     "form": "Dou",
+     "sources": [
+      "nawipa",
+      "suroto2019"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "degei",
+   "kind": "marga",
+   "name": "Degei",
+   "spellings": [
+    {
+     "form": "Degei",
+     "sources": [
+      "nawipa",
+      "suroto2019"
+     ]
+    },
+    {
+     "form": "Degey",
+     "sources": [
+      "aweida2026",
+      "suroto2019"
+     ]
+    }
+   ],
+   "suku": "mee",
+   "joined": true
+  },
+  {
+   "slug": "mote",
+   "kind": "marga",
+   "name": "Mote",
+   "spellings": [
+    {
+     "form": "Mote",
+     "sources": [
+      "nawipa",
+      "aweida2026",
+      "suroto2019"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "edowai",
+   "kind": "marga",
+   "name": "Edowai",
+   "spellings": [
+    {
+     "form": "Edowai",
+     "sources": [
+      "nawipa",
+      "aweida2026"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "eduway",
+   "kind": "marga",
+   "name": "Eduway",
+   "spellings": [
+    {
+     "form": "Eduway",
+     "sources": [
+      "suroto2019"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "bunai",
+   "kind": "marga",
+   "name": "Bunai",
+   "spellings": [
+    {
+     "form": "Bunai",
+     "sources": [
+      "nawipa",
+      "aweida2026"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "keiya",
+   "kind": "marga",
+   "name": "Keiya",
+   "spellings": [
+    {
+     "form": "Keiya",
+     "sources": [
+      "nawipa",
+      "aweida2026",
+      "suroto2019"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "iyai",
+   "kind": "marga",
+   "name": "Iyai",
+   "spellings": [
+    {
+     "form": "Iyai",
+     "sources": [
+      "nawipa",
+      "suroto2019",
+      "goo2023"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "madai",
+   "kind": "marga",
+   "name": "Madai",
+   "spellings": [
+    {
+     "form": "Madai",
+     "sources": [
+      "nawipa",
+      "aweida2026"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "yukei",
+   "kind": "marga",
+   "name": "Yukei",
+   "spellings": [
+    {
+     "form": "Yukei",
+     "sources": [
+      "nawipa",
+      "aweida2026"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "tebai",
+   "kind": "marga",
+   "name": "Tebai",
+   "spellings": [
+    {
+     "form": "Tebai",
+     "sources": [
+      "nawipa",
+      "aweida2026"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "gobai",
+   "kind": "marga",
+   "name": "Gobai",
+   "spellings": [
+    {
+     "form": "Gobai",
+     "sources": [
+      "nawipa",
+      "aweida2026"
+     ]
+    },
+    {
+     "form": "Gobay",
+     "sources": [
+      "aweida2026",
+      "suroto2019"
+     ]
+    }
+   ],
+   "suku": "mee",
+   "joined": true
+  },
+  {
+   "slug": "kudiai",
+   "kind": "marga",
+   "name": "Kudiai",
+   "spellings": [
+    {
+     "form": "Kudiai",
+     "sources": [
+      "nawipa",
+      "aweida2026"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "pekei",
+   "kind": "marga",
+   "name": "Pekei",
+   "spellings": [
+    {
+     "form": "Pekei",
+     "sources": [
+      "nawipa",
+      "aweida2026"
+     ]
+    },
+    {
+     "form": "Pekey",
+     "sources": [
+      "suroto2019"
+     ]
+    }
+   ],
+   "suku": "mee",
+   "joined": true
+  },
+  {
+   "slug": "agapa",
+   "kind": "marga",
+   "name": "Agapa",
+   "spellings": [
+    {
+     "form": "Agapa",
+     "sources": [
+      "nawipa",
+      "suroto2019"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "yumai",
+   "kind": "marga",
+   "name": "Yumai",
+   "spellings": [
+    {
+     "form": "Yumai",
+     "sources": [
+      "nawipa",
+      "aweida2026"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "tobai",
+   "kind": "marga",
+   "name": "Tobai",
+   "spellings": [
+    {
+     "form": "Tobai",
+     "sources": [
+      "nawipa"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "magai",
+   "kind": "marga",
+   "name": "Magai",
+   "spellings": [
+    {
+     "form": "Magai",
+     "sources": [
+      "nawipa",
+      "aweida2026"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "tekege",
+   "kind": "marga",
+   "name": "Tekege",
+   "spellings": [
+    {
+     "form": "Tekege",
+     "sources": [
+      "nawipa",
+      "aweida2026",
+      "suroto2019"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "tagi",
+   "kind": "marga",
+   "name": "Tagi",
+   "spellings": [
+    {
+     "form": "Tagi",
+     "sources": [
+      "nawipa"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "pigome",
+   "kind": "marga",
+   "name": "Pigome",
+   "spellings": [
+    {
+     "form": "Pigome",
+     "sources": [
+      "nawipa",
+      "aweida2026",
+      "goo2023"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "adii",
+   "kind": "marga",
+   "name": "Adii",
+   "spellings": [
+    {
+     "form": "Adii",
+     "sources": [
+      "nawipa",
+      "goo2023"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "utii",
+   "kind": "marga",
+   "name": "Utii",
+   "spellings": [
+    {
+     "form": "Utii",
+     "sources": [
+      "aweida2026"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "tatogo",
+   "kind": "marga",
+   "name": "Tatogo",
+   "spellings": [
+    {
+     "form": "Tatogo",
+     "sources": [
+      "aweida2026"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "boma",
+   "kind": "marga",
+   "name": "Boma",
+   "spellings": [
+    {
+     "form": "Boma",
+     "sources": [
+      "aweida2026",
+      "suroto2019"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "tigi",
+   "kind": "marga",
+   "name": "Tigi",
+   "spellings": [
+    {
+     "form": "Tigi",
+     "sources": [
+      "suroto2019"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "dogomo",
+   "kind": "marga",
+   "name": "Dogomo",
+   "spellings": [
+    {
+     "form": "Dogomo",
+     "sources": [
+      "suroto2019"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "dimi",
+   "kind": "marga",
+   "name": "Dimi",
+   "spellings": [
+    {
+     "form": "Dimi",
+     "sources": [
+      "suroto2019"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "goo",
+   "kind": "marga",
+   "name": "Goo",
+   "spellings": [
+    {
+     "form": "Goo",
+     "sources": [
+      "suroto2019",
+      "goo2023"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "petege",
+   "kind": "marga",
+   "name": "Petege",
+   "spellings": [
+    {
+     "form": "Petege",
+     "sources": [
+      "suroto2019"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "titowau",
+   "kind": "marga",
+   "name": "Titowau",
+   "spellings": [
+    {
+     "form": "Titowau",
+     "sources": [
+      "suroto2019"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "wakey",
+   "kind": "marga",
+   "name": "Wakey",
+   "spellings": [
+    {
+     "form": "Wakey",
+     "sources": [
+      "suroto2019"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "uwaiyo",
+   "kind": "marga",
+   "name": "Uwaiyo",
+   "spellings": [
+    {
+     "form": "Uwaiyo",
+     "sources": [
+      "suroto2019"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "kammo",
+   "kind": "marga",
+   "name": "Kammo",
+   "spellings": [
+    {
+     "form": "Kammo",
+     "sources": [
+      "suroto2019"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "nawipa-amoyepaa",
+   "kind": "marga",
+   "name": "Nawipa Amoyepaa",
+   "spellings": [
+    {
+     "form": "Nawipa Amoyepaa",
+     "sources": [
+      "nawipa"
+     ]
+    },
+    {
+     "form": "Nawipa Amoyepa",
+     "sources": [
+      "nawipa"
+     ]
+    }
+   ],
+   "suku": "mee"
+  },
+  {
+   "slug": "wonaipai",
+   "kind": "leluhur",
+   "name": "Wonaipai"
+  },
+  {
+   "slug": "tounawude",
+   "kind": "leluhur",
+   "name": "Tounawude"
+  },
+  {
+   "slug": "ugiyogouwo",
+   "kind": "leluhur",
+   "name": "Ugiyogouwo",
+   "gender": "perempuan"
+  },
+  {
+   "slug": "anotakai",
+   "kind": "leluhur",
+   "name": "Anotakai"
+  },
+  {
+   "slug": "puteipai",
+   "kind": "leluhur",
+   "name": "Puteipai"
+  },
+  {
+   "slug": "tuwaida",
+   "kind": "tempat",
+   "name": "Tuwaida",
+   "placeKind": "kampung",
+   "where": "Distrik Kamuu Selatan, Kabupaten Dogiyai",
+   "point": {
+    "lat": -4.06139,
+    "lon": 136.0625,
+    "source": "goo2023",
+    "at": "§2 Metode Penelitian",
+    "note": "4°03'41\"S, 136°03'45\"E"
+   }
+  },
+  {
+   "slug": "dogiyai",
+   "kind": "tempat",
+   "name": "Dogiyai",
+   "placeKind": "kabupaten",
+   "wiki": "kabupaten-dogiyai"
+  },
+  {
+   "slug": "makeewaapa",
+   "kind": "tempat",
+   "name": "Makeewaapa",
+   "placeKind": "tempat asal"
+  },
+  {
+   "slug": "puupuupaapaa",
+   "kind": "tempat",
+   "name": "PuuPuuPaaPaa",
+   "placeKind": "tempat dalam cerita"
+  },
+  {
+   "slug": "pupupapa",
+   "kind": "tempat",
+   "name": "Pupupapa",
+   "spellings": [
+    {
+     "form": "Pupupapa",
+     "sources": [
+      "suroto2019"
+     ]
+    },
+    {
+     "form": "Goa besar (Pagimo Peku)",
+     "sources": [
+      "suroto2019"
+     ]
+    }
+   ],
+   "placeKind": "tempat asal",
+   "near": "lembah-baliem"
+  },
+  {
+   "slug": "lembah-baliem",
+   "kind": "tempat",
+   "name": "Lembah Baliem",
+   "placeKind": "lembah",
+   "wiki": "lembah-baliem"
+  },
+  {
+   "slug": "meeuwodidee",
+   "kind": "tempat",
+   "name": "Meeuwodidee",
+   "placeKind": "wilayah Mee"
+  },
+  {
+   "slug": "danau-paniai",
+   "kind": "tempat",
+   "name": "Danau Paniai",
+   "placeKind": "danau",
+   "wiki": "danau-paniai"
+  },
+  {
+   "slug": "danau-tigi",
+   "kind": "tempat",
+   "name": "Danau Tigi",
+   "placeKind": "danau",
+   "wiki": "danau-tigi"
+  },
+  {
+   "slug": "danau-tage",
+   "kind": "tempat",
+   "name": "Danau Tage",
+   "placeKind": "danau",
+   "wiki": "danau-tage"
+  },
+  {
+   "slug": "lembah-kamu",
+   "kind": "tempat",
+   "name": "Lembah Kamu",
+   "spellings": [
+    {
+     "form": "Kamu",
+     "sources": [
+      "nawipa"
+     ]
+    },
+    {
+     "form": "Lembah Kammu",
+     "sources": [
+      "suroto2019"
+     ]
+    }
+   ],
+   "placeKind": "lembah"
+  },
+  {
+   "slug": "mapia",
+   "kind": "tempat",
+   "name": "Mapia",
+   "spellings": [
+    {
+     "form": "Mapiha",
+     "sources": [
+      "nawipa"
+     ]
+    },
+    {
+     "form": "Mapia",
+     "sources": [
+      "suroto2019"
+     ]
+    }
+   ],
+   "placeKind": "daerah"
+  },
+  {
+   "slug": "tigi-daerah",
+   "kind": "tempat",
+   "name": "Tigi (daerah)",
+   "spellings": [
+    {
+     "form": "Tigi",
+     "sources": [
+      "nawipa"
+     ]
+    }
+   ],
+   "placeKind": "daerah"
+  },
+  {
+   "slug": "paniai-daerah",
+   "kind": "tempat",
+   "name": "Paniai (daerah)",
+   "spellings": [
+    {
+     "form": "Paniai",
+     "sources": [
+      "nawipa"
+     ]
+    }
+   ],
+   "placeKind": "daerah"
+  },
+  {
+   "slug": "uwapa",
+   "kind": "tempat",
+   "name": "Uwapa",
+   "placeKind": "daerah",
+   "where": "Nabire"
+  },
+  {
+   "slug": "gunung-waiyamo",
+   "kind": "tempat",
+   "name": "Gunung Waiyamo",
+   "placeKind": "gunung"
+  },
+  {
+   "slug": "baguwo",
+   "kind": "tempat",
+   "name": "Baguwo",
+   "placeKind": "kampung"
+  },
+  {
+   "slug": "dinubutu",
+   "kind": "tempat",
+   "name": "Dinubutu",
+   "placeKind": "kampung"
+  },
+  {
+   "slug": "nawipauwo",
+   "kind": "tempat",
+   "name": "Nawipauwo",
+   "placeKind": "kampung"
+  },
+  {
+   "slug": "gakokotu",
+   "kind": "tempat",
+   "name": "Gakokotu",
+   "placeKind": "kampung"
+  },
+  {
+   "slug": "wegou",
+   "kind": "tempat",
+   "name": "Wegou",
+   "placeKind": "kampung"
+  },
+  {
+   "slug": "dinutouda",
+   "kind": "tempat",
+   "name": "Dinutouda",
+   "spellings": [
+    {
+     "form": "Dinutouda",
+     "sources": [
+      "nawipa"
+     ]
+    },
+    {
+     "form": "Iyobado",
+     "sources": [
+      "nawipa"
+     ]
+    }
+   ],
+   "placeKind": "kampung"
+  },
+  {
+   "slug": "debamomaida",
+   "kind": "tempat",
+   "name": "Debamomaida",
+   "placeKind": "kampung"
+  },
+  {
+   "slug": "widimeidaa",
+   "kind": "tempat",
+   "name": "Widimeidaa",
+   "placeKind": "kampung"
+  },
+  {
+   "slug": "geida",
+   "kind": "tempat",
+   "name": "Geida",
+   "placeKind": "kampung"
+  },
+  {
+   "slug": "ogeida",
+   "kind": "tempat",
+   "name": "Ogeida",
+   "placeKind": "kampung"
+  },
+  {
+   "slug": "makidimi",
+   "kind": "tempat",
+   "name": "Makidimi",
+   "placeKind": "kampung"
+  },
+  {
+   "slug": "kenepugi",
+   "kind": "tempat",
+   "name": "Kenepugi",
+   "placeKind": "kampung"
+  },
+  {
+   "slug": "kopabaida",
+   "kind": "tempat",
+   "name": "Kopabaida",
+   "placeKind": "kampung"
+  },
+  {
+   "slug": "iteuwo",
+   "kind": "tempat",
+   "name": "Iteuwo",
+   "placeKind": "kampung"
+  },
+  {
+   "slug": "muyabado",
+   "kind": "tempat",
+   "name": "Muyabado",
+   "placeKind": "kampung"
+  },
+  {
+   "slug": "duwanita",
+   "kind": "tempat",
+   "name": "Duwanita",
+   "placeKind": "kampung"
+  },
+  {
+   "slug": "kopamoti",
+   "kind": "tempat",
+   "name": "Kopamoti",
+   "placeKind": "kampung"
+  },
+  {
+   "slug": "yagewawita",
+   "kind": "tempat",
+   "name": "Yagewawita",
+   "placeKind": "kampung"
+  },
+  {
+   "slug": "tegougida",
+   "kind": "tempat",
+   "name": "Tegougida",
+   "placeKind": "kampung"
+  },
+  {
+   "slug": "amopaugaida",
+   "kind": "tempat",
+   "name": "Amopaugaida",
+   "placeKind": "kampung"
+  },
+  {
+   "slug": "tetobutu",
+   "kind": "tempat",
+   "name": "Tetobutu",
+   "placeKind": "kampung"
+  },
+  {
+   "slug": "madoupugida",
+   "kind": "tempat",
+   "name": "Madoupugida",
+   "placeKind": "kampung"
+  },
+  {
+   "slug": "pasir-putih",
+   "kind": "tempat",
+   "name": "Pasir Putih",
+   "placeKind": "kampung"
+  }
+ ],
+ "claims": [
+  {
+   "id": "mee-001",
+   "subject": "mee",
+   "relation": "arti-nama",
+   "value": "Mee berarti manusia.",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I.a"
+    }
+   ]
+  },
+  {
+   "id": "mee-002",
+   "subject": "mee",
+   "relation": "arti-nama",
+   "value": "Orang Mee menyebut diri Makado Mee, manusia sejati.",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "suroto2019",
+     "at": "paragraf 4"
+    }
+   ]
+  },
+  {
+   "id": "mee-003",
+   "subject": "mee",
+   "relation": "nama-lain",
+   "value": "Kapauku, sebutan dari luar yang kurang diterima orang Mee.",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "suroto2019",
+     "at": "paragraf 4"
+    }
+   ]
+  },
+  {
+   "id": "mee-004",
+   "subject": "mee",
+   "relation": "garis-keturunan",
+   "value": "Menurut garis bapak (naitai).",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "suroto2019",
+     "at": "paragraf 5"
+    }
+   ]
+  },
+  {
+   "id": "mee-005",
+   "subject": "mee",
+   "relation": "jumlah-kelompok",
+   "value": "Empat kelompok besar.",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-006",
+   "subject": "mee",
+   "relation": "jumlah-kelompok",
+   "value": "Lima kelompok.",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "aweida2026",
+     "at": "daftar kelompok 1 sampai 5"
+    }
+   ]
+  },
+  {
+   "id": "mee-007",
+   "subject": "mee",
+   "relation": "jumlah-kelompok",
+   "value": "Tiga fratri.",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "goo2023",
+     "at": "§1 Pendahuluan"
+    }
+   ]
+  },
+  {
+   "id": "mee-008",
+   "subject": "mee",
+   "relation": "jumlah-marga",
+   "value": "Sekitar 150 klen.",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "goo2023",
+     "at": "§1 Pendahuluan"
+    }
+   ]
+  },
+  {
+   "id": "mee-009",
+   "subject": "mee",
+   "relation": "aturan-kawin",
+   "value": "Marga dalam satu kelompok tidak saling kawin.",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I.c"
+    }
+   ]
+  },
+  {
+   "id": "mee-010",
+   "subject": "mee",
+   "relation": "aturan-kawin",
+   "value": "Marga dalam satu kelompok tidak saling kawin.",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "aweida2026",
+     "at": "daftar kelompok 1 sampai 5"
+    }
+   ]
+  },
+  {
+   "id": "mee-011",
+   "subject": "mee",
+   "relation": "aturan-kawin",
+   "value": "Dalam fratri (epa) ada larangan kawin, karena menurut mitos marga di dalamnya adalah saudara (keneka) yang terpisah.",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "suroto2019",
+     "at": "paragraf 14"
+    }
+   ]
+  },
+  {
+   "id": "mee-012",
+   "subject": "mee",
+   "relation": "berbahasa",
+   "object": "bahasa-mee",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-013",
+   "subject": "mee",
+   "relation": "berbahasa",
+   "object": "bahasa-mee",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "goo2023",
+     "at": "§1 Pendahuluan"
+    }
+   ]
+  },
+  {
+   "id": "mee-014",
+   "subject": "mee",
+   "relation": "asal-dari",
+   "object": "makeewaapa",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "goo2023",
+     "at": "§1 Pendahuluan"
+    }
+   ]
+  },
+  {
+   "id": "mee-015",
+   "subject": "mee",
+   "relation": "singgah-di",
+   "object": "puupuupaapaa",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "goo2023",
+     "at": "§1 Pendahuluan"
+    }
+   ],
+   "note": "Di sana orang Mee bersatu dengan orang lain. Sesudah keluar dari sana, bahasa mereka menjadi berbeda."
+  },
+  {
+   "id": "mee-016",
+   "subject": "mee",
+   "relation": "berpindah-ke",
+   "object": "meeuwodidee",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "goo2023",
+     "at": "§1 Pendahuluan"
+    }
+   ],
+   "note": "Lewat tiga jalan. Artikel menyebut jalan Gamei dan jalan Waiyai; nama jalan ketiga tidak tercetak."
+  },
+  {
+   "id": "mee-017",
+   "subject": "mee",
+   "relation": "asal-dari",
+   "object": "pupupapa",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "suroto2019",
+     "at": "paragraf 1"
+    }
+   ],
+   "note": "Nenek moyang bermigrasi dari arah timur."
+  },
+  {
+   "id": "mee-018",
+   "subject": "pupupapa",
+   "relation": "terletak-di",
+   "object": "lembah-baliem",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "suroto2019",
+     "at": "paragraf 1"
+    }
+   ]
+  },
+  {
+   "id": "mee-019",
+   "subject": "mee",
+   "relation": "menempati",
+   "object": "mapia",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I.a"
+    }
+   ]
+  },
+  {
+   "id": "mee-020",
+   "subject": "mee",
+   "relation": "menempati",
+   "object": "lembah-kamu",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I.a"
+    }
+   ]
+  },
+  {
+   "id": "mee-021",
+   "subject": "mee",
+   "relation": "menempati",
+   "object": "tigi-daerah",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I.a"
+    }
+   ]
+  },
+  {
+   "id": "mee-022",
+   "subject": "mee",
+   "relation": "menempati",
+   "object": "paniai-daerah",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I.a"
+    }
+   ]
+  },
+  {
+   "id": "mee-023",
+   "subject": "mee",
+   "relation": "menempati",
+   "object": "danau-paniai",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "suroto2019",
+     "at": "paragraf 2"
+    }
+   ]
+  },
+  {
+   "id": "mee-024",
+   "subject": "mee",
+   "relation": "menempati",
+   "object": "danau-tigi",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "suroto2019",
+     "at": "paragraf 2"
+    }
+   ]
+  },
+  {
+   "id": "mee-025",
+   "subject": "mee",
+   "relation": "menempati",
+   "object": "danau-tage",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "suroto2019",
+     "at": "paragraf 2"
+    }
+   ]
+  },
+  {
+   "id": "mee-026",
+   "subject": "mee",
+   "relation": "menempati",
+   "object": "lembah-kamu",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "suroto2019",
+     "at": "paragraf 2"
+    }
+   ]
+  },
+  {
+   "id": "mee-027",
+   "subject": "mee",
+   "relation": "menempati",
+   "object": "mapia",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "suroto2019",
+     "at": "paragraf 2"
+    }
+   ]
+  },
+  {
+   "id": "mee-028",
+   "subject": "mee",
+   "relation": "menempati",
+   "object": "uwapa",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "suroto2019",
+     "at": "paragraf 2"
+    }
+   ]
+  },
+  {
+   "id": "mee-029",
+   "subject": "makituma",
+   "relation": "bagian-suku",
+   "object": "mee",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-030",
+   "subject": "wodatuma",
+   "relation": "bagian-suku",
+   "object": "mee",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-031",
+   "subject": "yinatuma",
+   "relation": "bagian-suku",
+   "object": "mee",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-032",
+   "subject": "mogopiya",
+   "relation": "bagian-suku",
+   "object": "mee",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-033",
+   "subject": "makituma",
+   "relation": "bagian-suku",
+   "object": "mee",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "aweida2026",
+     "at": "daftar kelompok 1 sampai 5"
+    }
+   ]
+  },
+  {
+   "id": "mee-034",
+   "subject": "yinatuma-umagi",
+   "relation": "bagian-suku",
+   "object": "mee",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "aweida2026",
+     "at": "daftar kelompok 1 sampai 5"
+    }
+   ]
+  },
+  {
+   "id": "mee-035",
+   "subject": "yinatuma-eguwai",
+   "relation": "bagian-suku",
+   "object": "mee",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "aweida2026",
+     "at": "daftar kelompok 1 sampai 5"
+    }
+   ]
+  },
+  {
+   "id": "mee-036",
+   "subject": "wodatuma",
+   "relation": "bagian-suku",
+   "object": "mee",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "aweida2026",
+     "at": "daftar kelompok 1 sampai 5"
+    }
+   ]
+  },
+  {
+   "id": "mee-037",
+   "subject": "mogopiya",
+   "relation": "bagian-suku",
+   "object": "mee",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "aweida2026",
+     "at": "daftar kelompok 1 sampai 5"
+    }
+   ]
+  },
+  {
+   "id": "mee-038",
+   "subject": "makituma",
+   "relation": "bagian-suku",
+   "object": "mee",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "goo2023",
+     "at": "§1 Pendahuluan"
+    }
+   ]
+  },
+  {
+   "id": "mee-039",
+   "subject": "mogopiya",
+   "relation": "bagian-suku",
+   "object": "mee",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "goo2023",
+     "at": "§1 Pendahuluan"
+    }
+   ]
+  },
+  {
+   "id": "mee-040",
+   "subject": "yinatuma",
+   "relation": "bagian-suku",
+   "object": "mee",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "goo2023",
+     "at": "§1 Pendahuluan"
+    }
+   ]
+  },
+  {
+   "id": "mee-041",
+   "subject": "makituma",
+   "relation": "asal-kelompok",
+   "value": "Dari tanah.",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-042",
+   "subject": "makituma",
+   "relation": "asal-kelompok",
+   "value": "Dari tanah.",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "aweida2026",
+     "at": "kelompok 1"
+    }
+   ]
+  },
+  {
+   "id": "mee-043",
+   "subject": "wodatuma",
+   "relation": "asal-kelompok",
+   "value": "Dari kuskus.",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-044",
+   "subject": "wodatuma",
+   "relation": "asal-kelompok",
+   "value": "Dari kuskus.",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "aweida2026",
+     "at": "kelompok 4"
+    }
+   ]
+  },
+  {
+   "id": "mee-045",
+   "subject": "yinatuma",
+   "relation": "asal-kelompok",
+   "value": "Dari ular.",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-046",
+   "subject": "yinatuma-umagi",
+   "relation": "asal-kelompok",
+   "value": "Dari sarang laba-laba.",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "aweida2026",
+     "at": "kelompok 2"
+    }
+   ]
+  },
+  {
+   "id": "mee-047",
+   "subject": "yinatuma-eguwai",
+   "relation": "asal-kelompok",
+   "value": "Dari ular pelangi (eguwai).",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "aweida2026",
+     "at": "kelompok 3"
+    }
+   ]
+  },
+  {
+   "id": "mee-048",
+   "subject": "mogopiya",
+   "relation": "asal-kelompok",
+   "value": "Dari batu.",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-049",
+   "subject": "mogopiya",
+   "relation": "asal-kelompok",
+   "value": "Dari batu yang muncul di Paniai bagian barat.",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "aweida2026",
+     "at": "kelompok 5"
+    }
+   ]
+  },
+  {
+   "id": "mee-050",
+   "subject": "wodatuma",
+   "relation": "boleh-kawin",
+   "object": "makituma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I.c"
+    }
+   ]
+  },
+  {
+   "id": "mee-051",
+   "subject": "yinatuma",
+   "relation": "boleh-kawin",
+   "object": "mogopiya",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I.c"
+    }
+   ]
+  },
+  {
+   "id": "mee-052",
+   "subject": "nawipa",
+   "relation": "anggota-kelompok",
+   "object": "makituma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-053",
+   "subject": "muyapa",
+   "relation": "anggota-kelompok",
+   "object": "makituma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-054",
+   "subject": "kayame",
+   "relation": "anggota-kelompok",
+   "object": "makituma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-055",
+   "subject": "kadepa",
+   "relation": "anggota-kelompok",
+   "object": "makituma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-056",
+   "subject": "pigai",
+   "relation": "anggota-kelompok",
+   "object": "makituma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-057",
+   "subject": "yatipai",
+   "relation": "anggota-kelompok",
+   "object": "makituma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-058",
+   "subject": "ogetai",
+   "relation": "anggota-kelompok",
+   "object": "makituma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-059",
+   "subject": "bobi",
+   "relation": "anggota-kelompok",
+   "object": "makituma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-060",
+   "subject": "badii",
+   "relation": "anggota-kelompok",
+   "object": "makituma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-061",
+   "subject": "tenouye",
+   "relation": "anggota-kelompok",
+   "object": "wodatuma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-062",
+   "subject": "yeimo",
+   "relation": "anggota-kelompok",
+   "object": "wodatuma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-063",
+   "subject": "yogi",
+   "relation": "anggota-kelompok",
+   "object": "wodatuma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-064",
+   "subject": "you",
+   "relation": "anggota-kelompok",
+   "object": "wodatuma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-065",
+   "subject": "dogopiya",
+   "relation": "anggota-kelompok",
+   "object": "wodatuma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-066",
+   "subject": "kobepa",
+   "relation": "anggota-kelompok",
+   "object": "wodatuma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-067",
+   "subject": "kogi",
+   "relation": "anggota-kelompok",
+   "object": "wodatuma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-068",
+   "subject": "kedepa",
+   "relation": "anggota-kelompok",
+   "object": "wodatuma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-069",
+   "subject": "nakapa",
+   "relation": "anggota-kelompok",
+   "object": "wodatuma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-070",
+   "subject": "yobe",
+   "relation": "anggota-kelompok",
+   "object": "wodatuma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-071",
+   "subject": "dou",
+   "relation": "anggota-kelompok",
+   "object": "wodatuma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-072",
+   "subject": "degei",
+   "relation": "anggota-kelompok",
+   "object": "yinatuma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-073",
+   "subject": "mote",
+   "relation": "anggota-kelompok",
+   "object": "yinatuma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-074",
+   "subject": "edowai",
+   "relation": "anggota-kelompok",
+   "object": "yinatuma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-075",
+   "subject": "bunai",
+   "relation": "anggota-kelompok",
+   "object": "yinatuma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-076",
+   "subject": "keiya",
+   "relation": "anggota-kelompok",
+   "object": "yinatuma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-077",
+   "subject": "iyai",
+   "relation": "anggota-kelompok",
+   "object": "yinatuma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-078",
+   "subject": "madai",
+   "relation": "anggota-kelompok",
+   "object": "yinatuma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-079",
+   "subject": "yukei",
+   "relation": "anggota-kelompok",
+   "object": "yinatuma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-080",
+   "subject": "tebai",
+   "relation": "anggota-kelompok",
+   "object": "yinatuma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-081",
+   "subject": "gobai",
+   "relation": "anggota-kelompok",
+   "object": "yinatuma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-082",
+   "subject": "kudiai",
+   "relation": "anggota-kelompok",
+   "object": "yinatuma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-083",
+   "subject": "pekei",
+   "relation": "anggota-kelompok",
+   "object": "yinatuma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-084",
+   "subject": "agapa",
+   "relation": "anggota-kelompok",
+   "object": "yinatuma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-085",
+   "subject": "yumai",
+   "relation": "anggota-kelompok",
+   "object": "yinatuma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-086",
+   "subject": "tobai",
+   "relation": "anggota-kelompok",
+   "object": "yinatuma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-087",
+   "subject": "magai",
+   "relation": "anggota-kelompok",
+   "object": "yinatuma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-088",
+   "subject": "tekege",
+   "relation": "anggota-kelompok",
+   "object": "mogopiya",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-089",
+   "subject": "tagi",
+   "relation": "anggota-kelompok",
+   "object": "mogopiya",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-090",
+   "subject": "pigome",
+   "relation": "anggota-kelompok",
+   "object": "mogopiya",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-091",
+   "subject": "adii",
+   "relation": "anggota-kelompok",
+   "object": "mogopiya",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-092",
+   "subject": "kayame",
+   "relation": "anggota-kelompok",
+   "object": "makituma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "aweida2026",
+     "at": "kelompok 1"
+    }
+   ]
+  },
+  {
+   "id": "mee-093",
+   "subject": "muyapa",
+   "relation": "anggota-kelompok",
+   "object": "makituma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "aweida2026",
+     "at": "kelompok 1"
+    }
+   ]
+  },
+  {
+   "id": "mee-094",
+   "subject": "nawipa",
+   "relation": "anggota-kelompok",
+   "object": "makituma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "aweida2026",
+     "at": "kelompok 1"
+    }
+   ]
+  },
+  {
+   "id": "mee-095",
+   "subject": "kadepa",
+   "relation": "anggota-kelompok",
+   "object": "makituma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "aweida2026",
+     "at": "kelompok 1"
+    }
+   ]
+  },
+  {
+   "id": "mee-096",
+   "subject": "yatipai",
+   "relation": "anggota-kelompok",
+   "object": "makituma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "aweida2026",
+     "at": "kelompok 1"
+    }
+   ]
+  },
+  {
+   "id": "mee-097",
+   "subject": "bunai",
+   "relation": "anggota-kelompok",
+   "object": "makituma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "aweida2026",
+     "at": "kelompok 1"
+    }
+   ]
+  },
+  {
+   "id": "mee-098",
+   "subject": "keiya",
+   "relation": "anggota-kelompok",
+   "object": "makituma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "aweida2026",
+     "at": "kelompok 1"
+    }
+   ]
+  },
+  {
+   "id": "mee-099",
+   "subject": "madai",
+   "relation": "anggota-kelompok",
+   "object": "makituma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "aweida2026",
+     "at": "kelompok 1"
+    }
+   ]
+  },
+  {
+   "id": "mee-100",
+   "subject": "tekege",
+   "relation": "anggota-kelompok",
+   "object": "makituma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "aweida2026",
+     "at": "kelompok 1"
+    }
+   ]
+  },
+  {
+   "id": "mee-101",
+   "subject": "pigai",
+   "relation": "anggota-kelompok",
+   "object": "makituma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "aweida2026",
+     "at": "kelompok 1"
+    }
+   ]
+  },
+  {
+   "id": "mee-102",
+   "subject": "gobai",
+   "relation": "anggota-kelompok",
+   "object": "yinatuma-umagi",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "aweida2026",
+     "at": "kelompok 2"
+    }
+   ]
+  },
+  {
+   "id": "mee-103",
+   "subject": "tebai",
+   "relation": "anggota-kelompok",
+   "object": "yinatuma-umagi",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "aweida2026",
+     "at": "kelompok 2"
+    }
+   ]
+  },
+  {
+   "id": "mee-104",
+   "subject": "kudiai",
+   "relation": "anggota-kelompok",
+   "object": "yinatuma-umagi",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "aweida2026",
+     "at": "kelompok 2"
+    }
+   ]
+  },
+  {
+   "id": "mee-105",
+   "subject": "pekei",
+   "relation": "anggota-kelompok",
+   "object": "yinatuma-umagi",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "aweida2026",
+     "at": "kelompok 2"
+    }
+   ]
+  },
+  {
+   "id": "mee-106",
+   "subject": "degei",
+   "relation": "anggota-kelompok",
+   "object": "yinatuma-eguwai",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "aweida2026",
+     "at": "kelompok 3"
+    }
+   ]
+  },
+  {
+   "id": "mee-107",
+   "subject": "mote",
+   "relation": "anggota-kelompok",
+   "object": "yinatuma-eguwai",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "aweida2026",
+     "at": "kelompok 3"
+    }
+   ]
+  },
+  {
+   "id": "mee-108",
+   "subject": "yumai",
+   "relation": "anggota-kelompok",
+   "object": "yinatuma-eguwai",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "aweida2026",
+     "at": "kelompok 3"
+    }
+   ]
+  },
+  {
+   "id": "mee-109",
+   "subject": "edowai",
+   "relation": "anggota-kelompok",
+   "object": "yinatuma-eguwai",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "aweida2026",
+     "at": "kelompok 3"
+    }
+   ]
+  },
+  {
+   "id": "mee-110",
+   "subject": "yukei",
+   "relation": "anggota-kelompok",
+   "object": "yinatuma-eguwai",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "aweida2026",
+     "at": "kelompok 3"
+    }
+   ]
+  },
+  {
+   "id": "mee-111",
+   "subject": "yeimo",
+   "relation": "anggota-kelompok",
+   "object": "wodatuma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "aweida2026",
+     "at": "kelompok 4"
+    }
+   ]
+  },
+  {
+   "id": "mee-112",
+   "subject": "tenouye",
+   "relation": "anggota-kelompok",
+   "object": "wodatuma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "aweida2026",
+     "at": "kelompok 4"
+    }
+   ]
+  },
+  {
+   "id": "mee-113",
+   "subject": "yogi",
+   "relation": "anggota-kelompok",
+   "object": "wodatuma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "aweida2026",
+     "at": "kelompok 4"
+    }
+   ]
+  },
+  {
+   "id": "mee-114",
+   "subject": "nakapa",
+   "relation": "anggota-kelompok",
+   "object": "wodatuma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "aweida2026",
+     "at": "kelompok 4"
+    }
+   ]
+  },
+  {
+   "id": "mee-115",
+   "subject": "magai",
+   "relation": "anggota-kelompok",
+   "object": "wodatuma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "aweida2026",
+     "at": "kelompok 4"
+    }
+   ]
+  },
+  {
+   "id": "mee-116",
+   "subject": "kedepa",
+   "relation": "anggota-kelompok",
+   "object": "wodatuma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "aweida2026",
+     "at": "kelompok 4"
+    }
+   ]
+  },
+  {
+   "id": "mee-117",
+   "subject": "pigome",
+   "relation": "anggota-kelompok",
+   "object": "mogopiya",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "aweida2026",
+     "at": "kelompok 5"
+    }
+   ]
+  },
+  {
+   "id": "mee-118",
+   "subject": "utii",
+   "relation": "anggota-kelompok",
+   "object": "mogopiya",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "aweida2026",
+     "at": "kelompok 5"
+    }
+   ]
+  },
+  {
+   "id": "mee-119",
+   "subject": "tatogo",
+   "relation": "anggota-kelompok",
+   "object": "mogopiya",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "aweida2026",
+     "at": "kelompok 5"
+    }
+   ]
+  },
+  {
+   "id": "mee-120",
+   "subject": "boma",
+   "relation": "anggota-kelompok",
+   "object": "mogopiya",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "aweida2026",
+     "at": "kelompok 5"
+    }
+   ]
+  },
+  {
+   "id": "mee-121",
+   "subject": "nawipa",
+   "relation": "satu-darah",
+   "object": "tekege",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I.c"
+    }
+   ],
+   "note": "Contoh hubungan darah dari nenek moyang (wiyetumaa) yang melarang kawin walau beda kelompok."
+  },
+  {
+   "id": "mee-122",
+   "subject": "nawipa",
+   "relation": "satu-darah",
+   "object": "yumai",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I.c"
+    }
+   ],
+   "note": "Contoh hubungan darah dari nenek moyang (wiyetumaa) yang melarang kawin walau beda kelompok."
+  },
+  {
+   "id": "mee-123",
+   "subject": "gobai",
+   "relation": "satu-garis",
+   "object": "pekei",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "aweida2026",
+     "at": "paragraf penutup"
+    }
+   ]
+  },
+  {
+   "id": "mee-124",
+   "subject": "nawipa",
+   "relation": "satu-garis",
+   "object": "kayame",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "aweida2026",
+     "at": "paragraf penutup"
+    }
+   ]
+  },
+  {
+   "id": "mee-125",
+   "subject": "pigai",
+   "relation": "satu-garis",
+   "object": "bunai",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "aweida2026",
+     "at": "paragraf penutup"
+    }
+   ]
+  },
+  {
+   "id": "mee-126",
+   "subject": "boma",
+   "relation": "satu-garis",
+   "object": "pigome",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "aweida2026",
+     "at": "paragraf penutup"
+    }
+   ]
+  },
+  {
+   "id": "mee-127",
+   "subject": "yeimo",
+   "relation": "satu-garis",
+   "object": "tenouye",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "aweida2026",
+     "at": "paragraf penutup"
+    }
+   ]
+  },
+  {
+   "id": "mee-128",
+   "subject": "gobai",
+   "relation": "saudara-cerita",
+   "object": "pekei",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "suroto2019",
+     "at": "paragraf 14"
+    }
+   ]
+  },
+  {
+   "id": "mee-129",
+   "subject": "mote",
+   "relation": "saudara-cerita",
+   "object": "degei",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "suroto2019",
+     "at": "paragraf 14"
+    }
+   ]
+  },
+  {
+   "id": "mee-130",
+   "subject": "nawipa",
+   "relation": "arti-nama",
+   "value": "Dari nawi, kata dari bahasa daerah Tolikara yang berarti tanah, kampung, bangsa, dan ipaa, kata Mee yang berarti kasih atau cinta. Nawipa berarti marga yang mencintai tanah, kampung dan bangsanya.",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian II.a"
+    }
+   ]
+  },
+  {
+   "id": "mee-131",
+   "subject": "wonaipai",
+   "relation": "leluhur-dari",
+   "object": "nawipa",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian II"
+    }
+   ]
+  },
+  {
+   "id": "mee-132",
+   "subject": "wonaipai",
+   "relation": "istri",
+   "value": "Dua istri. Nama mereka tidak disebut di sumber.",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian II"
+    }
+   ]
+  },
+  {
+   "id": "mee-133",
+   "subject": "wonaipai",
+   "relation": "keturunan-di",
+   "object": "baguwo",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian II"
+    }
+   ],
+   "qualifier": "Keturunan anak pertama dari istri pertama"
+  },
+  {
+   "id": "mee-134",
+   "subject": "wonaipai",
+   "relation": "keturunan-di",
+   "object": "dinubutu",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian II"
+    }
+   ],
+   "qualifier": "Keturunan anak pertama dari istri pertama"
+  },
+  {
+   "id": "mee-135",
+   "subject": "wonaipai",
+   "relation": "keturunan-di",
+   "object": "nawipauwo",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian II"
+    }
+   ],
+   "qualifier": "Keturunan anak pertama dari istri pertama"
+  },
+  {
+   "id": "mee-136",
+   "subject": "wonaipai",
+   "relation": "keturunan-di",
+   "object": "gakokotu",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian II"
+    }
+   ],
+   "qualifier": "Keturunan anak kedua dari istri pertama"
+  },
+  {
+   "id": "mee-137",
+   "subject": "wonaipai",
+   "relation": "keturunan-di",
+   "object": "wegou",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian II"
+    }
+   ],
+   "qualifier": "Keturunan anak kedua dari istri pertama"
+  },
+  {
+   "id": "mee-138",
+   "subject": "wonaipai",
+   "relation": "keturunan-di",
+   "object": "dinutouda",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian II"
+    }
+   ],
+   "qualifier": "Keturunan anak ketiga dari istri pertama"
+  },
+  {
+   "id": "mee-139",
+   "subject": "wonaipai",
+   "relation": "keturunan-di",
+   "object": "debamomaida",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian II"
+    }
+   ],
+   "qualifier": "Keturunan anak ketiga dari istri pertama"
+  },
+  {
+   "id": "mee-140",
+   "subject": "wonaipai",
+   "relation": "keturunan-di",
+   "object": "widimeidaa",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian II"
+    }
+   ],
+   "qualifier": "Keturunan anak ketiga dari istri pertama"
+  },
+  {
+   "id": "mee-141",
+   "subject": "wonaipai",
+   "relation": "keturunan-di",
+   "object": "geida",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian II"
+    }
+   ],
+   "qualifier": "Keturunan anak keempat dari istri pertama"
+  },
+  {
+   "id": "mee-142",
+   "subject": "wonaipai",
+   "relation": "keturunan-di",
+   "object": "ogeida",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian II"
+    }
+   ],
+   "qualifier": "Keturunan anak keempat dari istri pertama"
+  },
+  {
+   "id": "mee-143",
+   "subject": "wonaipai",
+   "relation": "keturunan-di",
+   "object": "makidimi",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian II"
+    }
+   ],
+   "qualifier": "Keturunan anak keempat dari istri pertama"
+  },
+  {
+   "id": "mee-144",
+   "subject": "wonaipai",
+   "relation": "keturunan-di",
+   "object": "kenepugi",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian II"
+    }
+   ],
+   "qualifier": "Keturunan anak bungsu dari istri pertama"
+  },
+  {
+   "id": "mee-145",
+   "subject": "wonaipai",
+   "relation": "keturunan-di",
+   "object": "kopabaida",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian II"
+    }
+   ],
+   "qualifier": "Keturunan anak bungsu dari istri pertama"
+  },
+  {
+   "id": "mee-146",
+   "subject": "wonaipai",
+   "relation": "keturunan-di",
+   "object": "iteuwo",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian II"
+    }
+   ],
+   "qualifier": "Keturunan adik Wonaipai"
+  },
+  {
+   "id": "mee-147",
+   "subject": "wonaipai",
+   "relation": "keturunan-di",
+   "object": "baguwo",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian II"
+    }
+   ],
+   "qualifier": "Keturunan adik Wonaipai"
+  },
+  {
+   "id": "mee-148",
+   "subject": "wonaipai",
+   "relation": "keturunan-di",
+   "object": "ogeida",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian II"
+    }
+   ],
+   "qualifier": "Keturunan adik Wonaipai; sebagian"
+  },
+  {
+   "id": "mee-149",
+   "subject": "wonaipai",
+   "relation": "leluhur-dari",
+   "object": "muyapa",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian II"
+    }
+   ],
+   "qualifier": "Sebagian marga Muyapa, lewat istri kedua Wonaipai"
+  },
+  {
+   "id": "mee-150",
+   "subject": "wonaipai",
+   "relation": "keturunan-di",
+   "object": "muyabado",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian II"
+    }
+   ],
+   "qualifier": "Keturunan istri kedua, sebagian marga Muyapa"
+  },
+  {
+   "id": "mee-151",
+   "subject": "nawipa-amoyepaa",
+   "relation": "sub-marga",
+   "object": "nawipa",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian II.b"
+    }
+   ]
+  },
+  {
+   "id": "mee-152",
+   "subject": "tounawude",
+   "relation": "leluhur-dari",
+   "object": "nawipa-amoyepaa",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian II.b"
+    }
+   ]
+  },
+  {
+   "id": "mee-153",
+   "subject": "ugiyogouwo",
+   "relation": "istri-dari",
+   "object": "tounawude",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian II.b"
+    }
+   ],
+   "qualifier": "Istri pertama",
+   "note": "Sumber menyebutnya seorang bidadari."
+  },
+  {
+   "id": "mee-154",
+   "subject": "tounawude",
+   "relation": "istri",
+   "value": "Istri kedua dari marga Nakapa. Sumber menulis nakapayagamo; namanya tidak disebut.",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian II.b"
+    }
+   ]
+  },
+  {
+   "id": "mee-155",
+   "subject": "nakapa",
+   "relation": "pemberi-istri",
+   "object": "nawipa-amoyepaa",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian II.b"
+    }
+   ],
+   "qualifier": "Istri kedua Tounawude"
+  },
+  {
+   "id": "mee-156",
+   "subject": "anotakai",
+   "relation": "anak-dari",
+   "object": "tounawude",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian II.b"
+    }
+   ]
+  },
+  {
+   "id": "mee-157",
+   "subject": "anotakai",
+   "relation": "anak-dari",
+   "object": "ugiyogouwo",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian II.b"
+    }
+   ]
+  },
+  {
+   "id": "mee-158",
+   "subject": "puteipai",
+   "relation": "anak-dari",
+   "object": "tounawude",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian II.b"
+    }
+   ],
+   "qualifier": "Dari istri kedua, marga Nakapa"
+  },
+  {
+   "id": "mee-159",
+   "subject": "anotakai",
+   "relation": "keturunan-di",
+   "object": "kopabaida",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian II.b"
+    }
+   ]
+  },
+  {
+   "id": "mee-160",
+   "subject": "anotakai",
+   "relation": "keturunan-di",
+   "object": "duwanita",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian II.b"
+    }
+   ]
+  },
+  {
+   "id": "mee-161",
+   "subject": "anotakai",
+   "relation": "keturunan-di",
+   "object": "kopamoti",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian II.b"
+    }
+   ]
+  },
+  {
+   "id": "mee-162",
+   "subject": "anotakai",
+   "relation": "keturunan-di",
+   "object": "yagewawita",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian II.b"
+    }
+   ]
+  },
+  {
+   "id": "mee-163",
+   "subject": "anotakai",
+   "relation": "keturunan-di",
+   "object": "tegougida",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian II.b"
+    }
+   ]
+  },
+  {
+   "id": "mee-164",
+   "subject": "puteipai",
+   "relation": "keturunan-di",
+   "object": "amopaugaida",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian II.b"
+    }
+   ]
+  },
+  {
+   "id": "mee-165",
+   "subject": "puteipai",
+   "relation": "keturunan-di",
+   "object": "tetobutu",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian II.b"
+    }
+   ]
+  },
+  {
+   "id": "mee-166",
+   "subject": "puteipai",
+   "relation": "keturunan-di",
+   "object": "madoupugida",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian II.b"
+    }
+   ]
+  },
+  {
+   "id": "mee-167",
+   "subject": "puteipai",
+   "relation": "keturunan-di",
+   "object": "pasir-putih",
+   "basis": "cerita",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian II.b"
+    }
+   ]
+  },
+  {
+   "id": "mee-168",
+   "subject": "kenepugi",
+   "relation": "terletak-di",
+   "object": "pasir-putih",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian II"
+    }
+   ],
+   "qualifier": "daerah pasir putih"
+  },
+  {
+   "id": "mee-169",
+   "subject": "kopabaida",
+   "relation": "terletak-di",
+   "object": "pasir-putih",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian II"
+    }
+   ],
+   "qualifier": "daerah pasir putih"
+  },
+  {
+   "id": "mee-170",
+   "subject": "goo",
+   "relation": "mendirikan-kampung",
+   "object": "tuwaida",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "goo2023",
+     "at": "§2 Metode Penelitian"
+    }
+   ],
+   "note": "Goo adalah yame kopaa di Tuwaida."
+  },
+  {
+   "id": "mee-171",
+   "subject": "pigome",
+   "relation": "bergabung-kampung",
+   "object": "tuwaida",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "goo2023",
+     "at": "§2 Metode Penelitian"
+    }
+   ],
+   "note": "Api kopaa di Tuwaida."
+  },
+  {
+   "id": "mee-172",
+   "subject": "adii",
+   "relation": "bergabung-kampung",
+   "object": "tuwaida",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "goo2023",
+     "at": "§2 Metode Penelitian"
+    }
+   ],
+   "note": "Api kopaa di Tuwaida."
+  },
+  {
+   "id": "mee-173",
+   "subject": "iyai",
+   "relation": "bergabung-kampung",
+   "object": "tuwaida",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "goo2023",
+     "at": "§2 Metode Penelitian"
+    }
+   ],
+   "note": "Api kopaa di Tuwaida."
+  },
+  {
+   "id": "mee-174",
+   "subject": "tuwaida",
+   "relation": "terletak-di",
+   "object": "dogiyai",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "goo2023",
+     "at": "§2 Metode Penelitian"
+    }
+   ]
+  },
+  {
+   "id": "mee-175",
+   "subject": "tigi",
+   "relation": "menempati",
+   "object": "dogiyai",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "suroto2019",
+     "at": "paragraf 7"
+    }
+   ]
+  },
+  {
+   "id": "mee-176",
+   "subject": "yobe",
+   "relation": "menempati",
+   "object": "dogiyai",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "suroto2019",
+     "at": "paragraf 7"
+    }
+   ]
+  },
+  {
+   "id": "mee-177",
+   "subject": "degei",
+   "relation": "menempati",
+   "object": "dogiyai",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "suroto2019",
+     "at": "paragraf 7"
+    }
+   ]
+  },
+  {
+   "id": "mee-178",
+   "subject": "dogomo",
+   "relation": "menempati",
+   "object": "dogiyai",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "suroto2019",
+     "at": "paragraf 7"
+    }
+   ]
+  },
+  {
+   "id": "mee-179",
+   "subject": "tekege",
+   "relation": "menempati",
+   "object": "dogiyai",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "suroto2019",
+     "at": "paragraf 7"
+    }
+   ]
+  },
+  {
+   "id": "mee-180",
+   "subject": "dou",
+   "relation": "menempati",
+   "object": "dogiyai",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "suroto2019",
+     "at": "paragraf 7"
+    }
+   ]
+  },
+  {
+   "id": "mee-181",
+   "subject": "dimi",
+   "relation": "menempati",
+   "object": "dogiyai",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "suroto2019",
+     "at": "paragraf 7"
+    }
+   ]
+  },
+  {
+   "id": "mee-182",
+   "subject": "pekei",
+   "relation": "menempati",
+   "object": "dogiyai",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "suroto2019",
+     "at": "paragraf 7"
+    }
+   ]
+  },
+  {
+   "id": "mee-183",
+   "subject": "agapa",
+   "relation": "menempati",
+   "object": "dogiyai",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "suroto2019",
+     "at": "paragraf 7"
+    }
+   ]
+  },
+  {
+   "id": "mee-184",
+   "subject": "goo",
+   "relation": "menempati",
+   "object": "dogiyai",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "suroto2019",
+     "at": "paragraf 7"
+    }
+   ]
+  },
+  {
+   "id": "mee-185",
+   "subject": "bobi",
+   "relation": "menempati",
+   "object": "dogiyai",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "suroto2019",
+     "at": "paragraf 7"
+    }
+   ]
+  },
+  {
+   "id": "mee-186",
+   "subject": "petege",
+   "relation": "menempati",
+   "object": "dogiyai",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "suroto2019",
+     "at": "paragraf 7"
+    }
+   ]
+  },
+  {
+   "id": "mee-187",
+   "subject": "titowau",
+   "relation": "menempati",
+   "object": "dogiyai",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "suroto2019",
+     "at": "paragraf 7"
+    }
+   ]
+  },
+  {
+   "id": "mee-188",
+   "subject": "wakey",
+   "relation": "menempati",
+   "object": "dogiyai",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "suroto2019",
+     "at": "paragraf 7"
+    }
+   ]
+  },
+  {
+   "id": "mee-189",
+   "subject": "keiya",
+   "relation": "menempati",
+   "object": "dogiyai",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "suroto2019",
+     "at": "paragraf 7"
+    }
+   ]
+  },
+  {
+   "id": "mee-190",
+   "subject": "uwaiyo",
+   "relation": "menempati",
+   "object": "dogiyai",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "suroto2019",
+     "at": "paragraf 7"
+    }
+   ]
+  },
+  {
+   "id": "mee-191",
+   "subject": "mote",
+   "relation": "menempati",
+   "object": "dogiyai",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "suroto2019",
+     "at": "paragraf 7"
+    }
+   ]
+  },
+  {
+   "id": "mee-192",
+   "subject": "eduway",
+   "relation": "menempati",
+   "object": "dogiyai",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "suroto2019",
+     "at": "paragraf 7"
+    }
+   ]
+  },
+  {
+   "id": "mee-193",
+   "subject": "iyai",
+   "relation": "menempati",
+   "object": "dogiyai",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "suroto2019",
+     "at": "paragraf 7"
+    }
+   ]
+  },
+  {
+   "id": "mee-194",
+   "subject": "kammo",
+   "relation": "menempati",
+   "object": "dogiyai",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "suroto2019",
+     "at": "paragraf 7"
+    }
+   ]
+  },
+  {
+   "id": "mee-195",
+   "subject": "boma",
+   "relation": "menempati",
+   "object": "dogiyai",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "suroto2019",
+     "at": "paragraf 7"
+    }
+   ]
+  }
+ ],
+ "stories": [
+  {
+   "id": "mee-cerita-1",
+   "about": [
+    "tounawude",
+    "gunung-waiyamo"
+   ],
+   "title": "Tounawude dan tujuh bidadari",
+   "access": "publik",
+   "summary": "Menurut cerita orang tua, Tounawude pernah menerima makanan dari tujuh bidadari dari puncak Gunung Waiyamo, dan istri pertamanya, Ugiyogouwo, adalah seorang bidadari.",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian II.b"
+    }
+   ],
+   "basis": "cerita"
+  }
+ ],
+ "disambiguation": [
+  {
+   "slug": "tigi",
+   "name": "Tigi",
+   "note": "Nama Tigi dipakai untuk beberapa hal di sumber.",
+   "things": [
+    "tigi",
+    "tigi-daerah",
+    "danau-tigi"
+   ]
+  },
+  {
+   "slug": "yinatuma-nama",
+   "name": "Yinatuma",
+   "note": "Sebagian sumber menyebut satu kelompok Yinatuma. Aweida (2026) menyebut dua kelompok, Yinatuma Umagi dan Yinatuma Eguwai.",
+   "things": [
+    "yinatuma",
+    "yinatuma-umagi",
+    "yinatuma-eguwai"
+   ]
+  },
+  {
+   "slug": "edowai-eduway",
+   "name": "Edowai dan Eduway",
+   "note": "Ejaan mirip di sumber yang berbeda. Belum dicatat apakah ini marga yang sama.",
+   "things": [
+    "edowai",
+    "eduway"
+   ]
+  },
+  {
+   "slug": "pupupapa-puupuupaapaa",
+   "name": "Pupupapa dan PuuPuuPaaPaa",
+   "note": "Dua sumber menyebut nama tempat yang mirip dalam cerita asal orang Mee. Belum dicatat apakah ini tempat yang sama.",
+   "things": [
+    "pupupapa",
+    "puupuupaapaa"
+   ]
+  },
+  {
+   "slug": "tagi-tigi",
+   "name": "Tagi dan Tigi",
+   "note": "Nama marga yang mirip di sumber yang berbeda. Belum dicatat apakah ini marga yang sama.",
+   "things": [
+    "tagi",
+    "tigi"
+   ]
+  }
+ ]
+}
