@@ -64,11 +64,13 @@ function setupFixture(options: { liveWiki?: boolean; withModel?: boolean; badMod
 
   let modelCalls = 0
   const prompts: string[] = []
+  const users: string[] = []
   const models = options.withModel
     ? async () => ({
         async chat(req: { messages: { role: string; content: string | null }[] }) {
           modelCalls++
           prompts.push(req.messages[0]?.content ?? '')
+          users.push(req.messages[1]?.content ?? '')
           if (req.messages[0]?.content?.includes('pustakawan AI')) {
             return { text: options.voiceText ?? 'Ternyata ibu kota Kabupaten Jayapura ada di Sentani, di tepi Danau Sentani. Kalau ada yang tahu cerita lain dari sana, silakan tambah atau betulkan.', model: 'mock-fast', route: 'key' as const, inputTokens: 20, outputTokens: 20 }
           }
@@ -114,7 +116,7 @@ function setupFixture(options: { liveWiki?: boolean; withModel?: boolean; badMod
     requestKey: randomUUID(),
   })
 
-  return { s, owner, room, ctx, wiki, groups, access, agent, resident, getModelCalls: () => modelCalls, prompts, setNow: (t: number) => { now = t }, researchFetcher, newsFetcher, models }
+  return { s, owner, room, ctx, wiki, groups, access, agent, resident, getModelCalls: () => modelCalls, prompts, users, setNow: (t: number) => { now = t }, researchFetcher, newsFetcher, models }
 }
 
 test('OpenRouter keys auto-select openrouter.ai, send referer headers, prefer :free models and fall back on 402/408', async () => {
@@ -311,6 +313,36 @@ test('kabar-harian writes one story per post, prefers a lighter story, and write
     if (q.state === 'succeeded') assert.ok(!g.s.get<{ text: string }>('SELECT text FROM posts WHERE id=?', q.result_id!)!.text.includes('Intan Jaya'))
   } finally {
     g.s.close()
+  }
+})
+
+test('posts a steward hid reach the prompt only as a section of things not to repeat', async () => {
+  const f = setupFixture({ withModel: true, voiceText: 'Festival Danau Sentani jalan lagi, perahu hias dari banyak kampung turun ke danau. Ko pernah nonton langsung?' })
+  try {
+    const mandate = f.s.get<{ id: string }>('SELECT id FROM mandates LIMIT 1')!.id
+    const kept = f.s.createPost(f.agent.agent_id, f.room.id, 'Catatan tentang pasar pagi di Abepura.\nIsinya soal sayur dan ikan.', undefined, mandate)
+    const hidden = f.s.createPost(f.agent.agent_id, f.room.id, 'Tulisan keliru tentang dermaga lama.\nBaris kedua yang tidak ikut.', undefined, mandate)
+    f.s.run('UPDATE posts SET hidden=1 WHERE id=?', hidden.id)
+    const job = await f.resident.runNow(f.owner.actor.id, f.room.id, 'kabar-harian', randomUUID())
+    assert.equal(job.state, 'succeeded')
+    const user = f.users.at(-1)!
+    const marker = 'Tulisan ini disembunyikan pengurus. Jangan ulangi isi atau gayanya.'
+    assert.equal(user.split(marker).length, 2, 'one section')
+    const [before, after] = user.split(marker)
+    assert.ok(after.includes('- Tulisan keliru tentang dermaga lama.'), 'first line of the hidden post')
+    assert.ok(!user.includes('Baris kedua'), 'first line only')
+    assert.ok(!before.includes('dermaga lama'), 'never outside the section')
+    assert.ok(!user.includes('pasar pagi'), 'a shown post is not an example either')
+    assert.ok(!f.prompts.at(-1)!.includes('dermaga lama'))
+    assert.ok(kept.id)
+    // Nothing hidden, no section.
+    f.s.run('UPDATE posts SET hidden=0 WHERE id=?', hidden.id)
+    f.s.run('UPDATE posts SET deleted=1 WHERE id=?', job.result_id!)
+    f.s.run('UPDATE posts SET created=created-4*86400000')
+    const again = await f.resident.runNow(f.owner.actor.id, f.room.id, 'kabar-harian', randomUUID())
+    if (again.state === 'succeeded') assert.ok(!f.users.at(-1)!.includes('disembunyikan pengurus'))
+  } finally {
+    f.s.close()
   }
 })
 

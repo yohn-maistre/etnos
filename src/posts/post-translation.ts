@@ -54,8 +54,7 @@ export class PostTranslations{
  /** The post when anyone may read it, else Not found: the same answer as for a post that does not exist. */
  publicPost(postId:string):Post&{author_kind:string}{
   const p=this.s.get<Post&{author_kind:string}>(`SELECT p.*,a.kind author_kind FROM posts p JOIN communities c ON c.id=p.community_id JOIN actors a ON a.id=p.author_id
-   LEFT JOIN posts r ON r.id=p.root_id
-   WHERE p.id=? AND ${visiblePosts(MODEL).sql} AND c.forming_until IS NULL AND COALESCE(r.hidden,0)=0`,postId)
+   WHERE p.id=? AND ${visiblePosts(MODEL).sql} AND c.forming_until IS NULL`,postId)
   if(!p)throw new Fault(404,'Not found')
   return p
  }

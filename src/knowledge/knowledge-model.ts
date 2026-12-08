@@ -116,12 +116,12 @@ export class KnowledgeModel{
 
  /** Excerpts a reader can rely on now: witness active, scope readable, cited post present and unchanged. */
  private liveExcerpts(see:ReturnType<KnowledgeModel['reader']>,publicOnly=false){
-  const rows=this.store.all<{id:string;digest:string;text:string;section:string;wid:string}&WitnessRow&{deleted:number|null;hidden:number|null;prev:number|null;pcommunity:string|null}>(`SELECT x.id,x.digest,x.text,x.section,w.id wid,w.key,w.kind,w.title,w.url,w.publisher,w.licence,w.year,w.voice,w.community_id,w.post_id,w.post_revision,w.state,p.deleted,p.hidden,p.revision prev,p.community_id pcommunity
+  const rows=this.store.all<{id:string;digest:string;text:string;section:string;wid:string}&WitnessRow&{deleted:number|null;hidden:number|null;root_hidden:number|null;prev:number|null;pcommunity:string|null}>(`SELECT x.id,x.digest,x.text,x.section,w.id wid,w.key,w.kind,w.title,w.url,w.publisher,w.licence,w.year,w.voice,w.community_id,w.post_id,w.post_revision,w.state,p.deleted,p.hidden,(SELECT hroot.hidden FROM posts hroot WHERE hroot.id=p.root_id AND hroot.id<>p.id) root_hidden,p.revision prev,p.community_id pcommunity
    FROM km_excerpts x JOIN km_witnesses w ON w.id=x.witness_id LEFT JOIN posts p ON p.id=w.post_id WHERE w.state='active'`)
   const out=new Map<string,ExcerptView>()
   for(const r of rows){
    if(!(publicOnly?see.publicScope(r.community_id):see.scope(r.community_id)))continue
-   if(r.post_id&&(r.deleted==null||r.hidden==null||!stateAllows({hidden:r.hidden,deleted:r.deleted})||r.prev!==r.post_revision||r.pcommunity!==r.community_id))continue
+   if(r.post_id&&(r.deleted==null||r.hidden==null||!stateAllows({hidden:r.hidden,deleted:r.deleted,root_hidden:r.root_hidden})||r.prev!==r.post_revision||r.pcommunity!==r.community_id))continue
    out.set(r.id,{id:r.id,digest:r.digest,text:r.text,section:r.section,witness:{id:r.wid,key:r.key,kind:r.kind,title:r.title,url:r.url,publisher:r.publisher,licence:r.licence,year:r.year,voice:r.voice,communityId:r.community_id}})
   }
   return out
@@ -405,7 +405,7 @@ export class KnowledgeModel{
  citePost(actorId:string,b:Record<string,unknown>){
   const postId=text(b.postId,100),section=text(b.section??'tuturan',60)
   return transition(this.store,actorId,b.requestKey,'knowledge-model.cite-post',{postId,section},()=>{
-   const p=this.store.get<{community_id:string;deleted:number;hidden:number}>('SELECT community_id,deleted,hidden FROM posts WHERE id=?',postId)
+   const p=this.store.get<{community_id:string;deleted:number;hidden:number;root_hidden:number|null}>('SELECT community_id,deleted,hidden,(SELECT hroot.hidden FROM posts hroot WHERE hroot.id=p.root_id AND hroot.id<>p.id) root_hidden FROM posts p WHERE p.id=?',postId)
    if(!p||!canSeePost(this.store,readerOf(actorId),p))throw new Fault(404,'Not found')
    this.store.requireSteward(actorId,p.community_id)
   },()=>{

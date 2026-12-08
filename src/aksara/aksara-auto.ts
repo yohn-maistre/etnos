@@ -228,15 +228,29 @@ async function readNews(fetcher: typeof fetch, placeSlug?: string): Promise<News
   return feed.available && Array.isArray(feed.items) ? feed.items : []
 }
 
-function recentAgentPosts(store: EtnosCore, communityId: string, agentId: string, sinceMs: number): string[] {
-  return store
-    .all<{ text: string }>(
-      'SELECT text FROM posts WHERE community_id=? AND author_id=? AND created>? AND deleted=0 ORDER BY created DESC LIMIT 40',
-      communityId,
-      agentId,
-      store.clock() - sinceMs,
-    )
-    .map((r) => r.text)
+/** Aksara's own recent posts in one public community, so it does not repeat itself. `texts` holds all of them and
+ * feeds the repeat check. `hidden` holds the first line of each one a steward hid, for the prompt only, as something
+ * not to repeat and never as an example (docs/architecture/post-visibility.md, difference 6). The caller has already
+ * checked that the community is public (`modelMayRead`). */
+type RecentPosts = { texts: string[]; hidden: string[] }
+
+function recentAgentPosts(store: EtnosCore, communityId: string, agentId: string, sinceMs: number): RecentPosts {
+  const rows = store.all<{ text: string; hidden: number }>(
+    'SELECT text,hidden FROM posts WHERE community_id=? AND author_id=? AND created>? AND deleted=0 ORDER BY created DESC LIMIT 40',
+    communityId,
+    agentId,
+    store.clock() - sinceMs,
+  )
+  return {
+    texts: rows.map((r) => r.text),
+    hidden: rows.filter((r) => r.hidden).map((r) => r.text.split('\n').find((l) => l.trim())?.trim().slice(0, 160) ?? '').filter(Boolean).slice(0, 5),
+  }
+}
+
+/** The prompt section for posts a steward hid. Empty when there are none. */
+export function hiddenSection(hidden: string[] | undefined): string {
+  if (!hidden?.length) return ''
+  return '\n\nTulisan ini disembunyikan pengurus. Jangan ulangi isi atau gayanya.\n' + hidden.map((l) => '- ' + l).join('\n')
 }
 
 type Voiced = { text: string; model: string; inputTokens: number; outputTokens: number }
@@ -255,7 +269,7 @@ function checkDailyPosts(store: EtnosCore, communityId: string, agentId: string)
 async function writeVoiced(
   models: Models | undefined,
   reserveModel: () => void,
-  o: { task: string; data: unknown; basis: string; recent: string[]; sensitive?: boolean; fallback: string; maxChars?: number; register: Register },
+  o: { task: string; data: unknown; basis: string; recent: string[]; hidden?: string[]; sensitive?: boolean; fallback: string; maxChars?: number; register: Register },
 ): Promise<Voiced> {
   let model = 'model-free'
   let inputTokens = 0
@@ -270,7 +284,7 @@ async function writeVoiced(
         temperature: 0.5,
         messages: [
           { role: 'system', content: voiceFor(o.register) + ' ' + REGISTER_RULE[o.register] + ' ' + o.task + (o.sensitive ? ' ' + SENSITIVE_RULE : '') },
-          { role: 'user', content: JSON.stringify(o.data) + (reasons.length ? '\n\nTulisan sebelumnya ditolak karena ' + reasons.join('; ') + '. Tulis ulang.' : '') },
+          { role: 'user', content: JSON.stringify(o.data) + hiddenSection(o.hidden) + (reasons.length ? '\n\nTulisan sebelumnya ditolak karena ' + reasons.join('; ') + '. Tulis ulang.' : '') },
         ],
       })
       model = reply.model
@@ -307,7 +321,7 @@ async function runKabarHarian(
   }
   if (!items.length) items = await readNews(fetcher)
 
-  const recent = recentAgentPosts(store, target.communityId, target.agentId, THREE_DAYS)
+  const { texts: recent, hidden } = recentAgentPosts(store, target.communityId, target.agentId, THREE_DAYS)
   const postedUrls = new Set(
     store
       .all<{ url: string | null }>("SELECT json_extract(content,'$.url') url FROM posts WHERE community_id=? AND author_id=? AND created>? AND deleted=0", target.communityId, target.agentId, store.clock() - THREE_DAYS)
@@ -333,6 +347,7 @@ async function runKabarHarian(
     data: { komunitas: target.communityTitle, judul: story.title, ringkasan: story.summary.slice(0, 600), tempat: places, jumlahSumber: story.sourceCount },
     basis,
     recent,
+    hidden,
     sensitive,
     fallback: register === 'tenang'
       ? (sensitive ? `${story.title}. Laporannya ada di bawah.` : `${story.title}. Laporannya ada di bawah. Kalau ada yang tahu perkembangannya di sana, silakan tambahkan.`)
@@ -552,7 +567,7 @@ async function runRisetEnsiklopedia(
         'lalu minta orang yang tahu dari tempat itu untuk menambah atau membetulkan. Kartu entri akan tampil di bawah postingan.',
       data: { entri: ctx.title, jenis: ctx.kind, fakta: facts },
       basis: [ctx.title, ...facts].join(' '),
-      recent: recentAgentPosts(store, target.communityId, target.agentId, SEVEN_DAYS),
+      ...(({ texts, hidden }) => ({ recent: texts, hidden }))(recentAgentPosts(store, target.communityId, target.agentId, SEVEN_DAYS)),
       fallback: `${ctx.title} sekarang punya catatan awal di Ensiklopedia dari sumber terbuka, dan catatan itu belum diperiksa. Kalau ada yang tahu dari tempat itu, silakan tambah atau betulkan.`,
     })
     inputTokens += voiced.inputTokens
@@ -730,7 +745,7 @@ async function runPertanyaanHarian(
   reserveModel: () => void,
 ): Promise<AutoPrepared> {
   checkDailyPosts(store, target.communityId, target.agentId)
-  const recent = recentAgentPosts(store, target.communityId, target.agentId, THREE_DAYS)
+  const { texts: recent, hidden } = recentAgentPosts(store, target.communityId, target.agentId, THREE_DAYS)
   const labels = communityPlaces(store, target.communityId)
   const placeIds = labels.filter((l) => l.kind === 'place' || l.kind === 'region').map((l) => l.id)
 
@@ -797,6 +812,7 @@ async function runPertanyaanHarian(
     data: { komunitas: target.communityTitle, topik: topicTitle, catatan: contextSnippet },
     basis: [topicTitle, contextSnippet, target.communityTitle].join(' '),
     recent,
+    hidden,
     fallback: topNews
       ? (register === 'tenang' ? `${topicTitle}. Kalau ada yang tahu perkembangannya di sana, silakan tambahkan.` : `${topicTitle}. Ko tahu perkembangannya di sana?`)
       : `Catatan tentang ${topicTitle} di Ensiklopedia masih tipis. Kalau ada yang tahu nama lokalnya atau ceritanya dari tempat itu, silakan tulis di sini.`,

@@ -3,7 +3,7 @@ import type { Binding } from '../core/database.ts'
 /** Who may see a post: the one rule, written once (docs/architecture/post-visibility.md).
  *
  * A post can be seen when the reader reaches its community (public for everyone, private for its active members,
- * checked now), no steward has hidden it, and its author has not deleted it (a deleted post stays as the empty
+ * checked now), no steward has hidden it (or, for a reply, the opening post of its thread), and its author has not deleted it (a deleted post stays as the empty
  * placeholder where a thread needs one). Anything that sends post text to a hosted model or an outside service reads
  * public communities only, whoever triggered it. Every read of the `posts` table either takes its condition from
  * here or is listed in `test/post-visibility-guard.test.ts` with the reason it needs none. */
@@ -39,9 +39,12 @@ export type Clause = { sql: string; args: Binding[] }
 /** The state part only, for a read inside one community whose access the caller already checked. */
 export function postState(state: PostState = 'live', p = 'p'): string {
   const at = p ? p + '.' : ''
-  if (state === 'live') return `${at}hidden=0 AND ${at}deleted=0`
-  if (state === 'thread') return `${at}hidden=0 AND (${at}deleted=0 OR ${at}parent_id IS NOT NULL)`
-  return `${at}hidden=0`
+  // A reply under an opening post a steward hid is hidden with it (owner decision, 8 December 2026). A primary key
+  // lookup on the root, and only replies have a root other than themselves. An unaliased read names the table.
+  const root = `NOT EXISTS(SELECT 1 FROM posts hroot WHERE hroot.id=${at || 'posts.'}root_id AND hroot.id<>${at || 'posts.'}id AND hroot.hidden=1)`
+  if (state === 'live') return `${at}hidden=0 AND ${at}deleted=0 AND ${root}`
+  if (state === 'thread') return `${at}hidden=0 AND (${at}deleted=0 OR ${at}parent_id IS NOT NULL) AND ${root}`
+  return `${at}hidden=0 AND ${root}`
 }
 
 /** Which communities the reader reaches. `c` is the alias of `communities` joined on the post's community. `param` is
@@ -90,16 +93,17 @@ export function mayReach(store: Memberships, reader: Reader, community: Communit
 /** May a hosted model or outside service read this community's content. */
 export const modelMayRead = (community: Pick<CommunityFacts, 'visibility'>): boolean => community.visibility === 'public'
 
-/** The state check for one post row, as `postState` says it in SQL. */
-export function stateAllows(post: { hidden: number; deleted: number; parent_id?: string | null }, state: PostState = 'live'): boolean {
-  if (post.hidden) return false
+/** The state check for one post row, as `postState` says it in SQL. `root_hidden` is the opening post's `hidden`, for
+ * a reply (read it with `SELECT (SELECT hidden FROM posts r WHERE r.id=p.root_id AND r.id<>p.id) root_hidden`).*/
+export function stateAllows(post: { hidden: number; deleted: number; parent_id?: string | null; root_hidden?: number | null }, state: PostState = 'live'): boolean {
+  if (post.hidden || post.root_hidden) return false
   if (state === 'live') return !post.deleted
   if (state === 'thread') return !post.deleted || post.parent_id != null
   return true
 }
 
 /** May this reader see this one post: the code form of `visiblePosts`, for a row already read by its id. */
-export function canSeePost(store: Memberships & { community(id: string): CommunityFacts }, reader: Reader, post: { hidden: number; deleted: number; parent_id?: string | null; community_id: string }, state: PostState = 'live'): boolean {
+export function canSeePost(store: Memberships & { community(id: string): CommunityFacts }, reader: Reader, post: { hidden: number; deleted: number; parent_id?: string | null; root_hidden?: number | null; community_id: string }, state: PostState = 'live'): boolean {
   if (!stateAllows(post, reader.kind === 'model' ? 'live' : state)) return false
   return mayReach(store, reader, store.community(post.community_id))
 }

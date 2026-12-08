@@ -11,16 +11,16 @@ import {image} from './media-fixture.ts'
 
 /** Who may see which post, on every surface that lists posts (docs/architecture/post-visibility.md).
  *
- * One node, six readers and seven posts. Each surface is asked as each reader and must answer exactly the posts
+ * One node, six readers and eight posts. Each surface is asked as each reader and must answer exactly the posts
  * the rule allows: public communities for everyone, a private community for its current members, nothing hidden by
- * a steward, deleted posts only as the "dihapus" placeholder where a thread needs one, and for anything that feeds
+ * a steward (and no reply under an opening post a steward hid), deleted posts only as the "dihapus" placeholder where a thread needs one, and for anything that feeds
  * a hosted model only public live posts, whoever asked. ETNOS has no drafts of posts and no blocking or muting
  * between people; when it gets them, they join this table. */
 
 type Reader = 'visitor' | 'outsider' | 'member' | 'former' | 'steward' | 'author'
-type Kind = 'public' | 'listed' | 'secret' | 'hidden' | 'deleted' | 'reply' | 'deletedReply'
+type Kind = 'public' | 'listed' | 'secret' | 'hidden' | 'deleted' | 'reply' | 'deletedReply' | 'hiddenReply'
 const READERS: Reader[] = ['visitor', 'outsider', 'member', 'former', 'steward', 'author']
-const KINDS: Kind[] = ['public', 'listed', 'secret', 'hidden', 'deleted', 'reply', 'deletedReply']
+const KINDS: Kind[] = ['public', 'listed', 'secret', 'hidden', 'deleted', 'reply', 'deletedReply', 'hiddenReply']
 
 function node() {
   const s = new Etnos(':memory:', 'https://visibility.example')
@@ -56,6 +56,8 @@ function node() {
   posts.deleted = post('deleted', 'author', open.id, 'Kabar yang dihapus').id
   posts.reply = post('reply', 'member', open.id, 'Balasan umum', posts.public).id
   posts.deletedReply = post('deletedReply', 'author', open.id, 'Balasan yang dihapus', posts.public).id
+  // A reply written while its opening post was still shown; the steward hides the opening post afterwards.
+  posts.hiddenReply = post('hiddenReply', 'member', open.id, 'Balasan di bawah kabar tersembunyi', posts.hidden).id
   // Everyone who can see a post when it is new keeps it; what they still see later is the question.
   for (const r of READERS) if (r !== 'visitor') for (const k of KINDS) try { social.bookmark(id(r)!, posts[k], true) } catch { /* not theirs to see */ }
   forum.moderate(who.steward.actor.id, posts.hidden, {action: 'hide', reason: 'Uji moderasi (data uji)'})
@@ -77,7 +79,7 @@ type Seen = 'shown' | 'placeholder' | 'absent'
 function rule(r: Reader, k: Kind): Seen {
   const inPrivate = k === 'listed' || k === 'secret'
   if (inPrivate) return r === 'member' || r === 'steward' ? 'shown' : 'absent'
-  if (k === 'hidden') return 'absent'
+  if (k === 'hidden' || k === 'hiddenReply') return 'absent'
   if (k === 'deleted' || k === 'deletedReply') return 'placeholder'
   return 'shown'
 }
@@ -112,7 +114,7 @@ test('who may see which post: one rule on every surface that lists posts', async
       }
       // A person's page lists what this reader may see of them.
       const byAuthor = new Set([...ids((await get(r, `/v1/feed/page?author=${n.who.author.actor.id}&limit=100`)).body?.items), ...ids((await get(r, `/v1/feed/page?author=${n.who.member.actor.id}&limit=100`)).body?.items)])
-      for (const k of ['listed', 'secret', 'hidden', 'deleted', 'reply'] as Kind[]) check('author page', r, k, byAuthor.has(posts[k]), rule(r, k) === 'shown')
+      for (const k of ['listed', 'secret', 'hidden', 'deleted', 'reply', 'hiddenReply'] as Kind[]) check('author page', r, k, byAuthor.has(posts[k]), rule(r, k) === 'shown')
       // The whole feed with replies keeps deleted replies as placeholders so a thread holds together.
       const all = (await get(r, '/v1/feed/page?limit=100')).body?.items as {id: string; deleted: boolean}[]
       for (const k of KINDS) check('feed with replies', r, k, all.some((p) => p.id === posts[k]), rule(r, k) === 'shown' || (rule(r, k) === 'placeholder' && k === 'deletedReply'))
@@ -120,6 +122,12 @@ test('who may see which post: one rule on every surface that lists posts', async
       const thread = (await get(r, `/v1/posts/${posts.public}/replies`)).body?.items as {id: string; deleted: boolean}[]
       check('thread', r, 'reply', thread.some((p) => p.id === posts.reply && !p.deleted), true)
       check('thread', r, 'deletedReply', thread.some((p) => p.id === posts.deletedReply && p.deleted && !(p as unknown as {text: string}).text), true)
+      // The thread of the hidden opening post: nothing in it, for anyone.
+      const gone = await get(r, `/v1/posts/${posts.hidden}/replies`)
+      check('thread of hidden root', r, 'hiddenReply', (gone.body?.items as {id: string}[] | undefined)?.some((p) => p.id === posts.hiddenReply) ?? false, false)
+      // Search for the reply's own words, and the replies of the opening post as a branch of the feed.
+      const found = ids((await get(r, '/v1/search?q=tersembunyi')).body?.posts)
+      check('search (reply text)', r, 'hiddenReply', found.has(posts.hiddenReply), false)
       // One post by its address: the placeholder for a deleted one, Not found for anything the reader may not see.
       for (const k of KINDS) {
         const one = await get(r, `/v1/posts/${posts[k]}`), want = rule(r, k)
@@ -139,6 +147,11 @@ test('who may see which post: one rule on every surface that lists posts', async
       // Kamus underlines for the posts on a page: only posts this reader may see get any (cached for visitors).
       const marks = (await get(r, `/v1/kamus/annotate?posts=${KINDS.map((k) => posts[k]).join(',')}`)).body as Record<string, unknown>
       for (const k of KINDS) check('kamus annotate', r, k, !!marks && posts[k] in marks, rule(r, k) === 'shown')
+      // Notifications: the opening post's author hears of replies they may still see.
+      if (r !== 'visitor') {
+        const heard = ((await get(r, '/v1/notifications')).body ?? []) as {id: string}[]
+        check('notifications', r, 'hiddenReply', Array.isArray(heard) && heard.some((x) => x.id === 'reply:' + posts.hiddenReply), false)
+      }
       // Jelajah ranks public opening posts only, whoever asks.
       const explore = ids((await get(r, '/v1/discovery/posts?limit=24')).body?.items)
       for (const k of roots) check('explore', r, k, explore.has(posts[k]), forModel(k))
@@ -148,6 +161,12 @@ test('who may see which post: one rule on every surface that lists posts', async
     // A steward sees what was hidden, in the moderation view of their community only.
     const moderation = await get('steward', `/v1/communities/${n.open.id}/moderation`)
     assert.ok((moderation.body?.posts as {id: string}[]).some((p) => p.id === posts.hidden))
+    // Unhiding the opening post brings its replies back, for the same readers.
+    new Forum(n.s).moderate(n.who.steward.actor.id, posts.hidden, {action: 'restore', reason: 'Uji pemulihan (data uji)'})
+    assert.equal((await get('visitor', `/v1/posts/${posts.hiddenReply}`)).status, 200)
+    assert.ok(ids((await get('member', '/v1/feed/page?limit=100')).body?.items).has(posts.hiddenReply))
+    new Forum(n.s).moderate(n.who.steward.actor.id, posts.hidden, {action: 'hide', reason: 'Uji moderasi (data uji)'})
+    assert.equal((await get('visitor', `/v1/posts/${posts.hiddenReply}`)).status, 404)
     for (const r of ['outsider', 'member', 'author'] as Reader[]) assert.notEqual((await get(r, `/v1/communities/${n.open.id}/moderation`)).status, 200)
     // Hosted models: translation and embeddings read public live posts only, whoever asks.
     const tr = new PostTranslations(n.s)
