@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '../../styles/screens/wiki.css'
   import { m } from '../../paraglide/messages.js'
   import { NC_LABEL } from './licence.ts'
   import { intlLocale } from '../../lib/i18n.ts'

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '../../styles/screens/studio.css'
   import { m } from '../../paraglide/messages.js'
   import { intlLocale } from '../../lib/i18n.ts'
   // The Dasbor (the internal note "dasbor"): home for anyone who looks after something. The operator sees the

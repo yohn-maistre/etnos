@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '../../../styles/screens/wiki.css'
   import { m } from '../../../paraglide/messages.js'
   // Voice bar: what this page rests on, from counts we actually hold. Every
   // segment carries a text label; widths follow those counts.

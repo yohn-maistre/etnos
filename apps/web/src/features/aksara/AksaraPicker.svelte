@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '../../styles/screens/composer.css'
   import { m } from '../../paraglide/messages.js'
   import {Sparkle, X, LoaderCircle} from '@lucide/svelte'
   import type {ResidentChoice} from '../../lib/api'

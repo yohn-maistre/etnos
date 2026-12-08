@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '../../styles/screens/cover-wash.css'
   import { m } from '../../paraglide/messages.js'
   import { intlLocale } from '../../lib/i18n.ts'
   // The kinds of the Ensiklopedia as cards that show a real glimpse of what each kind holds (Grafit: cover cards

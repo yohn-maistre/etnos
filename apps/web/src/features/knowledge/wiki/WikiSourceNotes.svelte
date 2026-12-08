@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '../../../styles/screens/wiki.css'
   import { m } from '../../../paraglide/messages.js'
   // A page's cited sources as numbered notes. News-desk citations open the
   // story inside ETNOS and show its real headline once the desk answers.

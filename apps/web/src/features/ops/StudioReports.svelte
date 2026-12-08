@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '../../styles/screens/studio.css'
   import { m } from '../../paraglide/messages.js'
   // Dasbor, Moderasi: every report on the node for its operator (src/community/reports.ts). Post reports also stay with
   // the community's moderators; a decision here closes them there too. Reporters are not named.

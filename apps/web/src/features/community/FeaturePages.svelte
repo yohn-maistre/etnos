@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '../../styles/screens/community.css'
   import { m } from '../../paraglide/messages.js'
   import RequestsPanel from './RequestsPanel.svelte'
   import LembagaPage, { type LembagaGroup } from './LembagaPage.svelte'

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '../../../styles/screens/messaging.css'
   import { m } from '../../../paraglide/messages.js'
   import { onMount } from 'svelte'
   import { Download, Upload, KeyRound, ArrowUpRight } from '@lucide/svelte'

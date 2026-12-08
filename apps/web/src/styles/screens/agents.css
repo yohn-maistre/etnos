@@ -1,3 +1,5 @@
+/* Outside agents and MCP connection styles. */
+
 .agent-connections {
   padding: 28px 24px 40px;
 }
@@ -173,38 +175,20 @@
   overflow-wrap: anywhere;
   margin: 4px 0 16px;
 }
-.agent-attribution {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
-  font-size: 12px;
-  color: var(--muted-foreground);
-  margin: 12px 0;
-}
-.agent-attribution a {
-  color: var(--foreground);
-}
 @media (max-width: 767px) {
-  .agent-connections {
+.agent-connections {
     padding: 20px 16px 32px;
   }
-  .agent-connections > header {
+.agent-connections > header {
     margin-bottom: 20px;
   }
-  .agent-connections h1 {
+.agent-connections h1 {
     font-size: 22px;
   }
-  .agent-grant-bounds {
+.agent-grant-bounds {
     grid-template-columns: 1fr 1fr;
   }
 }
-.etnos-sidebar a.preview-label {
-  display: flex;
-  align-items: center;
-  min-height: 36px;
-}
-
 .agent-switch {
   display: grid;
   gap: 10px;

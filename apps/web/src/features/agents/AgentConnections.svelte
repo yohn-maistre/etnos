@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '../../styles/screens/agents.css'
   import { m } from '../../paraglide/messages.js'
   import DasborTabs from '../ops/DasborTabs.svelte'
   import { intlLocale } from '../../lib/i18n.ts'

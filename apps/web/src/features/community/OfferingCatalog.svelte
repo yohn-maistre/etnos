@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '../../styles/screens/offering.css'
   import { m } from '../../paraglide/messages.js'
  import {ShoppingBag} from '@lucide/svelte'
  import {Button} from '$lib/components/ui/button/index.js'

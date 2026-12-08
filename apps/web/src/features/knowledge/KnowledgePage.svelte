@@ -1,4 +1,6 @@
 <script lang="ts">
+  import '../../styles/screens/studio.css'
+  import '../../styles/screens/wiki.css'
   import { m } from '../../paraglide/messages.js'
  import {untrack} from 'svelte'
  import {BookOpen,Plus,ArrowUpRight,History,Globe,LockKeyhole,ChevronDown} from '@lucide/svelte'

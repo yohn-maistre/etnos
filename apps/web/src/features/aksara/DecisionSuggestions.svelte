@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '../../styles/screens/studio.css'
   import { m } from '../../paraglide/messages.js'
   import {Sparkles,ArrowUpRight,GitPullRequest} from '@lucide/svelte'
   import {Button} from '$lib/components/ui/button/index.js'

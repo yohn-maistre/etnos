@@ -1,8 +1,5 @@
-/* Cover cards: the image fills the card, a dark wash rises from the bottom, and the text sits on the wash in white.
-   One primitive for Jelajah tiles, the wiki front page and the region cards.
-   Markup: <a|article class="cover-wash"><div class="cover-wash-art">image</div><div class="cover-wash-body"> meta, title, text </div></a>
-   The card looks the same in light and dark, so its colours are fixed, not themed. The fade at the top of the body is
-   a fixed 56px, so the text always stands on at least 72% black, whatever the length of the copy. */
+/* Cover cards with dark wash (Jelajah tiles and Ensiklopedia cards). */
+
 .cover-wash {
   --wash-fade: 56px;
   position: relative;
@@ -85,8 +82,10 @@
   overflow: hidden;
 }
 .cover-wash.lead { --wash-min: 320px; --wash-title-max: 44px; }
-@media (min-width: 900px) { .cover-wash.lead { --wash-min: 380px; } }
+@media (min-width: 900px) {
+.cover-wash.lead { --wash-min: 380px; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .cover-wash-art { transition: none; }
-  .cover-wash:hover > .cover-wash-art { transform: none; }
+.cover-wash-art { transition: none; }
+.cover-wash:hover > .cover-wash-art { transform: none; }
 }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '../../styles/screens/welcome.css'
   import { onMount, untrack } from 'svelte'
   import { Spring } from 'svelte/motion'
   import { ArrowRight, ArrowUpRight, X } from '@lucide/svelte'

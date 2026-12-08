@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '../../styles/screens/community.css'
   import { FileText, ListTodo, ArrowUpRight } from '@lucide/svelte'
   import { request } from '../../lib/api'
   import { m } from '../../paraglide/messages.js'

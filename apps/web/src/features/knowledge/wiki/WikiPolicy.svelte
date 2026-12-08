@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '../../../styles/screens/wiki.css'
   import { m } from '../../../paraglide/messages.js'
   import { notify } from '../../../lib/notifications.svelte'
   import { request } from '../../../lib/api'

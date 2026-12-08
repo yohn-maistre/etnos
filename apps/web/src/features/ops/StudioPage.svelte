@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '../../styles/screens/studio.css'
   import { m } from '../../paraglide/messages.js'
  import WikiPolicy from '../knowledge/wiki/WikiPolicy.svelte'
  import {notify} from '../../lib/notifications.svelte'

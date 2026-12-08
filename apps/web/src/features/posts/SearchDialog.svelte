@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '../../styles/screens/account.css'
   import { Command } from 'bits-ui'
   import {
     Search,

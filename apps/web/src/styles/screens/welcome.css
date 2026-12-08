@@ -1,0 +1,127 @@
+/* Welcome dialog, login, and invitation styles. */
+
+.login-card {
+  width: 100%;
+}
+.login-card [data-slot='card-footer'] {
+  flex-wrap: wrap;
+  gap: 0;
+  line-height: 1.8;
+}
+.login-card [data-slot='field-description'] {
+  font-size: 13px;
+}
+.login-card [data-slot='card-footer'] {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+.welcome-dialog[data-slot='dialog-content'] {
+  --welcome-width: min(920px, calc(100vw - 40px));
+  --welcome-height: min(600px, calc(100dvh - 48px));
+  --arrival: clamp(0, var(--welcome-morph, 1), 1);
+  width: calc(100vw * (1 - var(--arrival)) + var(--welcome-width) * var(--arrival));
+  height: calc(100dvh * (1 - var(--arrival)) + var(--welcome-height) * var(--arrival));
+  max-width: none; max-height: none; padding: 0; gap: 0;
+  display: block; overflow: hidden;
+  border-radius: calc(28px * var(--arrival));
+  border: 1px solid color-mix(in srgb, var(--foreground) 8%, transparent);
+  background: var(--reading-surface);
+  color: var(--foreground);
+  box-shadow: 0 30px 110px -35px #0006, 0 2px 8px #00000008;
+  animation: none !important; transition: none;
+  will-change: width, height;
+}
+.welcome-dialog[data-art='false'] { --welcome-width: min(560px, calc(100vw - 40px)); }
+.welcome-dialog[data-arriving='false'] { will-change: auto; }
+.welcome-wordmark {
+  position: absolute; z-index: 2;
+  top: calc(50% * (1 - var(--arrival)) + 34px * var(--arrival));
+  left: calc(50% * (1 - var(--arrival)) + 40px * var(--arrival));
+  transform: translate(calc(-50% * (1 - var(--arrival))), calc(-50% * (1 - var(--arrival))));
+  font-size: calc(68px - 30px * var(--arrival));
+  font-weight: 850; letter-spacing: -.065em; line-height: 1;
+  pointer-events: none;
+}
+.welcome-wordmark span { color: var(--brand); margin-left: .05em; }
+.welcome-close[data-slot='button'] {
+  position: absolute; right: 14px; top: 14px; z-index: 3;
+  width: 44px; height: 44px;
+  border-radius: 50%; background: color-mix(in srgb, var(--reading-surface) 92%, transparent);
+  /* Hidden while only the wordmark shows; it fades in with the form. */
+  opacity: clamp(0, calc((var(--arrival) - .45) * 2), 1);
+}
+.welcome-dialog[data-arriving='true'] .welcome-close[data-slot='button'] { pointer-events: none; }
+.welcome-form-pane {
+  position: relative; height: 100%; width: 58%;
+  padding: 116px 40px 28px; overflow: auto; overscroll-behavior: contain;
+  opacity: clamp(0, calc((var(--arrival) - .45) * 2), 1);
+}
+.welcome-dialog[data-art='false'] .welcome-form-pane { width: 100%; }
+.welcome-introduction h2 { font-family: var(--font-sans); font-size: clamp(23px, 2.4vw, 30px); font-weight: 550; line-height: 1.45; letter-spacing: -.04em; margin: 12px 0 28px; max-width: 24ch; }
+.welcome-actions { display: grid; gap: 10px; margin-top: 30px; }
+.welcome-actions [data-slot='button'] { min-height: 46px; border-radius: 13px; font-size: 14px; }
+.welcome-join { justify-content: space-between; padding-inline: 18px; }
+.welcome-signin { background: transparent; }
+.welcome-browse[data-slot='button'] { margin-top: 18px; padding: 0; min-height: 44px; color: var(--muted-foreground); font-size: 13px; }
+.welcome-art { position: absolute; inset: 0 0 0 auto; width: 42%; margin: 0; background: #e7e4d7; overflow: hidden; opacity: clamp(0, calc((var(--arrival) - .35) * 1.7), 1); }
+.welcome-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.login-card-embedded[data-slot='card'] { gap: 22px; border: 0; border-radius: 0; background: transparent; box-shadow: none; padding: 0; animation: welcome-content-in 220ms ease-out; }
+.login-card-embedded [data-slot='card-header'],
+.login-card-embedded [data-slot='card-content'],
+.login-card-embedded [data-slot='card-footer'] { padding-inline: 0; }
+.login-card-embedded [data-slot='card-header'] > svg { display: none; }
+.login-card-embedded [data-slot='card-title'] { font-size: 22px; line-height: 1.25; letter-spacing: -.035em; }
+.login-card-embedded [data-slot='card-description'] { font-size: 13px; line-height: 1.7; margin-top: 8px; }
+.login-card-embedded [data-slot='field-group'] { gap: 18px; }
+.login-card-embedded [data-slot='input'] { min-height: 46px; border-radius: 12px; background: color-mix(in srgb, var(--secondary) 60%, transparent); }
+.login-card-embedded [data-slot='card-footer'] { padding-top: 18px; padding-bottom: 0; gap: 8px; align-items: flex-start; }
+.login-card-embedded [data-slot='card-footer'] a { min-height: 40px; display: inline-flex; align-items: center; font-size: 12px; }
+.login-card-embedded [data-slot='card-footer'] button { min-height: 40px; height: auto; white-space: normal; text-align: left; font-size: 12px; }
+.login-card-embedded form button[type='submit'] { min-height: 46px; border-radius: 12px; }
+@media (max-width: 699px) {
+.welcome-dialog[data-slot='dialog-content'] { --welcome-width: min(480px, calc(100vw - 28px)); --welcome-height: min(600px, calc(100dvh - 32px)); }
+.welcome-dialog[data-art='false'] { --welcome-width: min(480px, calc(100vw - 28px)); }
+.welcome-art { display: none; }
+.welcome-form-pane { width: 100%; padding: 108px 28px 24px; }
+.welcome-wordmark { left: calc(50% * (1 - var(--arrival)) + 28px * var(--arrival)); }
+.welcome-introduction h2 { font-size: 28px; }
+}
+@media (max-height: 620px) {
+.welcome-form-pane { padding-top: 82px; }
+.welcome-introduction h2 { font-size: 23px; margin-bottom: 12px; }
+.welcome-actions { margin-top: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+.login-card-embedded[data-slot='card'] { animation: none; }
+}
+.welcome-art figcaption > span { display: block; font-size: 12px; font-weight: 650; letter-spacing: -.02em; }
+.welcome-art figcaption small { display: block; margin-top: 4px; font-size: 10px; opacity: .8; }
+@media (max-width: 699px) {
+.welcome-dialog[data-stage='welcome'] .welcome-art { display: block; inset: auto 0 0; width: 100%; height: 92px; }
+.welcome-dialog[data-stage='welcome'] .welcome-art img { object-position: 50% 62%; }
+.welcome-dialog[data-stage='welcome'] .welcome-art figcaption { padding: 25px 20px 10px; }
+.welcome-dialog[data-stage='welcome'] .welcome-art figcaption small { display: none; }
+.welcome-dialog[data-stage='welcome'][data-art='true'] .welcome-form-pane { height: calc(100% - 92px); }
+.welcome-introduction h2 { font-size: 25px; }
+}
+.welcome-art { background: var(--reading-surface); }
+.login-card-embedded [data-slot='card-footer'] { background: transparent; border-radius: 0; }
+.welcome-dialog[data-exiting='true'] { opacity: 0; pointer-events: none; transition: opacity 220ms ease-out; }
+@media (prefers-reduced-motion: reduce) {
+.welcome-dialog[data-exiting='true'] { transition: none; }
+}
+body:has(.welcome-dialog[data-exiting='true']) [data-slot='dialog-overlay'] { opacity: 0; backdrop-filter: blur(0); transition: opacity 220ms ease-out, backdrop-filter 220ms ease-out; }
+@media (prefers-reduced-motion: reduce) {
+body:has(.welcome-dialog[data-exiting='true']) [data-slot='dialog-overlay'] { transition: none; }
+}
+.welcome-art figcaption {
+  position: absolute; inset: auto 0 0; padding: 56px 18px 14px; font-size: 10px; line-height: 1.45;
+  background: linear-gradient(to top, color-mix(in srgb, var(--image-scrim) 46%, transparent), color-mix(in srgb, var(--image-scrim) 16%, transparent) 55%, transparent);
+  color: var(--image-ink); text-shadow: 0 1px 2px color-mix(in srgb, var(--image-scrim) 45%, transparent);
+}
+.welcome-signin[data-slot='button'] { background: var(--card); }
+@media (max-width: 699px) {
+.welcome-dialog[data-stage='welcome'] .welcome-art figcaption { padding: 34px 14px 9px; }
+}

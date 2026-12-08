@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '../../styles/screens/wiki.css'
   import { m } from '../../paraglide/messages.js'
   // Node steward tools at the foot of a context's Riwayat tab: which news places show on the page, and retiring the
   // page. The server checks the steward role on every write; these only show for a node steward.

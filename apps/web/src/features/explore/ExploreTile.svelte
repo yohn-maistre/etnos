@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '../../styles/screens/cover-wash.css'
   // The headline card of a Jelajah section: the art fills the tile and the title and meta sit on a dark wash rising from the bottom (cover-wash.css). Only the one or two top items of a section get one; the rest are open rows (ExploreRow).
   // Colour comes from the kind (tone), taken from the reader's palette of accents.
   import type { Snippet } from 'svelte'

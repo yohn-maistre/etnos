@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '../../../styles/screens/wiki.css'
   import { m } from '../../../paraglide/messages.js'
   // The wiki article reader: one page, its sources, history and proposals. The wiki front is EnsiklopediaFront.
   import {

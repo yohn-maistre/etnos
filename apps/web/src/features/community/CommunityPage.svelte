@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '../../styles/screens/community.css'
   // The page of one community (/communities/:id): its header, the Kamus or Periksa notice and the tabs. The shell
   // (App.svelte) loads the community's posts with the feed and opens the dialogs.
   import { BookOpen, ChevronRight, Flag, Globe, LockKeyhole, MessageCircle, Plus, ShieldCheck } from '@lucide/svelte'

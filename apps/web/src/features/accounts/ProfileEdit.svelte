@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '../../styles/screens/account.css'
   import { m } from '../../paraglide/messages.js'
   import * as Dialog from '$lib/components/ui/dialog/index.js'
   import { Button } from '$lib/components/ui/button/index.js'

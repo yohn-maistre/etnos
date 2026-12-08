@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '../../../styles/screens/wiki.css'
   import { m } from '../../../paraglide/messages.js'
   // Jejak: one path from what a page rests on to what it leads to. Each step is
   // a public record returned by GET /v1/wiki/:id/trail. The dashed last step

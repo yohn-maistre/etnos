@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '../../styles/screens/studio.css'
   import { m } from '../../paraglide/messages.js'
   // Kelola: a community's own Dasbor, for its owners and moderators (the internal note "dasbor"). Numbers come
   // from the same service as the node's, in this community's scope only; small numbers arrive as "<5". The operator

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '../../styles/screens/composer.css'
   import { m } from '../../paraglide/messages.js'
   import { intlLocale } from '../../lib/i18n.ts'
   import {avatarTone} from '../../lib/avatar-tone'

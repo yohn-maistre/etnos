@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '../../../styles/screens/messaging.css'
   import { m } from '../../../paraglide/messages.js'
   import {avatarTone} from '../../../lib/avatar-tone'
   import { onMount, onDestroy, untrack, tick } from 'svelte'

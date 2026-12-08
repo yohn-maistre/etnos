@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '../../styles/screens/welcome.css'
   // Adapted from shadcn-svelte login-01 (MIT). Authentication remains AT OAuth.
   import * as Card from '$lib/components/ui/card/index.js'
   import { Button } from '$lib/components/ui/button/index.js'

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '../../styles/screens/offering.css'
   import { m } from '../../paraglide/messages.js'
   import { intlLocale } from '../../lib/i18n.ts'
  import {ShoppingBag,MapPin,MessageCircle,Settings2,QrCode,Printer,X} from '@lucide/svelte'

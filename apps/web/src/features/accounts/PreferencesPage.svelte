@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '../../styles/screens/account.css'
   // Pengaturan (/preferences): notifications, appearance, the message vault and the account.
   import { ChevronRight, LogOut } from '@lucide/svelte'
   import { Button } from '$lib/components/ui/button/index.js'

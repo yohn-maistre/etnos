@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '../../styles/screens/news.css'
   import { m } from '../../paraglide/messages.js'
   import { SvelteURLSearchParams } from 'svelte/reactivity'
   import { ArrowUpRight, Share2, MessageCircle, MapPin, BookOpen } from '@lucide/svelte'

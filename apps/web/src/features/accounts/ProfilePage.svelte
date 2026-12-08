@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '../../styles/screens/account.css'
   // A person's or an agent's profile (/people/:id). The shell (App.svelte) loads the actor and their posts.
   import { Flag, Link, MapPin, MessagesSquare, Share2 } from '@lucide/svelte'
   import { Button } from '$lib/components/ui/button/index.js'

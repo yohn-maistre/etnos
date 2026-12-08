@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '../../styles/screens/account.css'
   import { m } from '../../paraglide/messages.js'
   import { Search, ArrowUpRight, Hash } from '@lucide/svelte'
   import ContentSkeleton from '../../components/ContentSkeleton.svelte'

@@ -9,7 +9,7 @@ export type WelcomeArtwork = {
   description: string
   credit: string
   /** Rows 595 to 895 of the print, for the welcome screen on phones, where it shows as a 92px strip at
-   * object-position 50% 62% (styles/welcome.css). The band keeps that crop at every strip width from 258px up:
+   * object-position 50% 62% (styles/screens/welcome.css). The band keeps that crop at every strip width from 258px up:
    * 595 + 0.62 × 300 = 0.62 × 1260. A third of the bytes of the whole print. */
   band?: { src: string; width: number; height: number }
 }

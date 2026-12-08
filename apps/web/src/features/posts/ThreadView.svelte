@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '../../styles/screens/thread.css'
   import { m } from '../../paraglide/messages.js'
   import { tick } from 'svelte'
   import PostCard from './PostCard.svelte'

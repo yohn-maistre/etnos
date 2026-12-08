@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '../../styles/screens/community.css'
   import {avatarTone} from '../../lib/avatar-tone'
   import {
     Users,

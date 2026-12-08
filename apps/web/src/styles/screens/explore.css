@@ -1,0 +1,146 @@
+/* Jelajah and engagement page styles. */
+
+.engagement-page {
+  padding: 24px;
+}
+.engagement-page > header {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.engagement-label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-weight: 600;
+  font-size: 15px;
+}
+.engagement-label svg {
+  color: var(--brand);
+}
+.engagement-page h1 {
+  font-size: 26px;
+  line-height: 1.3;
+  font-weight: 650;
+  letter-spacing: -0.6px;
+  margin-top: 16px;
+}
+.engagement-page header p {
+  margin-top: 12px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+.engagement-page header > a {
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+.engagement-question {
+  display: flex;
+  align-items: start;
+  gap: 12px;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--reading-line);
+}
+.engagement-question > div {
+  flex: 1;
+  min-width: 0;
+}
+.engagement-question h2 {
+  font-size: 15px;
+  line-height: 1.5;
+  font-weight: 600;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.engagement-question p,
+.engagement-question small {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  margin-top: 6px;
+}
+.engagement-question > svg {
+  margin-top: 4px;
+  flex-shrink: 0;
+  color: var(--muted-foreground);
+}
+.question-status {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--brand);
+  flex-shrink: 0;
+  margin-top: 8px;
+}
+.question-status.closed {
+  background: var(--muted-foreground);
+}
+.engagement-empty {
+  padding: 24px 0 8px;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.engagement-page footer {
+  display: grid;
+  gap: 12px;
+  margin-top: 24px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+  line-height: 1.6;
+}
+.engagement-page footer a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--brand);
+}
+.engagement-compact {
+  border-bottom: 1px solid var(--reading-line);
+  padding: 22px 24px;
+}
+@media (max-width: 767px) {
+.engagement-page:not(.engagement-compact) > header {
+    flex-direction: column;
+  }
+.engagement-page:not(.engagement-compact) h1 {
+    font-size: 24px;
+  }
+}
+.engagement-page > header h1 {
+  font-family: var(--font-editorial);
+  font-weight: 400;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+.engagement-compact > .engagement-question:last-of-type {
+  border-bottom: 0;
+}
+.engagement-question p,
+.engagement-question small,
+.engagement-page header > a,
+.engagement-page footer {
+  font-size: 12.5px;
+}
+.engagement-page header > a,
+.engagement-page footer a {
+  min-height: 40px;
+}
+.engagement-page footer {
+  gap: 4px;
+}
+.engagement-page h1 {
+  margin-top: 0;
+}
+@media (max-width: 767px) {
+.engagement-page,
+.engagement-compact {
+    padding-inline: 16px;
+  }
+}

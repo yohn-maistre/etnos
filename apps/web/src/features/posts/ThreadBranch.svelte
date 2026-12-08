@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '../../styles/screens/thread.css'
   import { m } from '../../paraglide/messages.js'
   import ThreadBranch from './ThreadBranch.svelte'
   import PostCard from './PostCard.svelte'

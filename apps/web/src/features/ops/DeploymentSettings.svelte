@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '../../styles/screens/studio.css'
   import { m } from '../../paraglide/messages.js'
   // Dasbor, Sistem: the deployment as etnos.yaml (src/ops/deployment.ts). The operator reads and downloads the
   // current file, pastes or chooses an edited copy, checks it and applies the settings this page can change.
