@@ -4,9 +4,10 @@
   // 3D object & Gaussian Splat viewer (Penampil): renders .glb meshes and .spz / .ply 3D Gaussian Splats
   // in plain WebGL (zero heavy 3D engine), plus clickable 3D spatial pins linked to Kamus words and notes.
   import { onMount } from 'svelte'
-  import { MapPin, Minus, Plus, RotateCcw, X } from '@lucide/svelte'
+  import { MapPin, Minus, Plus, RotateCcw, Trash2, X } from '@lucide/svelte'
   import { parseGlb, type Model } from './glb.ts'
   import { parsePly, parseSpz, type SplatCloud } from './splat.ts'
+  import { pick3dPoint, type Vec3 } from './raycast.ts'
   import { sizeLabel, type ViewerObject } from './viewer-data.ts'
   import { request } from '../../../lib/api'
 
@@ -38,10 +39,13 @@
     projected = $state<(SpatialPin & { sx: number; sy: number; visible: boolean })[]>([]),
     activePin = $state<SpatialPin | null>(null),
     addingPin = $state(false),
+    draftPoint = $state<Vec3 | null>(null),
+    draftProjected = $state<{ sx: number; sy: number; visible: boolean } | null>(null),
     draftLabel = $state(''),
     draftWord = $state(''),
     draftNote = $state(''),
     pinBusy = $state(false),
+    deleteBusy = $state(false),
     pinMsg = $state('')
 
   let gl: WebGLRenderingContext | WebGL2RenderingContext | null = null
@@ -49,8 +53,8 @@
   let splatProg: WebGLProgram | null = null
   let splatBuffers: { pos: WebGLBuffer; col: WebGLBuffer; rad: WebGLBuffer; count: number } | null = null
   let draws: { vbo: WebGLBuffer[]; ibo: WebGLBuffer | null; count: number; type: number; tex: WebGLTexture | null; color: number[]; hasUv: boolean; hasN: boolean; double: boolean }[] = []
-  let yaw = 0.6, pitch = 0.25, dist = 2.6, raf = 0, drag: [number, number] | null = null
-  let center = [0, 0, 0], radius = 1
+  let yaw = 0.6, pitch = 0.25, dist = 2.6, raf = 0, drag: [number, number] | null = null, tapStart: [number, number] | null = null
+  let center: Vec3 = [0, 0, 0], radius = 1
   const pointers = new Map<number, [number, number]>()
   let pinch = 0
 
@@ -87,6 +91,14 @@
       gl_FragColor = vec4(vc.rgb * g, g);
     }`
 
+  function currentEye(): Vec3 {
+    return [
+      center[0] + Math.cos(pitch) * Math.sin(yaw) * radius * dist,
+      center[1] + Math.sin(pitch) * radius * dist,
+      center[2] + Math.cos(pitch) * Math.cos(yaw) * radius * dist,
+    ]
+  }
+
   async function loadPins() {
     try {
       const res = await request<{ pins: SpatialPin[] }>('/v1/viewer/' + encodeURIComponent(object.id) + '/pins', undefined, undefined, true)
@@ -101,10 +113,12 @@
     if (!draftLabel.trim() || pinBusy) return
     pinBusy = true; pinMsg = ''
     try {
-      // Place pin along the current view ray at the object surface radius from center.
-      const x = center[0] + Math.cos(pitch) * Math.sin(yaw) * radius * 0.65
-      const y = center[1] + Math.sin(pitch) * radius * 0.65
-      const z = center[2] + Math.cos(pitch) * Math.cos(yaw) * radius * 0.65
+      // Use the raycasted tap point when picked, otherwise place along the current view ray.
+      const [x, y, z] = draftPoint ?? [
+        center[0] + Math.cos(pitch) * Math.sin(yaw) * radius * 0.65,
+        center[1] + Math.sin(pitch) * radius * 0.65,
+        center[2] + Math.cos(pitch) * Math.cos(yaw) * radius * 0.65,
+      ]
       const created = await request<SpatialPin>('/v1/viewer/' + encodeURIComponent(object.id) + '/pins', {
         x, y, z,
         label: draftLabel.trim(),
@@ -114,12 +128,29 @@
       pins = [...pins, created]
       activePin = created
       addingPin = false
+      draftPoint = null
+      draftProjected = null
       draftLabel = ''; draftWord = ''; draftNote = ''
       wake()
     } catch (e) {
       pinMsg = e instanceof Error ? e.message : m.vw_pin_sign_in()
     } finally {
       pinBusy = false
+    }
+  }
+
+  async function deletePin(pin: SpatialPin) {
+    if (deleteBusy) return
+    deleteBusy = true; pinMsg = ''
+    try {
+      await request('/v1/viewer/pins/' + encodeURIComponent(pin.id) + '/delete', {})
+      pins = pins.filter((p) => p.id !== pin.id)
+      if (activePin?.id === pin.id) activePin = null
+      wake()
+    } catch (e) {
+      pinMsg = e instanceof Error ? e.message : m.vw_pin_delete_failed()
+    } finally {
+      deleteBusy = false
     }
   }
 
@@ -177,7 +208,7 @@
     splatProg = compileProgram(g, SPLAT_VS, SPLAT_FS)
     const mkBuf = (data: Float32Array) => { const b = g.createBuffer()!; g.bindBuffer(g.ARRAY_BUFFER, b); g.bufferData(g.ARRAY_BUFFER, data, g.STATIC_DRAW); return b }
     splatBuffers = { pos: mkBuf(cloud.positions), col: mkBuf(cloud.colors), rad: mkBuf(cloud.radii), count: cloud.count }
-    center = [0, 1, 2].map((c) => (cloud.min[c] + cloud.max[c]) / 2)
+    center = [(cloud.min[0] + cloud.max[0]) / 2, (cloud.min[1] + cloud.max[1]) / 2, (cloud.min[2] + cloud.max[2]) / 2]
     radius = Math.max(1e-6, Math.hypot(cloud.max[0] - cloud.min[0], cloud.max[1] - cloud.min[1], cloud.max[2] - cloud.min[2]) / 2)
   }
 
@@ -208,19 +239,23 @@
       }
       draws.push({ vbo, ibo, count, type, tex, color: mesh.color, hasUv: !!mesh.uvs, hasN: !!mesh.normals, double: mesh.doubleSided })
     }
-    center = [0, 1, 2].map((c) => (m.min[c] + m.max[c]) / 2)
+    center = [(m.min[0] + m.max[0]) / 2, (m.min[1] + m.max[1]) / 2, (m.min[2] + m.max[2]) / 2]
     radius = Math.max(1e-6, Math.hypot(m.max[0] - m.min[0], m.max[1] - m.min[1], m.max[2] - m.min[2]) / 2)
   }
 
-  function projectPin(vp: Float32Array, pin: SpatialPin, cssW: number, cssH: number) {
-    const cx = vp[0] * pin.x + vp[4] * pin.y + vp[8] * pin.z + vp[12]
-    const cy = vp[1] * pin.x + vp[5] * pin.y + vp[9] * pin.z + vp[13]
-    const cz = vp[2] * pin.x + vp[6] * pin.y + vp[10] * pin.z + vp[14]
-    const cw = vp[3] * pin.x + vp[7] * pin.y + vp[11] * pin.z + vp[15]
-    if (cw <= 0.01) return { ...pin, sx: -999, sy: -999, visible: false }
+  function projectPoint(vp: Float32Array, x: number, y: number, z: number, cssW: number, cssH: number) {
+    const cx = vp[0] * x + vp[4] * y + vp[8] * z + vp[12]
+    const cy = vp[1] * x + vp[5] * y + vp[9] * z + vp[13]
+    const cz = vp[2] * x + vp[6] * y + vp[10] * z + vp[14]
+    const cw = vp[3] * x + vp[7] * y + vp[11] * z + vp[15]
+    if (cw <= 0.01) return { sx: -999, sy: -999, visible: false }
     const nx = cx / cw, ny = cy / cw, nz = cz / cw
     const visible = nx >= -1 && nx <= 1 && ny >= -1 && ny <= 1 && nz >= -1 && nz <= 1
-    return { ...pin, sx: (nx * 0.5 + 0.5) * cssW, sy: (0.5 - ny * 0.5) * cssH, visible }
+    return { sx: (nx * 0.5 + 0.5) * cssW, sy: (0.5 - ny * 0.5) * cssH, visible }
+  }
+
+  function projectPin(vp: Float32Array, pin: SpatialPin, cssW: number, cssH: number) {
+    return { ...pin, ...projectPoint(vp, pin.x, pin.y, pin.z, cssW, cssH) }
   }
 
   function wake() { if (!raf) raf = requestAnimationFrame(frame) }
@@ -233,7 +268,7 @@
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h }
     g.viewport(0, 0, w, h)
     g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT)
-    const eye = [center[0] + Math.cos(pitch) * Math.sin(yaw) * radius * dist, center[1] + Math.sin(pitch) * radius * dist, center[2] + Math.cos(pitch) * Math.cos(yaw) * radius * dist]
+    const eye = currentEye()
     const vp = mul(perspective(0.7, w / h, radius * dist * 0.05, radius * dist * 4), lookAt(eye, center, [0, 1, 0]))
 
     if (splatBuffers && splatProg) {
@@ -278,6 +313,11 @@
     } else if (projected.length) {
       projected = []
     }
+    if (addingPin && draftPoint) {
+      draftProjected = projectPoint(vp, draftPoint[0], draftPoint[1], draftPoint[2], rect.width, rect.height)
+    } else if (draftProjected) {
+      draftProjected = null
+    }
   }
 
   function perspective(fov: number, aspect: number, near: number, far: number) {
@@ -297,21 +337,43 @@
     return o
   }
 
-  function down(e: PointerEvent) { canvas!.setPointerCapture(e.pointerId); pointers.set(e.pointerId, [e.clientX, e.clientY]); drag = [e.clientX, e.clientY]; pinch = 0 }
+  function down(e: PointerEvent) {
+    canvas!.setPointerCapture(e.pointerId)
+    pointers.set(e.pointerId, [e.clientX, e.clientY])
+    drag = [e.clientX, e.clientY]
+    tapStart = pointers.size === 1 ? [e.clientX, e.clientY] : null
+    pinch = 0
+  }
   function move(e: PointerEvent) {
     if (!pointers.has(e.pointerId)) return
     pointers.set(e.pointerId, [e.clientX, e.clientY])
     if (pointers.size === 2) {
+      tapStart = null
       const [a, b] = [...pointers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1])
       if (pinch) dist = Math.max(0.8, Math.min(8, dist * (pinch / d)))
       pinch = d; wake(); return
     }
     if (!drag) return
+    if (tapStart && Math.hypot(e.clientX - tapStart[0], e.clientY - tapStart[1]) > 6) tapStart = null
     yaw -= (e.clientX - drag[0]) * 0.008
     pitch = Math.max(-1.5, Math.min(1.5, pitch + (e.clientY - drag[1]) * 0.006))
     drag = [e.clientX, e.clientY]; wake()
   }
-  function up(e: PointerEvent) { pointers.delete(e.pointerId); if (!pointers.size) drag = null; pinch = 0 }
+  function up(e: PointerEvent) {
+    const wasTap = !!tapStart && pointers.size === 1 && Math.hypot(e.clientX - tapStart[0], e.clientY - tapStart[1]) <= 6
+    pointers.delete(e.pointerId)
+    if (!pointers.size) { drag = null; tapStart = null }
+    pinch = 0
+    if (wasTap && addingPin && phase === 'ready' && canvas) {
+      const rect = canvas.getBoundingClientRect()
+      if (rect.width > 0 && rect.height > 0) {
+        const ndcX = ((e.clientX - rect.left) / rect.width) * 2 - 1
+        const ndcY = 1 - ((e.clientY - rect.top) / rect.height) * 2
+        draftPoint = pick3dPoint(ndcX, ndcY, currentEye(), center, radius, 0.7, rect.width / rect.height, model, splat)
+        wake()
+      }
+    }
+  }
   function wheel(e: WheelEvent) { e.preventDefault(); dist = Math.max(0.8, Math.min(8, dist * Math.exp(e.deltaY * 0.0015))); wake() }
   function key(e: KeyboardEvent) {
     if (e.key === 'ArrowLeft') yaw += 0.15
@@ -337,7 +399,7 @@
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 <div class="mb" role="application" tabindex="0" aria-roledescription={m.vw_3d()} aria-label={m.vw_model_label({ title: object.title })} onkeydown={key}>
-  <canvas bind:this={canvas} aria-hidden="true" onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={up} onwheel={wheel}></canvas>
+  <canvas bind:this={canvas} class:picking={addingPin} aria-hidden="true" onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={up} onwheel={wheel}></canvas>
   {#if phase === 'loading'}<div class="mb-wait" role="status"><span>{m.vw_model_loading({ size: sizeLabel(spec.bytes) })}</span><span class="mb-bar"><span style:transform={'scaleX(' + progress + ')'}></span></span></div>
   {:else if phase === 'failed'}<div class="mb-wait"><span>{m.vw_model_failed()}</span><button type="button" onclick={load}>{m.common_retry()}</button></div>
   {:else if phase === 'nogl'}<div class="mb-wait"><span>{m.vw_no_gl()}</span></div>{/if}
@@ -354,6 +416,11 @@
         <span>{pin.label}</span>
       </button>
     {/each}
+    {#if addingPin && draftProjected?.visible}
+      <span class="mb-pin mb-pin-draft" style={`left:${draftProjected.sx}px;top:${draftProjected.sy}px`} aria-hidden="true">
+        <MapPin size={13} />
+      </span>
+    {/if}
     {#if activePin}
       <div class="mb-pin-card" role="dialog" aria-label={activePin.label}>
         <div class="mb-pin-head">
@@ -362,15 +429,24 @@
         </div>
         {#if activePin.kamusWord}<p class="mb-pin-word">{m.vw_local_word()} <strong>{activePin.kamusWord}</strong></p>{/if}
         {#if activePin.note}<p class="mb-pin-note">{activePin.note}</p>{/if}
-        <small>{m.vw_pinned_by({ name: activePin.authorName })}</small>
+        {#if pinMsg}<small class="mb-pin-err">{pinMsg}</small>{/if}
+        <div class="mb-pin-foot">
+          <small>{m.vw_pinned_by({ name: activePin.authorName })}</small>
+          {#if activePin.canDelete}
+            <button type="button" class="mb-pin-del" disabled={deleteBusy} onclick={() => void deletePin(activePin!)}>
+              <Trash2 size={12} aria-hidden="true" />{m.vw_pin_delete()}
+            </button>
+          {/if}
+        </div>
       </div>
     {/if}
     {#if addingPin}
       <form class="mb-pin-form" onsubmit={(e) => { e.preventDefault(); void submitPin() }}>
         <div class="mb-pin-head">
           <strong>{m.vw_pin_here()}</strong>
-          <button type="button" onclick={() => (addingPin = false)} aria-label={m.common_cancel()}><X size={14} /></button>
+          <button type="button" onclick={() => { addingPin = false; draftPoint = null; draftProjected = null }} aria-label={m.common_cancel()}><X size={14} /></button>
         </div>
+        <small class="mb-pin-hint">{draftPoint ? m.vw_pin_picked() : m.vw_pin_tap_hint()}</small>
         <input type="text" maxlength="80" placeholder={m.vw_pin_name()} bind:value={draftLabel} required />
         <input type="text" maxlength="60" placeholder={m.vw_pin_word()} bind:value={draftWord} />
         <textarea rows="2" maxlength="500" placeholder={m.vw_pin_note()} bind:value={draftNote}></textarea>
@@ -381,7 +457,7 @@
       </form>
     {/if}
     <div class="vw-tools">
-      <button type="button" onclick={() => { addingPin = !addingPin; pinMsg = '' }} aria-label={m.vw_pin_add()} title={m.vw_pin_add()}><MapPin size={16} /></button>
+      <button type="button" onclick={() => { addingPin = !addingPin; draftPoint = null; draftProjected = null; pinMsg = ''; wake() }} aria-pressed={addingPin} aria-label={m.vw_pin_add()} title={m.vw_pin_add()}><MapPin size={16} /></button>
       <button type="button" onclick={() => { dist = Math.max(0.8, dist / 1.25); wake() }} aria-label={m.vw_zoom_in()} title={m.vw_zoom_in()}><Plus size={16} /></button>
       <button type="button" onclick={() => { dist = Math.min(8, dist * 1.25); wake() }} aria-label={m.vw_zoom_out()} title={m.vw_zoom_out()}><Minus size={16} /></button>
       <button type="button" onclick={reset} aria-label={m.vw_reset()} title={m.vw_reset()}><RotateCcw size={15} /></button>
@@ -405,18 +481,24 @@
   .mb { position: relative; width: 100%; height: 100%; min-height: 320px; overflow: hidden; background: radial-gradient(120% 90% at 50% 40%, color-mix(in oklab, var(--foreground) 7%, var(--background)), color-mix(in oklab, var(--foreground) 2%, var(--background))); }
   canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
   canvas:active { cursor: grabbing; }
+  canvas.picking { cursor: crosshair; }
   .mb:focus-visible { outline: 2px solid var(--ring, var(--brand)); outline-offset: -2px; }
   .mb-wait { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px; text-align: center; font-size: 14.5px; color: var(--muted-foreground); }
-  .mb-wait button { min-height: 40px; padding: 0 16px; border: 1px solid var(--border); border-radius: 999px; background: var(--background); color: var(--foreground); font: inherit; font-weight: 600; cursor: pointer; }
-  .mb-bar { width: 180px; height: 4px; border-radius: 4px; background: var(--border); overflow: hidden; }
+  .mb-wait button { min-height: 40px; padding: 0 16px; border: 1px solid var(--border); border-radius: var(--r-pill); background: var(--background); color: var(--foreground); font: inherit; font-weight: 600; cursor: pointer; }
+  .mb-bar { width: 180px; height: 4px; border-radius: var(--r-pill); background: var(--border); overflow: hidden; }
   .mb-bar span { display: block; height: 100%; background: var(--foreground); transform-origin: left; transition: transform 0.2s ease-out; }
   .mb-light { left: 12px; top: 12px; }
   .mb-scale { position: absolute; left: 12px; bottom: 10px; right: 12px; margin: 0; font-size: 13px; color: var(--muted-foreground); pointer-events: none; }
-  .mb-pin { position: absolute; transform: translate(-50%, -100%); display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; border: 1px solid color-mix(in oklab, var(--foreground) 25%, transparent); background: color-mix(in oklab, var(--background) 88%, transparent); backdrop-filter: blur(6px); color: var(--foreground); font-size: 12px; font-weight: 600; cursor: pointer; box-shadow: 0 4px 12px rgb(0 0 0 / 0.2); z-index: 4; }
+  .mb-pin { position: absolute; transform: translate(-50%, -100%); display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: var(--r-pill); border: 1px solid color-mix(in oklab, var(--foreground) 25%, transparent); background: color-mix(in oklab, var(--background) 88%, transparent); backdrop-filter: blur(6px); color: var(--foreground); font-size: 12px; font-weight: 600; cursor: pointer; box-shadow: 0 4px 12px rgb(0 0 0 / 0.2); z-index: 4; }
   .mb-pin-active { background: var(--brand, #6430ab); color: #fff; border-color: transparent; }
+  .mb-pin-draft { pointer-events: none; padding: 5px; background: var(--brand, #6430ab); color: #fff; border-color: #fff; z-index: 5; }
   .mb-pin-card, .mb-pin-form { position: absolute; left: 12px; bottom: 38px; width: min(290px, calc(100% - 24px)); padding: 12px 14px; border-radius: var(--r-card); border: 1px solid var(--border); background: color-mix(in oklab, var(--background) 95%, transparent); backdrop-filter: blur(10px); color: var(--foreground); display: grid; gap: 6px; font-size: 13px; z-index: 6; box-shadow: 0 10px 28px rgb(0 0 0 / 0.28); }
   .mb-pin-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .mb-pin-head button { border: 0; background: transparent; color: var(--muted-foreground); cursor: pointer; padding: 2px; }
+  .mb-pin-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .mb-pin-del { display: inline-flex; align-items: center; gap: 4px; border: 1px solid color-mix(in oklab, var(--destructive, #b42318) 35%, transparent); border-radius: var(--r-pill); padding: 3px 9px; background: transparent; color: var(--destructive, #b42318); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .mb-pin-del:disabled { opacity: 0.5; cursor: default; }
+  .mb-pin-hint { color: var(--muted-foreground); line-height: 1.4; }
   .mb-pin-word, .mb-pin-note { margin: 0; line-height: 1.4; }
   .mb-pin-form input, .mb-pin-form textarea { width: 100%; border: 1px solid var(--border); border-radius: var(--r-field); padding: 7px 10px; font: inherit; font-size: 13px; background: var(--background); color: var(--foreground); }
   .mb-pin-save { border: 0; border-radius: var(--r-pill); padding: 8px 16px; background: var(--brand, #6430ab); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }

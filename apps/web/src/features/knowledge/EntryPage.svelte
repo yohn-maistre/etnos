@@ -11,7 +11,7 @@
   // A section shows only when there is something in it.
   import { onDestroy, untrack } from 'svelte'
   import { SvelteURLSearchParams } from 'svelte/reactivity'
-  import { ArrowUpRight, BookOpen, CheckCircle2, ChevronDown, Clock, Expand, Link2, MapPin, PenLine, RotateCcw, Tag, Users } from '@lucide/svelte'
+  import { ArrowUpRight, BookOpen, Box, CheckCircle2, ChevronDown, Clock, Expand, Link2, MapPin, PenLine, RotateCcw, Tag, Users } from '@lucide/svelte'
   import { Switch } from '$lib/components/ui/switch/index.js'
   import LandscapePrint from '../../components/LandscapePrint.svelte'
   import JelajahCrumbs from './JelajahCrumbs.svelte'
@@ -148,7 +148,9 @@
   const viewerLink = (id: string) => viewerHref(id) + '?daftar=' + encodeURIComponent(listKey)
 
   // Media from the Penampil: the first photo of the entry's records as its picture, every record as a card.
+  type EntryCapture = { id: string; viewerId: string; title: string; format: string; state: string; fileUrl: string | null }
   let records = $state<ViewerObject[]>([])
+  let entryCaptures = $state<EntryCapture[]>([])
   $effect(() => {
     const ids = entry?.media.map((m) => m.id) ?? []
     records = []
@@ -156,6 +158,15 @@
     let live = true
     void loadViewerObjects().then((all) => { if (live) records = ids.map((id) => all.find((o) => o.id === id)).filter((o): o is ViewerObject => !!o) })
     return () => { live = false }
+  })
+  $effect(() => {
+    const slug = entry?.slug, abort = new AbortController()
+    entryCaptures = []
+    if (!slug) return
+    request<{ captures: EntryCapture[] }>('/v1/captures?entry=' + encodeURIComponent(slug), undefined, abort.signal, true)
+      .then((r) => { if (!abort.signal.aborted) entryCaptures = (r.captures ?? []).filter((c) => c.state === 'ready' && c.fileUrl) })
+      .catch(() => { if (!abort.signal.aborted) entryCaptures = [] })
+    return () => abort.abort()
   })
   const hero = $derived(records.flatMap((r) => (r.photos ?? []).slice(0, 1).map((p) => ({ record: r, photo: p })))[0] ?? null)
   const art = $derived(!hero && isPlaceCtx && ctx ? communityArtwork(ctx.id) : null)
@@ -319,12 +330,16 @@
 
         {#if ctx && (isPlaceCtx || ctx.kind === 'language')}<PlaceLocator thing={{ slug: ctx.slug, title: entry.title, kind: ctx.kind, facet: ctx.facet, children: entry.children }} />{/if}
 
-        {#if records.length}<section class="ep-section" aria-labelledby={uid + '-media'}>
+        {#if records.length || entryCaptures.length}<section class="ep-section" aria-labelledby={uid + '-media'}>
             <h2 id={uid + '-media'}>{m.ep_in_viewer()}</h2>
             <div class="ep-media">
               {#each records as r (r.id)}<a class="ep-media-card" href={viewerLink(r.id)}>
                   {#if r.thumb}<img src={r.thumb} alt="" loading="lazy" width="76" height="76" />{:else}<span class="ep-media-icon" aria-hidden="true"><Expand size={20} /></span>{/if}
                   <span><strong>{r.kind === 'landform' ? m.ep_relief({ title: r.title }) : r.kind === 'species' ? m.ep_photos_range() : r.title}</strong><small>{RECORD_KIND[r.kind]}{r.sources[0]?.licence ? ' · ' + r.sources[0].licence.name : ''}</small></span>
+                </a>{/each}
+              {#each entryCaptures as c (c.id)}<a class="ep-media-card" href={viewerHref(c.viewerId)}>
+                  <span class="ep-media-icon" aria-hidden="true"><Box size={20} /></span>
+                  <span><strong>{c.title}</strong><small>{m.cap_community_label()} · .{c.format}</small></span>
                 </a>{/each}
             </div>
           </section>{/if}

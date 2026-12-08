@@ -8,11 +8,13 @@
   // arrow keys or a swipe to step, and a grid with filters when the strip is pulled up. Stepping keeps the shell and
   // swaps only the body, and the address follows, so Back and sharing still work. Esc or the back button closes it.
   import { onMount, tick, untrack } from 'svelte'
-  import { ArrowUpRight, AudioLines, Box, ChevronLeft, ChevronRight, Database, Image, LayoutGrid, Mountain, PawPrint, X } from '@lucide/svelte'
+  import { ArrowUpRight, AudioLines, Box, ChevronLeft, ChevronRight, Database, Image, LayoutGrid, Mountain, PawPrint, Trash2, X } from '@lucide/svelte'
   import { readDataset } from '../datasets.ts'
   import { KIND_LABEL, loadViewerObjects, viewerHref, viewerList, viewerListHref, type Kind, type ViewerObject } from './viewer-data.ts'
   import { loadEntry } from '../entri'
   import { OBSERVATORY_NAME, VIEWER_NAME } from '../observatory-name.ts'
+  import { request } from '../../../lib/api'
+  import { notify } from '../../../lib/notifications.svelte'
   import '../../../styles/viewer.css'
 
   let { id, list = '', grid = false }: { id: string; list?: string; grid?: boolean } = $props()
@@ -25,7 +27,11 @@
     open = $state(untrack(() => grid)),
     filter = $state<Kind | ''>(''),
     home = $state<HTMLAnchorElement>(),
-    thumbs = $state<HTMLDivElement>()
+    thumbs = $state<HTMLDivElement>(),
+    capCanManage = $state(false),
+    confirmWithdraw = $state(false),
+    withdrawBusy = $state(false),
+    withdrawError = $state('')
   // A link inside the viewer to another record changes the route; follow it without leaving the shell.
   $effect(() => { const next = id; untrack(() => { if (next !== current) current = next }) })
 
@@ -61,11 +67,15 @@
   $effect(() => {
     const want = current, abort = new AbortController()
     if (!all.length) return
+    capCanManage = false
+    confirmWithdraw = false
+    withdrawError = ''
     void (async () => {
       let found = all.find((o) => o.id === want) ?? null
       if (!found && want.startsWith('cap-')) {
-        const cap = await fetch('/v1/captures/' + encodeURIComponent(want.slice(4)), { signal: abort.signal }).then((r) => (r.ok ? r.json() : null)).catch(() => null) as { id: string; title: string; summary: string; format: string; size: number; fileUrl: string | null; entrySlug: string | null; created: number } | null
+        const cap = await fetch('/v1/captures/' + encodeURIComponent(want.slice(4)), { signal: abort.signal, credentials: 'include' }).then((r) => (r.ok ? r.json() : null)).catch(() => null) as { id: string; title: string; summary: string; format: string; size: number; fileUrl: string | null; entrySlug: string | null; created: number; canManage?: boolean } | null
         if (cap && cap.fileUrl) {
+          capCanManage = !!cap.canManage
           found = {
             id: want,
             kind: 'model',
@@ -94,6 +104,20 @@
     })()
     return () => abort.abort()
   })
+  async function withdrawCapture() {
+    if (!current.startsWith('cap-') || withdrawBusy) return
+    withdrawBusy = true
+    withdrawError = ''
+    try {
+      await request('/v1/captures/' + encodeURIComponent(current.slice(4)) + '/withdraw', {})
+      notify(m.vw_capture_withdrawn())
+      close()
+    } catch (e) {
+      withdrawError = e instanceof Error ? e.message : m.vw_capture_withdraw_failed()
+    } finally {
+      withdrawBusy = false
+    }
+  }
   $effect(() => { if (object) document.title = object.title + ' · ' + VIEWER_NAME + ' · ETNOS' })
   // Keep the current thumbnail in view as the reader steps.
   $effect(() => {
@@ -210,6 +234,23 @@
           </ul>
           {#if object.checked}<p class="vw-small">{m.vw_checked({ date: date(object.checked) })}</p>{/if}
         </section>
+
+        {#if capCanManage && current.startsWith('cap-')}
+          <section class="vw-manage">
+            {#if withdrawError}<p class="vw-small" role="alert">{withdrawError}</p>{/if}
+            {#if !confirmWithdraw}
+              <button type="button" class="vw-danger" onclick={() => (confirmWithdraw = true)}>
+                <Trash2 size={14} aria-hidden="true" />{m.vw_capture_withdraw()}
+              </button>
+            {:else}
+              <p class="vw-small">{m.vw_capture_withdraw_confirm()}</p>
+              <div class="vw-manage-row">
+                <button type="button" class="vw-danger" disabled={withdrawBusy} onclick={() => void withdrawCapture()}>{m.vw_capture_withdraw()}</button>
+                <button type="button" class="vw-ghost" disabled={withdrawBusy} onclick={() => (confirmWithdraw = false)}>{m.common_cancel()}</button>
+              </div>
+            {/if}
+          </section>
+        {/if}
       </aside>
     </div>
   {/if}
