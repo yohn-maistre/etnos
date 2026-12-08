@@ -93,15 +93,61 @@ type EntryTitle = (slug: string) => string | null
 const MAX_VERSIONS_LISTED = 20
 /** The name space of Situs addresses; also the AT handle domain of the identity host. */
 export const SITUS_ZONE = 'etnos.space'
+export type SitusOptions = {
+  /** Check whether the identity host already holds `<label>.<zone>` (true = taken, false = free, null = host unreachable). */
+  handleTaken?: (label: string) => Promise<boolean | null>
+  zone?: string
+}
+const GENERIC_ORG_WORDS = new Set([
+  'yayasan', 'lembaga', 'perkumpulan', 'komunitas', 'paguyuban', 'organisasi',
+  'dewan', 'dinas', 'kantor', 'badan', 'balai', 'museum', 'sanggar', 'rumah',
+  'gereja', 'jemaat', 'paroki', 'sekolah', 'universitas', 'institut', 'festival',
+  'kabupaten', 'kota', 'provinsi', 'distrik', 'kampung',
+])
 const missing = (): never => {
   throw new Fault(404, 'Not found')
 }
 const plain = (md: string) =>
   md.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[#*_>`~]/g, '').replace(/\s+/g, ' ').trim()
 const clip = (t: string, n: number) => (t.length > n ? t.slice(0, n - 20).replace(/\s+\S*$/, '') + '…' : t)
-/** The suggested address name for a lembaga title: lowercase words joined by hyphens, cut to 20 characters. */
-export const suggestName = (title: string) =>
-  title.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 20).replace(/-+$/, '').replace(/-{2,}/g, '-')
+const wordsOf = (title: string) =>
+  title.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').match(/[a-z0-9]+/g) ?? []
+function fitWords(words: string[], max = 20): string {
+  let out = ''
+  for (const w of words) {
+    const next = out ? `${out}-${w}` : w
+    if (next.length <= max) out = next
+    else break
+  }
+  return out || (words[0] ?? '').slice(0, max)
+}
+/** The suggested address name for a lembaga title: lowercase words joined by hyphens, cut at word boundaries within 20 characters. */
+export const suggestName = (title: string) => fitWords(wordsOf(title), 20)
+/** Up to 4 clean short-name candidates for a lembaga title (word-boundary prefix, prefix-trimmed name, key word, acronym + place). */
+export function suggestNames(title: string, zone = SITUS_ZONE): string[] {
+  const words = wordsOf(title)
+  if (!words.length) return []
+  const out: string[] = []
+  const push = (raw: string) => {
+    const c = raw.replace(/^-+|-+$/g, '').replace(/-{2,}/g, '-')
+    if (!c || out.includes(c)) return
+    if (checkHandle(c, zone).ok) out.push(c)
+  }
+  push(fitWords(words, 20))
+  const trimmed = words.filter((w) => !GENERIC_ORG_WORDS.has(w))
+  if (trimmed.length) {
+    push(fitWords(trimmed, 20))
+    if (trimmed[0].length >= 3) push(trimmed[0].slice(0, 20))
+  }
+  if (words.length >= 3) {
+    const last = words[words.length - 1]
+    const head = words.slice(0, -1).map((w) => w[0]).join('')
+    if (head.length >= 2 && last.length >= 2 && `${head}-${last}`.length <= 20) push(`${head}-${last}`)
+    const initials = words.map((w) => w[0]).join('')
+    if (initials.length >= 3 && initials.length <= 20) push(initials)
+  }
+  return out.slice(0, 4)
+}
 
 /** The checks that need the lembaga's data, after the schema: block ids, navigation, images, at most one hero. */
 function semantic(config: SitusConfig) {
@@ -126,11 +172,15 @@ export class Situs {
   private groups: Groups
   private lembaga: Lembaga
   private kios: Kios
-  constructor(store: EtnosCore, groups: Groups, lembaga: Lembaga, kios: Kios) {
+  private handleTaken?: (label: string) => Promise<boolean | null>
+  private zone: string
+  constructor(store: EtnosCore, groups: Groups, lembaga: Lembaga, kios: Kios, opts: SitusOptions = {}) {
     this.s = store
     this.groups = groups
     this.lembaga = lembaga
     this.kios = kios
+    this.handleTaken = opts.handleTaken
+    this.zone = opts.zone ?? SITUS_ZONE
   }
   private row(groupId: string) {
     return this.s.get<Row>('SELECT * FROM situs WHERE group_id=?', groupId)
@@ -158,14 +208,56 @@ export class Situs {
       return false
     }
   }
-  /** A name for the address, checked against the handle rules and the shared reserved list. */
-  checkName(name: unknown, groupId?: string) {
+  /** A name for the address, checked against handle rules, reserved list, other Situs and local ETNOS handles. */
+  checkName(name: unknown, groupId?: string, opts: { checkActors?: boolean } = {}) {
     if (typeof name !== 'string') throw new Fault(400, 'Nama alamat wajib diisi.')
-    const checked = checkHandle(name, SITUS_ZONE)
+    const checked = checkHandle(name, this.zone)
     if (!checked.ok) throw new Fault(400, checked.reason)
     const held = this.s.get<{ group_id: string }>('SELECT group_id FROM situs WHERE name=?', checked.label)
     if (held && held.group_id !== groupId) throw new Fault(409, 'Nama ini sudah dipakai lembaga lain.')
+    if (opts.checkActors !== false) {
+      const actor = this.s.get<{ id: string }>('SELECT id FROM actors WHERE lower(name)=?', checked.handle)
+      if (actor) throw new Fault(409, 'Nama ini sudah dipakai sebagai akun ETNOS.')
+    }
     return checked.label
+  }
+  /** Full unified namespace check (local Situs + actors + remote identity host when configured). Fail-closed if host is unreachable. */
+  async assertHostFree(name: unknown, groupId?: string): Promise<string> {
+    const label = this.checkName(name, groupId)
+    if (!this.handleTaken) return label
+    const taken = await this.handleTaken(label)
+    if (taken === true) throw new Fault(409, 'Nama ini sudah dipakai sebagai akun ETNOS.')
+    if (taken === null) throw new Fault(503, 'Tidak dapat memeriksa ketersediaan nama di server akun saat ini. Coba lagi sebentar.')
+    return label
+  }
+  /** Non-throwing availability check for the Situs editor and the identity host (`scope: 'situs'` skips actor/host check to avoid loops). */
+  async inspectName(name: unknown, opts: { groupId?: string; scope?: 'all' | 'situs' } = {}): Promise<{ ok: boolean; available: boolean; label?: string; handle?: string; reason?: string; status: number }> {
+    if (typeof name !== 'string' || !name.trim()) return { ok: false, available: false, reason: 'Nama alamat wajib diisi.', status: 200 }
+    const checked = checkHandle(name, this.zone)
+    if (!checked.ok) return { ok: false, available: false, reason: checked.reason, status: 200 }
+    const situsOnly = opts.scope === 'situs'
+    try {
+      this.checkName(checked.label, opts.groupId, { checkActors: !situsOnly })
+    } catch (e) {
+      return { ok: true, available: false, label: checked.label, handle: checked.handle, reason: e instanceof Error ? e.message : 'Nama ini tidak tersedia.', status: 200 }
+    }
+    if (!situsOnly && this.handleTaken) {
+      const taken = await this.handleTaken(checked.label)
+      if (taken === true) return { ok: true, available: false, label: checked.label, handle: checked.handle, reason: 'Nama ini sudah dipakai sebagai akun ETNOS.', status: 200 }
+      if (taken === null) return { ok: false, available: false, label: checked.label, handle: checked.handle, reason: 'Tidak dapat memeriksa ketersediaan nama di server akun saat ini.', status: 503 }
+    }
+    return { ok: true, available: true, label: checked.label, handle: checked.handle, status: 200 }
+  }
+  /** Returns the candidate name that `save()` will claim/change so HTTP routes can await `assertHostFree()` before opening SQLite tx. */
+  pendingName(actorId: string, groupId: string, name: unknown): string | null {
+    this.requireSteward(actorId, groupId)
+    const r = this.row(groupId)
+    if (name !== undefined && name !== r?.name) {
+      if (r?.active) throw new Fault(409, 'Nama alamat tidak bisa diubah setelah situs diaktifkan. Minta pengelola ETNOS bila perlu diganti.')
+      return typeof name === 'string' ? name : ''
+    }
+    if (!r) return typeof name === 'string' ? name : this.freeName(this.groups.group(groupId).title)
+    return null
   }
   /** A first draft from the lembaga's jenis: offices, schools, churches and adat councils get the Lembaga template. */
   defaultConfig(groupId: string): SitusConfig {
@@ -333,10 +425,12 @@ export class Situs {
       g = this.groups.group(groupId)
     const versions = this.s.all<{ version: number; name: string; created: number; created_by: string }>('SELECT version,name,created,created_by FROM situs_versions WHERE group_id=? ORDER BY version DESC LIMIT ?', groupId, MAX_VERSIONS_LISTED)
     const extra = this.profileExtra(groupId)
+    const suggestions = this.freeNames(g.title, groupId)
     return {
       group: { id: g.id, title: g.title },
       name: r?.name ?? null,
-      suggestedName: r ? r.name : this.freeName(g.title),
+      suggestedName: r ? r.name : (suggestions[0] ?? this.freeName(g.title, groupId)),
+      suggestedNames: suggestions,
       draft: r ? (JSON.parse(r.draft) as SitusConfig) : this.defaultConfig(groupId),
       saved: !!r,
       active: !!r?.active,
@@ -362,11 +456,26 @@ export class Situs {
       },
     }
   }
-  private freeName(title: string) {
-    const base = suggestName(title)
-    for (const candidate of [base, base.slice(0, 17) + '-2', base.slice(0, 17) + '-3']) {
+  private freeNames(title: string, groupId?: string): string[] {
+    const out: string[] = []
+    for (const candidate of suggestNames(title, this.zone)) {
       try {
-        return this.checkName(candidate)
+        out.push(this.checkName(candidate, groupId))
+      } catch {
+        /* skip taken or reserved */
+      }
+    }
+    if (!out.length) {
+      const fallback = this.freeName(title, groupId)
+      if (fallback) out.push(fallback)
+    }
+    return out
+  }
+  private freeName(title: string, groupId?: string) {
+    const base = suggestName(title)
+    for (const candidate of [base, base.slice(0, 17).replace(/-+$/, '') + '-2', base.slice(0, 17).replace(/-+$/, '') + '-3']) {
+      try {
+        return this.checkName(candidate, groupId)
       } catch {
         /* try the next */
       }
@@ -384,7 +493,7 @@ export class Situs {
         if (r?.active) throw new Fault(409, 'Nama alamat tidak bisa diubah setelah situs diaktifkan. Minta pengelola ETNOS bila perlu diganti.')
         name = this.checkName(b.name, groupId)
       }
-      if (!name) name = this.checkName(b.name ?? this.freeName(this.groups.group(groupId).title), groupId)
+      if (!name) name = this.checkName(b.name ?? this.freeName(this.groups.group(groupId).title, groupId), groupId)
       // Images must be photos the lembaga shows in public now.
       const pictures = new Set(this.pictures(groupId, 2000).map((p) => p.id))
       for (const ref of config.blocks.flatMap((x) => (x.type === 'galeri' ? x.images : []))) if (!pictures.has(ref.slice(6))) throw new Fault(400, 'Foto ini tidak ada di posting publik lembaga.')
@@ -428,6 +537,19 @@ export class Situs {
       if (active && this.groups.group(groupId).visibility !== 'public') throw new Fault(400, 'Situs hanya untuk lembaga publik.')
       this.s.run('UPDATE situs SET active=?,activated_by=?,activated=? WHERE group_id=?', Number(active), actorId, this.s.clock(), r.group_id)
       this.s.audit(actorId, active ? 'situs.activate' : 'situs.deactivate', groupId)
+      return this.state(actorId, groupId)
+    })
+  }
+  /** Only the node operator may rename a Situs after activation (stewards can change the draft name before activation). */
+  rename(actorId: string, groupId: string, name: unknown) {
+    return this.s.tx(() => {
+      this.groups.nodeSteward(actorId)
+      const r = this.row(groupId) ?? missing()
+      const next = this.checkName(name, groupId)
+      if (next === r.name) return this.state(actorId, groupId)
+      const draft = { ...(JSON.parse(r.draft) as SitusConfig), name: next }
+      this.s.run('UPDATE situs SET name=?,draft=?,updated=?,updated_by=? WHERE group_id=?', next, JSON.stringify(draft), this.s.clock(), actorId, groupId)
+      this.s.audit(actorId, 'situs.rename', `${groupId}:${r.name}->${next}`)
       return this.state(actorId, groupId)
     })
   }

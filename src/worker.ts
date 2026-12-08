@@ -118,7 +118,21 @@ export class StrataNode extends DurableObject<Cloudflare.Env> {
           this.writeGuard=r=>auth.writeGuard(r)
           this.principalOf=r=>auth.principal(r)
           const plantNetKey=()=>this.serviceKey('plantnet')
-          const handler=api(core,{models,newsFetcher,researchFetcher:fetch,voiceBucket,transcribeVoice,embedTexts,splatWorkerUrl,splatSecret,plantNetKey,sourceFetcher:acquire,residentProvider,residentBudget:budget,modelRoute:modelRoute(env as unknown as ModelEnv),sources:sourceOrigins,agentAccess:access,decisions:workerDecisions(env),runtime:'cloudflare-durable-object',catalogue:env.ETNOS_CATALOGUE,authMode:'atproto',enrollmentMode,stewardDid:env.ETNOS_STEWARD_DID,principal:r=>auth.principal(r),writeGuard:r=>auth.writeGuard(r)})
+          const accountHost=(env as {ETNOS_ACCOUNT_HOST?:string}).ETNOS_ACCOUNT_HOST?.trim().replace(/\/+$/,'')||''
+          const handleTaken=accountHost?async(label:string):Promise<boolean|null>=>{
+            try{
+              const r=await fetch(`${accountHost}/host/handle-available?handle=${encodeURIComponent(label)}`,{headers:{accept:'application/json'},signal:AbortSignal.timeout(3000)})
+              if(r.ok){const d=await r.json().catch(()=>null) as {available?:unknown}|null;return typeof d?.available==='boolean'?!d.available:null}
+              if(r.status===404){
+                const zone=new URL(env.ETNOS_ORIGIN).hostname
+                const legacy=await fetch(`${accountHost}/xrpc/com.atproto.identity.resolveHandle?handle=${encodeURIComponent(label+'.'+zone)}`,{headers:{accept:'application/json'},signal:AbortSignal.timeout(3000)})
+                if(legacy.status===200)return true
+                if(legacy.status===400)return false
+              }
+              return null
+            }catch{return null}
+          }:undefined
+          const handler=api(core,{models,newsFetcher,researchFetcher:fetch,voiceBucket,transcribeVoice,embedTexts,splatWorkerUrl,splatSecret,plantNetKey,handleTaken,sourceFetcher:acquire,residentProvider,residentBudget:budget,modelRoute:modelRoute(env as unknown as ModelEnv),sources:sourceOrigins,agentAccess:access,decisions:workerDecisions(env),runtime:'cloudflare-durable-object',catalogue:env.ETNOS_CATALOGUE,authMode:'atproto',enrollmentMode,stewardDid:env.ETNOS_STEWARD_DID,principal:r=>auth.principal(r),writeGuard:r=>auth.writeGuard(r)})
           this.handle=async request=>(await routes(request))??(await auth.route(request))??handler(request)
         }
       }else {const plantNetKey=()=>this.serviceKey('plantnet'),access=new AgentAccess(core),routes=agentRoutes(core,access),handler=api(core,{models,newsFetcher,researchFetcher:fetch,voiceBucket,transcribeVoice,embedTexts,splatWorkerUrl,splatSecret,plantNetKey,sourceFetcher:acquire,residentProvider,residentBudget:budget,modelRoute:modelRoute(env as unknown as ModelEnv),sources:sourceOrigins,agentAccess:access,runtime:'cloudflare-durable-object',catalogue:env.ETNOS_CATALOGUE});this.resident=new Resident(core,access,residentProvider,undefined,autoDeps);this.resident.budget=budget;this.discovery=acquire?new Discovery(core,acquire):undefined;this.sourceOperatorAllowed=()=>true;this.operatorOf=()=>true;this.isOperator=()=>true;this.writeGuard=()=>{};this.handle=async r=>(await routes(r))??handler(r)}

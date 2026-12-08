@@ -25,6 +25,7 @@
     group: { id: string; title: string }
     name: string | null
     suggestedName: string
+    suggestedNames?: string[]
     draft: Config
     saved: boolean
     active: boolean
@@ -49,6 +50,8 @@
     frameKey = $state(0)
   // The form, a copy of the server state until Simpan draf.
   let name = $state(''),
+    renameValue = $state(''),
+    nameCheck = $state<{ state: 'idle' | 'checking' | 'available' | 'taken' | 'error'; reason?: string }>({ state: 'idle' }),
     template = $state('editorial'),
     primary = $state('hutan'),
     accent = $state('kunyit'),
@@ -58,16 +61,21 @@
     shown = $state<string[] | null>(null)
 
   const host = typeof location === 'undefined' ? 'etnos.space' : location.host
+  const rootHost = host.replace(/^www\./, '')
   const label = (type: string) => st?.choices.blocks.find((b) => b.type === type)?.label ?? type
   const missingTypes = $derived(st ? st.choices.blocks.filter((b) => !blocks.some((x) => x.type === b.type)) : [])
   const address = $derived(st?.name ? '/situs/' + st.name : '')
   const previewSrc = $derived(address ? address + (view === 'draft' ? '?versi=draf' : '') + '#k' + frameKey : '')
   const status = $derived(!st ? '' : st.published ? m.se_published({ n: st.published }) : st.active ? m.se_active() : st.saved ? m.se_draft() : m.se_none())
+  const cleanName = $derived(name.trim().toLowerCase())
+  const saveBlocked = $derived(busy || (!st?.active && (nameCheck.state === 'taken' || nameCheck.state === 'checking')))
 
   function fill(s: State) {
     st = s
     const d = s.draft
     name = s.name ?? s.suggestedName
+    renameValue = s.name ?? s.suggestedName
+    nameCheck = { state: 'idle' }
     template = d.template
     primary = d.theme.primary
     accent = d.theme.accent
@@ -93,7 +101,39 @@
     void auth.actor?.id
     untrack(() => void load())
   })
+  // Live unified namespace check (Situs + ETNOS accounts) while choosing a short name.
+  $effect(() => {
+    const current = cleanName
+    const locked = !st || st.active || !st.canManage
+    const savedName = st?.name ?? null
+    if (locked || !current || current === savedName) {
+      nameCheck = { state: 'idle' }
+      return
+    }
+    nameCheck = { state: 'checking' }
+    let cancelled = false
+    const timer = setTimeout(async () => {
+      try {
+        const res = await request<{ ok: boolean; available: boolean; reason?: string }>(
+          '/v1/situs/available?name=' + encodeURIComponent(current) + '&groupId=' + encodeURIComponent(groupId),
+        )
+        if (cancelled) return
+        nameCheck = res.available ? { state: 'available' } : { state: 'taken', reason: res.reason }
+      } catch (e) {
+        if (cancelled) return
+        nameCheck = { state: 'error', reason: e instanceof Error ? e.message : m.se_name_check_failed() }
+      }
+    }, 280)
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+  })
   const touch = () => (dirty = true)
+  function pickSuggested(candidate: string) {
+    name = candidate
+    touch()
+  }
   function config(): Config {
     const clean = blocks.map(({ nav: _n, navLabel: _l, ...b }) => {
       const out: Block = { id: b.id, type: b.type }
@@ -128,7 +168,7 @@
   }
   const saveNow = async () => {
     const body: Record<string, unknown> = { config: config(), cover, communities: shown }
-    if (!st?.active) body.name = name.trim().toLowerCase()
+    if (!st?.active) body.name = cleanName
     fill(await request<State>('/v1/groups/' + groupId + '/situs', body))
     frameKey++
   }
@@ -152,6 +192,12 @@
     run(async () => {
       fill(await request<State>('/v1/groups/' + groupId + '/situs/active', { active }))
       notify(active ? m.se_activated() : m.se_deactivated())
+    })
+  const renameAddress = () =>
+    run(async () => {
+      fill(await request<State>('/v1/groups/' + groupId + '/situs/rename', { name: renameValue.trim().toLowerCase() }))
+      frameKey++
+      notify(m.se_renamed())
     })
   const restore = (version: number) =>
     run(async () => {
@@ -220,16 +266,30 @@
         <span class="se-status" class:live={!!st.published}>{status}</span>
       </div>
       <p class="se-lede">{m.se_lede()}</p>
-      {#if st.published && st.name}<a class="se-address" href={'/situs/' + st.name} target="_blank" rel="noreferrer"><Globe size={15} aria-hidden="true" />{host}/situs/{st.name}<ExternalLink size={13} aria-hidden="true" /></a>{/if}
+      {#if st.published && st.name}<a class="se-address" href={'/situs/' + st.name} target="_blank" rel="noreferrer"><Globe size={15} aria-hidden="true" />{st.name}.{rootHost}<ExternalLink size={13} aria-hidden="true" /></a>{/if}
     </header>
 
     {#if st.canActivate}
       <section class="se-operator" aria-labelledby={uid + '-op'}>
-        <label class="se-switch">
-          <Switch checked={st.active} disabled={busy || !st.saved} onCheckedChange={(v) => setActive(v)} aria-labelledby={uid + '-op'} />
-          <span><strong id={uid + '-op'}>{m.se_switch()}</strong><small>{st.saved ? m.se_switch_hint() : m.se_no_draft()}</small></span>
-        </label>
-        {#if st.published}<Button variant="ghost" size="sm" disabled={busy} onclick={unpublish}>{m.se_unpublish()}</Button>{/if}
+        <div class="se-op-row">
+          <label class="se-switch">
+            <Switch checked={st.active} disabled={busy || !st.saved} onCheckedChange={(v) => setActive(v)} aria-labelledby={uid + '-op'} />
+            <span><strong id={uid + '-op'}>{m.se_switch()}</strong><small>{st.saved ? m.se_switch_hint() : m.se_no_draft()}</small></span>
+          </label>
+          {#if st.published}<Button variant="ghost" size="sm" disabled={busy} onclick={unpublish}>{m.se_unpublish()}</Button>{/if}
+        </div>
+        {#if st.active && st.saved}
+          <div class="se-op-rename">
+            <Label for={uid + '-op-rename'}>{m.se_rename_label()}</Label>
+            <div class="se-op-rename-row">
+              <div class="se-name">
+                <Input id={uid + '-op-rename'} bind:value={renameValue} maxlength={20} autocomplete="off" spellcheck="false" />
+                <span class="se-suffix" aria-hidden="true">.{rootHost}</span>
+              </div>
+              <Button variant="outline" size="sm" disabled={busy || !renameValue.trim() || renameValue.trim().toLowerCase() === st.name} onclick={renameAddress}>{m.se_rename_btn()}</Button>
+            </div>
+          </div>
+        {/if}
       </section>
     {/if}
     {#if !st.active && st.canManage}<p class="se-note" role="status">{m.se_not_active({ host })}</p>{/if}
@@ -245,10 +305,27 @@
           <section class="se-sec" aria-labelledby={uid + '-addr'}>
             <h2 id={uid + '-addr'}>{m.se_address()}</h2>
             <div class="se-name">
-              <span class="se-prefix" aria-hidden="true">{host}/situs/</span>
               <Input id={uid + '-name'} aria-label={m.se_name()} bind:value={name} oninput={touch} maxlength={20} disabled={st.active} autocomplete="off" spellcheck="false" />
+              <span class="se-suffix" aria-hidden="true">.{rootHost}</span>
             </div>
-            <p class="se-hint">{st.active ? m.se_name_locked() : m.se_name_hint({ address: name + '.' + host.replace(/^www\./, '') })}</p>
+            {#if !st.active && nameCheck.state !== 'idle'}
+              <p class="se-avail" class:ok={nameCheck.state === 'available'} class:bad={nameCheck.state === 'taken' || nameCheck.state === 'error'} role="status">
+                {#if nameCheck.state === 'checking'}{m.se_name_checking()}
+                {:else if nameCheck.state === 'available'}{m.se_name_available({ address: cleanName + '.' + rootHost })}
+                {:else}{nameCheck.reason ?? m.se_name_check_failed()}{/if}
+              </p>
+            {/if}
+            {#if !st.active && st.suggestedNames?.length}
+              <div class="se-suggest">
+                <span class="se-hint">{m.se_name_suggestions()}</span>
+                <div class="se-add-row">
+                  {#each st.suggestedNames as s (s)}
+                    <button type="button" class="se-chip" class:active={cleanName === s} onclick={() => pickSuggested(s)}>{s}</button>
+                  {/each}
+                </div>
+              </div>
+            {/if}
+            <p class="se-hint">{st.active ? m.se_name_locked() : m.se_name_hint({ address: (cleanName || 'nama') + '.' + rootHost })}</p>
           </section>
 
           <section class="se-sec" aria-labelledby={uid + '-look'}>
@@ -345,8 +422,8 @@
           {#if problem}<p class="se-problem" role="alert">{problem}</p>{/if}
           <div class="se-actions">
             <span class="se-dirty" aria-live="polite">{dirty ? m.se_dirty() : st.saved ? m.se_draft_saved() : ''}</span>
-            <Button variant="outline" disabled={busy} onclick={save}>{m.se_save()}</Button>
-            <Button disabled={busy || !st.active} onclick={publish}>{st.published ? m.se_publish_new() : m.se_publish()}</Button>
+            <Button variant="outline" disabled={saveBlocked} onclick={save}>{m.se_save()}</Button>
+            <Button disabled={saveBlocked || !st.active} onclick={publish}>{st.published ? m.se_publish_new() : m.se_publish()}</Button>
           </div>
 
           <section class="se-sec" aria-labelledby={uid + '-ver'}>
@@ -393,16 +470,20 @@
   .se-back:hover { color: var(--foreground); }
   .se-title { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
   h1 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
-  .se-status { display: inline-flex; align-items: center; min-height: 28px; padding: 0 12px; border-radius: 999px; background: color-mix(in oklab, var(--foreground) 6%, transparent); font-size: 13px; font-weight: 600; color: var(--muted-foreground); }
+  .se-status { display: inline-flex; align-items: center; min-height: 28px; padding: 0 12px; border-radius: var(--r-pill); background: color-mix(in oklab, var(--foreground) 6%, transparent); font-size: 13px; font-weight: 600; color: var(--muted-foreground); }
   .se-status.live { background: color-mix(in oklab, var(--brand) 14%, transparent); color: var(--foreground); }
   .se-lede { margin: 0; font-size: 15px; line-height: 1.55; max-width: 64ch; color: color-mix(in oklab, var(--foreground) 82%, transparent); }
   .se-address { display: inline-flex; align-items: center; gap: 6px; width: fit-content; font-size: 14.5px; font-weight: 600; color: var(--foreground); text-underline-offset: 3px; }
-  .se-operator { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; margin-bottom: 16px; border-radius: 16px; background: color-mix(in oklab, var(--foreground) 3%, transparent); box-shadow: inset 0 0 0 1px var(--border); }
+  .se-operator { display: grid; gap: 12px; padding: 14px 16px; margin-bottom: 16px; border-radius: var(--r-card); background: color-mix(in oklab, var(--foreground) 3%, transparent); box-shadow: inset 0 0 0 1px var(--border); }
+  .se-op-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .se-op-rename { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border); }
+  .se-op-rename-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .se-op-rename-row .se-name { flex: 1 1 220px; }
   .se-switch { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; max-width: 62ch; }
   .se-switch span { display: grid; gap: 2px; }
   .se-switch strong { font-size: 15px; font-weight: 650; }
   .se-switch small { font-size: 13.5px; line-height: 1.45; color: var(--muted-foreground); }
-  .se-note { margin: 0 0 16px; padding: 12px 16px; border-radius: 14px; background: color-mix(in oklab, var(--brand) 9%, transparent); font-size: 14.5px; line-height: 1.5; max-width: 72ch; }
+  .se-note { margin: 0 0 16px; padding: 12px 16px; border-radius: var(--r-card); background: color-mix(in oklab, var(--brand) 9%, transparent); font-size: 14.5px; line-height: 1.5; max-width: 72ch; }
   .se-panes { display: none; }
   .se-grid { display: grid; gap: 28px; }
   @container se (min-width: 980px) { .se-grid { grid-template-columns: minmax(360px, 440px) minmax(0, 1fr); align-items: start; } }
@@ -411,13 +492,17 @@
   .se-hint { margin: 0; font-size: 13.5px; line-height: 1.45; color: var(--muted-foreground); }
   .se-label { font-size: 14px; font-weight: 500; }
   .se-field { display: grid; gap: 8px; margin-top: 6px; }
-  .se-name { display: flex; align-items: center; border: 1px solid var(--input, var(--border)); border-radius: var(--r-field); padding-left: 12px; background: var(--background); }
+  .se-name { display: flex; align-items: center; border: 1px solid var(--input, var(--border)); border-radius: var(--r-field); padding-right: 12px; background: var(--background); }
   .se-name:focus-within { outline: 2px solid var(--ring, var(--brand)); outline-offset: 1px; }
-  .se-prefix { font-size: 14px; color: var(--muted-foreground); white-space: nowrap; }
-  .se-name :global(input) { border: 0; box-shadow: none; padding-left: 2px; outline: none; }
+  .se-suffix { font-size: 14px; color: var(--muted-foreground); white-space: nowrap; }
+  .se-name :global(input) { border: 0; box-shadow: none; padding-right: 2px; outline: none; min-width: 0; }
   .se-name :global(input:focus-visible) { box-shadow: none; outline: none; }
+  .se-avail { margin: 0; font-size: 13.5px; font-weight: 550; color: var(--muted-foreground); }
+  .se-avail.ok { color: var(--brand); }
+  .se-avail.bad { color: var(--destructive); }
+  .se-suggest { display: grid; gap: 6px; }
   .se-templates { display: grid; gap: 8px; }
-  .se-template { display: grid; grid-template-columns: 56px minmax(0, 1fr) 16px; gap: 12px; align-items: center; padding: 12px; border: 1px solid var(--border); border-radius: 14px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .se-template { display: grid; grid-template-columns: 56px minmax(0, 1fr) 16px; gap: 12px; align-items: center; padding: 12px; border: 1px solid var(--border); border-radius: var(--r-card); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
   .se-template:hover { background: color-mix(in oklab, var(--foreground) 4%, transparent); }
   .se-template[aria-checked='true'] { border-color: var(--foreground); box-shadow: inset 0 0 0 1px var(--foreground); }
   .se-template span:nth-child(2) { display: grid; gap: 2px; }
@@ -430,10 +515,10 @@
   .se-mini[data-t='lembaga'] { grid-template-rows: 0.9fr 1fr; grid-template-columns: 1.4fr 1fr; }
   .se-mini[data-t='lembaga'] i:first-child { grid-column: 1 / -1; background: color-mix(in oklab, var(--brand) 55%, transparent); }
   .se-swatches { display: flex; flex-wrap: wrap; gap: 8px; }
-  .se-swatch { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 999px; border: 0; background: var(--sw-l); color: #fff; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12); }
+  .se-swatch { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--r-pill); border: 0; background: var(--sw-l); color: #fff; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12); }
   :global(.dark) .se-swatch { background: var(--sw-d); color: #111; }
   .se-swatch[aria-checked='true'] { outline: 2px solid var(--foreground); outline-offset: 2px; }
-  .se-blocks { display: grid; margin: 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+  .se-blocks { display: grid; margin: 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: var(--r-card); overflow: hidden; }
   .se-block + .se-block { border-top: 1px solid var(--border); }
   .se-block.open { background: color-mix(in oklab, var(--foreground) 2.5%, transparent); }
   .se-block-row { display: flex; align-items: center; gap: 4px; padding-right: 6px; }
@@ -444,17 +529,18 @@
   .se-block-tools { display: flex; flex: none; }
   .se-block-body { display: grid; gap: 8px; padding: 4px 14px 16px; }
   .se-pics { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }
-  .se-pic { position: relative; aspect-ratio: 1; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: var(--muted); cursor: pointer; }
+  .se-pic { position: relative; aspect-ratio: 1; padding: 0; border: 0; border-radius: var(--r-field); overflow: hidden; background: var(--muted); cursor: pointer; }
   .se-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .se-pic[aria-checked='true'], .se-pic[aria-pressed='true'] { outline: 3px solid var(--foreground); outline-offset: -3px; }
-  .se-tick { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 999px; background: var(--foreground); color: var(--background); }
+  .se-tick { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: var(--r-pill); background: var(--foreground); color: var(--background); }
   .se-checks { display: grid; gap: 4px; }
   .se-check { display: flex; align-items: center; gap: 10px; min-height: 40px; font-size: 14.5px; cursor: pointer; }
   .se-check input { width: 18px; height: 18px; accent-color: var(--foreground); }
   .se-add { display: grid; gap: 8px; margin-top: 8px; }
   .se-add-row { display: flex; flex-wrap: wrap; gap: 6px; }
-  .se-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border: 1px dashed var(--border); border-radius: 999px; background: none; color: inherit; font: inherit; font-size: 13.5px; font-weight: 550; cursor: pointer; }
+  .se-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border: 1px dashed var(--border); border-radius: var(--r-pill); background: none; color: inherit; font: inherit; font-size: 13.5px; font-weight: 550; cursor: pointer; }
   .se-chip:hover { border-style: solid; background: color-mix(in oklab, var(--foreground) 4%, transparent); }
+  .se-chip.active { border-style: solid; border-color: var(--foreground); background: var(--foreground); color: var(--background); }
   .se-actions { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin: 0 calc(var(--gutter) * -1); padding: 12px var(--gutter); background: color-mix(in oklab, var(--background) 92%, transparent); backdrop-filter: blur(12px); border-top: 1px solid var(--border); }
   .se-dirty { margin-right: auto; font-size: 13.5px; color: var(--muted-foreground); }
   .se-problem { margin: 0; font-size: 14px; color: var(--destructive); }

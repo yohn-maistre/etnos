@@ -54,6 +54,36 @@ export class Host {
 		return this.hub().consume(scope, key, limit, Date.now());
 	}
 
+	/** Check whether the ETNOS node already holds this label as a Situs address (fail-closed when SITUS_ORIGIN is set). */
+	async checkSitusName(label: string): Promise<"free" | "taken" | "unavailable"> {
+		const raw = this.env.SITUS_ORIGIN?.trim();
+		if (!raw) return "free";
+		const base = raw.replace(/\/+$/, "");
+		try {
+			const r = await fetch(`${base}/v1/situs/available?name=${encodeURIComponent(label)}&scope=situs`, {
+				headers: { accept: "application/json" },
+				signal: AbortSignal.timeout(3000),
+			});
+			if (r.ok) {
+				const body = (await r.json().catch(() => null)) as { available?: unknown } | null;
+				if (typeof body?.available === "boolean") return body.available ? "free" : "taken";
+				return "unavailable";
+			}
+			// Rolling-deploy fallback for an older ETNOS node that does not have /v1/situs/available yet.
+			if (r.status === 404) {
+				const legacy = await fetch(`${base}/v1/situs/${encodeURIComponent(label)}`, {
+					headers: { accept: "application/json" },
+					signal: AbortSignal.timeout(3000),
+				});
+				if (legacy.status === 200) return "taken";
+				if (legacy.status === 404) return "free";
+			}
+			return "unavailable";
+		} catch {
+			return "unavailable";
+		}
+	}
+
 	async createAccount(input: { code: unknown; handle: unknown; password: unknown }): Promise<Created | Failure> {
 		if (signupsClosed(this.env) || !this.env.ESCROW_ROTATION_KEY)
 			return fail(503, "SignupsClosed", "Pendaftaran akun di server ini belum dibuka.");
@@ -94,6 +124,9 @@ export class Host {
 					return fail(429, "DailySignupLimit", "Batas pendaftaran akun harian sudah tercapai. Coba lagi besok.");
 				}
 			}
+			const ext = await this.checkSitusName(checked.label);
+			if (ext === "taken") return fail(400, "HandleNotAvailable", "Nama ini sudah dipakai oleh sebuah Situs. Pilih nama lain.");
+			if (ext === "unavailable") return fail(503, "NamespaceCheckUnavailable", "Tidak dapat memeriksa ketersediaan nama saat ini. Coba lagi sebentar.");
 			const accountId = crypto.randomUUID();
 			for (const hash of free) {
 				if (grant?.kind === "invite") await this.dir.ensureInvite(hash, grant.inviteExpires, now);

@@ -16,6 +16,7 @@
     "HANDLE_DOMAIN": "etnos.space",
     "HOST_DISPLAY_NAME": "ETNOS",
     "SIGNIN_URL": "https://etnos.space/login",
+    "SITUS_ORIGIN": "https://etnos.space",
     "PLC_URL": "https://plc.directory",
     "PLC_WRITES": "public-directory-approved",
     "ESCROW_ROTATION_KEY": "did:key:zQ3shvuJC9x23TnbYs5YtPci6fDyxUj3rHm2gsZhpHP3Za1wP",

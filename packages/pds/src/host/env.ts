@@ -17,6 +17,8 @@ export interface HostEnv {
 	HOST_DISPLAY_NAME?: string;
 	/** Where the "sign in" button after sign-up points; ?handle= is appended. */
 	SIGNIN_URL?: string;
+	/** ETNOS node origin (e.g. https://etnos.space) checked before claiming a handle so Situs and AT handles share one namespace. */
+	SITUS_ORIGIN?: string;
 	/** PLC directory base URL. Must be set explicitly; see PLC_WRITES. */
 	PLC_URL: string;
 	/**

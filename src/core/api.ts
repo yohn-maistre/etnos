@@ -87,7 +87,7 @@ const string = (v: unknown) => { if (typeof v !== 'string') throw new Fault(400,
 export function json(code: number, data: unknown) {
   return Response.json(data,{status:code,headers:{'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}})
 }
-export type ApiOptions={models?:()=>Promise<Models|undefined>;newsFetcher?:typeof fetch;researchFetcher?:typeof fetch;voiceBucket?:VoiceBucket;transcribeVoice?:(bytes:Uint8Array,mime:string)=>Promise<string>;embedTexts?:Embedder;splatWorkerUrl?:string;splatSecret?:string;plantNetKey?:()=>Promise<string|undefined>|string|undefined;saluranFetcher?:typeof fetch;sourceFetcher?:SourceFetcher;residentProvider?:ResidentProvider;residentBudget?:ResidentBudget;modelRoute?:{keyless:string|null;keyed:{host:string;fast:string;synthesis:string}|null};agentAccess?:AgentAccess;decisions?:DecisionProvider;custodyFixture?:boolean;sources?:string[];runtime?:string;stewardDid?:string;catalogue?:string;authMode?:'atproto'|'local';enrollmentMode?:'open'|'invite'|'closed';principal?:(request:Request)=>Actor|undefined;writeGuard?:(request:Request)=>void}
+export type ApiOptions={models?:()=>Promise<Models|undefined>;newsFetcher?:typeof fetch;researchFetcher?:typeof fetch;voiceBucket?:VoiceBucket;transcribeVoice?:(bytes:Uint8Array,mime:string)=>Promise<string>;embedTexts?:Embedder;splatWorkerUrl?:string;splatSecret?:string;plantNetKey?:()=>Promise<string|undefined>|string|undefined;saluranFetcher?:typeof fetch;handleTaken?:(label:string)=>Promise<boolean|null>;sourceFetcher?:SourceFetcher;residentProvider?:ResidentProvider;residentBudget?:ResidentBudget;modelRoute?:{keyless:string|null;keyed:{host:string;fast:string;synthesis:string}|null};agentAccess?:AgentAccess;decisions?:DecisionProvider;custodyFixture?:boolean;sources?:string[];runtime?:string;stewardDid?:string;catalogue?:string;authMode?:'atproto'|'local';enrollmentMode?:'open'|'invite'|'closed';principal?:(request:Request)=>Actor|undefined;writeGuard?:(request:Request)=>void}
 export function api(store: EtnosCore, options: ApiOptions = {}) {
   const agents=options.agentAccess??new AgentAccess(store,{stewardDid:options.stewardDid})
   const forum=new Forum(store)
@@ -112,7 +112,7 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
   const requests=new AksaraRequests(store,groups)
   const translations=new PostTranslations(store)
   const events=new Events(store,groups,forum)
-  const lembaga=new Lembaga(store,groups),kios=new Kios(store,groups),situs=new Situs(store,groups,lembaga,kios)
+  const lembaga=new Lembaga(store,groups),kios=new Kios(store,groups),situs=new Situs(store,groups,lembaga,kios,{handleTaken:options.handleTaken})
   const tentang=new Tentang(store),entryCat=()=>entryCatalogue(entrySource())
   const entrySource=()=>storeSource({store,groups,wiki,model,datasets,kamus,seed:withSuku(knowledgeSeed as KnowledgeSeed),catalogue:options.catalogue,localNames:id=>ask.localNames(id),lembaga,kios,events})
   const operatorReports=new OperatorReports(store,groups)
@@ -223,6 +223,11 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
         else if(parts.length===4&&parts[1]==='groups'&&parts[3]==='situs')result=situs.info(actor?.id,parts[2])
         else if(parts.length===5&&parts[1]==='groups'&&parts[3]==='situs'&&parts[4]==='state')result=situs.state(authenticated(),parts[2])
         else if(parts.length===5&&parts[1]==='groups'&&parts[3]==='situs'&&parts[4]==='export')result=situs.exportFiles(authenticated(),parts[2])
+        else if(path==='/v1/situs/available'){
+          const scope=url.searchParams.get('scope')==='situs'?'situs':'all'
+          const check=await situs.inspectName(url.searchParams.get('name')??'',{groupId:url.searchParams.get('groupId')??undefined,scope})
+          return json(check.status,{ok:check.ok,available:check.available,...(check.label?{label:check.label}:{}),...(check.handle?{handle:check.handle}:{}),...(check.reason?{reason:check.reason}:{})})
+        }
         else if(parts.length===3&&parts[1]==='situs'){const found=situs.byName(parts[2]);if(!found||groups.group(found.group_id).visibility!=='public')throw new Fault(404,'Not found');result={groupId:found.group_id,published:!!found.published}}
         else if(parts.length===4&&parts[1]==='situs'&&parts[3]==='page'){
           const draft=url.searchParams.get('versi')==='draf',cat=draft?await entryCat():null
@@ -442,7 +447,8 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
       else if(path==='/v1/kios')result={kios:kios.set(caller,{kind:string(b.ownerKind) as KiosOwner['kind'],id:string(b.ownerId)},b)}
       else if(path==='/v1/deployment/etnos-yaml/check')result=deployment.check(caller,b.text)
       else if(path==='/v1/deployment/etnos-yaml/apply')result=deployment.apply(caller,b.text)
-      else if(parts.length===4&&parts[1]==='groups'&&parts[3]==='situs')result=situs.save(caller,parts[2],b)
+      else if(parts.length===4&&parts[1]==='groups'&&parts[3]==='situs'){const want=situs.pendingName(caller,parts[2],b.name);if(want!==null)await situs.assertHostFree(want,parts[2]);result=situs.save(caller,parts[2],b)}
+      else if(parts.length===5&&parts[1]==='groups'&&parts[3]==='situs'&&parts[4]==='rename'){groups.nodeSteward(caller);await situs.assertHostFree(b.name,parts[2]);result=situs.rename(caller,parts[2],b.name)}
       else if(parts.length===5&&parts[1]==='groups'&&parts[3]==='situs'&&parts[4]==='publish'){const cat=await entryCat();result=situs.publish(caller,parts[2],slug=>cat.nodes.get(slug)?.title??null)}
       else if(parts.length===5&&parts[1]==='groups'&&parts[3]==='situs'&&parts[4]==='unpublish')result=situs.unpublish(caller,parts[2])
       else if(parts.length===5&&parts[1]==='groups'&&parts[3]==='situs'&&parts[4]==='active'){if(typeof b.active!=='boolean')throw new Fault(400,'Boolean required');result=situs.setActive(caller,parts[2],b.active)}

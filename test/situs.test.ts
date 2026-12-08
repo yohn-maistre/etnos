@@ -364,3 +364,73 @@ test('a published page on a subdomain names that host as its canonical address',
     w.s.close()
   }
 })
+
+test('short-name suggestions cut at word boundaries and never chop mid-word', async () => {
+  const { suggestName, suggestNames } = await import('../src/situs/situs.ts')
+  assert.equal(suggestName('Dinas Kehutanan Kabupaten Jayapura'), 'dinas-kehutanan')
+  assert.equal(suggestName('Yayasan Pusaka Bentala Rakyat'), 'yayasan-pusaka')
+  assert.equal(suggestName('Sanggar Fixture'), 'sanggar-fixture')
+  const pusaka = suggestNames('Yayasan Pusaka Bentala Rakyat')
+  assert.ok(pusaka.includes('yayasan-pusaka') && pusaka.includes('pusaka-bentala') && pusaka.includes('pusaka'), JSON.stringify(pusaka))
+  const dishut = suggestNames('Dinas Kehutanan Kabupaten Jayapura')
+  assert.ok(!dishut.some((s) => s.includes('kabu')), 'never truncates mid-word: ' + JSON.stringify(dishut))
+  assert.ok(dishut.includes('dinas-kehutanan') && dishut.includes('kehutanan-jayapura'), JSON.stringify(dishut))
+})
+
+test('unified namespace refuses AT handles locally and remotely, fails closed, and supports operator rename', async () => {
+  const w = world()
+  try {
+    // A local enrolled actor whose handle is under etnos.space reserves that name.
+    w.s.provision('did:web:person1.example', 'yose-fixture.etnos.space')
+    assert.throws(() => w.situs.save(w.steward.actor.id, w.g.id, { name: 'yose-fixture' }), /akun ETNOS/)
+
+    // Remote identity host check through API options: taken -> 409, unreachable -> 503 (fail-closed), free -> 200.
+    let remoteState: Record<string, boolean | null> = { 'taken-on-host': true, 'outage-name': null }
+    const handler = api(w.s, { stewardDid: w.admin.actor.did, handleTaken: async (label) => (label in remoteState ? remoteState[label] : false) })
+    const callApi = async (token: string | null, path: string, body?: unknown) => {
+      const r = await handler(new Request(w.s.base + path, body === undefined ? { headers: token ? { authorization: 'Bearer ' + token } : {} } : { method: 'POST', headers: { ...(token ? { authorization: 'Bearer ' + token } : {}), 'content-type': 'application/json' }, body: JSON.stringify(body) }))
+      return { status: r.status, body: await r.json().catch(() => null) }
+    }
+
+    assert.deepEqual((await callApi(null, '/v1/situs/available?name=pusaka')).body, { ok: true, available: true, label: 'pusaka', handle: 'pusaka.etnos.space' })
+    const takenAvail = await callApi(null, '/v1/situs/available?name=taken-on-host')
+    assert.equal(takenAvail.status, 200)
+    assert.equal(takenAvail.body.available, false)
+    assert.match(takenAvail.body.reason, /akun ETNOS/)
+    // scope=situs (used by the identity host) skips actor/host checks so there is never a circular call.
+    const situsScope = await callApi(null, '/v1/situs/available?name=taken-on-host&scope=situs')
+    assert.equal(situsScope.status, 200)
+    assert.equal(situsScope.body.available, true)
+    const outageAvail = await callApi(null, '/v1/situs/available?name=outage-name')
+    assert.equal(outageAvail.status, 503)
+
+    // Saving a Situs draft enforces remote handle check and fails closed on outage.
+    assert.equal((await callApi(w.steward.token, '/v1/groups/' + w.g.id + '/situs', { name: 'taken-on-host', config: config() })).status, 409)
+    assert.equal((await callApi(w.steward.token, '/v1/groups/' + w.g.id + '/situs', { name: 'outage-name', config: config() })).status, 503)
+    const okSave = await callApi(w.steward.token, '/v1/groups/' + w.g.id + '/situs', { name: 'pusaka', config: config() })
+    assert.equal(okSave.status, 200)
+    assert.equal(okSave.body.name, 'pusaka')
+    // Now scope=situs reports pusaka as taken (so the identity host will refuse account signup for pusaka.etnos.space).
+    assert.equal((await callApi(null, '/v1/situs/available?name=pusaka&scope=situs')).body.available, false)
+    // Same group checking its own draft name sees it as available.
+    assert.equal((await callApi(null, '/v1/situs/available?name=pusaka&groupId=' + w.g.id)).body.available, true)
+
+    // Activate & publish, then verify steward cannot rename but operator can (still enforcing host uniqueness).
+    await callApi(w.admin.token, '/v1/groups/' + w.g.id + '/situs/active', { active: true })
+    await callApi(w.steward.token, '/v1/groups/' + w.g.id + '/situs/publish', {})
+    assert.equal((await callApi(w.steward.token, '/v1/groups/' + w.g.id + '/situs/rename', { name: 'pusaka-baru' })).status, 403)
+    assert.equal((await callApi(w.admin.token, '/v1/groups/' + w.g.id + '/situs/rename', { name: 'taken-on-host' })).status, 409)
+    const renamed = await callApi(w.admin.token, '/v1/groups/' + w.g.id + '/situs/rename', { name: 'pusaka-baru' })
+    assert.equal(renamed.status, 200)
+    assert.equal(renamed.body.name, 'pusaka-baru')
+    assert.equal(renamed.body.draft.name, 'pusaka-baru')
+    // Old name is released and new name serves the published Situs immediately.
+    assert.equal((await callApi(null, '/v1/situs/available?name=pusaka&scope=situs')).body.available, true)
+    assert.equal((await callApi(null, '/v1/situs/available?name=pusaka-baru&scope=situs')).body.available, false)
+    assert.equal((await w.call(null, '/v1/situs/pusaka/page')).status, 404)
+    assert.equal((await w.call(null, '/v1/situs/pusaka-baru/page')).status, 200)
+  } finally {
+    w.s.close()
+  }
+})
+

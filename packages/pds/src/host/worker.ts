@@ -13,7 +13,7 @@
 import { equal, randomToken, sha256Hex } from "./crypto.ts";
 import type { AccountRow } from "./directory.ts";
 import { hostConfigProblem, minimumAge, signupsClosed, type HostEnv } from "./env.ts";
-import { labelForHost } from "./handles.ts";
+import { checkHandle, labelForHost } from "./handles.ts";
 import { continueAfterSignup, handleOAuth, provider, signupFlow } from "./oauth.ts";
 import { homePage, messagePage, recoverPage, recoveredPage, resetLinkPage, signupDonePage, signupPage } from "./pages.ts";
 import { readGrant, signGrant, type ResetGrant } from "./link-grant.ts";
@@ -490,6 +490,17 @@ async function service(host: Host, request: Request, ctx: ExecutionContext): Pro
 			id: serviceDid(host.env),
 			service: [{ id: "#atproto_pds", type: "AtprotoPersonalDataServer", serviceEndpoint: host.origin }],
 		});
+	if (path === "/host/handle-available" && method === "GET") {
+		// Unified namespace check for ETNOS Situs: checks syntax, RESERVED_LABELS and ANY directory row
+		// (active, pending, deactivated, takendown or deleted, since deleted handles are never reused)
+		// without exposing DID or account status.
+		const raw = url.searchParams.get("handle") ?? url.searchParams.get("name") ?? "";
+		const checked = checkHandle(raw, host.env.HANDLE_DOMAIN);
+		if (!checked.ok) return json(200, { ok: false, available: false, reason: checked.reason });
+		const row = await host.dir.byHandle(checked.handle);
+		if (row) return json(200, { ok: true, available: false, label: checked.label, handle: checked.handle, reason: "Nama ini sudah dipakai sebagai akun." });
+		return json(200, { ok: true, available: true, label: checked.label, handle: checked.handle });
+	}
 	if (path === "/akun/baru" && signupsClosed(host.env))
 		return messagePage("Pendaftaran belum dibuka", "Pendaftaran akun di server ini belum dibuka.", 503);
 	if (path === "/akun/baru" && method === "GET")
