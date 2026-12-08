@@ -51,7 +51,7 @@ Cloudflare for SaaS is included on Cloudflare Free and Pro plans (up to 100 cust
    - Permission: `Zone -> SSL and Certificates -> Edit`
    - Permission: `Zone -> Custom Hostnames -> Edit`
    - Zone Resources: `Include -> Specific zone -> etnos.space`
-4. Store the zone ID and token on `strata-preview`:
+4. Store the zone ID and token on `strata-preview`. Either set `ETNOS_CF_ZONE_ID` and `ETNOS_CF_CUSTOM_HOSTNAMES_TOKEN` as GitHub Actions repository secrets (synced automatically on deploy when both are non-empty) or set them directly via Wrangler:
    ```bash
    npx wrangler secret put ETNOS_CF_ZONE_ID --config wrangler.web.jsonc
    npx wrangler secret put ETNOS_CF_CUSTOM_HOSTNAMES_TOKEN --config wrangler.web.jsonc

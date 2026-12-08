@@ -777,6 +777,20 @@
    "suku": "mee"
   },
   {
+   "slug": "giyai",
+   "kind": "marga",
+   "name": "Giyai",
+   "suku": "mee",
+   "spellings": [
+    {
+     "form": "Giyai",
+     "sources": [
+      "nawipa"
+     ]
+    }
+   ]
+  },
+  {
    "slug": "yukei",
    "kind": "marga",
    "name": "Yukei",
@@ -4090,6 +4104,32 @@
     {
      "source": "suroto2019",
      "at": "paragraf 7"
+    }
+   ]
+  },
+  {
+   "id": "mee-196",
+   "subject": "giyai",
+   "relation": "bagian-suku",
+   "object": "mee",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
+    }
+   ]
+  },
+  {
+   "id": "mee-197",
+   "subject": "giyai",
+   "relation": "anggota-kelompok",
+   "object": "yinatuma",
+   "basis": "tulisan",
+   "cite": [
+    {
+     "source": "nawipa",
+     "at": "bagian I"
     }
    ]
   }

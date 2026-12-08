@@ -70,6 +70,11 @@ test('Tekege, Bunai and Keiya show each placement as its own attributed version,
   const nawipa = g.page('nawipa')!
   assert.equal(nawipa.disputed, false)
   assert.deepEqual(nawipa.placements.map((p) => [p.group.slug, p.sources.map((s) => s.id).sort()]), [['makituma', ['aweida2026', 'nawipa']]])
+  const giyai = g.page('giyai')!
+  assert.ok(giyai)
+  assert.equal(giyai.kind, 'marga')
+  assert.equal(giyai.suku?.slug, 'mee')
+  assert.deepEqual(giyai.placements.map((p) => [p.group.slug, p.sources.map((s) => s.id)]), [['yinatuma', ['nawipa']]])
 })
 
 test('women are in the lines: wives with their marga, the mother of Anotakai, and Nakapa as a wife-giver', () => {

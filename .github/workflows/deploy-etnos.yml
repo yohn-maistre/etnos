@@ -133,6 +133,17 @@ jobs:
           OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # Optional: Cloudflare for SaaS custom hostnames for Situs (docs/ops/situs-subdomains.md).
+      - name: Pass Cloudflare Custom Hostnames secrets to the Worker
+        if: ${{ env.ETNOS_CF_ZONE_ID != '' && env.ETNOS_CF_CUSTOM_HOSTNAMES_TOKEN != '' }}
+        run: |
+          printf '%s' "$ETNOS_CF_ZONE_ID" | npx wrangler secret put ETNOS_CF_ZONE_ID --config wrangler.web.jsonc
+          printf '%s' "$ETNOS_CF_CUSTOM_HOSTNAMES_TOKEN" | npx wrangler secret put ETNOS_CF_CUSTOM_HOSTNAMES_TOKEN --config wrangler.web.jsonc
+        env:
+          ETNOS_CF_ZONE_ID: ${{ secrets.ETNOS_CF_ZONE_ID }}
+          ETNOS_CF_CUSTOM_HOSTNAMES_TOKEN: ${{ secrets.ETNOS_CF_CUSTOM_HOSTNAMES_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       # Web push keys (src/accounts/web-push.ts). Repository secrets ETNOS_VAPID_PUBLIC_KEY and ETNOS_VAPID_PRIVATE_KEY
       # are used when set, so a new account keeps the same pair. Without them, a pair is made only when the
       # Worker lacks one; the app renews each subscription on start, so a new pair costs nobody their opt-in.
