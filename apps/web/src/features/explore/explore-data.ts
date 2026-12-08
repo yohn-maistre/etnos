@@ -1,9 +1,8 @@
 // Shared data for the places, languages and topics blocks: Jelajah shows them whole, a thing page shows the one
 // it belongs to. Both build from the same public context list and the bundled atlas, so a layer, a language group
 // or a topic branch reads the same in both places.
-import { request } from '../../lib/api'
+import { ApiError, request, type ExploreBootstrap } from '../../lib/api'
 import { contextTree } from '../community/context-tree'
-import type { MapData } from '../knowledge/observatory'
 /** One customary region on Jelajah, with its kabupaten and counts. */
 export type RegionLayer = {
   slug: string
@@ -11,7 +10,6 @@ export type RegionLayer = {
   href: string
   places: { slug: string; title: string }[]
   languages: number
-  pages: number
 }
 /** A topic and its child topics. */
 export type TopicTile = { slug: string; title: string; children: { slug: string; title: string }[] }
@@ -27,6 +25,10 @@ export const REGION_ORDER = ['mamta-tabi', 'saireri', 'domberai', 'bomberai', 'm
 export const regionTitle = (c: { title: string }) => c.title.replace(/^Meepago$/, 'Mee Pago')
 
 let contextsOnce: Promise<Ctx[]> | null = null
+/** Populate the shared context cache from a bootstrap response so later screens skip /v1/contexts. */
+export function seedContexts(rows: Ctx[]) {
+  contextsOnce = Promise.resolve(rows)
+}
 /** The public context list, fetched once per page load. A failure is not kept, so the next view retries. */
 export function loadContexts(): Promise<Ctx[]> {
   contextsOnce ??= request<Ctx[]>('/v1/contexts', undefined, undefined, true).catch((error) => {
@@ -35,13 +37,38 @@ export function loadContexts(): Promise<Ctx[]> {
   })
   return contextsOnce
 }
+
+let pendingExplore: { promise: Promise<ExploreBootstrap | null>; at: number } | null = null
+/** Start GET /v1/bootstrap/explore (with ?shell=1 on a cold visit) and share the in-flight promise between App and DiscoveryPage. */
+export function startExploreBootstrap(shell = false): Promise<ExploreBootstrap | null> {
+  const path = shell ? '/v1/bootstrap/explore?shell=1' : '/v1/bootstrap/explore'
+  const promise = request<ExploreBootstrap>(path, undefined, undefined, !shell)
+    .then((boot) => {
+      if (Array.isArray(boot?.contexts)) seedContexts(boot.contexts)
+      return boot
+    })
+    .catch((e) => {
+      if (e instanceof ApiError && e.status === 404) return null
+      throw e
+    })
+  pendingExplore = { promise, at: Date.now() }
+  return promise
+}
+/** Take the in-flight explore bootstrap started by App.svelte (if fresh), or start a bare /v1/bootstrap/explore read. */
+export function consumeExploreBootstrap(): Promise<ExploreBootstrap | null> {
+  const current = pendingExplore
+  pendingExplore = null
+  if (current && Date.now() - current.at < 15000) return current.promise
+  return startExploreBootstrap(false)
+}
+
 export const loadAtlasLangs = (): Promise<AtlasLang[]> =>
   import('../maps/papua-atlas.json').then((m) => (m.default as unknown as { langs: AtlasLang[] }).langs).catch(() => [])
 /** The region outlines for the small maps on place tiles. */
 export const loadAtlas = (): Promise<Atlas | null> =>
   import('../maps/papua-atlas.json').then((m) => m.default as unknown as Atlas).catch(() => null)
 
-export function buildRegionLayers(contexts: Ctx[], langs: AtlasLang[], map: MapData | null): RegionLayer[] {
+export function buildRegionLayers(contexts: Ctx[], langs: AtlasLang[]): RegionLayer[] {
   const bySlug = new Map(contexts.map((c) => [c.slug, c]))
   return REGION_ORDER.map((slug) => bySlug.get(slug))
     .filter((r): r is Ctx => !!r)
@@ -54,7 +81,6 @@ export function buildRegionLayers(contexts: Ctx[], langs: AtlasLang[], map: MapD
         .sort((a, b) => a.title.localeCompare(b.title, 'id'))
         .map((c) => ({ slug: c.slug, title: c.title })),
       languages: langs.filter((l) => l[3] === r.slug).length,
-      pages: map?.nodes.filter((n) => n.k === 'page' && n.reg === r.slug).length ?? 0,
     }))
 }
 

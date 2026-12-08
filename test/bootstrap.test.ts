@@ -5,7 +5,7 @@ import {Etnos} from '../src/core/store.ts'
 import {api} from '../src/core/api.ts'
 import {Social} from '../src/accounts/social.ts'
 import {Wiki} from '../src/knowledge/wiki.ts'
-import {bootstrap,type Bootstrap} from '../src/core/bootstrap.ts'
+import {bootstrap,exploreBootstrap,type Bootstrap,type ExploreBootstrap} from '../src/core/bootstrap.ts'
 import {fixture,did,origin} from './oauth-fixture.ts'
 
 // GET /v1/bootstrap must say exactly what the separate first-load routes say, for every kind of reader, and nothing
@@ -88,5 +88,48 @@ test('the bootstrap never carries private community content to someone who canno
     assert.equal(asked.status,direct.status);assert.notEqual(asked.status,200)
     assert.deepEqual(await asked.json(),await direct.json())
     assert.equal((await bootstrap(new Request(origin+'/v1/bootstrap',{method:'POST'}),n.handle)).status,405)
+  }finally{n.s.close()}
+})
+
+test('exploreBootstrap matches separate Jelajah routes (bare and with ?shell=1) and isolates private rooms',async()=>{
+  const n=await node()
+  try{
+    for(const [who,cookie] of Object.entries(n.cookies)){
+      for(const withShell of [false,true]){
+        const path=withShell?'/v1/bootstrap/explore?shell=1':'/v1/bootstrap/explore'
+        const response=await exploreBootstrap(n.get(path,cookie),n.handle)
+        assert.equal(response.status,200,who+' '+path)
+        assert.equal(response.headers.get('cache-control'),'no-store')
+        const body=await response.json() as ExploreBootstrap
+        const read=async(p:string)=>{const r=await n.handle(n.get(p,cookie));assert.equal(r.status,200,who+' '+p);return r.json()}
+        assert.deepEqual(body.contexts,await read('/v1/contexts'),who+' contexts')
+        assert.deepEqual(body.communities,await read('/v1/communities'),who+' communities')
+        assert.deepEqual(body.events,await read('/v1/events?public=1&limit=6'),who+' events')
+        const t7=await read('/v1/contexts/talked?days=7') as {days:number;items:unknown[]}
+        const expectedTalked=t7.items.length>=3?t7:await read('/v1/contexts/talked?days=30')
+        assert.deepEqual(body.talked,expectedTalked,who+' talked')
+        if(withShell){
+          assert.ok(body.shell,who+' shell present')
+          const me=await read('/auth/me') as {actor:unknown}
+          assert.deepEqual(body.shell.me,me,who+' shell.me')
+          assert.deepEqual(body.shell.wiki,await read('/v1/wiki'),who+' shell.wiki')
+          assert.deepEqual(body.shell.capabilities,await read('/v1/capabilities'),who+' shell.capabilities')
+          if(me.actor){
+            assert.deepEqual(body.shell.memberships,await read('/v1/memberships'),who+' shell.memberships')
+            assert.deepEqual(body.shell.following,await read('/v1/following'),who+' shell.following')
+            assert.equal(body.shell.unread,(await read('/v1/notifications') as {unread:number}).unread,who+' shell.unread')
+          }else assert.deepEqual([body.shell.memberships,body.shell.following,body.shell.unread],[[],[],0])
+        }else{
+          assert.equal(body.shell,undefined,who+' shell omitted')
+        }
+      }
+    }
+    for(const who of ['visitor','outsider'] as const){
+      const text=await (await exploreBootstrap(n.get('/v1/bootstrap/explore?shell=1',n.cookies[who]),n.handle)).text()
+      assert.equal(text.includes('TIDAK-UNTUK-UMUM'),false,who)
+      assert.equal(text.includes(n.hidden.id),false,who+' hidden community id')
+      assert.equal(text.includes(n.secret.id),false,who+' private post id')
+    }
+    assert.equal((await exploreBootstrap(new Request(origin+'/v1/bootstrap/explore',{method:'POST'}),n.handle)).status,405)
   }finally{n.s.close()}
 })

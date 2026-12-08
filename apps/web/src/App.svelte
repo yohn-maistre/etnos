@@ -29,6 +29,7 @@
   import { DASBOR, commonsPath, directoryTarget, foundingLink, interceptLink, linkedTab, pageHeading } from './lib/app-routes'
   import { mutate, work } from './lib/busy.svelte'
   import { applyAppearance, restoreAppearance, startAppearanceClock } from './lib/appearance.svelte'
+  import { startExploreBootstrap } from './features/explore/explore-data'
   import { m } from './paraglide/messages.js'
   import {
     request,
@@ -45,6 +46,7 @@
     type Capabilities,
     type ActivityInbox,
     type Bootstrap,
+    type ExploreBootstrap,
   } from './lib/api'
   // The search dialog loads the first time it opens, then stays mounted so it can close gently.
   let searchUsed = $state(false)
@@ -281,6 +283,7 @@
       // A screen that needs the shared lists and the feed reads them in one request (src/core/bootstrap.ts). A node
       // without that route answers 404, and the separate requests below run as before.
       let boot: Bootstrap | null = null
+      let exploreBoot: ExploreBootstrap | null = null
       if (shared && showsFeed && !(path === '/' && feedTab === 'following')) {
         try {
           boot = await request<Bootstrap>('/v1/bootstrap?' + filters)
@@ -288,8 +291,20 @@
           if (!(e instanceof ApiError && e.status === 404)) throw e
         }
         if (mine !== generation) return
+      } else if (shared && path === '/explore') {
+        try {
+          exploreBoot = await startExploreBootstrap(true)
+        } catch (e) {
+          if (!(e instanceof ApiError && e.status === 404)) throw e
+        }
+        if (mine !== generation) return
       }
-      const identity = boot?.me ?? (await request<Auth>('/auth/me'))
+      const shellBoot = boot
+        ? { me: boot.me, communities: boot.communities, wiki: boot.wiki, capabilities: boot.capabilities, memberships: boot.memberships, following: boot.following, unread: boot.unread }
+        : exploreBoot?.shell
+          ? { ...exploreBoot.shell, communities: exploreBoot.communities }
+          : null
+      const identity = shellBoot?.me ?? (await request<Auth>('/auth/me'))
       if (mine !== generation) return
       // A session that ended or changed since the last screen refreshes the shared lists too.
       if (sharedCache && sharedCache.actor !== (identity.actor?.id ?? '')) shared = true
@@ -313,7 +328,9 @@
         filters.set('following', 'true')
       const [cs, feed, pages, roles, features, followed] = boot
         ? [boot.communities, boot.feed, boot.wiki, boot.memberships, boot.capabilities, boot.following]
-        : await Promise.all([
+        : shellBoot && !showsFeed
+          ? [shellBoot.communities, { items: [] as Post[], pinned: [] as Post[], nextCursor: null }, shellBoot.wiki, shellBoot.memberships, shellBoot.capabilities, shellBoot.following]
+          : await Promise.all([
             shared ? request<Community[]>('/v1/communities') : Promise.resolve(communities),
             !showsFeed
               ? Promise.resolve({
@@ -355,8 +372,8 @@
       nextCursor = feed.nextCursor
       unread = !identity.actor
         ? 0
-        : boot
-          ? boot.unread
+        : shellBoot
+          ? shellBoot.unread
           : shared
             ? (await request<ActivityInbox>('/v1/notifications')).unread
             : unread

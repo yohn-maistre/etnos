@@ -21,19 +21,26 @@
     recorded,
     within = null,
     communities = [],
-  }: { recorded: Ctx[]; within?: Set<string> | null; communities?: Community[] } = $props()
-  let items = $state<TalkedItem[] | null>(null),
-    days = $state(7)
+    initial = undefined,
+    loading = false,
+  }: {
+    recorded: Ctx[]
+    within?: Set<string> | null
+    communities?: Community[]
+    initial?: { days: number; items: TalkedItem[] } | null
+    loading?: boolean
+  } = $props()
+  let fetched = $state<{ days: number; items: TalkedItem[] } | null>(null)
+  const items = $derived(initial !== undefined ? (loading && !initial ? null : (initial?.items ?? [])) : (fetched?.items ?? null))
+  const days = $derived(initial !== undefined ? (initial?.days ?? 7) : (fetched?.days ?? 7))
   onMount(() => {
+    if (initial !== undefined) return
     const abort = new AbortController()
     const load = (d: number) => request<{ days: number; items: TalkedItem[] }>('/v1/contexts/talked?days=' + d, undefined, abort.signal, true)
     load(7)
       .then(async (r) => (r.items.length >= 3 ? r : await load(30)))
-      .then((r) => {
-        items = r.items
-        days = r.days
-      })
-      .catch(() => (items = []))
+      .then((r) => (fetched = r))
+      .catch(() => (fetched = { days: 7, items: [] }))
     return () => abort.abort()
   })
   const SIZE = 8

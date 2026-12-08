@@ -4,7 +4,6 @@
   // compact Bahasa block with one real word on Peta Kata's map, the other kinds as cards with real glimpses, the
   // topics as pills, the Peta pengetahuan card, and a link to the full index. Everything below the rail loads when
   // the section comes near the screen, so a phone that never scrolls this far does not download it.
-  import { onMount } from 'svelte'
   import emblaCarouselSvelte from 'embla-carousel-svelte'
   import type { EmblaCarouselType } from 'embla-carousel'
   import { ChevronLeft, ChevronRight } from '@lucide/svelte'
@@ -21,12 +20,27 @@
   import { intlLocale } from '../../lib/i18n.ts'
   import type { RegionLayer, TopicTile } from './explore-data'
 
-  let { regionLayers, atlas, topics, failed = false }: { regionLayers: RegionLayer[]; atlas: Atlas | null; topics: TopicTile[]; failed?: boolean } = $props()
+  let {
+    regionLayers,
+    atlas,
+    topics,
+    loaded = true,
+    ready = true,
+    failed = false,
+  }: {
+    regionLayers: RegionLayer[]
+    atlas: Atlas | null
+    topics: TopicTile[]
+    loaded?: boolean
+    ready?: boolean
+    failed?: boolean
+  } = $props()
 
   let root = $state<HTMLElement>()
   let near = $state(false)
   let index = $state<EntryIndex | null>(null), glimpse = $state<Glimpse | null>(null), objects = $state<ViewerObject[]>([])
-  onMount(() => {
+  $effect(() => {
+    if (near) return
     const go = () => {
       if (near) return
       near = true
@@ -35,8 +49,9 @@
       void loadViewerObjects().then((o) => (objects = o))
     }
     if (!('IntersectionObserver' in window) || location.hash) { go(); return }
-    const io = new IntersectionObserver((seen) => { if (seen.some((e) => e.isIntersecting)) { go(); io.disconnect() } }, { rootMargin: '900px 0px' })
-    if (root) io.observe(root)
+    if (!ready || !root) return
+    const io = new IntersectionObserver((seen) => { if (seen.some((e) => e.isIntersecting)) { go(); io.disconnect() } }, { rootMargin: '400px 0px' })
+    io.observe(root)
     return () => io.disconnect()
   })
 
@@ -64,7 +79,7 @@
   </div>
   <p class="jelajah-lede">{index ? m.je_lede({ entries: fmt(index.entries.length), written: fmt(written) }) : m.je_lede_loading()}</p>
 
-  <div id="tempat" class="je-block">
+  {#if regionLayers.length || (!loaded && !failed)}<div id="tempat" class="je-block">
     <div class="je-sub">
       <h3>{m.je_places()}</h3>
       <div class="je-sub-end">
@@ -88,8 +103,8 @@
         </ul>
       </div>
       <p class="jelajah-foot">{m.je_regions_note()}</p>
-    {:else if !failed}<p class="jelajah-note" role="status">{m.common_loading()}</p>{/if}
-  </div>
+    {:else if !loaded && !failed}<p class="jelajah-note" role="status">{m.common_loading()}</p>{/if}
+  </div>{/if}
 
   <div id="bahasa" class="je-block">
     <div class="je-sub">

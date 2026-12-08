@@ -17,19 +17,20 @@
   import EventList from '../events/EventList.svelte'
   import { request, type Auth, type Community, type EventItem } from '../../lib/api'
   import { beginRequest } from '../../lib/network.svelte'
-  import { loadMap, type MapData } from '../knowledge/observatory'
   import { placeScope } from '../maps/place-scope.svelte'
   import { communityArtwork, siteBranding } from '../../lib/site-branding'
   import type { NewsItem } from '../news/news.svelte'
-  import { buildRegionLayers, loadAtlas, loadAtlasLangs, loadContexts, regionsOf, topicTiles, type AtlasLang, type Ctx } from './explore-data'
+  import { buildRegionLayers, consumeExploreBootstrap, loadAtlas, loadAtlasLangs, loadContexts, regionsOf, topicTiles, type AtlasLang, type Ctx } from './explore-data'
+  import type { TalkedItem } from './ExploreTalked.svelte'
 
   let { auth }: { auth: Auth } = $props()
   let contexts = $state<Ctx[]>([]),
     communities = $state<Community[]>([]),
-    map = $state<MapData | null>(null),
     langs = $state<AtlasLang[]>([]),
     atlas = $state<Atlas | null>(null),
     events = $state<EventItem[]>([]),
+    talked = $state<{ days: number; items: TalkedItem[] } | null>(null),
+    loaded = $state(false),
     failed = $state(false)
 
   onMount(() => {
@@ -37,14 +38,39 @@
     // The page-level loads count for the app's loading line; the lists they fill are shared and quiet on their own.
     const done = beginRequest()
     const settle = (p: Promise<unknown>) => p.catch(() => {})
+    const loadData = async () => {
+      try {
+        const boot = await consumeExploreBootstrap()
+        if (abort.signal.aborted) return
+        if (boot) {
+          contexts = boot.contexts
+          communities = boot.communities.filter((c) => c.visibility === 'public')
+          events = boot.events.items
+          talked = boot.talked
+          loaded = true
+          return
+        }
+      } catch {
+        if (abort.signal.aborted) return
+      }
+      // Fallback for a node without /v1/bootstrap/explore (or a transient bundle failure).
+      await Promise.allSettled([
+        settle(loadContexts().then((all) => (contexts = all)).catch(() => (failed = true))),
+        settle(request<Community[]>('/v1/communities', undefined, abort.signal, true).then((all) => (communities = all.filter((c) => c.visibility === 'public')))),
+        settle(request<{ items: EventItem[] }>('/v1/events?public=1&limit=6', undefined, abort.signal, true).then((r) => (events = r.items))),
+        settle(
+          request<{ days: number; items: TalkedItem[] }>('/v1/contexts/talked?days=7', undefined, abort.signal, true)
+            .then(async (r) => (r.items.length >= 3 ? r : await request<{ days: number; items: TalkedItem[] }>('/v1/contexts/talked?days=30', undefined, abort.signal, true)))
+            .then((r) => (talked = r))
+            .catch(() => (talked = { days: 30, items: [] })),
+        ),
+      ])
+      if (!abort.signal.aborted) loaded = true
+    }
     void Promise.allSettled([
-      settle(loadContexts().then((all) => (contexts = all)).catch(() => (failed = true))),
-      settle(request<Community[]>('/v1/communities', undefined, abort.signal, true).then((all) => (communities = all.filter((c) => c.visibility === 'public')))),
-      settle(loadMap().then((d) => (map = d))),
+      loadData(),
       settle(loadAtlasLangs().then((l) => (langs = l))),
       settle(loadAtlas().then((a) => (atlas = a))),
-      // Upcoming events of public communities (src/events/events.ts). The section shows only when there are some.
-      settle(request<{ items: EventItem[] }>('/v1/events?public=1&limit=6', undefined, abort.signal, true).then((r) => (events = r.items))),
     ]).then(done)
     return () => {
       abort.abort()
@@ -86,7 +112,7 @@
   const focus = $derived(placeScope.slug ? (regionsOf(placeScope.slug, contexts, langs)[0] ?? '') : '')
   // The chosen region comes first, as the wide tile.
   const first = <T extends { slug: string }>(list: T[]) => (focus ? [...list.filter((x) => x.slug === focus), ...list.filter((x) => x.slug !== focus)] : list)
-  const regionLayers = $derived(first(buildRegionLayers(contexts, langs, map)))
+  const regionLayers = $derived(first(buildRegionLayers(contexts, langs)))
 
   const topics = $derived(topicTiles(contexts))
 
@@ -174,14 +200,14 @@
         <ExploreTile tone="news" href={'/news/' + lead.id} title={lead.title} text={lead.summary ?? ''} meta={newsMeta(lead)}>
           {#snippet art()}
             {#if lead.image && !brokenImages.has(lead.id)}<img src={lead.image} alt="" fetchpriority="high" decoding="async" onerror={() => imageFailed(lead.id)} />
-            {:else if fallbackPrint}<LandscapePrint artwork={fallbackPrint} decorative />{/if}
+            {:else if fallbackPrint}<LandscapePrint artwork={fallbackPrint} decorative phoneBand />{/if}
           {/snippet}
         </ExploreTile>
         {#if rest.length >= 2}<div class="news-side">
             {#each rest.slice(0, 2) as item (item.id)}<ExploreTile tone="news" href={'/news/' + item.id} title={item.title} meta={newsMeta(item)}>
                 {#snippet art()}
                   {#if item.image && !brokenImages.has(item.id)}<img src={item.image} alt="" loading="lazy" decoding="async" onerror={() => imageFailed(item.id)} />
-                  {:else if fallbackPrint}<LandscapePrint artwork={fallbackPrint} decorative />{/if}
+                  {:else if fallbackPrint}<LandscapePrint artwork={fallbackPrint} decorative phoneBand />{/if}
                 {/snippet}
               </ExploreTile>{/each}
           </div>{/if}
@@ -195,7 +221,7 @@
 
   <section id="dibicarakan" class="jelajah-section" aria-labelledby="dibicarakan-title">
     <div class="jelajah-head"><h2 id="dibicarakan-title">{focus ? m.explore_talked_title_in({ place: placeScope.title }) : m.explore_talked_title()}</h2></div>
-    <ExploreTalked recorded={contexts} {within} {communities} />
+    <ExploreTalked recorded={contexts} {within} {communities} initial={talked} loading={!loaded} />
   </section>
 
   {#if events.length}<section id="acara" class="jelajah-section" aria-labelledby="acara-title">
@@ -222,7 +248,7 @@
             </a>
           </li>{/each}
       </ul>
-    {:else if !failed}<p class="jelajah-note" role="status">{m.common_loading()}</p>{/if}
+    {:else if !loaded && !failed}<p class="jelajah-note" role="status">{m.common_loading()}</p>{/if}
     <ul class="pill-set quiet" aria-label={m.explore_more()}>
       <li><a class="pill ghost" href="/groups">{m.page_organisations()}</a></li>
       <li><a class="pill ghost" href="/offers">{m.page_offers()}</a></li>
@@ -230,7 +256,7 @@
     </ul>
   </section>
 
-  <JelajahEnsiklopedia {regionLayers} {atlas} {topics} {failed} />
+  <JelajahEnsiklopedia {regionLayers} {atlas} {topics} {loaded} ready={loaded && news !== null} {failed} />
 </div>
 
 <style>

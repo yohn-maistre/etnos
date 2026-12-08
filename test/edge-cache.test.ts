@@ -92,6 +92,8 @@ test('edge cache: non-allowlisted routes, POSTs, errors, and Set-Cookie response
 test('edge cache: the first-load reads are cached for visitors with short lifetimes; reader-specific routes are not',async()=>{
  const ttl=(path:string)=>publicCacheTtl(new Request(ORIGIN+path))
  assert.equal(ttl('/v1/bootstrap?roots=true&limit=30'),30)
+ assert.equal(ttl('/v1/bootstrap/explore'),60)
+ assert.equal(ttl('/v1/bootstrap/explore?shell=1'),60)
  assert.equal(ttl('/v1/kamus/annotate?posts=a,b'),30)
  assert.equal(ttl('/v1/communities'),60)
  assert.equal(ttl('/v1/wiki'),60)

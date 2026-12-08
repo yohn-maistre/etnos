@@ -372,6 +372,30 @@ export type Bootstrap = {
   following: Actor[]
   unread: number
 }
+/** GET /v1/bootstrap/explore (src/core/bootstrap.ts): Jelajah's first-load routes (and shell when ?shell=1) in one response. */
+export type ExploreBootstrap = {
+  contexts: { id: string; slug: string; title: string; kind: string; facet: string; parents?: string[]; indexed: number; description?: string; aliases?: string[] }[]
+  communities: Community[]
+  events: { items: EventItem[] }
+  talked: {
+    days: number
+    items: {
+      context: { id: string; slug: string; title: string; kind: string }
+      posts: number
+      threads: number
+      people: number
+      lead: { id: string; title: string; image?: string | null } | null
+    }[]
+  }
+  shell?: {
+    me: Auth
+    wiki: WikiPage[]
+    capabilities: Capabilities
+    memberships: Membership[]
+    following: Actor[]
+    unread: number
+  }
+}
 
 /** An upcoming or past event, as listed by GET /v1/events (src/events/events.ts). */
 export type EventItem = {

@@ -35,10 +35,10 @@ The explore page went from 6 requests and 495 rows to 0 requests and 0 rows when
 
 `apps/web/scripts/budget.mjs` runs after every `npm run build` in `apps/web`. It reads `dist/index.html`, follows the static imports of the entry script and gzips every file that a visitor must download before the page can run. The build fails when either total is over its budget.
 
-| Kind | Budget (gzip) | On 7 December 2026 |
-| --- | ---: | ---: |
-| Script | 200 kB | 187 kB |
-| Style | 60 kB | 55 kB |
+| Kind | Budget (gzip) | On 7 December 2026 | On 8 December 2026 |
+| --- | ---: | ---: | ---: |
+| Script | 200 kB | 187 kB | 175 kB |
+| Style | 60 kB | 55 kB | 32.3 kB |
 
 To raise a budget, change `BUDGET` in `budget.mjs` in the same commit as the code that needs it, and give the reason in the commit message. The better fix is usually to load the new code when it is first used, as described in the next section.
 
@@ -52,6 +52,7 @@ These parts of the home page were also moved out of the entry script:
 - The toast library loads with the first notice (`lib/notifications.svelte.ts`).
 - The map, the offering card, the Kamus card and the "tentang" picker load when a post or a page shows them.
 - The tooltip provider was removed from the sidebar, because no sidebar item used a tooltip.
+- Screen-specific stylesheets live under `apps/web/src/styles/screens/` and import into the lazy screen that owns them, leaving only `base.css` and `core.css` on the first load (32.3 kB gzip, down from 55 kB).
 
 When you add a screen, add its loader to `screens`, await it in the template, and add its path to `screensFor` so that links to it preload it.
 
@@ -61,9 +62,9 @@ The interface strings come from Paraglide (`@inlang/paraglide-js` 3.5). The Engl
 
 ## The first load reads shared data in one request.
 
-`GET /v1/bootstrap` (`src/core/bootstrap.ts`) returns, in one response, what the shell and the home page read on a first visit: the session from `/auth/me`, the communities, the wiki list, the capabilities and the first page of the feed. For a signed-in reader it also returns the memberships, the people that they follow and the number of unread notifications. Each part is produced by calling the same route handler with the caller's own headers. The bootstrap does not read the database itself, so every visibility, membership and operator check is the check of the route that it replaces. If any part fails, the whole response fails with that part's status. The app falls back to the separate calls when the server does not have the route.
+`GET /v1/bootstrap` (`src/core/bootstrap.ts`) returns, in one response, what the shell and the home page read on a first visit: the session from `/auth/me`, the communities, the wiki list, the capabilities and the first page of the feed. For a signed-in reader it also returns the memberships, the people that they follow and the number of unread notifications. `GET /v1/bootstrap/explore` does the same for Jelajah (`/explore`), returning contexts, communities, upcoming public events and recently discussed contexts in one response (plus the shell bundle when called with `?shell=1` on a cold `/explore` visit). Each part is produced by calling the same route handler with the caller's own headers. The bootstrap does not read the database itself, so every visibility, membership and operator check is the check of the route that it replaces. If any part fails, the whole response fails with that part's status. The app falls back to the separate calls when the server does not have the route.
 
-`test/bootstrap.test.ts` checks that the bootstrap returns exactly what the separate routes return for a visitor, a member, an outsider and the operator. It also checks that private community content never reaches a reader who cannot see it.
+`test/bootstrap.test.ts` checks that both bootstrap endpoints return exactly what the separate routes return for a visitor, a member, an outsider and the operator. It also checks that private community content never reaches a reader who cannot see it.
 
 ## Public reads that are the same for every visitor are cached at the edge.
 
@@ -72,7 +73,7 @@ The interface strings come from Paraglide (`@inlang/paraglide-js` 3.5). The Engl
 | Route | Seconds |
 | --- | ---: |
 | `/v1/bootstrap`, `/v1/kamus/annotate` | 30 |
-| `/v1/communities`, `/v1/wiki`, `/v1/wiki/<id>`, `/v1/events`, `/v1/media/<id>` | 60 |
+| `/v1/bootstrap/explore`, `/v1/communities`, `/v1/wiki`, `/v1/wiki/<id>`, `/v1/events`, `/v1/media/<id>` | 60 |
 | `/v1/capabilities`, `/auth/me` | 300 |
 
 After any write that succeeds, the Worker deletes this location's copies of the first-load reads (`FIRST_LOAD_KEYS`), so a new or hidden post shows at once in that location. Other locations follow within the lifetime in the table. A post image is cached only after `Media.response` has checked the post as a visitor, so only images of public posts are stored.
@@ -110,13 +111,11 @@ To measure the live site, run `node scripts/perf/measure.mjs https://etnos.space
 
 The local server leaves out the Workers AI binding, the R2 backup bucket and the service bindings, because they need a Cloudflare account. Pages that depend on them, such as the news desk, fall back to their public sources.
 
-## The largest costs that remain are the style sheet, the UI library and the size of App.svelte.
+## The largest costs that remain are the UI library, Kamus annotation and unresized images.
 
-- The style sheet is 337 kB raw and 55 kB gzip, and it blocks the first paint. Most of it styles screens that the home page does not show. Splitting it by screen would help most.
 - `bits-ui` adds about 28 kB gzip to the entry, mostly through the dialog, dropdown and sidebar primitives that the shell uses.
-- `App.svelte` adds about 24 kB gzip. It still holds the community, profile and group pages, which a visitor does not need on the home page.
 - `tailwind-variants` and `tailwind-merge` add about 21 kB gzip together.
-- The explore page still makes 18 API calls on a cold visit. A second bootstrap for explore would cut them to one or two.
 - `/v1/kamus/annotate` is one more call on every home visit, after the feed loads.
 - The desktop welcome dialog still loads the whole landscape print of 366 to 422 kB.
 - Images in posts are uploaded at up to 2048 pixels and 512 kB, and there are no thumbnails. A feed with many photos is costly on mobile data.
+- On Jelajah (`/explore`), `/v1/bootstrap/explore?shell=1` and lazy below-the-fold Ensiklopedia loading cut cold JSON requests from 13 to 2 (`/v1/bootstrap/explore?shell=1` and `/v1/news?limit=8`), and dropping the unused map file saved 312 kB. News photographs from external sources remain the largest remaining transfer on Jelajah.

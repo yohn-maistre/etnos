@@ -22,6 +22,7 @@ const PUBLIC_GET_PATTERNS: Array<{ match: (path: string) => boolean; ttl: number
   // The first-load bundle (src/core/bootstrap.ts) and the Kamus marks of the posts it lists: for a visitor they are
   // the same answer as the feed's, so they keep the feed's lifetime.
   { match: (p) => p === '/v1/bootstrap' || p === '/v1/kamus/annotate', ttl: 30 },
+  { match: (p) => p === '/v1/bootstrap/explore', ttl: 60 },
   { match: (p) => p === '/v1/communities' || p === '/v1/wiki' || /^\/v1\/wiki\/[0-9a-f-]{36}$/.test(p), ttl: 60 },
   { match: (p) => p === '/v1/events', ttl: 60 },
   { match: (p) => p === '/v1/capabilities', ttl: 300 },
@@ -34,7 +35,7 @@ const PUBLIC_GET_PATTERNS: Array<{ match: (path: string) => boolean; ttl: number
 
 /** The anonymous reads a visitor's first load makes, emptied in this location after a write passes through it, so a
  * new post, a hidden one or a changed community shows here at once. Other locations follow within the TTL above. */
-export const FIRST_LOAD_KEYS = ['/v1/bootstrap?roots=true&limit=30', '/v1/feed/page?roots=true&limit=30', '/v1/communities', '/v1/wiki']
+export const FIRST_LOAD_KEYS = ['/v1/bootstrap?roots=true&limit=30', '/v1/bootstrap/explore', '/v1/bootstrap/explore?shell=1', '/v1/feed/page?roots=true&limit=30', '/v1/communities', '/v1/wiki']
 
 /** Returns the cache TTL (seconds) if and only if the request is strictly anonymous and allowlisted. */
 export function publicCacheTtl(request: Request): number | null {

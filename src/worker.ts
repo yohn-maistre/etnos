@@ -3,7 +3,7 @@ import { CloudflareDatabase } from './core/cloudflare-database.ts'
 import { Meter, routeShape } from './ops/usage.ts'
 import { EtnosCore, Fault } from './core/core.ts'
 import { api, json,body } from './core/api.ts'
-import {bootstrap,BOOTSTRAP_PATH} from './core/bootstrap.ts'
+import {bootstrap,BOOTSTRAP_PATH,exploreBootstrap,EXPLORE_BOOTSTRAP_PATH} from './core/bootstrap.ts'
 import {workerDecisions,workerDesk} from './aksara/worker-decisions.ts'
 import {AgentAccess} from './agents/agent-access.ts'
 import {agentRoutes} from './agents/agent-mcp.ts'
@@ -352,8 +352,8 @@ export class StrataNode extends DurableObject<Cloudflare.Env> {
     let status=500
     try{
       const dasbor=this.angka?await dasborRoute(request,url,{angka:this.angka,principal:r=>this.principalOf(r),system:()=>this.nodeSystem()}):undefined
-      // The first-visit bundle answers through this.handle, route by route, with the caller's headers (src/core/bootstrap.ts).
-      const response=dasbor??(url.pathname===BOOTSTRAP_PATH?await bootstrap(request,r=>this.handle(r)):await this.handle(request));status=response.status
+      // The first-visit bundles answer through this.handle, route by route, with the caller's headers (src/core/bootstrap.ts).
+      const response=dasbor??(url.pathname===BOOTSTRAP_PATH?await bootstrap(request,r=>this.handle(r)):url.pathname===EXPLORE_BOOTSTRAP_PATH?await exploreBootstrap(request,r=>this.handle(r)):await this.handle(request));status=response.status
       try{await this.countActive(request,url,response)}catch{/* counting never fails a request */}
       await this.arm();return response
     }

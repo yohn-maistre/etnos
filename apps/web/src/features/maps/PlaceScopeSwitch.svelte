@@ -4,6 +4,7 @@
   import { ChevronDown, Check, Search } from '@lucide/svelte'
   import * as Dialog from '$lib/components/ui/dialog/index.js'
   import { request } from '../../lib/api'
+  import { loadContexts } from '../explore/explore-data'
   import { m } from '../../paraglide/messages.js'
   import { placeScope, setPlaceScope } from './place-scope.svelte'
   import { scopeRegions } from './scope-region.svelte'
@@ -54,7 +55,7 @@
     loaded = $state(false)
   $effect(() => {
     if (!open || loaded) return
-    request<Ctx[]>('/v1/contexts')
+    loadContexts()
       .then((rows) => {
         all = rows
         loaded = true

@@ -5,14 +5,27 @@
   import { news, loadNews, newsDate } from './news.svelte'
   import ContentSkeleton from '../../components/ContentSkeleton.svelte'
   let { compact = false }: { compact?: boolean } = $props()
+  let root = $state<HTMLElement>()
   let failedPhotos = $state<string[]>([])
   const items = $derived(news.feed?.items.slice(0, compact ? 4 : 3) ?? [])
   onMount(() => {
-    void loadNews()
+    if (!compact || !('IntersectionObserver' in window) || !root) {
+      void loadNews()
+      return
+    }
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) {
+        void loadNews()
+        io.disconnect()
+      }
+    })
+    io.observe(root)
+    return () => io.disconnect()
   })
 </script>
 
 <section
+  bind:this={root}
   class="news-section"
   class:compact
   aria-label={m.news_title()}
