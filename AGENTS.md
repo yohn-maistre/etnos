@@ -13,6 +13,8 @@ ETNOS is open-source software (AGPL-3.0-only) for community conversation that be
 
 ## 2. Read these first, in this order
 
+Maintainers' agents: start with `../abstraksi/projects/etnos/docs/LOG.md` for where work stands, then continue below.
+
 1. [README.md](README.md) for the tour, the features table and the diagrams ([README.id.md](README.id.md) is the Indonesian version).
 2. `../abstraksi/projects/etnos/docs/plan/what-etnos-is.md` for the whole picture in plain words.
 3. [PRODUCT.md](PRODUCT.md) for users, purpose and principles, and [DESIGN.md](DESIGN.md) for the visual system (Grafit).
