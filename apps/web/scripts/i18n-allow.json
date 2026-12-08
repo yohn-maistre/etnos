@@ -12,7 +12,7 @@
     "src/features/community/lembaga-jenis.ts": "Organisation kinds shared with the node.",
     "src/features/aksara/cards/library.ts": "Instructions for the model; Aksara writes in Indonesian."
   },
-  "src/App.svelte": [
+  "src/features/posts/AppDialogs.svelte": [
     "Ditinjau pengelola melalui ETNOS"
   ],
   "src/features/events/ThreadEvents.svelte": [

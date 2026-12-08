@@ -1,0 +1,106 @@
+<script lang="ts">
+  // The side rail of the shell on wide screens: Kios, the entry's Letak rail or the wiki contents, news, related
+  // entries, communities and the foot links.
+  import { ArrowUpRight, BookOpen } from '@lucide/svelte'
+  import NewsSection from '../features/news/NewsSection.svelte'
+  import { entryRail } from '../features/knowledge/entry-rail.svelte'
+  import { isEntrySegment } from '../features/knowledge/entry-routes.ts'
+  import { OBSERVATORY_NAME } from '../features/knowledge/observatory-name.ts'
+  import { avatarTone } from '../lib/avatar-tone'
+  import { screens } from '../lib/lazy-screens'
+  import { initials, type Actor, type Auth, type Community, type Post, type WikiPage } from '../lib/api'
+  import { m } from '../paraglide/messages.js'
+
+  let {
+    parts,
+    auth,
+    profile,
+    community,
+    communities,
+    selectedPage,
+    selectedPost,
+    onStartOffering,
+  }: {
+    parts: string[]
+    auth: Auth
+    profile: Actor | null
+    community: Community | undefined
+    communities: Community[]
+    selectedPage: WikiPage | null
+    selectedPost: Post | null
+    onStartOffering: () => void
+  } = $props()
+</script>
+
+{#if parts[0] === 'people' && profile}<div class="cx-context-block">{#await screens.kios() then panel}<panel.default owner={{ kind: 'actor', id: profile.id }} onCreate={auth.actor?.id === profile.id ? () => onStartOffering() : undefined} />{/await}</div>
+{:else if parts[0] === 'groups' && parts[1]}<div class="cx-context-block">{#await screens.kios() then panel}<panel.default owner={{ kind: 'group', id: parts[1] }} />{/await}</div>{/if}
+{#if parts[0] === 'wiki' && isEntrySegment(parts[1]) && entryRail.entry}{#await screens.entryRail() then panel}<panel.default entry={entryRail.entry} />{/await}
+{:else if parts[0] === 'wiki' && selectedPage?.revision}{#await screens.wikiContents() then panel}<panel.default text={selectedPage.revision.text} pageId={selectedPage.id} />{/await}{#await screens.wikiSources() then panel}<panel.default citations={selectedPage.revision.citations} variant="rail" />{/await}
+{:else if !['explore', 'news', 'communities', 'people', 'wiki', 'contexts', 'gabung', 'jadwal', 'aksara', 'peta-kata'].includes(parts[0])}<NewsSection
+    compact
+  />
+{/if}
+{#if selectedPost?.contexts?.length}<div class="cx-context-block">
+    <h2>{m.rail_related()}</h2>
+    {#each selectedPost.contexts as context}<a
+        class="rail-context-link"
+        href={'/wiki/' + context.slug}
+      >
+        {context.title}<ArrowUpRight size={14} />
+      </a>{/each}
+  </div>{/if}
+{#if community?.description && parts[0] === 'communities'}<div
+    class="cx-context-block"
+  >
+    <h2>{m.rail_about({ name: community.title })}</h2>
+    <p class="cx-hint">{community.description}</p>
+  </div>{/if}
+{#if !(parts[0] === 'wiki' && isEntrySegment(parts[1]) && entryRail.entry)}<div class="cx-context-block">
+  <div class="cx-section-head">
+    <h2>{m.shell_nav_communities()}</h2>
+    <a href="/communities" aria-label={m.rail_all_communities()}>
+      <ArrowUpRight size={16} />
+    </a>
+  </div>
+  {#each communities
+    .filter((c) => c.id !== community?.id)
+    .slice(0, 5) as c}<a
+      href={'/communities/' + c.id}
+      class="cx-community-mini"
+    >
+      <span class="cx-avatar sage small avatar-tinted" style={avatarTone(c.id)}>{initials(c.title)}</span>
+      <span>
+        <strong>{c.title}</strong>
+        <small>
+          {c.visibility === 'public' ? m.community_public() : m.community_members_only()}
+        </small>
+      </span>
+    </a>{/each}{#if !communities.length}<p class="cx-hint">
+      {m.rail_no_communities()}
+    </p>{/if}
+</div>{/if}
+<a href="/wiki" class="rail-knowledge-link">
+  <BookOpen size={18} />
+  <span>{OBSERVATORY_NAME}</span>
+  <ArrowUpRight size={14} />
+</a>
+<div class="cx-rail-footer">
+  <a
+    href="https://github.com/yohn-maistre/honai-metro"
+    target="_blank"
+    rel="noreferrer"
+  >
+    Honai
+  </a>
+  <a
+    href="https://github.com/yohn-maistre/etnos"
+    target="_blank"
+    rel="noreferrer"
+  >
+    {m.rail_source_code()}
+  </a>
+  <a href="/third-party-notices.txt" target="_blank" rel="noreferrer">
+    {m.rail_licences()}
+  </a>
+  <span>{m.rail_open_source()}</span>
+</div>

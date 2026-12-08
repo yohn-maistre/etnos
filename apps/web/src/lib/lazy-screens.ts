@@ -5,9 +5,12 @@
 export const screens = {
   explore: () => import('../features/explore/DiscoveryPage.svelte'),
   directory: () => import('../features/community/CommunityDirectory.svelte'),
+  community: () => import('../features/community/CommunityPage.svelte'),
+  profile: () => import('../features/accounts/ProfilePage.svelte'),
+  preferences: () => import('../features/accounts/PreferencesPage.svelte'),
   search: () => import('../features/posts/SearchPage.svelte'),
   searchDialog: () => import('../features/posts/SearchDialog.svelte'),
-  thread: () => import('../features/posts/ThreadView.svelte'),
+  thread: () => import('../features/posts/ThreadRoute.svelte'),
   composer: () => import('../features/posts/PostComposer.svelte'),
   activity: () => import('../features/accounts/ActivityPage.svelte'),
   appearance: () => import('../features/accounts/AppearancePanel.svelte'),
@@ -50,7 +53,7 @@ export function screensFor(pathname: string): Loader[] {
     case 'explore':
       return second ? [screens.features] : [screens.explore]
     case 'communities':
-      return second ? [screens.places, screens.report] : [screens.directory]
+      return second ? [screens.community, screens.places, screens.report] : [screens.directory]
     case 'groups':
       return second ? [screens.features, screens.kios] : [screens.directory]
     case 'work':
@@ -63,9 +66,9 @@ export function screensFor(pathname: string): Loader[] {
     case 'notifications':
       return [screens.activity]
     case 'preferences':
-      return [screens.appearance, screens.vault]
+      return [screens.preferences, screens.appearance, screens.vault]
     case 'people':
-      return [screens.profileCover, screens.kios]
+      return [screens.profile, screens.profileCover, screens.kios]
     case 'wiki':
       if (!second) return [screens.wikiFront]
       if (second === 'jenis' || second === 'peta' || second === 'lihat' || second === 'data' || second === 'notes' || second === 'peta-kata') return []
