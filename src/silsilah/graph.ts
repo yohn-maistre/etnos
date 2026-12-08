@@ -30,8 +30,9 @@ export type Page = {
   /** More than one group is named for this marga. The versions stand side by side; none is chosen. */
   disputed: boolean
   relations: Link[]
-  members: { thing: ThingRef; sources: SourceRef[]; claims: string[] }[]
-  groups: { slug: string; name: string; sources: SourceRef[]; origin: Version[]; members: number }[]
+  /** On a group page, `also` names the other groups that other sources place the member in. */
+  members: { thing: ThingRef; sources: SourceRef[]; claims: string[]; also: ThingRef[] }[]
+  groups: { slug: string; name: string; sources: SourceRef[]; origin: Version[]; members: number; list: (ThingRef & { also: ThingRef[] })[] }[]
   stories: StoryView[]
   attestations: Attestation[]
   lookalikes: { slug: string; name: string }[]
@@ -121,6 +122,9 @@ export class Graph {
     }))
   }
 
+  /** The groups that any source places a thing in. */
+  private groupsOf(slug: string) { return uniq((this.out.get(slug) ?? []).filter((c) => c.relation === 'anggota-kelompok' && c.object).map((c) => c.object!)) }
+
   page(slug: string): Page | null {
     const t = this.things.get(slug)
     if (!t) return null
@@ -129,11 +133,14 @@ export class Graph {
     const facts = valueFields.map((field) => ({ field, versions: this.versions(own.filter((c) => c.relation === field && c.value), (c) => c.value!) }))
     const links = this.links(slug)
     const placements = links.filter((l) => l.relation === 'anggota-kelompok' && l.direction === 'out').map((l) => ({ group: l.other, sources: l.sources, bases: l.bases, claims: l.claims, attested: l.attested }))
-    const members = links.filter((l) => (l.relation === 'anggota-kelompok' || l.relation === 'bagian-suku') && l.direction === 'in').map((l) => ({ thing: l.other, sources: l.sources, claims: l.claims }))
+    const members = links.filter((l) => (l.relation === 'anggota-kelompok' || l.relation === 'bagian-suku') && l.direction === 'in').map((l) => ({ thing: l.other, sources: l.sources, claims: l.claims, also: t.kind === 'kelompok' ? this.groupsOf(l.other.slug).filter((x) => x !== slug).map((x) => this.thingRef(x)) : [] }))
     const relations = links.filter((l) => !(l.relation === 'anggota-kelompok' && l.direction === 'out') && !((l.relation === 'anggota-kelompok' || l.relation === 'bagian-suku') && l.direction === 'in'))
     const groups = t.kind === 'suku' ? members.filter((m) => m.thing.kind === 'kelompok').map((m) => {
       const g = this.out.get(m.thing.slug) ?? []
-      return { slug: m.thing.slug, name: m.thing.name, sources: m.sources, origin: this.versions(g.filter((c) => c.relation === 'asal-kelompok' && c.value), (c) => c.value!), members: (this.into.get(m.thing.slug) ?? []).filter((c) => c.relation === 'anggota-kelompok').map((c) => c.subject).filter((v, i, a) => a.indexOf(v) === i).length }
+      const list = uniq((this.into.get(m.thing.slug) ?? []).filter((c) => c.relation === 'anggota-kelompok').map((c) => c.subject))
+        .map((x) => ({ ...this.thingRef(x), also: this.groupsOf(x).filter((y) => y !== m.thing.slug).map((y) => this.thingRef(y)) }))
+        .sort((a, b) => a.name.localeCompare(b.name, 'id'))
+      return { slug: m.thing.slug, name: m.thing.name, sources: m.sources, origin: this.versions(g.filter((c) => c.relation === 'asal-kelompok' && c.value), (c) => c.value!), members: list.length, list }
     }) : []
     const stories = this.stories.filter((s) => s.about.includes(slug))
     const attestations = this.attestations.filter((a) => a.subject === slug)

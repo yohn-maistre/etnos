@@ -46,6 +46,11 @@ test('the three accounts of how many groups the Mee have stand side by side, eac
   const counts = page.facts.find((f) => f.field === 'jumlah-kelompok')!
   assert.deepEqual(counts.versions.map((v) => [v.text, v.sources.map((s) => s.id)]).sort(), [['Empat kelompok besar.', ['nawipa']], ['Lima kelompok.', ['aweida2026']], ['Tiga fratri.', ['goo2023']]])
   assert.deepEqual(page.groups.map((g) => g.slug).sort(), ['makituma', 'mogopiya', 'wodatuma', 'yinatuma', 'yinatuma-eguwai', 'yinatuma-umagi'])
+  // Each group lists its marga; a marga another source places elsewhere says where, in both groups.
+  const makituma = page.groups.find((g) => g.slug === 'makituma')!
+  assert.equal(makituma.list.length, makituma.members)
+  assert.deepEqual(makituma.list.find((m) => m.slug === 'tekege')!.also.map((x) => x.slug), ['mogopiya'])
+  assert.deepEqual(page.groups.find((g) => g.slug === 'mogopiya')!.list.find((m) => m.slug === 'tekege')!.also.map((x) => x.slug), ['makituma'])
 })
 
 test('Tekege, Bunai and Keiya show each placement as its own attributed version, with no winner', () => {
@@ -58,6 +63,10 @@ test('Tekege, Bunai and Keiya show each placement as its own attributed version,
     for (const p of placement) assert.ok(p.sources.length >= 1)
     assert.ok(!('winner' in page) && !('score' in page))
   }
+  // A group's page says which of its marga other sources place elsewhere, by name.
+  const makituma = g.page('makituma')!
+  assert.deepEqual(makituma.members.find((m) => m.thing.slug === 'tekege')!.also.map((x) => x.slug), ['mogopiya'])
+  assert.deepEqual(makituma.members.find((m) => m.thing.slug === 'nawipa')!.also, [])
   const nawipa = g.page('nawipa')!
   assert.equal(nawipa.disputed, false)
   assert.deepEqual(nawipa.placements.map((p) => [p.group.slug, p.sources.map((s) => s.id).sort()]), [['makituma', ['aweida2026', 'nawipa']]])
