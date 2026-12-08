@@ -50,9 +50,35 @@
     }
     if (!('IntersectionObserver' in window) || location.hash) { go(); return }
     if (!ready || !root) return
-    const io = new IntersectionObserver((seen) => { if (seen.some((e) => e.isIntersecting)) { go(); io.disconnect() } }, { rootMargin: '400px 0px' })
+    const desktop = matchMedia('(min-width: 768px)').matches
+    const saveData = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData === true
+    const margin = desktop ? Math.max(900, Math.round(window.innerHeight * 0.75)) : 400
+    const io = new IntersectionObserver(
+      (seen) => { if (seen.some((e) => e.isIntersecting)) { go(); io.disconnect() } },
+      { rootMargin: `${margin}px 0px` },
+    )
     io.observe(root)
-    return () => io.disconnect()
+    let raf = 0, idle = 0, timer: ReturnType<typeof setTimeout> | undefined
+    const scheduleDesktop = () => {
+      if (near || !root) return
+      if (root.getBoundingClientRect().top <= window.innerHeight + margin) { go(); io.disconnect(); return }
+      // On desktop (when Save-Data is off), once above-the-fold has painted, populate Ensiklopedia on idle
+      // so tall viewports and un-scrolled screens do not sit on skeleton placeholders under Peta Kata.
+      if ('requestIdleCallback' in window) {
+        idle = window.requestIdleCallback(() => { go(); io.disconnect() }, { timeout: 600 })
+      } else {
+        timer = setTimeout(() => { go(); io.disconnect() }, 250)
+      }
+    }
+    if (desktop && !saveData) {
+      raf = requestAnimationFrame(scheduleDesktop)
+    }
+    return () => {
+      io.disconnect()
+      if (raf) cancelAnimationFrame(raf)
+      if (idle && 'cancelIdleCallback' in window) window.cancelIdleCallback(idle)
+      if (timer !== undefined) clearTimeout(timer)
+    }
   })
 
   // The place rail scrolls with Embla, so a mouse can move it with the arrows as well as a finger can swipe it.

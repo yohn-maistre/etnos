@@ -151,7 +151,7 @@
         {#each places as item (item.href)}{@render navItem(item)}{/each}
       </Sidebar.Menu>
     </Sidebar.Group>
-    {#if auth.actor}<div class="px-4 pt-2">
+    {#if auth.actor}<div class="sidebar-compose-wrap">
         <Button class="w-full sidebar-compose" aria-label={m.shell_post()} title={m.shell_post()} onclick={compose}>
           <Plus size={18} />
           <span>{m.shell_post()}</span>

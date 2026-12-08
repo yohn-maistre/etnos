@@ -4423,8 +4423,15 @@ html { scroll-padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px)); }
 @media (max-width: 699px) {
 .cx-main { margin-bottom: calc(32px + env(safe-area-inset-bottom)); }
 }
-@media (min-width: 1280px) {
-.etnos-sidebar .sidebar-compose[data-slot='button'] { width: min(100%, 168px); min-height: 44px; padding-inline: 20px; }
+.etnos-sidebar .sidebar-compose-wrap { padding: .5rem .8rem 0; }
+.etnos-sidebar .sidebar-compose[data-slot='button'] { width: 100%; min-height: 44px; padding-inline: 20px; }
+@media (min-width: 768px) and (max-width: 1099px) {
+.etnos-sidebar:not([data-mobile='true']) [data-slot='sidebar-group'] { padding: .4rem 0; }
+.etnos-sidebar:not([data-mobile='true']) [data-slot='sidebar-menu-item'] { display: flex; justify-content: center; }
+.etnos-sidebar:not([data-mobile='true']) [data-slot='sidebar-menu-button'] { width: 44px; height: 44px; min-height: 44px; padding: 0 !important; justify-content: center; }
+.etnos-sidebar:not([data-mobile='true']) .nav-personal { padding-inline: 0; }
+.etnos-sidebar:not([data-mobile='true']) .sidebar-compose-wrap { padding: .5rem 0 0; display: flex; justify-content: center; }
+.etnos-sidebar:not([data-mobile='true']) .sidebar-compose[data-slot='button'] { width: 44px; height: 44px; min-height: 44px; padding: 0; }
 }
 :root {
   --surface-hover: color-mix(in srgb, var(--foreground) 5%, var(--reading-surface));
