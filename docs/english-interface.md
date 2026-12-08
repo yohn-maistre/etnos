@@ -75,7 +75,6 @@ The leftover check is `scripts/i18n-leftovers.mjs`. It scans every `.svelte` and
 - **Published Situs pages.** They are rendered by the Worker on their own address, which cannot read the device choice.
 - **Messages written for someone else.** The invitation message a steward copies or sends by WhatsApp (`readyMessage` in `dasbor.ts`) and the WhatsApp greeting to a Kios seller (`kios.ts`) go to people whose language the sender chooses, so they stay Indonesian.
 - **Instructions for the model.** `cards/library.ts`, since Aksara writes in Indonesian.
-- **Unused components.** `KnowledgeMap.svelte` and `PapuaMap.svelte` are imported nowhere and were left as they are.
 
 ## Translating a post
 

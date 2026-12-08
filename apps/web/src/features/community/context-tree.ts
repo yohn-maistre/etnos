@@ -55,8 +55,3 @@ export function contextTree(all: ContextNode[]) {
   const other = all.filter((n) => n.kind !== 'language' && !placed.has(n.id)).sort(byTitle)
   return { regions, provinces, languages, topics, lensBranches, other }
 }
-
-/** The starter topics a deployment shows first: top-level topics without a facet. */
-export function topTopics<T extends ContextNode>(all: T[]) {
-  return contextTree(all).topics.map((b) => b.node as T)
-}

@@ -5,8 +5,6 @@
     "Wilayah adat"
   ],
   "files": {
-    "src/features/knowledge/KnowledgeMap.svelte": "Not imported anywhere; left as it was.",
-    "src/features/maps/PapuaMap.svelte": "Not imported anywhere; left as it was.",
     "src/shared/world-scale.ts": "Size, pace and level bands shared with the node, which sends the same Indonesian labels.",
     "src/shared/kamus-text.ts": "Shared with the node: Indonesian word lists for tokenising posts and the word classes the server stores.",
     "src/shared/post-language.ts": "Indonesian and Papuan Malay word list that detects a post's language.",

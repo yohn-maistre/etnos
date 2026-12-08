@@ -146,6 +146,3 @@ export function guessClass(word: string): WordClass | '' {
   if (/^ter\p{L}{3,}$/u.test(w)) return ''
   return 'benda'
 }
-
-/** A Dice score as a share of agreement in words: shown only to stewards, never as a fact. */
-export const diceText = (d: number) => Math.round(d * 100) + '%'

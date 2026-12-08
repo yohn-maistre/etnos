@@ -19,7 +19,7 @@ const server = await createServer({
   logLevel: 'error',
 })
 try {
-  const { cardPrompt } = await server.ssrLoadModule('/src/cards/library.ts')
+  const { cardPrompt } = await server.ssrLoadModule('/src/features/aksara/cards/library.ts')
   process.stdout.write(cardPrompt() + '\n')
 } finally {
   await server.close()

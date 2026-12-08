@@ -1,9 +1,7 @@
 // Kamus in posts on the client: which words of a post carry a question, which are checked (for Mode belajar), and
 // the one word card that is open. The server decides every underline from its own copy of the post
 // (GET /v1/kamus/annotate); this module only batches the requests for the posts on screen.
-import { m } from '../../paraglide/messages.js'
 import { request } from '../../lib/api'
-import type { WordClass } from '../../shared/kamus-text.ts'
 
 /** u: underlined words as [word, question key, kind]; c: checked words as [word, class]; a: number of Artinya. */
 export type Annotation = { u: [string, string, string][]; c: [string, string][]; a: number }
@@ -66,6 +64,3 @@ export function closeWord() {
   kamus.card = null
   queueMicrotask(() => back?.focus?.())
 }
-
-export const CLASS_LETTER: Record<WordClass, string> = { benda: 'b', kerja: 'k', sifat: 's', lainnya: 'l' }
-export const CLASS_NAME: Record<WordClass, string> = { benda: m.kt_noun(), kerja: m.kt_verb(), sifat: m.kt_adjective(), lainnya: m.kt_other() }

@@ -14,7 +14,7 @@ python3 -c "t=open('/path/to/etnos/scripts/observatory/map-template.html').read(
 
 ## On the site
 
-`apps/web/public/observatory/map.json` is the layout the wiki home reads (`apps/web/src/features/knowledge/KnowledgeMap.svelte`). Rebuild it with the steps above and copy the output there. Domains and cultural forms come from keyword lists in `build-map.mjs` (pages are tagged from their whole text, up to four domains; other items from title and lead, up to three) (the embedding is a fallback for domains only); "when it happened" years are years named in the text. Both are rough and say so in the panel. The planned replacement is the classifier with receipts and a nightly job, as in the internal note "knowledge map design".
+`apps/web/public/observatory/map.json` is the layout that the wiki and Jelajah read (`loadMap` in `apps/web/src/features/knowledge/observatory.ts`). Rebuild it with the steps above and copy the output there. Domains and cultural forms come from keyword lists in `build-map.mjs` (pages are tagged from their whole text, up to four domains; other items from title and lead, up to three) (the embedding is a fallback for domains only); "when it happened" years are years named in the text. Both are rough and say so in the panel. The planned replacement is the classifier with receipts and a nightly job, as in the internal note "knowledge map design".
 
 ## Knowledge portal (things, statements, clusters, gaps)
 
