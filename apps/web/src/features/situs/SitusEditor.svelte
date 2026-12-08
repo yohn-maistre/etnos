@@ -22,6 +22,8 @@
   type Config = { version: 1; name?: string; template: string; theme: { primary: string; accent: string; fonts: string }; navigation?: { block: string; label: string }[]; blocks: Block[] }
   type Picture = { id: string; alt: string; width: number; height: number; url: string; post_id: string }
   type CustomDomain = { hostname: string; status: 'pending' | 'active' | 'error'; sslStatus: string; txtName: string; txtValue: string; error: string; cnameTarget: string; updated: number }
+  type ReadinessItem = { key: 'logo' | 'about' | 'contacts' | 'photos' | 'event'; done: boolean; have?: number; need?: number }
+  type Readiness = { done: number; total: number; ready: boolean; items: ReadinessItem[] }
   type State = {
     group: { id: string; title: string }
     name: string | null
@@ -34,6 +36,7 @@
     customDomain?: CustomDomain | null
     customDomainConfigured?: boolean
     cnameTarget?: string
+    readiness?: Readiness
     versions: { version: number; name: string; created: number; by: string }[]
     canManage: boolean
     canActivate: boolean
@@ -274,6 +277,20 @@
     kios: m.se_hint_kios(),
     kontak: m.se_hint_contact(),
   }
+  function readyLabel(item: ReadinessItem): string {
+    if (item.key === 'logo') return m.se_ready_logo()
+    if (item.key === 'about') return m.se_ready_about()
+    if (item.key === 'contacts') return m.se_ready_contacts()
+    if (item.key === 'photos') return m.se_ready_photos({ have: Math.min(item.have ?? 0, item.need ?? 3), need: item.need ?? 3 })
+    return m.se_ready_event({ have: Math.min(item.have ?? 0, item.need ?? 1), need: item.need ?? 1 })
+  }
+  function readyAction(item: ReadinessItem): { href: string; label: string } {
+    const firstCommunity = st?.sources.communities[0]?.id
+    if ((item.key === 'photos' || item.key === 'event') && firstCommunity) {
+      return { href: '/communities/' + firstCommunity, label: m.se_ready_open_community() }
+    }
+    return { href: '/groups/' + (st?.group.id ?? groupId), label: m.se_ready_edit_profile() }
+  }
 </script>
 
 {#if error}<div class="etnos-card"><h1>{m.se_unavailable()}</h1><p role="alert" class="cx-hint">{error}</p><Button variant="outline" href={'/groups/' + groupId}>{m.se_back()}</Button></div>
@@ -330,6 +347,29 @@
     <div class="se-grid">
       <div class="se-form" class:hide={pane !== 'edit'}>
         {#if st.canManage}
+          {#if st.readiness}
+            {@const rd = st.readiness}
+            <section class="se-ready" class:complete={rd.ready} aria-labelledby={uid + '-ready'}>
+              <div class="se-op-row">
+                <h2 id={uid + '-ready'}>{m.se_ready_title()}</h2>
+                <span class="se-status" class:live={rd.ready}>{m.se_ready_count({ done: rd.done, total: rd.total })}</span>
+              </div>
+              <p class="se-hint">{rd.ready ? m.se_ready_all() : m.se_ready_hint()}</p>
+              {#if !rd.ready}
+                <ul class="se-ready-list">
+                  {#each rd.items as item (item.key)}
+                    {@const act = readyAction(item)}
+                    <li class:done={item.done}>
+                      <span class="se-ready-dot" aria-hidden="true">{#if item.done}<Check size={12} />{/if}</span>
+                      <span class="se-ready-text">{readyLabel(item)}</span>
+                      {#if !item.done}<a class="se-ready-link" href={act.href}>{act.label}</a>{/if}
+                    </li>
+                  {/each}
+                </ul>
+              {/if}
+            </section>
+          {/if}
+
           <section class="se-sec" aria-labelledby={uid + '-addr'}>
             <h2 id={uid + '-addr'}>{m.se_address()}</h2>
             <div class="se-name">
@@ -538,6 +578,16 @@
   .se-links { display: flex; flex-wrap: wrap; gap: 8px 16px; }
   .se-address { display: inline-flex; align-items: center; gap: 6px; width: fit-content; font-size: 14.5px; font-weight: 600; color: var(--foreground); text-underline-offset: 3px; }
   .se-domain-card { display: grid; gap: 10px; padding: 14px 16px; border-radius: var(--r-card); background: color-mix(in oklab, var(--foreground) 3%, transparent); box-shadow: inset 0 0 0 1px var(--border); }
+  .se-ready { display: grid; gap: 10px; padding: 14px 16px; margin-bottom: 16px; border-radius: var(--r-card); background: color-mix(in oklab, var(--foreground) 3%, transparent); box-shadow: inset 0 0 0 1px var(--border); }
+  .se-ready.complete { background: color-mix(in oklab, var(--brand) 7%, transparent); }
+  .se-ready h2 { margin: 0; font-size: 16px; font-weight: 750; letter-spacing: -0.01em; }
+  .se-ready-list { display: grid; gap: 8px; margin: 2px 0 0; padding: 0; list-style: none; }
+  .se-ready-list li { display: flex; align-items: center; gap: 10px; font-size: 14px; line-height: 1.4; }
+  .se-ready-list li.done .se-ready-text { color: var(--muted-foreground); }
+  .se-ready-dot { display: grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: var(--r-pill); border: 1.5px solid var(--border); color: var(--background); }
+  .se-ready-list li.done .se-ready-dot { border-color: var(--brand); background: var(--brand); }
+  .se-ready-text { flex: 1; min-width: 0; }
+  .se-ready-link { flex: none; font-size: 13px; font-weight: 600; color: var(--foreground); text-underline-offset: 3px; }
   .se-dns { display: grid; gap: 4px; }
   .se-operator { display: grid; gap: 12px; padding: 14px 16px; margin-bottom: 16px; border-radius: var(--r-card); background: color-mix(in oklab, var(--foreground) 3%, transparent); box-shadow: inset 0 0 0 1px var(--border); }
   .se-op-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
@@ -573,7 +623,7 @@
   .se-template span:nth-child(2) { display: grid; gap: 2px; }
   .se-template strong { font-size: 15px; font-weight: 700; }
   .se-template small { font-size: 13px; line-height: 1.4; color: var(--muted-foreground); }
-  .se-mini { display: grid; gap: 3px; width: 56px; height: 44px; padding: 5px; border-radius: 8px; background: color-mix(in oklab, var(--foreground) 6%, transparent); }
+  .se-mini { display: grid; gap: 3px; width: 56px; height: 44px; padding: 5px; border-radius: var(--r-field); background: color-mix(in oklab, var(--foreground) 6%, transparent); }
   .se-mini i { display: block; border-radius: 2px; background: color-mix(in oklab, var(--foreground) 22%, transparent); }
   .se-mini[data-t='editorial'] { grid-template-rows: 1.6fr 0.5fr 0.5fr; }
   .se-mini[data-t='editorial'] i:nth-child(2) { width: 70%; background: color-mix(in oklab, var(--foreground) 45%, transparent); }
@@ -615,25 +665,26 @@
   .se-versions li > span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
   .se-versions strong { font-size: 15px; font-weight: 650; }
   .se-versions small { flex-basis: 100%; font-size: 13px; color: var(--muted-foreground); }
-  .se-tag { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: color-mix(in oklab, var(--brand) 14%, transparent); }
+  .se-tag { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: var(--r-pill); background: color-mix(in oklab, var(--brand) 14%, transparent); }
   .se-row-end { display: flex; justify-content: flex-start; }
   .se-sec > :global(a), .se-sec > :global(button) { justify-self: start; }
   .se-preview { display: grid; gap: 10px; }
   @container se (min-width: 980px) { .se-preview { position: sticky; top: 16px; } }
   .se-preview-bar { display: flex; align-items: center; gap: 12px; }
   .se-preview-bar .se-hint { flex: 1; }
-  .se-seg { display: inline-flex; padding: 3px; border-radius: 999px; background: color-mix(in oklab, var(--foreground) 6%, transparent); }
-  .se-seg button { min-height: 32px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: var(--muted-foreground); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+  .se-seg { display: inline-flex; padding: 3px; border-radius: var(--r-pill); background: color-mix(in oklab, var(--foreground) 6%, transparent); }
+  .se-seg button { min-height: 32px; padding: 0 14px; border: 0; border-radius: var(--r-pill); background: none; color: var(--muted-foreground); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
   .se-seg button[aria-checked='true'] { background: var(--background); color: var(--foreground); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
   .se-seg button:disabled { opacity: 0.45; cursor: default; }
-  .se-open { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 999px; color: var(--foreground); }
+  .se-open { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-pill); color: var(--foreground); }
   .se-open:hover { background: color-mix(in oklab, var(--foreground) 6%, transparent); }
-  iframe { width: 100%; height: min(78vh, 900px); border: 0; border-radius: 16px; background: var(--muted); box-shadow: inset 0 0 0 1px var(--border), 0 1px 0 var(--border); }
-  .se-empty { display: grid; place-items: center; min-height: 240px; border-radius: 16px; border: 1px dashed var(--border); color: var(--muted-foreground); font-size: 14.5px; padding: 24px; text-align: center; }
+  iframe { width: 100%; height: min(78vh, 900px); border: 0; border-radius: var(--r-card); background: var(--muted); box-shadow: inset 0 0 0 1px var(--border), 0 1px 0 var(--border); }
+  .se-empty { display: grid; place-items: center; min-height: 240px; border-radius: var(--r-card); border: 1px dashed var(--border); color: var(--muted-foreground); font-size: 14.5px; padding: 24px; text-align: center; }
   @container se (max-width: 979px) {
     .se-panes { position: sticky; top: 0; z-index: 3; display: flex; gap: 22px; margin: 0 calc(var(--gutter) * -1) 8px; padding: 0 var(--gutter); background: var(--background); border-bottom: 1px solid var(--border); }
-    .se-panes button { min-height: 44px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted-foreground); font: inherit; font-size: 15px; font-weight: 550; cursor: pointer; }
-    .se-panes button[aria-selected='true'] { color: var(--foreground); font-weight: 650; border-bottom-color: var(--foreground); }
+    .se-panes button { position: relative; min-height: 44px; border: 0; background: none; color: var(--muted-foreground); font: inherit; font-size: 15px; font-weight: 550; cursor: pointer; }
+    .se-panes button[aria-selected='true'] { color: var(--foreground); font-weight: 650; }
+    .se-panes button[aria-selected='true']::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: var(--r-pill); background: var(--foreground); }
     .hide { display: none; }
     iframe { height: 72vh; }
   }

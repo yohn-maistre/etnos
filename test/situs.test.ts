@@ -578,4 +578,54 @@ test('custom hostname validation, Cloudflare for SaaS reconciliation, API lifecy
   }
 })
 
+test('first-run readiness tracks public logo, about, contacts, 3 photos and 1 event, and SITUS_CSS uses the 4-token shape grammar (B3)', () => {
+  const w = world()
+  try {
+    // 1. Bare lembaga starts at 0/5 readiness.
+    const empty = w.situs.state(w.steward.actor.id, w.g.id).readiness
+    assert.equal(empty.done, 0)
+    assert.equal(empty.total, 5)
+    assert.equal(empty.ready, false)
+
+    // 2. Private-community photos and private events must never count toward Situs readiness.
+    for (let i = 0; i < 3; i++) w.post(w.steward.actor.id, w.hidden.id, 'Foto rahasia ' + i, { photo: true })
+    w.s.createPost(w.steward.actor.id, w.hidden.id, 'Rapat rahasia', undefined, undefined, {
+      content: { title: 'Rapat rahasia', event: { startsAt: Date.parse('2026-12-20T09:00:00Z'), location: 'Rahasia' } },
+    })
+    const stillEmpty = w.situs.state(w.steward.actor.id, w.g.id).readiness
+    assert.equal(stillEmpty.done, 0, 'private photos and private events do not satisfy Situs readiness')
+
+    // 3. Fill profile (logo, about, contact) + 3 public photos + 1 public event.
+    w.lembaga.setLogo(w.steward.actor.id, w.g.id, image)
+    w.lembaga.setProfile(w.steward.actor.id, w.g.id, {
+      about: 'Sanggar tari dan musik tradisional Papua.',
+      contacts: [{ label: 'Surel', value: 'halo@sanggar.example' }],
+    })
+    for (let i = 0; i < 3; i++) w.post(w.steward.actor.id, w.open.id, 'Latihan ' + i, { photo: true })
+    w.s.createPost(w.steward.actor.id, w.open.id, 'Pertunjukan bulan ini', undefined, undefined, {
+      content: { title: 'Pertunjukan', event: { startsAt: Date.parse('2026-12-22T10:00:00Z'), location: 'Jayapura' } },
+    })
+
+    const full = w.situs.state(w.steward.actor.id, w.g.id).readiness
+    assert.equal(full.done, 5)
+    assert.equal(full.total, 5)
+    assert.equal(full.ready, true)
+    assert.deepEqual(full.items.map((i) => [i.key, i.done]), [
+      ['logo', true],
+      ['about', true],
+      ['contacts', true],
+      ['photos', true],
+      ['event', true],
+    ])
+
+    // 4. SITUS_CSS uses the 4-token shape grammar with no stray legacy px radii.
+    for (const token of ['--r-pill:999px', '--r-field:12px', '--r-card:16px', '--r-sheet:22px']) {
+      assert.ok(SITUS_CSS.includes(token), 'SITUS_CSS defines ' + token)
+    }
+    assert.doesNotMatch(SITUS_CSS, /border-radius:(?:6|9|10|14|18|20)px/)
+  } finally {
+    w.s.close()
+  }
+})
+
 

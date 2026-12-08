@@ -1,16 +1,15 @@
 /**
- * The `*.etnos.space` dispatcher (the internal note "one page system" §8), written and tested but OFF until
- * the owner confirms DNS: the web Worker calls it only when ETNOS_SITUS_SUBDOMAINS is "on", and no route sends
- * these hosts to the web Worker yet. The steps to switch it on are in the internal note "situs subdomains".
+ * The `*.etnos.space` and custom-domain dispatcher (Wave B2/B3). Active when ETNOS_SITUS_SUBDOMAINS is "on".
+ * Setup steps for wildcard subdomains and Cloudflare for SaaS custom hostnames live in docs/ops/situs-subdomains.md.
  *
- * For a request to <name>.etnos.space:
- * - /.well-known/atproto-did is answered by the identity host, because the same name is also an AT handle;
+ * For a request to <name>.etnos.space (or a registered custom domain):
+ * - /.well-known/atproto-did is answered by the identity host on zone subdomains, because the same name is also an AT handle;
  * - www goes to the main address;
  * - a reserved name (the identity host's list, one list for both) or an invalid one is 404;
  * - / serves the lembaga's published Situs, or redirects to the lembaga page when it has none;
  * - the stylesheet, the Situs fonts and the two image paths a Situs uses are served so the page works there;
  * - everything else is 404.
- * It returns null for any host that is not a name under the zone, so the caller handles it as before.
+ * It returns null for any host that is neither under the zone nor a registered custom domain, so the caller handles it as before.
  */
 import { RESERVED_LABELS, labelForHost } from '../../packages/pds/src/host/handles.ts'
 import { SITUS_STYLE_PATH } from './situs-render.ts'

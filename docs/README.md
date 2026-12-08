@@ -13,6 +13,8 @@ This folder holds the documentation that someone who installs, deploys or contri
 
 | Document | What it holds |
 | --- | --- |
+| [ops/operator-guide.md](ops/operator-guide.md) | Day-to-day node operation: Dasbor, invitations, Situs activation, external service keys, privacy boundaries, backups and deploys. |
+| [ops/situs-subdomains.md](ops/situs-subdomains.md) | Runbook for `*.etnos.space` wildcard subdomains and own domains via Cloudflare for SaaS. |
 | [ops/fresh-cloudflare-migration.md](ops/fresh-cloudflare-migration.md) | Runbook for moving both Workers to a dedicated Cloudflare Free account. |
 | [accounts-and-hosting/engineering.md](accounts-and-hosting/engineering.md) | Developer and operator notes: running, building and testing the code. |
 | [performance.md](performance.md) | How the cost of a first visit is measured, the script and style budgets that the build enforces, and what was cut on 7 December 2026. |

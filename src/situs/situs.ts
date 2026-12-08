@@ -91,6 +91,8 @@ type Row = { group_id: string; name: string; draft: string; active: number; acti
 type VersionRow = { group_id: string; version: number; name: string; situs: string; lembaga: string; snapshot: string; created: number; created_by: string }
 type DomainRow = { group_id: string; hostname: string; cf_id: string | null; status: CustomDomainStatus; ssl_status: string; txt_name: string; txt_value: string; error: string; created: number; updated: number; updated_by: string }
 export type CustomDomainView = { hostname: string; status: CustomDomainStatus; sslStatus: string; txtName: string; txtValue: string; error: string; cnameTarget: string; updated: number }
+export type SitusReadinessItem = { key: 'logo' | 'about' | 'contacts' | 'photos' | 'event'; done: boolean; have?: number; need?: number }
+export type SitusReadiness = { done: number; total: number; ready: boolean; items: SitusReadinessItem[] }
 type EntryTitle = (slug: string) => string | null
 
 const MAX_VERSIONS_LISTED = 20
@@ -451,7 +453,30 @@ export class Situs {
     const r = this.row(groupId),
       g = this.groups.group(groupId)
     const versions = this.s.all<{ version: number; name: string; created: number; created_by: string }>('SELECT version,name,created,created_by FROM situs_versions WHERE group_id=? ORDER BY version DESC LIMIT ?', groupId, MAX_VERSIONS_LISTED)
+    const profile = this.lembaga.profile(groupId)
     const extra = this.profileExtra(groupId)
+    const kios = this.kios.view({ kind: 'group', id: groupId })
+    const allPosts = this.posts(groupId, 400)
+    const pictures = allPosts.length
+      ? this.s.all<Picture & { post_id: string }>(
+          'SELECT m.id,m.alt,m.width,m.height,m.post_id FROM media m WHERE m.post_id IN (SELECT value FROM json_each(?)) ORDER BY m.created DESC,m.id LIMIT ?',
+          JSON.stringify(allPosts.map((p) => p.id)),
+          120,
+        )
+      : []
+    const eventCount = allPosts.filter((p) => {
+      const c = contentOf(p.content) as { event?: unknown }
+      return !!c.event && typeof c.event === 'object'
+    }).length
+    const items: SitusReadinessItem[] = [
+      { key: 'logo', done: !!extra?.logo },
+      { key: 'about', done: profile.about.trim().length > 0 },
+      { key: 'contacts', done: profile.contacts.length > 0 || !!profile.website.trim() || !!(kios?.open && kios.whatsapp) },
+      { key: 'photos', done: pictures.length >= 3, have: pictures.length, need: 3 },
+      { key: 'event', done: eventCount >= 1, have: eventCount, need: 1 },
+    ]
+    const readinessDone = items.filter((i) => i.done).length
+    const readiness: SitusReadiness = { done: readinessDone, total: items.length, ready: readinessDone === items.length, items }
     const suggestions = this.freeNames(g.title, groupId)
     return {
       group: { id: g.id, title: g.title },
@@ -465,6 +490,7 @@ export class Situs {
       customDomain: this.domainView(this.domainRow(groupId)),
       customDomainConfigured: !!this.saas,
       cnameTarget: this.cnameTarget,
+      readiness,
       versions: versions.map((v) => ({ ...v, by: this.s.get<{ name: string }>('SELECT name FROM actors WHERE id=?', v.created_by)?.name ?? '' })),
       canManage: this.canManage(actorId, groupId),
       canActivate: operator,
@@ -476,13 +502,13 @@ export class Situs {
         blocks: BLOCK_TYPES.map((t) => ({ type: t, label: BLOCK_LABELS[t] })),
       },
       sources: {
-        pictures: this.pictures(groupId).map((p) => ({ ...p, url: '/v1/media/' + p.id })),
+        pictures: pictures.map((p) => ({ ...p, url: '/v1/media/' + p.id })),
         communities: this.publicCommunities(groupId),
         shownCommunities: extra?.communities ? (JSON.parse(extra.communities) as string[]) : null,
         cover: extra?.cover ?? null,
         logo: !!extra?.logo,
-        posts: this.posts(groupId, 12).length,
-        kios: !!this.kios.view({ kind: 'group', id: groupId })?.open,
+        posts: Math.min(allPosts.length, 12),
+        kios: !!kios?.open,
       },
     }
   }
