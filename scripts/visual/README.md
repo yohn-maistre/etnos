@@ -37,8 +37,7 @@ sets how far a channel may move before a pixel counts, and `--tolerance=N` allow
 - The browser clock is fixed at noon in Jayapura on 10 December 2026, so relative dates, Kata hari ini and the
   theme do not move. Light and dark are chosen in the stored appearance, not by the clock.
 - Requests to other hosts (map tiles, news photos) are refused.
-- CSS animations are stopped for the screenshot. Reduced motion is not used, because the Peta Kata map loops forever
-  with it (found in December 2026).
+- CSS animations are stopped for the screenshot (`animations: 'disabled'`).
 
 Delete `.wrangler/visual-state` to seed a fresh node. Pictures from different seeds differ (ids and dates), so take
 before and after against the same state. Do not commit the pictures.

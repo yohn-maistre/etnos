@@ -3,7 +3,7 @@
   import DasborTabs from '../ops/DasborTabs.svelte'
   import { intlLocale } from '../../lib/i18n.ts'
   import {
-    Bot,
+    Sparkle,
     Plus,
     KeyRound,
     Pause,
@@ -174,7 +174,7 @@
 <section class="agent-connections">
 {#if auth.actor}<DasborTabs current="agents" operator={auth.steward} />{/if}
   <header>
-    <Bot size={22} />
+    <Sparkle size={22} />
     <div>
       <h1>{m.ac_title()}</h1>
       <p>{m.ac_lede()}</p>

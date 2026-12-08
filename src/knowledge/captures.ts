@@ -11,6 +11,8 @@
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto'
 import { Buffer } from 'node:buffer'
 import { Fault, type EtnosCore } from '../core/core.ts'
+import type { Binding } from '../core/database.ts'
+import { reach, readerOf } from '../posts/visibility.ts'
 import type { VoiceBucket } from '../posts/voice.ts'
 
 export const CAPTURE_MAX_BYTES_SQLITE = 3 * 1024 * 1024
@@ -338,8 +340,9 @@ export class Captures3d {
   }
 
   list(viewer: string | undefined, filters: { communityId?: string; entrySlug?: string } = {}): CaptureView[] {
-    const where = ["(c.visibility='public' OR EXISTS(SELECT 1 FROM memberships m WHERE m.community_id=c.id AND m.actor_id=? AND m.active=1))"]
-    const args: (string | number | null)[] = [viewer ?? null]
+    const r = reach(readerOf(viewer), 'c')
+    const where = [r.sql]
+    const args: Binding[] = [...r.args]
     if (filters.communityId) {
       where.push('x.community_id=?')
       args.push(filters.communityId)
@@ -398,16 +401,17 @@ export class Captures3d {
   pinsFor(viewer: string | undefined, targetId: string): SpatialPinView[] {
     const target = clean(targetId, 140)
     if (!target) return []
+    const r = reach(readerOf(viewer), 'c')
     const rows = this.s.all<PinRow>(
       `SELECT p.*, a.name author_name
        FROM capture_pins p
        JOIN actors a ON a.id=p.author_id
        LEFT JOIN communities c ON c.id=p.community_id
        WHERE p.target_id=?
-         AND (p.community_id IS NULL OR c.visibility='public' OR EXISTS(SELECT 1 FROM memberships m WHERE m.community_id=c.id AND m.actor_id=? AND m.active=1))
+         AND (p.community_id IS NULL OR ${r.sql})
        ORDER BY p.created ASC LIMIT 40`,
       target,
-      viewer ?? null,
+      ...r.args,
     )
     return rows.map((r) => ({
       id: r.id,

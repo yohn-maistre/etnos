@@ -9,11 +9,13 @@
   let {
     clip,
     canHelpWrite = false,
+    canAutoTranscribe = false,
     compact = false,
     onUpdated,
   }: {
     clip: VoiceAttachment
     canHelpWrite?: boolean
+    canAutoTranscribe?: boolean
     compact?: boolean
     onUpdated?: (next: VoiceAttachment) => void
   } = $props()
@@ -138,7 +140,7 @@
         <button type="button" class="vp-action" onclick={() => { draftText = clip.transcript; editing = true }}>
           <PencilLine size={12} /> {clip.transcript ? m.voice_edit() : m.voice_help_write()}
         </button>
-        {#if !clip.transcript}
+        {#if !clip.transcript && canAutoTranscribe && clip.protocol !== 'restricted'}
           <button type="button" class="vp-action" disabled={busy} onclick={autoTranscribe}>
             <Sparkles size={12} /> {busy ? m.voice_processing() : m.voice_auto()}
           </button>
@@ -165,26 +167,26 @@
 </div>
 
 <style>
-  .vp-card { border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; background: color-mix(in srgb, var(--surface) 92%, var(--accent) 4%); display: grid; gap: 7px; margin-top: 8px; }
+  .vp-card { border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; background: color-mix(in oklab, var(--card) 94%, var(--brand) 6%); display: grid; gap: 7px; margin-top: 8px; }
   .vp-compact { padding: 7px 10px; border-radius: 10px; margin-top: 0; }
   .vp-row { display: flex; align-items: center; gap: 8px; }
-  .vp-play { width: 32px; height: 32px; border-radius: 999px; border: 0; background: var(--accent); color: var(--on-accent, #fff); display: grid; place-items: center; cursor: pointer; flex: 0 0 auto; }
+  .vp-play { width: 32px; height: 32px; border-radius: 999px; border: 0; background: var(--brand); color: var(--brand-foreground, #fff); display: grid; place-items: center; cursor: pointer; flex: 0 0 auto; }
   .vp-wave { flex: 1; height: 28px; display: flex; align-items: center; gap: 2px; }
-  .vp-bar { flex: 1; border: 0; padding: 0; border-radius: 999px; background: color-mix(in srgb, var(--ink) 22%, transparent); cursor: pointer; min-height: 4px; transition: background 0.12s; }
-  .vp-bar.vp-passed { background: var(--accent); }
-  .vp-time { font-variant-numeric: tabular-nums; font-size: 0.78rem; color: var(--muted); flex: 0 0 auto; }
-  .vp-speed { border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--muted); font-size: 0.74rem; font-weight: 600; padding: 2px 7px; cursor: pointer; }
-  .vp-speed.vp-slow { border-color: var(--accent); color: var(--accent); }
-  .vp-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 0.78rem; color: var(--muted); }
-  .vp-speaker { font-weight: 600; color: var(--ink); }
-  .vp-lock { display: inline-flex; align-items: center; gap: 4px; color: var(--accent); font-weight: 600; }
-  .vp-action { display: inline-flex; align-items: center; gap: 4px; border: 0; background: transparent; color: var(--muted); font-size: 0.76rem; cursor: pointer; padding: 2px 4px; }
-  .vp-action:hover { color: var(--ink); }
-  .vp-transcript { margin: 0; font-size: 0.86rem; line-height: 1.45; color: var(--ink); border-left: 2px solid color-mix(in srgb, var(--accent) 45%, transparent); padding-left: 8px; }
+  .vp-bar { flex: 1; border: 0; padding: 0; border-radius: 999px; background: color-mix(in oklab, var(--foreground) 22%, transparent); cursor: pointer; min-height: 4px; transition: background 0.12s; }
+  .vp-bar.vp-passed { background: var(--brand); }
+  .vp-time { font-variant-numeric: tabular-nums; font-size: 0.78rem; color: var(--muted-foreground); flex: 0 0 auto; }
+  .vp-speed { border: 1px solid var(--border); border-radius: 999px; background: var(--card); color: var(--muted-foreground); font-size: 0.74rem; font-weight: 600; padding: 2px 7px; cursor: pointer; }
+  .vp-speed.vp-slow { border-color: var(--brand); color: var(--brand); }
+  .vp-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 0.78rem; color: var(--muted-foreground); }
+  .vp-speaker { font-weight: 600; color: var(--foreground); }
+  .vp-lock { display: inline-flex; align-items: center; gap: 4px; color: var(--brand); font-weight: 600; }
+  .vp-action { display: inline-flex; align-items: center; gap: 4px; border: 0; background: transparent; color: var(--muted-foreground); font-size: 0.76rem; cursor: pointer; padding: 2px 4px; }
+  .vp-action:hover { color: var(--foreground); }
+  .vp-transcript { margin: 0; font-size: 0.86rem; line-height: 1.45; color: var(--foreground); border-left: 2px solid color-mix(in oklab, var(--brand) 45%, transparent); padding-left: 8px; }
   .vp-edit { display: grid; gap: 6px; }
-  .vp-edit textarea { width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; font-size: 0.85rem; background: var(--surface); color: var(--ink); }
+  .vp-edit textarea { width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; font-size: 0.85rem; background: var(--card); color: var(--foreground); }
   .vp-edit-actions { display: flex; justify-content: flex-end; gap: 6px; }
-  .vp-edit-actions button { border: 1px solid var(--border); border-radius: 8px; padding: 4px 10px; font-size: 0.8rem; background: var(--surface); color: var(--ink); cursor: pointer; }
-  .vp-edit-actions .vp-save { background: var(--accent); color: var(--on-accent, #fff); border-color: transparent; }
-  .vp-note { margin: 0; font-size: 0.78rem; color: var(--muted); }
+  .vp-edit-actions button { border: 1px solid var(--border); border-radius: 8px; padding: 4px 10px; font-size: 0.8rem; background: var(--card); color: var(--foreground); cursor: pointer; }
+  .vp-edit-actions .vp-save { background: var(--brand); color: var(--brand-foreground, #fff); border-color: transparent; }
+  .vp-note { margin: 0; font-size: 0.78rem; color: var(--muted-foreground); }
 </style>

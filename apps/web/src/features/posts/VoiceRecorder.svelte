@@ -91,7 +91,7 @@
         stopHardware()
         recording = false
         if (blob.size > VOICE_MAX_BYTES) {
-          onError?.(`Rekaman terlalu besar (${Math.round(blob.size / 1024)} KB). Maksimal ${Math.round(VOICE_MAX_BYTES / 1024)} KB.`)
+          onError?.(m.voice_rec_too_large({ size: Math.round(blob.size / 1024), max: Math.round(VOICE_MAX_BYTES / 1024) }))
           return
         }
         if (draft) URL.revokeObjectURL(draft.previewUrl)
@@ -239,21 +239,21 @@
 </div>
 
 <style>
-  .vr-box { border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; background: color-mix(in srgb, var(--surface) 88%, var(--accent) 4%); display: grid; gap: 8px; }
+  .vr-box { border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; background: color-mix(in oklab, var(--card) 94%, var(--brand) 6%); display: grid; gap: 8px; }
   .vr-compact { padding: 8px 10px; border-radius: 10px; }
   .vr-idle, .vr-live, .vr-preview { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .vr-rec, .vr-stop, .vr-up, .vr-play, .vr-trash { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; font-size: 0.84rem; font-weight: 600; cursor: pointer; border: 1px solid var(--border); padding: 6px 12px; background: var(--surface); color: var(--ink); }
-  .vr-rec { background: var(--accent); color: var(--on-accent, #fff); border-color: transparent; }
+  .vr-rec, .vr-stop, .vr-up, .vr-play, .vr-trash { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; font-size: 0.84rem; font-weight: 600; cursor: pointer; border: 1px solid var(--border); padding: 6px 12px; background: var(--card); color: var(--foreground); }
+  .vr-rec { background: var(--brand); color: var(--brand-foreground, #fff); border-color: transparent; }
   .vr-stop { background: #b42318; color: #fff; border-color: transparent; }
-  .vr-play { width: 32px; height: 32px; padding: 0; justify-content: center; background: var(--accent); color: var(--on-accent, #fff); border-color: transparent; }
-  .vr-trash { width: 30px; height: 30px; padding: 0; justify-content: center; color: var(--muted); }
+  .vr-play { width: 32px; height: 32px; padding: 0; justify-content: center; background: var(--brand); color: var(--brand-foreground, #fff); border-color: transparent; }
+  .vr-trash { width: 30px; height: 30px; padding: 0; justify-content: center; color: var(--muted-foreground); }
   .vr-dot { width: 9px; height: 9px; border-radius: 50%; background: #d92d20; animation: vrpulse 1s ease-in-out infinite; }
   @keyframes vrpulse { 0%, 100% { opacity: 1 } 50% { opacity: 0.35 } }
-  .vr-time { font-variant-numeric: tabular-nums; font-size: 0.82rem; color: var(--muted); min-width: 36px; }
+  .vr-time { font-variant-numeric: tabular-nums; font-size: 0.82rem; color: var(--muted-foreground); min-width: 36px; }
   .vr-bars { flex: 1; min-width: 90px; height: 26px; display: flex; align-items: center; gap: 2px; }
-  .vr-bars span { flex: 1; border-radius: 999px; background: var(--accent); opacity: 0.72; min-height: 3px; }
-  .vr-hint { font-size: 0.76rem; color: var(--muted); }
+  .vr-bars span { flex: 1; border-radius: 999px; background: var(--brand); opacity: 0.72; min-height: 3px; }
+  .vr-hint { font-size: 0.76rem; color: var(--muted-foreground); }
   .vr-meta { display: grid; gap: 6px; }
-  .vr-meta input[type='text'] { width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 0.84rem; background: var(--surface); color: var(--ink); }
-  .vr-proto { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--muted); cursor: pointer; }
+  .vr-meta input[type='text'] { width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 0.84rem; background: var(--card); color: var(--foreground); }
+  .vr-proto { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--muted-foreground); cursor: pointer; }
 </style>

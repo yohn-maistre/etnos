@@ -15,8 +15,7 @@ const origin = flags.origin ?? 'https://etnos.test:8798', host = new URL(origin)
 const list = (v, d) => (v ?? d).split(',').filter(Boolean)
 const widths = list(flags.widths, '390,1280').map(Number), themes = list(flags.themes, 'light,dark'), who = list(flags.who, 'out,in')
 // One fixed moment (noon in Jayapura), so relative dates, Kata hari ini and the clock theme never move between runs.
-// Not reducedMotion: 'reduce', because PetaKataMap.svelte loops forever with it (8 December 2026); screenshots
-// disable CSS animations instead.
+// Screenshots pass animations: 'disabled' so transitions settle immediately.
 const NOW = new Date('2026-12-10T03:00:00Z')
 mkdirSync(flags.out, { recursive: true })
 

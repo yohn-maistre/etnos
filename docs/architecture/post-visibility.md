@@ -56,34 +56,36 @@ Deletion state, where it matters:
 
 ## Inventory
 
-115 statements in `src/` read the `posts` table (130 with the 15 in `src/core/schema.ts`). They are in 32 files. The guard test counts each `FROM posts` and `JOIN posts`, so a statement that reads the table twice counts twice there.
+120 `FROM posts` / `JOIN posts` clauses in `src/` read the `posts` table (135 with the 15 in `src/core/schema.ts`), across 33 files. The counts below match `test/post-visibility-guard.test.ts`, where a statement that reads `posts` twice counts twice.
 
 | File | Reads | Reader-facing | Model | Steward, operator, own or internal |
 | --- | ---: | ---: | ---: | ---: |
-| `src/core/core.ts` | 21 | 8 | 0 | 13 |
-| `src/events/events.ts` | 16 | 8 | 0 | 8 |
+| `src/core/core.ts` | 23 | 9 | 0 | 14 |
+| `src/events/events.ts` | 17 | 9 | 0 | 8 |
 | `src/core/schema.ts` | 15 | 0 | 0 | 15 |
 | `src/kamus/kamus-ask.ts` | 10 | 8 | 0 | 2 |
+| `src/knowledge/knowledge-model.ts` | 6 | 4 | 0 | 2 |
 | `src/community/forum.ts` | 5 | 1 | 0 | 4 |
 | `src/aksara/aksara-auto.ts` | 5 | 0 | 1 | 4 |
 | `src/knowledge/tentang.ts` | 4 | 3 | 0 | 1 |
-| `src/knowledge/knowledge-model.ts` | 4 | 2 | 0 | 2 |
 | `src/accounts/social.ts` | 4 | 2 | 0 | 2 |
 | `src/accounts/push.ts` | 4 | 2 | 0 | 2 |
-| `src/posts/ranking.ts` | 3 | 3 | 0 | 0 |
+| `src/posts/ranking.ts` | 4 | 4 | 0 | 0 |
 | `src/knowledge/topic-classifier.ts` | 3 | 0 | 3 | 0 |
 | `src/community/kios.ts` | 3 | 3 | 0 | 0 |
 | `src/community/groups.ts` | 3 | 3 | 0 | 0 |
 | `src/aksara/resident.ts` | 3 | 3 | 0 | 0 |
 | `src/aksara/aksara-register.ts` | 3 | 0 | 0 | 3 |
 | `src/posts/search.ts` | 2 | 2 | 0 | 0 |
-| `src/posts/post-translation.ts` | 2 | 0 | 2 | 0 |
 | `src/ops/angka.ts` | 2 | 0 | 0 | 2 |
 | `src/kamus/kamus.ts` | 2 | 2 | 0 | 0 |
 | `src/kamus/kamus-card.ts` | 2 | 2 | 0 | 0 |
 | `src/community/offerings.ts` | 2 | 1 | 0 | 1 |
 | `src/aksara/resident-question.ts` | 2 | 1 | 1 | 0 |
 | `src/accounts/dm.ts` | 2 | 2 | 0 | 0 |
+| `src/accounts/activity.ts` | 2 | 2 | 0 | 0 |
+| `src/posts/visibility.ts` | 1 | 0 | 0 | 1 |
+| `src/posts/post-translation.ts` | 1 | 0 | 1 | 0 |
 | `src/situs/situs.ts` | 1 | 1 | 0 | 0 |
 | `src/ops/node-backup.ts` | 1 | 0 | 0 | 1 |
 | `src/knowledge/wiki.ts` | 1 | 1 | 0 | 0 |
@@ -91,7 +93,6 @@ Deletion state, where it matters:
 | `src/community/reports.ts` | 1 | 0 | 0 | 1 |
 | `src/community/public-work.ts` | 1 | 1 | 0 | 0 |
 | `src/aksara/aksara-requests.ts` | 1 | 1 | 0 | 0 |
-| `src/accounts/activity.ts` | 1 | 1 | 0 | 0 |
 
 Many more places read posts without writing SQL, through `getPost`, `feedPage` and `views` in `src/core/core.ts`. Those inherit the rule of the function they call and are listed at the end.
 
@@ -186,10 +187,10 @@ All 15 are migrations, metric counters and triggers. They queue notifications an
 
 | Line | Function | Used by | View today | Notes |
 | ---: | --- | --- | --- | --- |
-| 119 | `liveExcerpts` | excerpts of the knowledge model | community, live | The witness's scope is checked in code, and the cited post must be live, unchanged and in the same community. |
-| 407 | `citePost` | a steward cites a post | reader, live | Then steward of that community. |
-| 411 | `citePost` | | internal | Same post, read again inside the write. |
-| 430 | `withdrawWitness` | | internal | Who wrote the cited post. |
+| 119, 120 | `liveExcerpts` | excerpts of the knowledge model | community, live | The witness's scope is checked in code, and the cited post (and its opening post via `root_hidden`) must be live, unchanged and in the same community. |
+| 408 | `citePost` | a steward cites a post | reader, live | Reads the post and its opening post's `hidden` flag (`root_hidden`), then checks steward of that community. |
+| 412 | `citePost` | | internal | Same post, read again inside the write. |
+| 431 | `withdrawWitness` | | internal | Who wrote the cited post. |
 
 ### `src/accounts/social.ts`
 
@@ -212,9 +213,9 @@ All 15 are migrations, metric counters and triggers. They queue notifications an
 
 | File:line | Function | Used by | View today | Notes |
 | --- | --- | --- | --- | --- |
-| `src/posts/ranking.ts:21` | `explore` | `GET /v1/discovery/posts` (Jelajah) | public, live | Opening posts, no content warning. |
-| `src/posts/ranking.ts:23` | `explore` | reply activity | public, live | |
-| `src/posts/ranking.ts:24` | `explore` | active authors per community | public, live | |
+| `src/posts/ranking.ts:22` | `explore` | `GET /v1/discovery/posts` (Jelajah) | public, live | Opening posts, no content warning. |
+| `src/posts/ranking.ts:24` | `explore` | reply activity | public, live | Reads both reply and root post. |
+| `src/posts/ranking.ts:25` | `explore` | active authors per community | public, live | |
 | `src/community/kios.ts:92, 96, 134` | `ids`, `place` | Kios pages, "Kios di …" | public, live | Open offers, no content warning. Each item then goes through `getPost` as a visitor. |
 | `src/community/groups.ts:762, 763, 780` | `talked` | `GET /v1/contexts/talked` (Dibicarakan) | public, live | The post and its opening post. No content warning. |
 | `src/aksara/resident.ts:436, 439, 449` | `publicJadwal` | `GET /v1/aksara/jadwal` (cached) | public, live | |
@@ -230,18 +231,19 @@ All 15 are migrations, metric counters and triggers. They queue notifications an
 | `src/knowledge/topic-classifier.ts:379` | `syncPublicPostVectors` | embeddings for semantic search (Workers AI) | model, live | Not archived, opening posts, no content warning. |
 | `src/knowledge/topic-classifier.ts:502` | `loadPublicPostViews` | `GET /v1/search/semantic` (cached) | model, live | Not archived. |
 | `src/knowledge/topic-classifier.ts:641` | `relatedPublic` | `GET /v1/posts/:id/related-public` (cached) | model, live | Not archived. |
-| `src/posts/post-translation.ts:55, 56` | `publicPost` | translation by a hosted model | model, live | Not forming; the opening post must not be hidden either. Archived communities are not skipped; see difference 3. |
+| `src/posts/post-translation.ts:56` | `publicPost` | translation by a hosted model | model, live | Not forming; `postState` checks the opening post too. Archived communities are not skipped; see difference 3. |
 | `src/aksara/resident-question.ts:15` | `post` | the question someone asked `@aksara` | live | The community is checked public in code (line 18). |
 
 ### Everything else
 
 | File:line | Function | Used by | View today | Notes |
 | --- | --- | --- | --- | --- |
+| `src/posts/visibility.ts:44` | `postState` | every helper-backed SQL read | internal | Primary-key check on `root_id` so replies under a hidden opening post stay hidden everywhere. |
 | `src/posts/search.ts:15` | `visibleAuthor` | `GET /v1/actors/:id` | reader, live | A person's page opens when they have a post this reader may see. |
 | `src/posts/search.ts:24` | `query` | `GET /v1/search`, people part | reader, live | The posts part goes through `feedPage`. |
 | `src/accounts/dm.ts:244` | `contacts` | direct message contacts | reader, live | |
 | `src/accounts/dm.ts:295` | `contacts` (reserve) | may this person write to that one | reader, shown | See difference 2. |
-| `src/accounts/activity.ts:35` | `list` | `GET /v1/notifications` | reader, live | Both the reply and the post it answers. |
+| `src/accounts/activity.ts:36` | `list` | `GET /v1/notifications` | reader, live | Both the reply and the post it answers (`FROM posts parent CROSS JOIN posts p`). |
 | `src/kamus/kamus.ts:131` | `scan` | machine reading of one community | community, live | Steward only; counted on the node, no model. |
 | `src/kamus/kamus.ts:226` | `visibleExamples` | examples of a Kamus entry | community, live | |
 | `src/kamus/kamus-card.ts:165` | `thread` | Kamus cards in a thread | community, live | `getPost` and membership first. |

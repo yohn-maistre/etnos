@@ -20,7 +20,7 @@
     Code,
     Plus,
     ArrowUp,
-    AtSign, Bot, Mic, Briefcase, Luggage,
+    AtSign, Sparkle, Mic, Briefcase, Luggage,
   } from '@lucide/svelte'
   import * as Avatar from '$lib/components/ui/avatar/index.js'
   import Choice from '../../components/Choice.svelte'
@@ -455,7 +455,7 @@
       {#if text.length>textLimit}<p role="alert" class="document-editor-error">{m.composer_too_long({ limit: textLimit.toLocaleString(intlLocale()) })}</p>{/if}
       {#if strayAksara}<p class="composer-aksara-hint" role="status">{m.composer_stray_aksara()}</p>{/if}
       {#if askedEvent}<p class="composer-aksara-hint" role="status">{askedEvent==='draft'?(parentId?m.composer_event_draft_thread():m.composer_event_draft_post()):m.composer_event_list()}</p>{/if}
-      {#if selectedMention && !askedEvent}<div class="composer-aksara-request" role="group" aria-label={m.composer_aksara_request()}><Bot size={16}/><span><strong>{selectedMention.actor.name}</strong><small>{selectedMention.scope==='sitewide'?m.composer_aksara_asked_site():m.composer_aksara_asked_community()}</small></span><button type="button" disabled={busy||!!pending} aria-label={m.composer_send_without_aksara()} title={m.composer_send_without_aksara()} onclick={()=>selectedMention=null}><X size={16}/></button></div>{/if}
+      {#if selectedMention && !askedEvent}<div class="composer-aksara-request" role="group" aria-label={m.composer_aksara_request()}><Sparkle size={16}/><span><strong>{selectedMention.actor.name}</strong><small>{selectedMention.scope==='sitewide'?m.composer_aksara_asked_site():m.composer_aksara_asked_community()}</small></span><button type="button" disabled={busy||!!pending} aria-label={m.composer_send_without_aksara()} title={m.composer_send_without_aksara()} onclick={()=>selectedMention=null}><X size={16}/></button></div>{/if}
       {#if showUrl}<Input
           aria-label={m.composer_link_label()}
           type="url"

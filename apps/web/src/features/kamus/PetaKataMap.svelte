@@ -22,6 +22,7 @@
   // A language with a form for the chosen concept is a filled point in its family colour with the form beside it;
   // a language without one is a faint ring. Labels are placed greedily and skipped where they would overlap, so
   // the list below the map stays the full and accessible view. Taps pick the nearest point within 22px.
+  import { untrack } from 'svelte'
   import { prefersReducedMotion } from 'svelte/motion'
 
   type Atlas = { box: number[]; regions: Record<string, { d: string; x: number; y: number }>; contested?: { slug: string; d: string }[] }
@@ -74,13 +75,15 @@
     return [x0, y0, w, h] as [number, number, number, number]
   })
 
-  let view = $state<[number, number, number, number]>([0, 0, 1, 1])
+  let view = $state.raw<[number, number, number, number]>([0, 0, 1, 1])
   let frame = 0
   $effect(() => {
     const to = target
-    const from = view
+    const reduced = prefersReducedMotion.current
+    const from = untrack(() => view)
     cancelAnimationFrame(frame)
-    if (prefersReducedMotion.current || from[2] === 1) { view = to; return }
+    if (from[0] === to[0] && from[1] === to[1] && from[2] === to[2] && from[3] === to[3]) return
+    if (reduced || from[2] === 1) { view = to; return }
     const start = performance.now()
     const step = (t: number) => {
       const k = Math.min(1, (t - start) / 420)

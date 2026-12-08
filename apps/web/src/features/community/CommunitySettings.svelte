@@ -40,7 +40,7 @@
     error = ''
     try {
       const next = await request<Community>(`/v1/communities/${community.id}/settings`, { title, description, admission })
-      message = 'Tersimpan.'
+      message = m.cset_saved()
       onSaved?.(next)
     } catch (err) {
       error = err instanceof Error ? err.message : m.common_not_saved()

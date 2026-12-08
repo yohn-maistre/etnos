@@ -1,7 +1,7 @@
 <script lang="ts">
   import { m } from '../../paraglide/messages.js'
   import {untrack} from 'svelte'
-  import {Bot, LoaderCircle, RefreshCw, ArrowUpRight} from '@lucide/svelte'
+  import {LoaderCircle, RefreshCw, ArrowUpRight} from '@lucide/svelte'
   import {request,type ResidentRequest} from '../../lib/api'
   import {toast} from '@yusufceng1z/ding-svelte'
   let {postId,replyCount=0,onAnswered}:{postId:string;replyCount?:number;onAnswered:()=>Promise<void>}=$props()

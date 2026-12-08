@@ -165,7 +165,7 @@
       {#if post.voice?.length}
         <div class="post-voice-list">
           {#each post.voice as clip (clip.id)}
-            <VoicePlayer {clip} canHelpWrite={canVote} />
+            <VoicePlayer {clip} canHelpWrite={canVote} canAutoTranscribe={externalPreview && clip.protocol !== 'restricted'} />
           {/each}
         </div>
       {/if}

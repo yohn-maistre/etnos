@@ -261,6 +261,6 @@
   .kw-tools { display: flex; flex-wrap: wrap; gap: 8px; }
   .kw-tools button { flex: 1 1 auto; justify-content: flex-start; border-color: transparent; background: color-mix(in oklab, currentColor 10%, transparent); }
   .kw-tools button[aria-pressed='true'] { background: color-mix(in oklab, currentColor 20%, transparent); }
-  .kw-voices, .kw-voice-box { display: grid; gap: 6px; color: var(--ink); }
+  .kw-voices, .kw-voice-box { display: grid; gap: 6px; color: var(--foreground); }
   .kw-source { margin: 2px 0 0; padding-top: 8px; border-top: 1px solid color-mix(in oklab, currentColor 22%, transparent); font-size: 12.5px; line-height: 1.4; opacity: 0.85; }
 </style>
