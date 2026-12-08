@@ -6,6 +6,7 @@
   // may see the numbers of any community; members, reports and requests stay with the community's stewards.
   import { Settings2, ArrowUpRight, Flag } from '@lucide/svelte'
   import { Button } from '$lib/components/ui/button/index.js'
+  import { Switch } from '$lib/components/ui/switch/index.js'
   import ContentSkeleton from '../../components/ContentSkeleton.svelte'
   import AngkaView from '../ops/AngkaView.svelte'
   import { request, relativeDate, type Community } from '../../lib/api'
@@ -15,11 +16,14 @@
   type Report = { id: string; post_id: string; reason: string; state: string; created: number }
   type JoinRequest = { actor_id: string; message: string; state: string; created: number }
   type Member = { id: string; name: string; kind: 'human' | 'agent'; role: 'owner' | 'moderator' | 'member' }
+  type SaluranSettings = { plantId: boolean; kurasiBalik: boolean; updated: number | null }
   let { community, steward, onSettings }: { community: Community; steward: boolean; onSettings: () => void } = $props()
+  const uid = $props.id()
   let numbers = $state<Numbers | null>(null),
     reports = $state<Report[]>([]),
     joins = $state<JoinRequest[]>([]),
     members = $state<Member[]>([]),
+    saluran = $state<SaluranSettings | null>(null),
     error = $state(''),
     busy = $state(false),
     showAll = $state(false)
@@ -35,6 +39,7 @@
               request<Report[]>('/v1/communities/' + id + '/reports'),
               request<JoinRequest[]>('/v1/communities/' + id + '/requests'),
               request<{ members: Member[] }>('/v1/dashboard/communities/' + id + '/members'),
+              request<SaluranSettings>('/v1/communities/' + id + '/saluran'),
             ])
           : Promise.resolve(null),
       ])
@@ -43,6 +48,7 @@
         reports = more[0]
         joins = more[1]
         members = more[2].members
+        saluran = more[3]
       }
     } catch (e) {
       error = e instanceof Error ? e.message : m.ck_load_failed()
@@ -59,6 +65,18 @@
       await fn()
       notify(done)
       await load()
+    } catch (e) {
+      notify(e instanceof Error ? e.message : m.ck_request_failed())
+    } finally {
+      busy = false
+    }
+  }
+  async function toggleSaluran(patch: { plantId?: boolean; kurasiBalik?: boolean }) {
+    if (busy) return
+    busy = true
+    try {
+      saluran = await request<SaluranSettings>('/v1/communities/' + encodeURIComponent(community.id) + '/saluran', patch)
+      notify(m.sal_saved())
     } catch (e) {
       notify(e instanceof Error ? e.message : m.ck_request_failed())
     } finally {
@@ -118,6 +136,39 @@
         </article>
       {/each}
     </section>
+
+    {#if saluran}
+      <section class="kelola-block" aria-labelledby={uid + '-sal'}>
+        <h3 id={uid + '-sal'}>{m.sal_title()}</h3>
+        <p class="kelola-empty">{m.sal_intro()}</p>
+        <div class="kelola-toggles">
+          <label class="kelola-toggle">
+            <Switch
+              checked={community.visibility === 'public' && saluran.plantId}
+              disabled={busy || community.visibility !== 'public'}
+              onCheckedChange={(v) => void toggleSaluran({ plantId: v })}
+              aria-labelledby={uid + '-sal-plant'}
+            />
+            <span>
+              <strong id={uid + '-sal-plant'}>{m.sal_plant_title()}</strong>
+              <small>{community.visibility === 'public' ? m.sal_plant_desc() : m.sal_plant_private()}</small>
+            </span>
+          </label>
+          <label class="kelola-toggle">
+            <Switch
+              checked={saluran.kurasiBalik}
+              disabled={busy}
+              onCheckedChange={(v) => void toggleSaluran({ kurasiBalik: v })}
+              aria-labelledby={uid + '-sal-kurasi'}
+            />
+            <span>
+              <strong id={uid + '-sal-kurasi'}>{m.sal_kurasi_title()}</strong>
+              <small>{m.sal_kurasi_desc()}</small>
+            </span>
+          </label>
+        </div>
+      </section>
+    {/if}
   {/if}
 
   {#if numbers}
@@ -147,6 +198,11 @@
   .kelola-block { padding: 20px 0 16px; border-bottom: 1px solid var(--border); display: grid; gap: 8px; }
   .kelola-block h3 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.012em; }
   .kelola-empty { margin: 0; font-size: 14.5px; color: var(--muted-foreground); }
+  .kelola-toggles { display: grid; gap: 12px; padding-top: 6px; }
+  .kelola-toggle { display: flex; align-items: flex-start; gap: 12px; cursor: pointer; max-width: 64ch; }
+  .kelola-toggle span { display: grid; gap: 2px; }
+  .kelola-toggle strong { font-size: 15px; font-weight: 650; }
+  .kelola-toggle small { font-size: 13.5px; line-height: 1.45; color: var(--muted-foreground); }
   .kelola-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 16px; padding: 12px 0; border-bottom: 1px solid var(--border); }
   .kelola-row:last-child { border-bottom: 0; }
   .kelola-row > div:first-child { display: grid; gap: 4px; min-width: 0; flex: 1 1 260px; }

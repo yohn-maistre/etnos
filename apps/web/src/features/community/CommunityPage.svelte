@@ -195,7 +195,7 @@
             >
               <Plus size={14} />{m.community_new_page()}
             </Button>{/if}
-        </Card.Root>{:else}{#if tab === 'media'}{#await import('../knowledge/viewer/CapturePanel.svelte') then module}<module.default communityId={community.id} visibility={community.visibility} member={isMember(community.id)} />{/await}{/if}{#each posts.filter((p) => tab !== 'media' || p.media?.length || p.voice?.length || videoEmbed(p.content?.url ?? '') || directVideo(p.content?.url ?? '')) as p}<PostCard
+        </Card.Root>{#await import('../knowledge/KurasiPanel.svelte') then module}<module.default communityId={community.id} visibility={community.visibility} actorId={auth.actor?.id ?? ''} member={isMember(community.id)} steward={isSteward(community.id)} onProposed={() => communityUi.periksaTick++} />{/await}{:else}{#if tab === 'media'}{#await import('../knowledge/viewer/CapturePanel.svelte') then module}<module.default communityId={community.id} visibility={community.visibility} member={isMember(community.id)} />{/await}{/if}{#each posts.filter((p) => tab !== 'media' || p.media?.length || p.voice?.length || videoEmbed(p.content?.url ?? '') || directVideo(p.content?.url ?? '')) as p}<PostCard
             post={p}
             {community}
             loggedIn={!!auth.actor}

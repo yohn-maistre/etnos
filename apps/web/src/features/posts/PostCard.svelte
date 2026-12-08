@@ -15,6 +15,8 @@
     LoaderCircle,
     GitPullRequest,
     Sprout,
+    Leaf,
+    Sparkles,
   } from '@lucide/svelte'
   import * as AlertDialog from '$lib/components/ui/alert-dialog/index.js'
   import WorkLine from '../community/WorkLine.svelte'
@@ -107,7 +109,16 @@
     editWarning = $state(''),
     modAction = $state(''),
     modReason = $state(''),
-    reason = $state('')
+    reason = $state(''),
+    saluranOpen = $state(false),
+    saluranMode = $state<'usulan' | 'plant'>('usulan'),
+    saluranLoaded = $state(false)
+  function openSaluran(mode: 'usulan' | 'plant') {
+    if (mode === 'plant' && community?.visibility !== 'public') return
+    saluranMode = mode
+    saluranLoaded = true
+    saluranOpen = true
+  }
   const editLimit=$derived(community?.publication==='atproto'?6000:20000)
   const editDirty = $derived(
     editText !== post.text ||
@@ -292,6 +303,17 @@
                     <GitPullRequest size={15} />{m.post_review_wiki()}
                   </a>{/snippet}
               </Dropdown.Item>{/if}
+            <Dropdown.Separator />
+          {/if}
+          {#if canVote && !post.deleted}
+            <Dropdown.Item onSelect={() => openSaluran('usulan')}>
+              <Sparkles size={15} />{m.sal_usulan_open()}
+            </Dropdown.Item>
+            {#if community?.visibility === 'public' && post.media?.length}
+              <Dropdown.Item onSelect={() => openSaluran('plant')}>
+                <Leaf size={15} />{m.sal_plant_action()}
+              </Dropdown.Item>
+            {/if}
             <Dropdown.Separator />
           {/if}
           <Dropdown.Item onSelect={share}>
@@ -631,3 +653,8 @@
     </form>
   </Dialog.Content>
 </Dialog.Root>
+{#if saluranLoaded}
+  {#await import('../knowledge/PostSaluranDialog.svelte') then dlg}
+    <dlg.default bind:open={saluranOpen} mode={saluranMode} {post} isPublic={community?.visibility === 'public'} />
+  {/await}
+{/if}
