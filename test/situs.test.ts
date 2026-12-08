@@ -434,3 +434,148 @@ test('unified namespace refuses AT handles locally and remotely, fails closed, a
   }
 })
 
+test('custom hostname validation, Cloudflare for SaaS reconciliation, API lifecycle and edge routing', async () => {
+  const { checkCustomHostname, cloudflareSaas } = await import('../src/situs/situs-domains.ts')
+  // Validation boundaries.
+  assert.deepEqual(checkCustomHostname(' https://Situs.STTK.ac.id/ ', 'etnos.space'), { ok: true, hostname: 'situs.sttk.ac.id' })
+  assert.deepEqual(checkCustomHostname('pusaka.or.id.', 'etnos.space'), { ok: true, hostname: 'pusaka.or.id' })
+  for (const bad of ['', 'localhost', '127.0.0.1', 'foo.local', 'a.workers.dev', 'etnos.space', 'pusaka.etnos.space', 'bad host.id', 'no-tld', '-bad.id', 'bad-.id', 'site.id:8080', 'site.id/path']) {
+    assert.equal(checkCustomHostname(bad, 'etnos.space').ok, false, bad)
+  }
+
+  // Cloudflare for SaaS adapter: create, 1406 duplicate reconciliation, lookup, delete (404 idempotent).
+  const cfCalls: string[] = []
+  let cfStatus: 'pending' | 'active' = 'pending'
+  let dupOnce = true
+  const saas = cloudflareSaas({
+    zoneId: 'zone-fixture',
+    apiToken: 'token-fixture',
+    fetcher: (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(String(input))
+      const method = init?.method ?? 'GET'
+      cfCalls.push(`${method} ${url.pathname}${url.search}`)
+      if (method === 'POST') {
+        const body = JSON.parse(String(init?.body))
+        if (dupOnce && body.hostname === 'dup.lembaga.or.id') {
+          dupOnce = false
+          return Response.json({ success: false, errors: [{ code: 1406, message: 'already exists' }] }, { status: 409 })
+        }
+        return Response.json({
+          success: true,
+          result: {
+            id: 'cf-' + body.hostname,
+            hostname: body.hostname,
+            status: cfStatus,
+            ssl: { status: cfStatus },
+            ownership_verification: { name: '_cf-custom-hostname.' + body.hostname, value: 'verify-tok' },
+          },
+        })
+      }
+      if (method === 'GET' && url.searchParams.has('hostname')) {
+        const h = url.searchParams.get('hostname')!
+        return Response.json({ success: true, result: [{ id: 'cf-' + h, hostname: h, status: cfStatus, ssl: { status: cfStatus }, ownership_verification: { name: '_cf.' + h, value: 'v2' } }] })
+      }
+      if (method === 'GET') {
+        const id = url.pathname.split('/').pop()!
+        const h = id.replace(/^cf-/, '')
+        return Response.json({ success: true, result: { id, hostname: h, status: cfStatus, ssl: { status: cfStatus }, ownership_verification: { name: '_cf.' + h, value: 'v2' } } })
+      }
+      if (method === 'DELETE') return new Response(null, { status: 404 })
+      return new Response('unexpected', { status: 400 })
+    }) as typeof fetch,
+  })
+  const reconciled = await saas.create('dup.lembaga.or.id')
+  assert.equal(reconciled.id, 'cf-dup.lembaga.or.id')
+  assert.equal(reconciled.txtValue, 'v2')
+
+  // End-to-end API lifecycle on a node with Cloudflare for SaaS wired in.
+  const w = world()
+  try {
+    const handler = api(w.s, { stewardDid: w.admin.actor.did, situsSaas: saas, situsCnameTarget: 'situs.etnos.space' })
+    const callApi = async (token: string | null, path: string, body?: unknown) => {
+      const r = await handler(new Request(w.s.base + path, body === undefined ? { headers: token ? { authorization: 'Bearer ' + token } : {} } : { method: 'POST', headers: { ...(token ? { authorization: 'Bearer ' + token } : {}), 'content-type': 'application/json' }, body: JSON.stringify(body) }))
+      const text = await r.text()
+      let parsed: any = null
+      try { parsed = JSON.parse(text) } catch { /* HTML */ }
+      return { status: r.status, body: parsed, text }
+    }
+    w.post(w.member.actor.id, w.open.id, 'Kabar lembaga untuk domain sendiri (fixture).')
+    await callApi(w.steward.token, '/v1/groups/' + w.g.id + '/situs', { name: 'sanggar-fixture', config: config() })
+    // Refused before Situs is active.
+    assert.equal((await callApi(w.steward.token, '/v1/groups/' + w.g.id + '/situs/domain', { hostname: 'situs.sanggar.or.id' })).status, 403)
+    await callApi(w.admin.token, '/v1/groups/' + w.g.id + '/situs/active', { active: true })
+    // Unauthorized visitor/member cannot connect a domain.
+    assert.equal((await callApi(w.member.token, '/v1/groups/' + w.g.id + '/situs/domain', { hostname: 'situs.sanggar.or.id' })).status, 403)
+    // Steward connects custom domain.
+    const connected = await callApi(w.steward.token, '/v1/groups/' + w.g.id + '/situs/domain', { hostname: 'situs.sanggar.or.id' })
+    assert.equal(connected.status, 200)
+    assert.equal(connected.body.customDomain.hostname, 'situs.sanggar.or.id')
+    assert.equal(connected.body.customDomain.status, 'pending')
+    assert.equal(connected.body.customDomain.cnameTarget, 'situs.etnos.space')
+    assert.equal(connected.body.customDomain.txtValue, 'verify-tok')
+    // Another lembaga cannot hijack the same custom domain.
+    const other = w.groups.create(w.steward.actor.id, 'Yayasan Lain Fixture', 'x', 'institution', 'public')
+    await callApi(w.steward.token, '/v1/groups/' + other.id + '/situs', { name: 'yayasan-lain', config: config() })
+    await callApi(w.admin.token, '/v1/groups/' + other.id + '/situs/active', { active: true })
+    assert.equal((await callApi(w.steward.token, '/v1/groups/' + other.id + '/situs/domain', { hostname: 'situs.sanggar.or.id' })).status, 409)
+
+    // Refresh status once Cloudflare marks hostname + SSL active.
+    cfStatus = 'active'
+    const checked = await callApi(w.steward.token, '/v1/groups/' + w.g.id + '/situs/domain/check', {})
+    assert.equal(checked.status, 200)
+    assert.equal(checked.body.customDomain.status, 'active')
+
+    // Unpublished Situs: lookup finds groupId (so edge redirects to /groups/:id), /page returns 404.
+    assert.deepEqual((await callApi(null, '/v1/situs-host/situs.sanggar.or.id')).body, { groupId: w.g.id, name: 'sanggar-fixture', published: false, status: 'active' })
+    assert.equal((await callApi(null, '/v1/situs-host/situs.sanggar.or.id/page')).status, 404)
+
+    // Publish: /v1/situs-host/:host/page renders HTML with canonical https://situs.sanggar.or.id/.
+    await callApi(w.steward.token, '/v1/groups/' + w.g.id + '/situs/publish', {})
+    const html = await callApi(null, '/v1/situs-host/situs.sanggar.or.id/page')
+    assert.equal(html.status, 200)
+    assert.match(html.text, /rel="canonical" href="https:\/\/situs\.sanggar\.or\.id\/"/)
+    assert.match(html.text, /Kabar lembaga untuk domain sendiri/)
+
+    // Edge dispatcher routes custom host strictly to Situs assets and /, blocks /v1 and /.well-known, and returns null for unknown hosts.
+    const ddeps: DispatchDeps = {
+      enabled: true,
+      zone: 'etnos.space',
+      origin: 'https://etnos.space',
+      page: async () => null,
+      lembaga: async () => null,
+      customHost: {
+        lookup: async (h) => (h === 'situs.sanggar.or.id' ? { groupId: w.g.id, published: true } : h === 'draft.sanggar.or.id' ? { groupId: w.g.id, published: false } : null),
+        page: async (h) => (h === 'situs.sanggar.or.id' ? new Response('<html>custom</html>') : null),
+      },
+      css: () => new Response('css'),
+      asset: async (p) => new Response('font ' + p),
+      image: async (p) => new Response('img ' + p),
+    }
+    assert.equal(await (await dispatchSubdomain(new Request('https://situs.sanggar.or.id/'), ddeps))!.text(), '<html>custom</html>')
+    assert.equal(await (await dispatchSubdomain(new Request('https://situs.sanggar.or.id/situs/_/situs.css'), ddeps))!.text(), 'css')
+    assert.equal((await dispatchSubdomain(new Request('https://situs.sanggar.or.id/v1/me'), ddeps))!.status, 404)
+    assert.equal((await dispatchSubdomain(new Request('https://situs.sanggar.or.id/.well-known/atproto-did'), ddeps))!.status, 404)
+    assert.equal((await dispatchSubdomain(new Request('https://situs.sanggar.or.id/', { method: 'POST', body: 'x' }), ddeps))!.status, 405)
+    const draftRedirect = (await dispatchSubdomain(new Request('https://draft.sanggar.or.id/'), ddeps))!
+    assert.equal(draftRedirect.status, 302)
+    assert.equal(draftRedirect.headers.get('location'), 'https://etnos.space/groups/' + w.g.id)
+    assert.equal(await dispatchSubdomain(new Request('https://unregistered.example/'), ddeps), null, 'unknown external host falls through')
+
+    // Turning lembaga hidden-private immediately hides the custom domain everywhere.
+    w.s.run("UPDATE groups SET visibility='hidden-private' WHERE id=?", w.g.id)
+    assert.equal((await callApi(null, '/v1/situs-host/situs.sanggar.or.id')).status, 404)
+    assert.equal((await callApi(null, '/v1/situs-host/situs.sanggar.or.id/page')).status, 404)
+    w.s.run("UPDATE groups SET visibility='public' WHERE id=?", w.g.id)
+
+    // Remove custom domain cleanly.
+    const removed = await callApi(w.steward.token, '/v1/groups/' + w.g.id + '/situs/domain/remove', {})
+    assert.equal(removed.status, 200)
+    assert.equal(removed.body.customDomain, null)
+    assert.equal((await callApi(null, '/v1/situs-host/situs.sanggar.or.id')).status, 404)
+    assert.ok(cfCalls.some((c) => c.startsWith('DELETE ')))
+  } finally {
+    w.s.close()
+  }
+})
+
+

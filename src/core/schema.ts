@@ -872,6 +872,23 @@ CREATE TABLE IF NOT EXISTS silsilah_attestations(
  signer_id TEXT NOT NULL REFERENCES actors(id), created INTEGER NOT NULL, withdrawn INTEGER
 );
 CREATE INDEX IF NOT EXISTS silsilah_attestations_subject ON silsilah_attestations(subject);
+`,`
+-- Custom domains for Situs (Cloudflare for SaaS custom hostnames, src/situs/situs-domains.ts).
+-- One hostname maps to at most one public lembaga's Situs.
+CREATE TABLE IF NOT EXISTS situs_domains(
+ group_id TEXT PRIMARY KEY REFERENCES groups(id),
+ hostname TEXT NOT NULL UNIQUE,
+ cf_id TEXT,
+ status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','active','error')),
+ ssl_status TEXT NOT NULL DEFAULT 'pending',
+ txt_name TEXT NOT NULL DEFAULT '',
+ txt_value TEXT NOT NULL DEFAULT '',
+ error TEXT NOT NULL DEFAULT '',
+ created INTEGER NOT NULL,
+ updated INTEGER NOT NULL,
+ updated_by TEXT NOT NULL REFERENCES actors(id)
+);
+CREATE INDEX IF NOT EXISTS situs_domains_hostname ON situs_domains(hostname);
 `]
 
 export const schemaVersion=migrations.length

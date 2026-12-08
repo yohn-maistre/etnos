@@ -21,6 +21,7 @@
   type Block = { id: string; type: string; title?: string; text?: string; image?: 'cover' | 'logo' | 'none'; limit?: number; images?: string[] }
   type Config = { version: 1; name?: string; template: string; theme: { primary: string; accent: string; fonts: string }; navigation?: { block: string; label: string }[]; blocks: Block[] }
   type Picture = { id: string; alt: string; width: number; height: number; url: string; post_id: string }
+  type CustomDomain = { hostname: string; status: 'pending' | 'active' | 'error'; sslStatus: string; txtName: string; txtValue: string; error: string; cnameTarget: string; updated: number }
   type State = {
     group: { id: string; title: string }
     name: string | null
@@ -30,6 +31,9 @@
     saved: boolean
     active: boolean
     published: number | null
+    customDomain?: CustomDomain | null
+    customDomainConfigured?: boolean
+    cnameTarget?: string
     versions: { version: number; name: string; created: number; by: string }[]
     canManage: boolean
     canActivate: boolean
@@ -51,6 +55,7 @@
   // The form, a copy of the server state until Simpan draf.
   let name = $state(''),
     renameValue = $state(''),
+    domainInput = $state(''),
     nameCheck = $state<{ state: 'idle' | 'checking' | 'available' | 'taken' | 'error'; reason?: string }>({ state: 'idle' }),
     template = $state('editorial'),
     primary = $state('hutan'),
@@ -75,6 +80,7 @@
     const d = s.draft
     name = s.name ?? s.suggestedName
     renameValue = s.name ?? s.suggestedName
+    domainInput = s.customDomain?.hostname ?? ''
     nameCheck = { state: 'idle' }
     template = d.template
     primary = d.theme.primary
@@ -199,6 +205,21 @@
       frameKey++
       notify(m.se_renamed())
     })
+  const connectDomain = () =>
+    run(async () => {
+      fill(await request<State>('/v1/groups/' + groupId + '/situs/domain', { hostname: domainInput.trim().toLowerCase() }))
+      notify(m.se_domain_connected())
+    })
+  const checkDomain = () =>
+    run(async () => {
+      fill(await request<State>('/v1/groups/' + groupId + '/situs/domain/check', {}))
+      notify(m.se_domain_checked())
+    })
+  const removeDomain = () =>
+    run(async () => {
+      fill(await request<State>('/v1/groups/' + groupId + '/situs/domain/remove', {}))
+      notify(m.se_domain_removed())
+    })
   const restore = (version: number) =>
     run(async () => {
       fill(await request<State>('/v1/groups/' + groupId + '/situs/restore', { version }))
@@ -266,7 +287,14 @@
         <span class="se-status" class:live={!!st.published}>{status}</span>
       </div>
       <p class="se-lede">{m.se_lede()}</p>
-      {#if st.published && st.name}<a class="se-address" href={'/situs/' + st.name} target="_blank" rel="noreferrer"><Globe size={15} aria-hidden="true" />{st.name}.{rootHost}<ExternalLink size={13} aria-hidden="true" /></a>{/if}
+      {#if st.published && st.name}
+        <div class="se-links">
+          <a class="se-address" href={'/situs/' + st.name} target="_blank" rel="noreferrer"><Globe size={15} aria-hidden="true" />{st.name}.{rootHost}<ExternalLink size={13} aria-hidden="true" /></a>
+          {#if st.customDomain?.status === 'active'}
+            <a class="se-address" href={'https://' + st.customDomain.hostname + '/'} target="_blank" rel="noreferrer"><Globe size={15} aria-hidden="true" />{st.customDomain.hostname}<ExternalLink size={13} aria-hidden="true" /></a>
+          {/if}
+        </div>
+      {/if}
     </header>
 
     {#if st.canActivate}
@@ -327,6 +355,40 @@
             {/if}
             <p class="se-hint">{st.active ? m.se_name_locked() : m.se_name_hint({ address: (cleanName || 'nama') + '.' + rootHost })}</p>
           </section>
+
+          {#if st.saved}
+            <section class="se-sec" aria-labelledby={uid + '-dom'}>
+              <h2 id={uid + '-dom'}>{m.se_domain_title()}</h2>
+              <p class="se-hint">{m.se_domain_hint()}</p>
+              <div class="se-op-rename-row">
+                <Input id={uid + '-domain'} aria-label={m.se_domain_title()} bind:value={domainInput} placeholder={m.se_domain_placeholder()} disabled={!st.active || busy} autocomplete="off" spellcheck="false" />
+                <Button variant="outline" size="sm" disabled={!st.active || busy || !domainInput.trim()} onclick={connectDomain}>{m.se_domain_connect()}</Button>
+              </div>
+              {#if st.customDomain}
+                {@const cd = st.customDomain}
+                <div class="se-domain-card">
+                  <div class="se-op-row">
+                    <strong>{cd.hostname}</strong>
+                    <span class="se-status" class:live={cd.status === 'active'}>
+                      {cd.status === 'active' ? m.se_domain_status_active() : cd.status === 'error' ? m.se_domain_status_error() : m.se_domain_status_pending()}
+                    </span>
+                  </div>
+                  {#if cd.error}<p class="se-problem" role="alert">{cd.error}</p>{/if}
+                  {#if !st.customDomainConfigured}<p class="se-hint">{m.se_domain_unconfigured()}</p>{/if}
+                  <div class="se-dns">
+                    <span class="se-label">{m.se_domain_dns_title()}</span>
+                    <p class="se-hint">{m.se_domain_dns_cname({ host: cd.hostname, target: cd.cnameTarget })}</p>
+                    {#if cd.txtName && cd.txtValue}<p class="se-hint">{m.se_domain_dns_txt({ name: cd.txtName, value: cd.txtValue })}</p>{/if}
+                    <p class="se-hint">{m.se_domain_apex_note()}</p>
+                  </div>
+                  <div class="se-add-row">
+                    {#if st.customDomainConfigured}<Button variant="outline" size="sm" disabled={busy} onclick={checkDomain}>{m.se_domain_check()}</Button>{/if}
+                    <Button variant="ghost" size="sm" disabled={busy} onclick={removeDomain}>{m.se_domain_remove()}</Button>
+                  </div>
+                </div>
+              {/if}
+            </section>
+          {/if}
 
           <section class="se-sec" aria-labelledby={uid + '-look'}>
             <h2 id={uid + '-look'}>{m.se_look()}</h2>
@@ -473,7 +535,10 @@
   .se-status { display: inline-flex; align-items: center; min-height: 28px; padding: 0 12px; border-radius: var(--r-pill); background: color-mix(in oklab, var(--foreground) 6%, transparent); font-size: 13px; font-weight: 600; color: var(--muted-foreground); }
   .se-status.live { background: color-mix(in oklab, var(--brand) 14%, transparent); color: var(--foreground); }
   .se-lede { margin: 0; font-size: 15px; line-height: 1.55; max-width: 64ch; color: color-mix(in oklab, var(--foreground) 82%, transparent); }
+  .se-links { display: flex; flex-wrap: wrap; gap: 8px 16px; }
   .se-address { display: inline-flex; align-items: center; gap: 6px; width: fit-content; font-size: 14.5px; font-weight: 600; color: var(--foreground); text-underline-offset: 3px; }
+  .se-domain-card { display: grid; gap: 10px; padding: 14px 16px; border-radius: var(--r-card); background: color-mix(in oklab, var(--foreground) 3%, transparent); box-shadow: inset 0 0 0 1px var(--border); }
+  .se-dns { display: grid; gap: 4px; }
   .se-operator { display: grid; gap: 12px; padding: 14px 16px; margin-bottom: 16px; border-radius: var(--r-card); background: color-mix(in oklab, var(--foreground) 3%, transparent); box-shadow: inset 0 0 0 1px var(--border); }
   .se-op-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
   .se-op-rename { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border); }

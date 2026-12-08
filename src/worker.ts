@@ -21,9 +21,10 @@ import {ModelError,type Models} from './aksara/models.ts'
 import {Events} from './events/events.ts'
 import {vapidKeys} from './accounts/web-push.ts'
 import {BACKUP_EVERY_MS,BACKUP_KEEP_DAYS,backupFileName,backupId,backupKey,backupRows,decodeBackup,encodeBackup,exportNode,importNode,nodeIsEmpty,moveTokenMatches} from './ops/node-backup.ts'
+import {cloudflareSaas} from './situs/situs-domains.ts'
 
 /** Settings by their ETNOS_ names (env.ts), plus the optional ones the generated Env type does not list. */
-type Settings=EtnosEnv<Cloudflare.Env>&{ETNOS_VAPID_PUBLIC_KEY?:string;ETNOS_VAPID_PRIVATE_KEY?:string;ETNOS_VAPID_SUBJECT?:string;ETNOS_ACCOUNT_HOST?:string;ETNOS_RESIDENT_DAILY_CALLS?:string;ETNOS_MODEL_KEY?:string;ETNOS_RESTORE_TOKEN?:string;ETNOS_MOVE_TOKEN_SHA256?:string;NODE_BACKUPS?:R2Bucket}
+type Settings=EtnosEnv<Cloudflare.Env>&{ETNOS_VAPID_PUBLIC_KEY?:string;ETNOS_VAPID_PRIVATE_KEY?:string;ETNOS_VAPID_SUBJECT?:string;ETNOS_ACCOUNT_HOST?:string;ETNOS_RESIDENT_DAILY_CALLS?:string;ETNOS_MODEL_KEY?:string;ETNOS_RESTORE_TOKEN?:string;ETNOS_MOVE_TOKEN_SHA256?:string;ETNOS_CF_ZONE_ID?:string;ETNOS_CF_CUSTOM_HOSTNAMES_TOKEN?:string;ETNOS_SITUS_CNAME_TARGET?:string;NODE_BACKUPS?:R2Bucket}
 type BackupInfo={id:string;size:number;created:number;rows:number}
 
 export class StrataNode extends DurableObject<Cloudflare.Env> {
@@ -118,6 +119,10 @@ export class StrataNode extends DurableObject<Cloudflare.Env> {
           this.writeGuard=r=>auth.writeGuard(r)
           this.principalOf=r=>auth.principal(r)
           const plantNetKey=()=>this.serviceKey('plantnet')
+          const cfZoneId=env.ETNOS_CF_ZONE_ID?.trim()||''
+          const cfToken=env.ETNOS_CF_CUSTOM_HOSTNAMES_TOKEN?.trim()||''
+          const situsSaas=cfZoneId&&cfToken?cloudflareSaas({zoneId:cfZoneId,apiToken:cfToken}):undefined
+          const situsCnameTarget=env.ETNOS_SITUS_CNAME_TARGET?.trim()||undefined
           const accountHost=(env as {ETNOS_ACCOUNT_HOST?:string}).ETNOS_ACCOUNT_HOST?.trim().replace(/\/+$/,'')||''
           const handleTaken=accountHost?async(label:string):Promise<boolean|null>=>{
             try{
@@ -132,7 +137,7 @@ export class StrataNode extends DurableObject<Cloudflare.Env> {
               return null
             }catch{return null}
           }:undefined
-          const handler=api(core,{models,newsFetcher,researchFetcher:fetch,voiceBucket,transcribeVoice,embedTexts,splatWorkerUrl,splatSecret,plantNetKey,handleTaken,sourceFetcher:acquire,residentProvider,residentBudget:budget,modelRoute:modelRoute(env as unknown as ModelEnv),sources:sourceOrigins,agentAccess:access,decisions:workerDecisions(env),runtime:'cloudflare-durable-object',catalogue:env.ETNOS_CATALOGUE,authMode:'atproto',enrollmentMode,stewardDid:env.ETNOS_STEWARD_DID,principal:r=>auth.principal(r),writeGuard:r=>auth.writeGuard(r)})
+          const handler=api(core,{models,newsFetcher,researchFetcher:fetch,voiceBucket,transcribeVoice,embedTexts,splatWorkerUrl,splatSecret,plantNetKey,handleTaken,situsSaas,situsCnameTarget,sourceFetcher:acquire,residentProvider,residentBudget:budget,modelRoute:modelRoute(env as unknown as ModelEnv),sources:sourceOrigins,agentAccess:access,decisions:workerDecisions(env),runtime:'cloudflare-durable-object',catalogue:env.ETNOS_CATALOGUE,authMode:'atproto',enrollmentMode,stewardDid:env.ETNOS_STEWARD_DID,principal:r=>auth.principal(r),writeGuard:r=>auth.writeGuard(r)})
           this.handle=async request=>(await routes(request))??(await auth.route(request))??handler(request)
         }
       }else {const plantNetKey=()=>this.serviceKey('plantnet'),access=new AgentAccess(core),routes=agentRoutes(core,access),handler=api(core,{models,newsFetcher,researchFetcher:fetch,voiceBucket,transcribeVoice,embedTexts,splatWorkerUrl,splatSecret,plantNetKey,sourceFetcher:acquire,residentProvider,residentBudget:budget,modelRoute:modelRoute(env as unknown as ModelEnv),sources:sourceOrigins,agentAccess:access,runtime:'cloudflare-durable-object',catalogue:env.ETNOS_CATALOGUE});this.resident=new Resident(core,access,residentProvider,undefined,autoDeps);this.resident.budget=budget;this.discovery=acquire?new Discovery(core,acquire):undefined;this.sourceOperatorAllowed=()=>true;this.operatorOf=()=>true;this.isOperator=()=>true;this.writeGuard=()=>{};this.handle=async r=>(await routes(r))??handler(r)}

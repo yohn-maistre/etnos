@@ -39,7 +39,7 @@ export default {
     // arrive on the Worker's workers.dev name. It carries the one-time restore token, which the node checks.
     if(url.pathname==='/v1/ops/restore'&&request.method==='POST'&&request.headers.get('authorization')?.startsWith('Bearer ')&&url.origin!==config.ETNOS_ORIGIN&&url.hostname.endsWith('.workers.dev'))
       return backend.fetch(new Request(config.ETNOS_ORIGIN+'/v1/ops/restore',request),env)
-    // <name>.etnos.space for Situs and handles: off unless the owner sets ETNOS_SITUS_SUBDOMAINS=on and adds the route.
+    // <name>.etnos.space and custom domains for Situs and handles: off unless ETNOS_SITUS_SUBDOMAINS=on.
     if(url.origin!==config.ETNOS_ORIGIN){
       const anonymous=(path:string)=>backend.fetch(new Request(config.ETNOS_ORIGIN+path),env)
       const sub=await dispatchSubdomain(request,{
@@ -47,6 +47,10 @@ export default {
         identity:env.IDENTITY_HOST?r=>env.IDENTITY_HOST!.fetch(r):undefined,
         page:async name=>{const r=await anonymous('/v1/situs/'+name+'/page?alamat=sub');return r.ok?situsHeaders(r):null},
         lembaga:async name=>{try{return (await boundedJSON(await anonymous('/v1/situs/'+name))).groupId as string}catch{return null}},
+        customHost:{
+          lookup:async host=>{try{return await boundedJSON(await anonymous('/v1/situs-host/'+encodeURIComponent(host))) as {groupId:string;published:boolean}}catch{return null}},
+          page:async host=>{const r=await anonymous('/v1/situs-host/'+encodeURIComponent(host)+'/page');return r.ok?situsHeaders(r):null},
+        },
         css:situsStyle,
         asset:path=>env.ASSETS.fetch(new Request(config.ETNOS_ORIGIN+path)),
         image:path=>anonymous(path),

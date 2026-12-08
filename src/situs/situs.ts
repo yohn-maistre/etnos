@@ -26,6 +26,7 @@ import { checkHandle } from '../../packages/pds/src/host/handles.ts'
 import situsSchema from '../../schemas/situs.schema.json' with { type: 'json' }
 import lembagaSchema from '../../schemas/lembaga.schema.json' with { type: 'json' }
 import { BLOCK_LABELS, BLOCK_TYPES, FONTS, PALETTE, TEMPLATES, type BlockType, type FontId, type TemplateId } from './situs-theme.ts'
+import { checkCustomHostname, type CfCustomHostname, type CfSaasClient, type CustomDomainStatus } from './situs-domains.ts'
 
 // situs.yaml and lembaga.yaml as types (the JSON Schemas in schemas/ are the rule; these follow them).
 export type SitusBlock =
@@ -88,6 +89,8 @@ export type SitusPage = { name: string; config: SitusConfig; snapshot: Snapshot;
 
 type Row = { group_id: string; name: string; draft: string; active: number; activated_by: string | null; activated: number | null; published: number | null; updated: number; updated_by: string }
 type VersionRow = { group_id: string; version: number; name: string; situs: string; lembaga: string; snapshot: string; created: number; created_by: string }
+type DomainRow = { group_id: string; hostname: string; cf_id: string | null; status: CustomDomainStatus; ssl_status: string; txt_name: string; txt_value: string; error: string; created: number; updated: number; updated_by: string }
+export type CustomDomainView = { hostname: string; status: CustomDomainStatus; sslStatus: string; txtName: string; txtValue: string; error: string; cnameTarget: string; updated: number }
 type EntryTitle = (slug: string) => string | null
 
 const MAX_VERSIONS_LISTED = 20
@@ -96,6 +99,10 @@ export const SITUS_ZONE = 'etnos.space'
 export type SitusOptions = {
   /** Check whether the identity host already holds `<label>.<zone>` (true = taken, false = free, null = host unreachable). */
   handleTaken?: (label: string) => Promise<boolean | null>
+  /** Cloudflare for SaaS Custom Hostnames adapter (configured when ETNOS_CF_ZONE_ID + ETNOS_CF_CUSTOM_HOSTNAMES_TOKEN are set). */
+  saas?: CfSaasClient
+  /** DNS CNAME target shown to stewards connecting a custom domain (default situs.<zone>). */
+  cnameTarget?: string
   zone?: string
 }
 const GENERIC_ORG_WORDS = new Set([
@@ -173,17 +180,37 @@ export class Situs {
   private lembaga: Lembaga
   private kios: Kios
   private handleTaken?: (label: string) => Promise<boolean | null>
+  private saas?: CfSaasClient
   private zone: string
+  private cnameTarget: string
   constructor(store: EtnosCore, groups: Groups, lembaga: Lembaga, kios: Kios, opts: SitusOptions = {}) {
     this.s = store
     this.groups = groups
     this.lembaga = lembaga
     this.kios = kios
     this.handleTaken = opts.handleTaken
+    this.saas = opts.saas
     this.zone = opts.zone ?? SITUS_ZONE
+    this.cnameTarget = opts.cnameTarget ?? 'situs.' + this.zone
   }
   private row(groupId: string) {
     return this.s.get<Row>('SELECT * FROM situs WHERE group_id=?', groupId)
+  }
+  private domainRow(groupId: string) {
+    return this.s.get<DomainRow>('SELECT * FROM situs_domains WHERE group_id=?', groupId)
+  }
+  private domainView(d: DomainRow | undefined): CustomDomainView | null {
+    if (!d) return null
+    return {
+      hostname: d.hostname,
+      status: d.status,
+      sslStatus: d.ssl_status,
+      txtName: d.txt_name,
+      txtValue: d.txt_value,
+      error: d.error,
+      cnameTarget: this.cnameTarget,
+      updated: d.updated,
+    }
   }
   private operator(actorId: string | undefined) {
     if (!actorId) return false
@@ -435,6 +462,9 @@ export class Situs {
       saved: !!r,
       active: !!r?.active,
       published: r?.published ?? null,
+      customDomain: this.domainView(this.domainRow(groupId)),
+      customDomainConfigured: !!this.saas,
+      cnameTarget: this.cnameTarget,
       versions: versions.map((v) => ({ ...v, by: this.s.get<{ name: string }>('SELECT name FROM actors WHERE id=?', v.created_by)?.name ?? '' })),
       canManage: this.canManage(actorId, groupId),
       canActivate: operator,
@@ -589,20 +619,130 @@ export class Situs {
     return this.save(actorId, groupId, { config: JSON.parse(v!.situs) })
   }
 
+  // Custom domains (Cloudflare for SaaS Custom Hostnames, Wave B2)
+
+  private requireDomainManager(actorId: string, groupId: string) {
+    if (!this.operator(actorId)) this.requireSteward(actorId, groupId)
+    else if (this.groups.group(groupId).visibility !== 'public') throw new Fault(400, 'Situs hanya untuk lembaga publik.')
+  }
+  /** Connect or replace a custom domain for an active public Situs. Registers with Cloudflare for SaaS when configured. */
+  async connectCustomDomain(actorId: string, groupId: string, hostname: unknown) {
+    this.requireDomainManager(actorId, groupId)
+    const r = this.row(groupId)
+    if (!r) throw new Fault(409, 'Simpan draf situs lebih dulu.')
+    if (!r.active) throw new Fault(403, 'Situs harus diaktifkan oleh pengelola ETNOS sebelum menghubungkan domain sendiri.')
+    const checked = checkCustomHostname(hostname, this.zone)
+    if (!checked.ok) throw new Fault(400, checked.reason)
+    const held = this.s.get<{ group_id: string }>('SELECT group_id FROM situs_domains WHERE hostname=?', checked.hostname)
+    if (held && held.group_id !== groupId) throw new Fault(409, 'Domain ini sudah dipakai oleh lembaga lain.')
+    const prev = this.domainRow(groupId)
+    let remote: CfCustomHostname | null = null
+    if (this.saas) {
+      remote = prev && prev.hostname === checked.hostname && prev.cf_id
+        ? (await this.saas.lookup(prev.cf_id, checked.hostname)) ?? (await this.saas.create(checked.hostname))
+        : await this.saas.create(checked.hostname)
+    }
+    const now = this.s.clock()
+    this.s.tx(() => {
+      // Re-check visibility & active inside the write tx before committing.
+      this.requireDomainManager(actorId, groupId)
+      const latest = this.row(groupId)
+      if (!latest?.active) throw new Fault(403, 'Situs harus diaktifkan oleh pengelola ETNOS sebelum menghubungkan domain sendiri.')
+      const taken = this.s.get<{ group_id: string }>('SELECT group_id FROM situs_domains WHERE hostname=?', checked.hostname)
+      if (taken && taken.group_id !== groupId) throw new Fault(409, 'Domain ini sudah dipakai oleh lembaga lain.')
+      this.s.run(
+        `INSERT INTO situs_domains(group_id,hostname,cf_id,status,ssl_status,txt_name,txt_value,error,created,updated,updated_by)
+         VALUES(?,?,?,?,?,?,?,?,?,?,?)
+         ON CONFLICT(group_id) DO UPDATE SET hostname=excluded.hostname,cf_id=excluded.cf_id,status=excluded.status,ssl_status=excluded.ssl_status,txt_name=excluded.txt_name,txt_value=excluded.txt_value,error=excluded.error,updated=excluded.updated,updated_by=excluded.updated_by`,
+        groupId,
+        checked.hostname,
+        remote?.id ?? null,
+        remote?.status ?? 'pending',
+        remote?.sslStatus ?? 'pending',
+        remote?.txtName ?? '',
+        remote?.txtValue ?? '',
+        remote?.error ?? '',
+        now,
+        now,
+        actorId,
+      )
+      this.s.audit(actorId, 'situs.domain.set', `${groupId}:${checked.hostname}`)
+    })
+    if (this.saas && prev?.cf_id && prev.cf_id !== remote?.id) {
+      await this.saas.remove(prev.cf_id).catch(() => {})
+    }
+    return this.state(actorId, groupId)
+  }
+  /** Refresh verification and TLS certificate state from Cloudflare for SaaS. */
+  async checkCustomDomain(actorId: string, groupId: string) {
+    this.requireDomainManager(actorId, groupId)
+    const row = this.domainRow(groupId) ?? missing()
+    if (!this.saas) return this.state(actorId, groupId)
+    const remote = (await this.saas.lookup(row.cf_id, row.hostname)) ?? (await this.saas.create(row.hostname))
+    const now = this.s.clock()
+    this.s.tx(() => {
+      this.s.run(
+        'UPDATE situs_domains SET cf_id=?,status=?,ssl_status=?,txt_name=?,txt_value=?,error=?,updated=?,updated_by=? WHERE group_id=?',
+        remote.id || row.cf_id,
+        remote.status,
+        remote.sslStatus,
+        remote.txtName,
+        remote.txtValue,
+        remote.error,
+        now,
+        actorId,
+        groupId,
+      )
+    })
+    return this.state(actorId, groupId)
+  }
+  /** Disconnect a custom domain (removes it from Cloudflare for SaaS when configured). */
+  async removeCustomDomain(actorId: string, groupId: string) {
+    this.requireDomainManager(actorId, groupId)
+    const row = this.domainRow(groupId)
+    if (!row) return this.state(actorId, groupId)
+    if (this.saas && row.cf_id) await this.saas.remove(row.cf_id)
+    this.s.tx(() => {
+      this.s.run('DELETE FROM situs_domains WHERE group_id=?', groupId)
+      this.s.audit(actorId, 'situs.domain.remove', `${groupId}:${row.hostname}`)
+    })
+    return this.state(actorId, groupId)
+  }
+
   // Reading
 
   /** The group id behind an address name, if any lembaga holds it. */
   byName(name: string) {
     return this.s.get<{ group_id: string; published: number | null }>('SELECT group_id,published FROM situs WHERE name=?', name) ?? null
   }
+  /** The public lembaga behind a registered custom hostname (private lembaga return null). */
+  byCustomHost(hostname: string) {
+    const h = hostname.trim().toLowerCase().replace(/:\d+$/, '')
+    const row = this.s.get<{ group_id: string; name: string; published: number | null; status: CustomDomainStatus }>(
+      'SELECT d.group_id, s.name, s.published, d.status FROM situs_domains d JOIN situs s ON s.group_id=d.group_id WHERE d.hostname=?',
+      h,
+    )
+    if (!row) return null
+    if (this.groups.group(row.group_id).visibility !== 'public') return null
+    return row
+  }
   /** For the lembaga page: the address of a published Situs, and the state for stewards. */
   info(actorId: string | undefined, groupId: string) {
     const g = this.groups.group(groupId)
     if (g.visibility !== 'public' && !this.groups.role(actorId, groupId)) missing()
     const r = this.row(groupId)
+    const d = this.domainRow(groupId)
     const manage = this.canManage(actorId, groupId) || this.operator(actorId)
-    if (!r) return { name: null, published: false, active: false, saved: false, canManage: manage }
-    return { name: r.published || manage ? r.name : null, published: !!r.published && g.visibility === 'public', active: manage ? !!r.active : undefined, saved: manage ? true : undefined, canManage: manage }
+    if (!r) return { name: null, published: false, active: false, saved: false, canManage: manage, customDomain: null }
+    const pub = !!r.published && g.visibility === 'public'
+    return {
+      name: r.published || manage ? r.name : null,
+      published: pub,
+      active: manage ? !!r.active : undefined,
+      saved: manage ? true : undefined,
+      canManage: manage,
+      customDomain: d && (manage || (pub && d.status === 'active')) ? d.hostname : null,
+    }
   }
   /**
    * A page by address name. The published version for everyone; `draft` shows the saved draft, collected now, to
@@ -619,6 +759,12 @@ export class Situs {
     if (!r.published) missing()
     const v = this.s.get<VersionRow>('SELECT * FROM situs_versions WHERE group_id=? AND version=?', r.group_id, r.published) ?? missing()
     return { name: r.name, config: JSON.parse(v.situs) as SitusConfig, snapshot: this.live(r.group_id, JSON.parse(v.snapshot) as Snapshot), version: v.version, published: v.created, draft: false }
+  }
+  /** Published Situs page served on a lembaga's own custom hostname (never drafts, never private lembaga). */
+  pageByHost(hostname: string): SitusPage {
+    const found = this.byCustomHost(hostname)
+    if (!found || !found.published) missing()
+    return this.page(found!.name)
   }
 
   // Export

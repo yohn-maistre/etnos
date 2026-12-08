@@ -37,6 +37,7 @@ import { Voice, type VoiceBucket } from '../posts/voice.ts'
 import { AtSpaces } from '../community/spaces.ts'
 import { Captures3d } from '../knowledge/captures.ts'
 import { Saluran } from '../knowledge/saluran.ts'
+import type { CfSaasClient } from '../situs/situs-domains.ts'
 import { PetaKata, seedSource } from '../kamus/peta-kata.ts'
 import { withSuku } from '../knowledge/suku.ts'
 import { LocalContexts } from '../knowledge/local-contexts.ts'
@@ -91,7 +92,7 @@ const string = (v: unknown) => { if (typeof v !== 'string') throw new Fault(400,
 export function json(code: number, data: unknown) {
   return Response.json(data,{status:code,headers:{'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}})
 }
-export type ApiOptions={models?:()=>Promise<Models|undefined>;newsFetcher?:typeof fetch;researchFetcher?:typeof fetch;voiceBucket?:VoiceBucket;transcribeVoice?:(bytes:Uint8Array,mime:string)=>Promise<string>;embedTexts?:Embedder;splatWorkerUrl?:string;splatSecret?:string;plantNetKey?:()=>Promise<string|undefined>|string|undefined;saluranFetcher?:typeof fetch;handleTaken?:(label:string)=>Promise<boolean|null>;sourceFetcher?:SourceFetcher;residentProvider?:ResidentProvider;residentBudget?:ResidentBudget;modelRoute?:{keyless:string|null;keyed:{host:string;fast:string;synthesis:string}|null};agentAccess?:AgentAccess;decisions?:DecisionProvider;custodyFixture?:boolean;sources?:string[];runtime?:string;stewardDid?:string;catalogue?:string;authMode?:'atproto'|'local';enrollmentMode?:'open'|'invite'|'closed';principal?:(request:Request)=>Actor|undefined;writeGuard?:(request:Request)=>void}
+export type ApiOptions={models?:()=>Promise<Models|undefined>;newsFetcher?:typeof fetch;researchFetcher?:typeof fetch;voiceBucket?:VoiceBucket;transcribeVoice?:(bytes:Uint8Array,mime:string)=>Promise<string>;embedTexts?:Embedder;splatWorkerUrl?:string;splatSecret?:string;plantNetKey?:()=>Promise<string|undefined>|string|undefined;saluranFetcher?:typeof fetch;handleTaken?:(label:string)=>Promise<boolean|null>;situsSaas?:CfSaasClient;situsCnameTarget?:string;sourceFetcher?:SourceFetcher;residentProvider?:ResidentProvider;residentBudget?:ResidentBudget;modelRoute?:{keyless:string|null;keyed:{host:string;fast:string;synthesis:string}|null};agentAccess?:AgentAccess;decisions?:DecisionProvider;custodyFixture?:boolean;sources?:string[];runtime?:string;stewardDid?:string;catalogue?:string;authMode?:'atproto'|'local';enrollmentMode?:'open'|'invite'|'closed';principal?:(request:Request)=>Actor|undefined;writeGuard?:(request:Request)=>void}
 export function api(store: EtnosCore, options: ApiOptions = {}) {
   const agents=options.agentAccess??new AgentAccess(store,{stewardDid:options.stewardDid})
   const forum=new Forum(store)
@@ -116,7 +117,7 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
   const requests=new AksaraRequests(store,groups)
   const translations=new PostTranslations(store)
   const events=new Events(store,groups,forum)
-  const lembaga=new Lembaga(store,groups),kios=new Kios(store,groups),situs=new Situs(store,groups,lembaga,kios,{handleTaken:options.handleTaken})
+  const lembaga=new Lembaga(store,groups),kios=new Kios(store,groups),situs=new Situs(store,groups,lembaga,kios,{handleTaken:options.handleTaken,saas:options.situsSaas,cnameTarget:options.situsCnameTarget})
   const tentang=new Tentang(store),entryCat=()=>entryCatalogue(entrySource())
   const entrySource=()=>storeSource({store,groups,wiki,model,datasets,kamus,seed:withSuku(knowledgeSeed as KnowledgeSeed),catalogue:options.catalogue,localNames:id=>ask.localNames(id),lembaga,kios,events})
   const operatorReports=new OperatorReports(store,groups)
@@ -248,6 +249,18 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
           const base=new URL(store.base),canonical=url.searchParams.get('alamat')==='sub'?base.protocol+'//'+page.name+'.'+base.host+'/':store.base+'/situs/'+page.name
           const html=renderSitus(page,{origin:store.base,canonical,siteName:siteName(),styleVersion:SITUS_STYLE_VERSION})
           return new Response(html,{headers:{'content-type':'text/html; charset=utf-8','cache-control':draft?'private, no-store':'public, max-age=60','x-content-type-options':'nosniff','referrer-policy':'strict-origin-when-cross-origin',...(draft?{'x-robots-tag':'noindex, nofollow'}:{})}})
+        }
+        else if(parts.length===3&&parts[1]==='situs-host'){
+          const host=decodeURIComponent(parts[2]).toLowerCase()
+          const found=situs.byCustomHost(host)
+          if(!found)throw new Fault(404,'Not found')
+          result={groupId:found.group_id,name:found.name,published:!!found.published,status:found.status}
+        }
+        else if(parts.length===4&&parts[1]==='situs-host'&&parts[3]==='page'){
+          const host=decodeURIComponent(parts[2]).toLowerCase()
+          const page=situs.pageByHost(host)
+          const html=renderSitus(page,{origin:store.base,canonical:'https://'+host+'/',siteName:siteName(),styleVersion:SITUS_STYLE_VERSION})
+          return new Response(html,{headers:{'content-type':'text/html; charset=utf-8','cache-control':'public, max-age=60','x-content-type-options':'nosniff','referrer-policy':'strict-origin-when-cross-origin'}})
         }
         // Requests between organisations
         else if(parts.length===4&&parts[1]==='groups'&&parts[3]==='requests')result=url.searchParams.get('direction')==='out'?requests.outgoing(authenticated(),parts[2]):requests.incoming(authenticated(),parts[2])
@@ -465,6 +478,9 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
       else if(parts.length===5&&parts[1]==='groups'&&parts[3]==='situs'&&parts[4]==='unpublish')result=situs.unpublish(caller,parts[2])
       else if(parts.length===5&&parts[1]==='groups'&&parts[3]==='situs'&&parts[4]==='active'){if(typeof b.active!=='boolean')throw new Fault(400,'Boolean required');result=situs.setActive(caller,parts[2],b.active)}
       else if(parts.length===5&&parts[1]==='groups'&&parts[3]==='situs'&&parts[4]==='restore')result=situs.restore(caller,parts[2],Number(b.version))
+      else if(parts.length===5&&parts[1]==='groups'&&parts[3]==='situs'&&parts[4]==='domain')result=await situs.connectCustomDomain(caller,parts[2],b.hostname)
+      else if(parts.length===6&&parts[1]==='groups'&&parts[3]==='situs'&&parts[4]==='domain'&&parts[5]==='check')result=await situs.checkCustomDomain(caller,parts[2])
+      else if(parts.length===6&&parts[1]==='groups'&&parts[3]==='situs'&&parts[4]==='domain'&&parts[5]==='remove')result=await situs.removeCustomDomain(caller,parts[2])
       else if(parts.length===4&&parts[1]==='communities'&&parts[3]==='group')result=b.groupId===null?groups.unbind(caller,parts[2]):(groups.bind(caller,string(b.groupId),parts[2]),groups.communityGroup(caller,parts[2]))
       else if(path==='/v1/groups')result=groups.create(caller,string(b.title),string(b.description),string(b.kind) as Group['kind'],string(b.visibility) as Group['visibility'])
       else if(parts.length===4&&parts[1]==='groups'&&parts[3]==='members'){

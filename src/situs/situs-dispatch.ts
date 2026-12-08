@@ -32,10 +32,22 @@ export type DispatchDeps = {
   asset: (path: string) => Promise<Response>
   /** An anonymous read of a public image path (/v1/media/<id> or /v1/groups/<id>/logo). */
   image: (path: string) => Promise<Response>
+  /** External custom domain lookup & page render (Cloudflare for SaaS, Wave B2). Returns null for unregistered hosts. */
+  customHost?: {
+    lookup: (host: string) => Promise<{ groupId: string; published: boolean } | null>
+    page: (host: string) => Promise<Response | null>
+  }
 }
 
 const text = (status: number, body: string, headers: Record<string, string> = {}) =>
   new Response(body, { status, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...headers } })
+
+function serveSitusAsset(path: string, deps: DispatchDeps): Promise<Response> | Response | null {
+  if (path === SITUS_STYLE_PATH) return deps.css()
+  if (/^\/fonts\/situs\/[a-z0-9-]+\.woff2$/.test(path)) return deps.asset(path)
+  if (/^\/v1\/media\/[0-9a-f-]{36}$/.test(path) || /^\/v1\/groups\/[0-9A-Za-z-]{1,64}\/logo$/.test(path)) return deps.image(path)
+  return null
+}
 
 /** The name a host stands for under the zone: a label, '' for the zone itself or another host, null for an invalid name. */
 export function subdomainOf(host: string, zone: string): string | '' | null {
@@ -48,18 +60,30 @@ export function subdomainOf(host: string, zone: string): string | '' | null {
 export async function dispatchSubdomain(request: Request, deps: DispatchDeps): Promise<Response | null> {
   if (!deps.enabled) return null
   const url = new URL(request.url),
-    label = subdomainOf(url.hostname, deps.zone)
-  if (label === '') return null
+    host = url.hostname.toLowerCase().replace(/:\d+$/, ''),
+    zone = deps.zone.toLowerCase(),
+    label = subdomainOf(host, zone)
+  if (label === '') {
+    // External custom domain (Cloudflare for SaaS): serve only if registered to a public lembaga's Situs.
+    if (host === zone || !deps.customHost) return null
+    const info = await deps.customHost.lookup(host)
+    if (!info) return null
+    if (request.method !== 'GET' && request.method !== 'HEAD') return text(405, 'Method not allowed', { allow: 'GET, HEAD' })
+    const asset = serveSitusAsset(url.pathname, deps)
+    if (asset) return asset
+    if (url.pathname !== '/') return text(404, 'Not found')
+    const page = await deps.customHost.page(host)
+    if (page) return page
+    return new Response(null, { status: 302, headers: { location: deps.origin + '/groups/' + encodeURIComponent(info.groupId), 'cache-control': 'no-store' } })
+  }
   if (label === null) return text(404, 'Not found')
   if (url.pathname === '/.well-known/atproto-did') return deps.identity ? deps.identity(request) : text(404, 'Not found')
   if (label === 'www') return new Response(null, { status: 301, headers: { location: deps.origin + url.pathname + url.search, 'cache-control': 'public, max-age=3600' } })
   if (RESERVED_LABELS.has(label)) return text(404, 'Not found')
   if (request.method !== 'GET' && request.method !== 'HEAD') return text(405, 'Method not allowed', { allow: 'GET, HEAD' })
-  const path = url.pathname
-  if (path === SITUS_STYLE_PATH) return deps.css()
-  if (/^\/fonts\/situs\/[a-z0-9-]+\.woff2$/.test(path)) return deps.asset(path)
-  if (/^\/v1\/media\/[0-9a-f-]{36}$/.test(path) || /^\/v1\/groups\/[0-9A-Za-z-]{1,64}\/logo$/.test(path)) return deps.image(path)
-  if (path !== '/') return text(404, 'Not found')
+  const asset = serveSitusAsset(url.pathname, deps)
+  if (asset) return asset
+  if (url.pathname !== '/') return text(404, 'Not found')
   const page = await deps.page(label)
   if (page) return page
   const lembaga = await deps.lembaga(label)
