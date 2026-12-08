@@ -94,7 +94,7 @@
       : href === '/communities'
         ? path.startsWith('/communities') || path.startsWith('/groups')
         : href === '/explore'
-          ? path.startsWith('/explore') || path.startsWith('/contexts') || path.startsWith('/topics') || path.startsWith('/wiki') || path === '/peta-kata'
+          ? path.startsWith('/explore') || path.startsWith('/contexts') || path.startsWith('/topics') || path.startsWith('/wiki') || path === '/peta-kata' || path.startsWith('/silsilah')
           : href === '/aksara'
             ? path.startsWith('/aksara') || path.startsWith('/jadwal')
             : path.startsWith(href)

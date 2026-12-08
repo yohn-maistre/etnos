@@ -45,6 +45,8 @@ export function pageHeading(path: string, communityTitle: string | undefined): s
           ? 'Aksara'
         : parts[0] === 'peta-kata'
           ? m.page_word_map()
+        : parts[0] === 'silsilah'
+          ? m.page_silsilah()
         : parts[0] === 'news'
           ? m.page_news()
           : path === '/'

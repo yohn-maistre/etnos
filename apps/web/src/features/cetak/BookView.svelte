@@ -184,9 +184,10 @@
   .ck-facts { display: grid; grid-template-columns: minmax(96px, 30%) 1fr; gap: 0 18px; margin: 0 0 18px; }
   .ck-facts dt, .ck-facts dd { margin: 0; padding: 9px 0; border-top: 1px solid var(--ck-rule); }
   .ck-facts dt { color: var(--ck-muted); font-size: 14px; }
-  .ck-versions { margin: 0 0 18px; break-inside: avoid; }
+  .ck-versions { margin: 0 0 18px; }
+  .ck-versions h3 { break-after: avoid; }
   .ck-versions ol { margin: 0; padding: 0 0 0 1.4em; list-style: decimal; }
-  .ck-versions li { margin: 0 0 10px; padding-left: 2px; }
+  .ck-versions li { margin: 0 0 10px; padding-left: 2px; break-inside: avoid; }
   .ck-v-meta, .ck-v-note { display: block; font-size: 13px; line-height: 1.4; color: var(--ck-muted); }
   .ck-list { margin: 0 0 14px; padding-left: 1.2em; list-style: disc; }
   .ck-list li { margin: 0 0 4px; overflow-wrap: anywhere; }
