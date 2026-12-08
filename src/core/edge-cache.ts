@@ -26,6 +26,8 @@ const PUBLIC_GET_PATTERNS: Array<{ match: (path: string) => boolean; ttl: number
   { match: (p) => p === '/v1/communities' || p === '/v1/wiki' || /^\/v1\/wiki\/[0-9a-f-]{36}$/.test(p), ttl: 60 },
   { match: (p) => p === '/v1/events', ttl: 60 },
   { match: (p) => p === '/v1/capabilities', ttl: 300 },
+  // Cetak books (src/cetak/) are always built as a visitor reads them, so one copy serves every visitor.
+  { match: (p) => /^\/v1\/cetak\/(kamus|cerita|marga|suku)\/[-a-z0-9]{1,120}$/.test(p), ttl: 60 },
   // An image a visitor may see belongs to a public post (Media.response checks the post as the visitor). Members read
   // with their cookie and pass by. Kept short so a post that is hidden stops showing its image here within a minute.
   { match: (p) => /^\/v1\/media\/[0-9a-f-]{36}$/.test(p), ttl: 60 },

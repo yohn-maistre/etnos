@@ -601,7 +601,7 @@
     searchDialogOpen = true
   }}
 >
-  {#if loading && !posts.length && !selectedPost && path !== '/' && path !== '/saved' && path !== '/find' && !['messages', 'notifications', 'groups', 'work', 'contexts', 'topics', 'explore', 'news', 'login', 'wiki', 'jadwal', 'aksara', 'peta-kata'].includes(parts[0])}<ContentSkeleton
+  {#if loading && !posts.length && !selectedPost && path !== '/' && path !== '/saved' && path !== '/find' && !['messages', 'notifications', 'groups', 'work', 'contexts', 'topics', 'explore', 'news', 'login', 'wiki', 'jadwal', 'aksara', 'peta-kata', 'cetak'].includes(parts[0])}<ContentSkeleton
     />
   {:else if path === '/recover-messages'}{#await screens.vault() then panel}<panel.default recovery />{/await}
   {:else if error}<PageError {error} missing={errorStatus === 404} wiki={parts[0] === 'wiki'} onSearch={() => (searchDialogOpen = true)} onRetry={() => load(true)} />
@@ -614,6 +614,7 @@
   {:else if path === '/tentang'}{#await import('./features/about/AboutPage.svelte') then module}<module.default />{/await}
   {:else if path === '/lini-masa'}{#await import('./features/knowledge/Timeline.svelte') then module}<module.default />{/await}
   {:else if path === '/news'}{#await import('./features/news/NewsIndex.svelte') then module}<module.default {search} {navigate} />{/await}
+  {:else if parts[0] === 'cetak' && parts[1] && parts[2] && !parts[3]}{#await import('./features/cetak/CetakPage.svelte')}<ContentSkeleton />{:then module}<module.default kind={parts[1]} id={decodeURIComponent(parts[2])} {navigate} />{/await}
   {:else if path === '/labs/spaces'}{#await screens.spacesLab()}<ContentSkeleton />{:then screen}<screen.default />{/await}
   {:else if parts[0] === 'wiki' && parts[1] === 'peta' && !parts[2]}
     {#await import('./features/knowledge/KnowledgeMapPage.svelte')}<ContentSkeleton />{:then module}<module.default />{/await}

@@ -61,6 +61,7 @@ import datasetSeed from '../catalogues/tanah-papua-datasets.json' with { type: '
 import {entryIndex,readEntry,viewerRecords,catalogue as entryCatalogue,resolve} from '../knowledge/entri.ts'
 import {storeSource} from '../knowledge/entri-store.ts'
 import {Tentang,entryNames} from '../knowledge/tentang.ts'
+import {Cetak} from '../cetak/cetak-api.ts'
 
 const MAX_BODY = 1500000
 export async function body(req: Request,maximum=MAX_BODY): Promise<Record<string, unknown>> {
@@ -116,6 +117,7 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
   const tentang=new Tentang(store),entryCat=()=>entryCatalogue(entrySource())
   const entrySource=()=>storeSource({store,groups,wiki,model,datasets,kamus,seed:withSuku(knowledgeSeed as KnowledgeSeed),catalogue:options.catalogue,localNames:id=>ask.localNames(id),lembaga,kios,events})
   const operatorReports=new OperatorReports(store,groups)
+  const cetak=new Cetak(store,{kamus,wiki})
   const deployment=new Deployment(store,groups,()=>({origin:store.base,catalogue:options.catalogue,enrollment:options.enrollmentMode,sources:options.sources,stewardDid:options.stewardDid,model:options.modelRoute?.keyed??null}))
   const siteName=()=>deployment.name()
   const programSkill=(id:string|null)=>{if(id===null)return undefined;const slot=resident.slots.jadwal.slots.find(x=>x.id===id);if(!slot)throw new Fault(400,'Unknown program');return slot.skill}
@@ -178,6 +180,8 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
         else if(parts.length===4&&parts[1]==='captures'&&parts[3]==='file')return await captures.fileResponse(actor?.id,parts[2])
         else if(parts.length===4&&parts[1]==='viewer'&&parts[3]==='pins')result={pins:captures.pinsFor(actor?.id,decodeURIComponent(parts[2]))}
         else if(path==='/v1/local-contexts')result=localContexts.list()
+        // Cetak (src/cetak/): public books and their takeout, always built as a visitor reads them.
+        else if(parts.length===4&&parts[1]==='cetak'){const r=cetak.respond(parts[2],decodeURIComponent(parts[3]),url.searchParams.get('unduh'));if(r instanceof Response)return r;result=r}
         else if(path==='/v1/peta-kata/concepts')result=petaKata.concepts()
         else if(path==='/v1/peta-kata/semantic')result=await semanticMap.build()
         else if(path==='/v1/peta-kata')result=petaKata.lookup({concept:url.searchParams.get('concept')??undefined,q:url.searchParams.get('q')??undefined})
