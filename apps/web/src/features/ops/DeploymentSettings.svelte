@@ -187,22 +187,22 @@
   .ds-show[open] summary :global(svg) { transform: rotate(90deg); }
   .ds-show[open] summary { margin-bottom: 8px; }
   .ds-file {
-    margin: 0; padding: 16px; border-radius: 12px;
+    margin: 0; padding: 16px; border-radius: var(--r-card);
     background: var(--muted); border: 1px solid var(--border);
     font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2;
   }
   :global(.ds-input) { font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; min-height: 200px; max-height: 360px; overflow: auto; field-sizing: fixed; }
   .ds-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
   .ds-file-pick {
-    position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 14px;
-    border: 1px solid var(--border); border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer;
+    position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px;
+    border: 1px solid var(--border); border-radius: var(--r-pill); font-size: 14px; font-weight: 500; cursor: pointer;
   }
   .ds-file-pick:focus-within { outline: 2px solid var(--foreground); outline-offset: 2px; }
   .ds-file-pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
   .ds-link { background: none; border: 0; padding: 8px 0; font: inherit; font-size: 14px; color: var(--muted-foreground); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   .ds-link:hover { color: var(--foreground); }
   .ds-result { display: grid; gap: 20px; margin-top: 8px; }
-  .ds-errors { border: 1px solid color-mix(in oklab, var(--destructive) 45%, var(--border)); background: color-mix(in oklab, var(--destructive) 7%, var(--background)); border-radius: 12px; padding: 14px 16px; }
+  .ds-errors { border: 1px solid color-mix(in oklab, var(--destructive) 45%, var(--border)); background: color-mix(in oklab, var(--destructive) 7%, var(--background)); border-radius: var(--r-card); padding: 14px 16px; }
   .ds-errors-head { display: flex; align-items: center; gap: 8px; font-weight: 650; margin: 0 0 8px; }
   .ds-errors ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14.5px; }
   .ds-errors code { font-size: 13px; }

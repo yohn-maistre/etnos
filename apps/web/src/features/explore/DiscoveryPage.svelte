@@ -15,7 +15,7 @@
   import LandscapePrint from '../../components/LandscapePrint.svelte'
   import JelajahEnsiklopedia from './JelajahEnsiklopedia.svelte'
   import EventList from '../events/EventList.svelte'
-  import { request, type Auth, type Community, type EventItem } from '../../lib/api'
+  import { initials, request, type Auth, type Community, type EventItem } from '../../lib/api'
   import { beginRequest } from '../../lib/network.svelte'
   import { placeScope } from '../maps/place-scope.svelte'
   import { communityArtwork, siteBranding } from '../../lib/site-branding'
@@ -120,7 +120,6 @@
   // A community without a picture gets its initials on a tone of its own, stable for its id.
   const TONES = ['#1f4e8c', '#3d6a3f', '#9a6b1f', '#5b4b8a', '#1e6a72', '#b7775c']
   const toneOf = (id: string) => TONES[[...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % TONES.length]
-  const initials = (t: string) => t.replace(/&/g, ' ').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('')
   const admission: Record<string, string> = { open: m.admission_open(), approval: m.admission_approval(), invite: m.community_invite_only() }
 
   // Everything under the chosen region, so the conversation tiles can follow the switcher too.

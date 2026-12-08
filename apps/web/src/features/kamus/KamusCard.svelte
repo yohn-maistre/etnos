@@ -228,7 +228,7 @@
   .kw-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
   :global(.kw-word) { margin: 0; font-size: 26px; font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; overflow-wrap: anywhere; }
   .kw-lang { margin: 2px 0 0; font-size: 13px; opacity: 0.82; }
-  :global(.kw-close) { display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; margin: -8px -8px 0 0; border: 0; border-radius: 12px; background: transparent; color: inherit; cursor: pointer; }
+  :global(.kw-close) { display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; margin: -8px -8px 0 0; border: 0; border-radius: var(--r-pill); background: transparent; color: inherit; cursor: pointer; }
   :global(.kw-close:hover) { background: color-mix(in oklab, currentColor 12%, transparent); }
   .kw-q { margin: 0; font-size: 18px; line-height: 1.4; font-weight: 500; }
   .kw-q strong { font-weight: 800; }
@@ -238,8 +238,8 @@
   .kw-note { font-weight: 600; opacity: 1; }
   .kw-answers { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 8px; }
   .kw-answers button, .kw-tools button, .kw-chip, .kw-send {
-    display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 12px;
-    border: 1px solid color-mix(in oklab, currentColor 38%, transparent); border-radius: 12px; background: transparent; color: inherit;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 14px;
+    border: 1px solid color-mix(in oklab, currentColor 38%, transparent); border-radius: var(--r-pill); background: transparent; color: inherit;
     font: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer;
   }
   .kw-answers button:hover:not(:disabled), .kw-tools button:hover:not(:disabled), .kw-chip:hover:not(:disabled) { background: color-mix(in oklab, currentColor 12%, transparent); }
@@ -251,15 +251,15 @@
   button:focus-visible, input:focus-visible { outline: 2px solid var(--brand-foreground, #fff); outline-offset: 2px; }
   .kw-classes { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 0; padding: 0; border: 0; }
   .kw-classes legend { width: 100%; margin-bottom: 6px; padding: 0; font-size: 13px; font-weight: 600; opacity: 0.88; }
-  .kw-chip { min-height: 44px; padding: 0 14px; border-radius: 999px; font-size: 14px; }
+  .kw-chip { min-height: 44px; padding: 0 14px; border-radius: var(--r-pill); font-size: 14px; }
   .kw-chip[aria-pressed='true'] { background: var(--brand-foreground, #fff); color: var(--brand); border-color: transparent; }
-  .kw-n { min-width: 18px; padding: 0 5px; border-radius: 999px; background: color-mix(in oklab, currentColor 18%, transparent); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .kw-n { min-width: 18px; padding: 0 5px; border-radius: var(--r-pill); background: color-mix(in oklab, currentColor 18%, transparent); font-size: 12px; font-variant-numeric: tabular-nums; }
   .kw-write { display: grid; gap: 6px; }
   .kw-write label { font-size: 13px; font-weight: 600; opacity: 0.9; }
   .kw-write div { display: flex; gap: 6px; }
-  .kw-write input { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--brand-foreground, #fff); color: #171717; font: inherit; font-size: 16px; }
+  .kw-write input { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--r-field); background: var(--brand-foreground, #fff); color: #171717; font: inherit; font-size: 16px; }
   .kw-tools { display: flex; flex-wrap: wrap; gap: 8px; }
-  .kw-tools button { flex: 1 1 auto; justify-content: flex-start; border-color: transparent; background: color-mix(in oklab, currentColor 10%, transparent); }
+  .kw-tools button { flex: 1 1 auto; justify-content: center; border-color: transparent; background: color-mix(in oklab, currentColor 10%, transparent); }
   .kw-tools button[aria-pressed='true'] { background: color-mix(in oklab, currentColor 20%, transparent); }
   .kw-voices, .kw-voice-box { display: grid; gap: 6px; color: var(--foreground); }
   .kw-source { margin: 2px 0 0; padding-top: 8px; border-top: 1px solid color-mix(in oklab, currentColor 22%, transparent); font-size: 12.5px; line-height: 1.4; opacity: 0.85; }

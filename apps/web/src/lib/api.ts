@@ -338,14 +338,20 @@ export const relativeLong = (value: number) => {
   if (n < 172800000) return m.time_yesterday()
   return new Date(value).toLocaleDateString(intlLocale(), { day: 'numeric', month: 'long' })
 }
-export const initials = (name: string) =>
-  name
-    .split(/[.\s&-]+/)
+export const initials = (name: string) => {
+  const base = name.replace(/\s*\([^)]*\)/g, ' ').trim() || name
+  const words = base
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
+    .split(/\s+/)
     .filter(Boolean)
+  if (!words.length) return name.trim().slice(0, 1).toUpperCase() || '?'
+  return words
     .slice(0, 2)
-    .map((x) => x[0])
+    .map((x) => x[0]!)
     .join('')
     .toUpperCase()
+}
 export type ActivityItem = {
   id: string
   kind:

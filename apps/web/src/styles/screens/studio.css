@@ -29,7 +29,7 @@
 .commons-editor textarea {background:var(--background)}
 .commons-editor select,
 .commons-scope select,
-.commons-run select {width:100%;min-width:0;max-width:100%;border:1px solid var(--border);border-radius:.65rem;padding:.7rem .85rem;min-height:2.75rem;background:var(--background);color:var(--foreground);font:inherit;font-size:.94rem}
+.commons-run select {width:100%;min-width:0;max-width:100%;border:1px solid var(--border);border-radius:var(--r-field);padding:.7rem .85rem;min-height:2.75rem;background:var(--background);color:var(--foreground);font:inherit;font-size:.94rem}
 .commons-scope,
 .commons-run {display:grid;gap:.6rem;padding:1rem 1.5rem}
 .commons-form-pair {display:grid;grid-template-columns:1fr 1fr;gap:1rem}
@@ -49,7 +49,7 @@
 .commons-job-row small {display:block;font-size:.8rem;color:var(--muted-foreground);margin-top:.35rem}
 .commons-source-row p {font-size:.9rem;line-height:1.55;max-width:65ch}
 .commons-inline-error {color:var(--muted-foreground);font-size:.85rem;overflow-wrap:anywhere;margin-top:.5rem}
-.commons-status {font-size:.76rem;display:inline-flex;align-items:center;padding:.25rem .55rem;border:1px solid var(--border);border-radius:2rem;color:var(--muted-foreground)}
+.commons-status {font-size:.76rem;display:inline-flex;align-items:center;padding:.25rem .65rem;border:1px solid var(--border);border-radius:var(--r-pill);color:var(--muted-foreground)}
 .commons-status.ready {color:var(--primary);border-color:color-mix(in srgb,var(--primary),transparent 65%)}
 .commons-empty {padding:2rem 1.5rem;color:var(--muted-foreground);display:grid;justify-items:start;gap:.8rem}
 .commons-empty h3 {color:var(--foreground);font-size:1.05rem;font-weight:600}
@@ -81,18 +81,18 @@
 .resident-runtime { margin: 0 var(--studio-gutter); color: var(--muted-foreground); font-size: 12px; }
 .resident-runtime summary { cursor: pointer; padding-block: 8px; }
 .resident-runtime p { padding: 8px 0 12px; }
-.resident-welcome { margin: 16px var(--studio-gutter) 24px; padding: 24px; border: 1px solid var(--commons-hairline); border-radius: 18px; background: color-mix(in srgb,var(--background) 88%,var(--brand-soft)); gap: 14px; }
-.resident-emblem { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 15px; background: var(--brand-soft); color: var(--brand); }
+.resident-welcome { margin: 16px var(--studio-gutter) 24px; padding: 24px; border: 1px solid var(--commons-hairline); border-radius: var(--r-card); background: color-mix(in srgb,var(--background) 88%,var(--brand-soft)); gap: 14px; }
+.resident-emblem { display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--r-card); background: var(--brand-soft); color: var(--brand); }
 .resident-welcome h3 { font-size: 22px; letter-spacing: -.6px; margin: 0; }
 .resident-welcome > p { margin: 0; font-size: 14px; }
 .resident-bounds { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 8px; }
-.resident-bounds span { padding: 5px 8px; border-radius: 6px; font-size: 11px; background: var(--secondary); color: var(--muted-foreground); }
+.resident-bounds span { padding: 4px 10px; border-radius: var(--r-pill); font-size: 11px; background: var(--secondary); color: var(--muted-foreground); }
 .resident-welcome .commons-check { font-size: 13px; align-items: flex-start; padding-block: 10px; line-height: 1.6; }
 .resident-welcome .commons-check input { margin-top: 2px; }
 .resident-welcome .commons-check + .cx-hint { margin-top: -12px; padding-inline-start: 29px; font-size: 12px; }
-.resident-welcome > [data-slot='button'] { background: var(--brand); color: var(--brand-foreground); min-height: 44px; padding-inline: 20px; border-radius: 12px; }
+.resident-welcome > [data-slot='button'] { background: var(--brand); color: var(--brand-foreground); min-height: 44px; padding-inline: 22px; border-radius: var(--r-pill); }
 .resident-welcome > small:last-child { font-size: 12px; line-height: 1.6; }
-.resident-settings { margin: 16px var(--studio-gutter); border: 1px solid var(--border); border-radius: 12px; }
+.resident-settings { margin: 16px var(--studio-gutter); border: 1px solid var(--border); border-radius: var(--r-card); }
 .resident-settings > summary { padding: 14px 16px; min-height: 44px; cursor: pointer; font-size: 14px; font-weight: 600; }
 .resident-settings .commons-editor { padding: 12px 16px 20px; border: 0; }
 .studio-page .commons-run { grid-template-columns: minmax(0,1fr) auto; align-items: end; }

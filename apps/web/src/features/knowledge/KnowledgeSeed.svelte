@@ -36,6 +36,6 @@
   .ks { display: grid; gap: 8px; margin-top: 16px; padding: 12px; border: 1px solid var(--border); border-radius: 12px; }
   .ks h3 { margin: 0; font-size: 15px; font-weight: 600; }
   .ks p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--muted-foreground); }
-  .ks button { justify-self: start; min-height: 40px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--brand); color: var(--brand-foreground, #fff); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .ks button { justify-self: start; min-height: 40px; padding: 0 18px; border: 0; border-radius: var(--r-pill); background: var(--brand); color: var(--brand-foreground, #fff); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
   .ks button:disabled { opacity: 0.55; cursor: default; }
 </style>

@@ -193,27 +193,27 @@
   small { font-size: 13px; color: var(--muted-foreground); }
   .as-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--border); }
   .as-dot.live { background: var(--brand); }
-  .as-model { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--border); border-radius: 12px; }
+  .as-model { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: var(--r-card); }
   .as-model label { display: grid; gap: 4px; font-size: 13px; color: var(--muted-foreground); }
-  .as-model select { min-height: 40px; padding: 0 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--background); color: var(--foreground); font: inherit; font-size: 14px; }
-  .as-save { justify-self: start; min-height: 40px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--brand); color: var(--brand-foreground, #fff); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .as-model select { min-height: 40px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--r-field); background: var(--background); color: var(--foreground); font: inherit; font-size: 14px; }
+  .as-save { justify-self: start; min-height: 40px; padding: 0 18px; border: 0; border-radius: var(--r-pill); background: var(--brand); color: var(--brand-foreground, #fff); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
   .as-save:disabled { opacity: 0.55; cursor: default; }
   .as-key { display: grid; gap: 8px; }
-  .as-key-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; }
+  .as-key-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--r-card); }
   .as-key-row > div:first-child { display: grid; gap: 2px; min-width: 0; }
   .as-key-label, .as-key-form > label { font-size: 13px; color: var(--muted-foreground); }
   .as-key-value { font-size: 14px; font-weight: 550; font-variant-numeric: tabular-nums; }
-  .as-key-form { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--border); border-radius: 12px; }
+  .as-key-form { display: grid; gap: 8px; padding: 14px; border: 1px solid var(--border); border-radius: var(--r-card); }
   .as-key-field { display: flex; gap: 6px; }
-  .as-key-field input { flex: 1; min-width: 0; min-height: 40px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--background); color: var(--foreground); font: inherit; font-size: 14px; font-family: var(--font-mono, ui-monospace, monospace); }
-  .as-key-field button, .as-key-actions button:not(.as-save) { display: inline-grid; place-items: center; min-width: 40px; min-height: 40px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--background); color: var(--foreground); font: inherit; font-size: 14px; cursor: pointer; }
+  .as-key-field input { flex: 1; min-width: 0; min-height: 40px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--r-field); background: var(--background); color: var(--foreground); font: inherit; font-size: 14px; font-family: var(--font-mono, ui-monospace, monospace); }
+  .as-key-field button, .as-key-actions button:not(.as-save) { display: inline-grid; place-items: center; min-width: 40px; min-height: 40px; padding: 0 14px; border: 1px solid var(--border); border-radius: var(--r-pill); background: var(--background); color: var(--foreground); font: inherit; font-size: 14px; cursor: pointer; }
   .as-key-actions { display: flex; flex-wrap: wrap; gap: 8px; }
   .as-key-form small { font-size: 12.5px; color: var(--muted-foreground); line-height: 1.45; }
   .as-key-form a { display: inline-flex; align-items: center; gap: 2px; color: var(--foreground); text-underline-offset: 3px; }
   .as-presets { display: flex; flex-wrap: wrap; gap: 6px; }
-  .as-presets button { min-height: 34px; padding: 0 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--background); color: var(--foreground); font: inherit; font-size: 13px; cursor: pointer; }
+  .as-presets button { min-height: 34px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--r-pill); background: var(--background); color: var(--foreground); font: inherit; font-size: 13px; cursor: pointer; }
   .as-presets button.active { border-color: var(--foreground); background: var(--foreground); color: var(--background); font-weight: 600; }
   .as-custom-url { display: grid; gap: 4px; font-size: 13px; color: var(--muted-foreground); }
-  .as-custom-url input { min-height: 40px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--background); color: var(--foreground); font: inherit; font-size: 14px; font-family: var(--font-mono, ui-monospace, monospace); }
+  .as-custom-url input { min-height: 40px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--r-field); background: var(--background); color: var(--foreground); font: inherit; font-size: 14px; font-family: var(--font-mono, ui-monospace, monospace); }
   .as-note { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted-foreground); }
 </style>

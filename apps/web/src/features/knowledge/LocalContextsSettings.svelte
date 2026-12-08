@@ -87,8 +87,8 @@
   .lcs-form { display: grid; gap: 6px; }
   .lcs-form label { font-size: 14px; font-weight: 600; }
   .lcs-field { display: flex; gap: 6px; }
-  .lcs-field input { flex: 1; min-width: 0; min-height: 40px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--background); color: var(--foreground); font-size: 14px; font-variant-numeric: tabular-nums; }
-  .lcs-save { min-height: 40px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--foreground); color: var(--background); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .lcs-field input { flex: 1; min-width: 0; min-height: 40px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--r-field); background: var(--background); color: var(--foreground); font-size: 14px; font-variant-numeric: tabular-nums; }
+  .lcs-save { min-height: 40px; padding: 0 18px; border: 0; border-radius: var(--r-pill); background: var(--foreground); color: var(--background); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
   .lcs-save:disabled { opacity: 0.5; cursor: default; }
   .lcs a:focus-visible, .lcs-save:focus-visible, .lcs input:focus-visible { outline: 2px solid var(--ring, var(--brand)); outline-offset: 2px; }
   @media (max-width: 767px) { .lcs { padding-inline: 16px; } }

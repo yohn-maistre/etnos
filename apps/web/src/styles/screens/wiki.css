@@ -375,7 +375,7 @@
 .wiki-body h2 { font-size: 28px; padding-top: 12px; border-top: 1px solid var(--commons-hairline); }
 .wiki-large-text .wiki-body { font-size: 19px; }
 .wiki-reading-options .wiki-history-popover { min-width: 180px; }
-.wiki-reading-options button { min-height: 44px; padding: 10px; margin-top: 8px; font-size: 13px; border: 1px solid var(--border); border-radius: 8px; }
+.wiki-reading-options button { min-height: 44px; padding: 10px 16px; margin-top: 8px; font-size: 13px; border: 1px solid var(--border); border-radius: var(--r-pill); }
 .wiki-reading-options button[aria-pressed='true'] { color: var(--brand); background: var(--brand-soft); border-color: var(--brand); }
 .wiki-note-breadcrumb { align-items: center; padding-block: 18px; font-size: 12px; }
 .wiki-note-breadcrumb > span { color: var(--muted-foreground); }

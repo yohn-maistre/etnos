@@ -271,12 +271,16 @@
   .kamus-head h2 { margin: 0; font-family: var(--cx-serif); font-size: 1.45rem; font-weight: 600; letter-spacing: -0.01em; text-wrap: balance; }
   .kamus-sum { margin: 6px 0 0; color: var(--muted-foreground); font-size: 0.92rem; max-width: 62ch; font-variant-numeric: tabular-nums; }
   :global(.kamus-flip) { transform: rotate(180deg); transition: transform 160ms ease-out; }
-  .kamus-panel { display: grid; gap: 14px; padding: 16px; border-radius: 14px; background: color-mix(in oklab, var(--foreground) 4%, var(--background)); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--foreground) 9%, transparent); }
-  .kamus-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-  .kamus-row span { display: grid; gap: 3px; }
+  .kamus-panel { display: grid; gap: 14px; padding: 16px; border-radius: var(--r-card); background: color-mix(in oklab, var(--foreground) 4%, var(--background)); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--foreground) 9%, transparent); }
+  .kamus-row { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; }
+  .kamus-row span { display: grid; gap: 3px; min-width: 0; }
   .kamus-row strong { font-weight: 600; font-size: 0.95rem; }
   .kamus-row small { color: var(--muted-foreground); font-size: 0.82rem; max-width: 56ch; }
-  .kamus-select { min-width: 9rem; height: 34px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--border); background: var(--background); color: var(--foreground); font: inherit; font-size: 0.9rem; }
+  .kamus-select { min-width: 9rem; height: 38px; padding: 0 12px; border-radius: var(--r-field); border: 1px solid var(--border); background: var(--background); color: var(--foreground); font: inherit; font-size: 0.9rem; }
+  @media (max-width: 520px) {
+    .kamus-row:has(.kamus-select) { flex-wrap: wrap; }
+    .kamus-select { width: 100%; }
+  }
   .kamus-steps { display: flex; flex-wrap: wrap; gap: 8px; }
   .kamus-hint { margin: 0; color: var(--muted-foreground); font-size: 0.82rem; max-width: 64ch; }
   .kamus-note { margin: 0; font-size: 0.88rem; }

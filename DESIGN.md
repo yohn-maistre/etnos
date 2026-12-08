@@ -64,8 +64,10 @@ typography:
     lineHeight: 1.35
     fontFeature: "tnum"
 rounded:
+  field: "12px"
   thumb: "14px"
   card: "16px"
+  sheet: "22px"
   shell: "24px"
   pill: "999px"
 spacing:
@@ -95,9 +97,9 @@ components:
   button-primary:
     backgroundColor: "{colors.ink-light}"
     textColor: "{colors.surface-light}"
-    rounded: "10px"
+    rounded: "{rounded.pill}"
     height: "42px"
-    padding: "0 16px"
+    padding: "0 20px"
 ---
 
 # Design System: Grafit
@@ -184,7 +186,12 @@ Flat by default. Depth comes from the ground and surface difference (the shell c
 
 ## Shapes
 
-Rounded, soft corners at three sizes: 14px for thumbnails, 16px for cards and map tiles, about 24px for the shell card. Every choice is a pill (999px). Thumbnails carry an inset 1px ring at 8% foreground so light images keep an edge.
+Every radius in ETNOS comes from four tokens defined in `apps/web/src/styles/base.css` (8 December 2026). The token tells the reader what kind of object they are looking at.
+
+- **`--r-pill` (999px)** for every button, chip, filter, badge and round icon control. Nothing rectangular acts as a button.
+- **`--r-field` (12px)** for text inputs, textareas, selects, popovers, dropdown menus and sidebar menu rows.
+- **`--r-card` (16px)** for resting cards, callouts, map tiles and thumbnails (14px on compact 76px row thumbnails, with an inset 1px ring at 8% foreground so light images keep an edge).
+- **`--r-sheet` (22px)** for cover cards, dialogs and sheets (24px on the main shell card, 26px to 28px on full welcome and compose dialogs).
 
 ## Components
 
@@ -198,13 +205,13 @@ Rounded, soft corners at three sizes: 14px for thumbnails, 16px for cards and ma
 - **Selected:** ink background, surface text (segmented groups and lenses).
 - **Ghost pill:** the last pill in a set, linking to the full list ("Semua N topik").
 
-### Cover wash (`styles/cover-wash.css`)
+### Cover wash (`styles/screens/cover-wash.css`)
 - **Character:** full-bleed art, a dark wash from the bottom, a white meta line and a heavy headline. Measured contrast is at least 7.76:1.
 - **Use:** the lead news card and other image-led cards. One primitive for all of them.
 
 ### Buttons
-- **Primary:** ink background, surface text, 10px radius, 42px tall.
-- **Secondary:** shadcn `secondary` and `ghost` variants from `$lib/components/ui/button`.
+- **Primary:** ink background, surface text, pill radius (`--r-pill`), 40 to 44px tall, 18 to 22px horizontal padding.
+- **Secondary and icon:** shadcn `outline`, `secondary`, `ghost` and `icon*` variants from `$lib/components/ui/button`, all pill or circular (`rounded-full`).
 
 ### Navigation
 - **Desktop:** shadcn sidebar that stays put (no collapse toggle). The top group is Beranda, Jelajah, Komunitas and *Pustakawan* (the sparkle, with *Aksara* as a 12px muted second line), then the *Posting* button. The reader's own group sits at the foot: Pesan, Aktivitas, Tersimpan, Dasbor (the operator and community stewards), Pengaturan, then the account row, or Pengaturan and *Masuk* for visitors. The Ensiklopedia has no item: Jelajah stays lit on `/wiki` and every `/wiki/*` page, and their crumbs read *Jelajah › Ensiklopedia › …* (`JelajahCrumbs.svelte`).

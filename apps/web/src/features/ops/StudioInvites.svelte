@@ -220,11 +220,11 @@
   .si-section h2 { font-size: 1.05rem; font-weight: 650; margin: 0; }
   .si-form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 16px; }
   .si-form label { display: grid; gap: 6px; font-size: 14px; font-weight: 500; min-width: 140px; }
-  .si-form select { height: 42px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--background); color: var(--foreground); font: inherit; }
-  .si-made { display: grid; gap: 8px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--muted); }
+  .si-form select { height: 42px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--r-field); background: var(--background); color: var(--foreground); font: inherit; }
+  .si-made { display: grid; gap: 8px; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--r-card); background: var(--muted); }
   .si-made p { margin: 0; font-size: 14.5px; }
   .si-url { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
-  .si-url code { flex: 1 1 240px; min-width: 0; padding: 8px 10px; border-radius: 8px; background: var(--background); border: 1px solid var(--border); font-size: 13px; overflow-wrap: anywhere; }
+  .si-url code { flex: 1 1 240px; min-width: 0; padding: 8px 10px; border-radius: var(--r-field); background: var(--background); border: 1px solid var(--border); font-size: 13px; overflow-wrap: anywhere; }
   .si-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--border); }
   .si-main { display: grid; gap: 4px; min-width: 0; flex: 1 1 280px; }
   .si-main h3 { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 15.5px; font-weight: 650; }
@@ -237,7 +237,7 @@
   .si-check { display: inline-flex; align-items: center; gap: 10px; font-size: 14.5px; font-weight: 500; min-height: 44px; cursor: pointer; }
   .si-row { align-items: flex-start; }
   .si-row :global(.si-row-check) { margin-top: 3px; }
-  .si-ready { display: grid; gap: 10px; margin-top: 8px; padding: 12px 14px; border-radius: 12px; background: color-mix(in oklab, var(--foreground) 4%, transparent); }
+  .si-ready { display: grid; gap: 10px; margin-top: 8px; padding: 12px 14px; border-radius: var(--r-card); background: color-mix(in oklab, var(--foreground) 4%, transparent); }
   .si-message { font-size: 14.5px; overflow-wrap: anywhere; }
   .si-ready-actions { display: flex; flex-wrap: wrap; gap: 8px; }
   .si-state { color: var(--muted-foreground); font-size: 14px; }

@@ -77,9 +77,9 @@
   .artinya-empty { margin: 0; }
   .artinya-form { display: grid; gap: 6px; }
   .artinya-form label { font-size: 13.5px; font-weight: 600; }
-  .artinya-form textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--background); color: var(--foreground); font: inherit; font-size: 16px; resize: vertical; }
+  .artinya-form textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r-field); background: var(--background); color: var(--foreground); font: inherit; font-size: 16px; resize: vertical; }
   .artinya-form div { display: flex; justify-content: flex-end; gap: 8px; }
-  .artinya-form button { min-height: 40px; padding: 0 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--background); color: var(--foreground); font: inherit; font-size: 14px; cursor: pointer; }
+  .artinya-form button { min-height: 40px; padding: 0 16px; border: 1px solid var(--border); border-radius: var(--r-pill); background: var(--background); color: var(--foreground); font: inherit; font-size: 14px; cursor: pointer; }
   .artinya-form .artinya-save { border-color: transparent; background: var(--foreground); color: var(--background); font-weight: 600; }
   .artinya-form button:disabled { opacity: 0.55; }
   .artinya-error { margin: 0; font-size: 13.5px; color: var(--destructive, #b3261e); }

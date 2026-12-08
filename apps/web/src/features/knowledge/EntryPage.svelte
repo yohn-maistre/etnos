@@ -437,9 +437,10 @@
   }
   .ep-tabs { position: sticky; top: var(--sticky-top, 0px); z-index: 3; display: flex; gap: 2px; margin-top: 14px; padding: 0 calc(var(--gutter) - 10px); overflow-x: auto; border-bottom: 1px solid var(--border); background: color-mix(in oklab, var(--background) 92%, transparent); backdrop-filter: blur(10px); scrollbar-width: none; }
   .ep-tabs::-webkit-scrollbar { display: none; }
-  .ep-tabs button { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 10px; font-size: 14.5px; color: var(--muted-foreground); white-space: nowrap; cursor: pointer; border-bottom: 4px solid transparent; border-radius: 0; margin-bottom: -1px; }
+  .ep-tabs button { all: unset; box-sizing: border-box; position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 10px; font-size: 14.5px; color: var(--muted-foreground); white-space: nowrap; cursor: pointer; }
   .ep-tabs button:hover { color: var(--foreground); }
-  .ep-tabs button[aria-selected='true'] { color: var(--foreground); font-weight: 700; border-bottom-color: var(--brand); }
+  .ep-tabs button[aria-selected='true'] { color: var(--foreground); font-weight: 700; }
+  .ep-tabs button[aria-selected='true']::after { content: ''; position: absolute; inset-inline: 10px; bottom: 0; height: 3px; border-radius: 999px; background: var(--brand); }
   .ep-tabs button:focus-visible { outline: 2px solid var(--ring, var(--brand)); outline-offset: -4px; border-radius: 6px; }
   .ep-tabs span { font-size: 12.5px; font-weight: 500; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
   .ep-panel { min-height: 40vh; padding-bottom: 12px; }
@@ -504,7 +505,7 @@
   .ep-inline:hover { color: var(--foreground); }
   .ep-empty { display: grid; justify-items: start; gap: 12px; margin-top: 18px; padding: 22px var(--gutter); border-top: 1px solid var(--border); }
   .ep-empty p { margin: 0; font-size: 15px; color: var(--muted-foreground); }
-  .ep-action { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 16px; border-radius: 10px; background: var(--foreground); color: var(--background); font-size: 14px; font-weight: 600; cursor: pointer; }
+  .ep-action { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 20px; border-radius: var(--r-pill); background: var(--foreground); color: var(--background); font-size: 14px; font-weight: 600; cursor: pointer; }
   .ep-basis { display: grid; gap: 6px; margin-top: 20px; padding: 18px var(--gutter) 8px; border-top: 1px solid var(--border); }
   .ep-basis h2 { font-size: 14px; font-weight: 650; color: var(--muted-foreground); }
   .ep-basis p { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--muted-foreground); max-width: 68ch; }

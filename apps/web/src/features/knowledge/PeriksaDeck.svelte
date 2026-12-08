@@ -184,21 +184,21 @@
 </Dialog.Root>
 
 <style>
-  .periksa-strip { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 10px 12px 10px 14px; border: 1px solid var(--border); border-radius: 14px; background: color-mix(in oklab, var(--brand) 7%, var(--background)); color: var(--foreground); }
+  .periksa-strip { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 10px 12px 10px 14px; border: 1px solid var(--border); border-radius: var(--r-card); background: color-mix(in oklab, var(--brand) 7%, var(--background)); color: var(--foreground); }
   .periksa-strip p { flex: 1; margin: 0; font-size: 14px; line-height: 1.4; }
-  .periksa-strip button, :global(.pk-primary) { min-height: 40px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--brand); color: var(--brand-foreground, #fff); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .periksa-strip button, :global(.pk-primary) { min-height: 40px; padding: 0 18px; border: 0; border-radius: var(--r-pill); background: var(--brand); color: var(--brand-foreground, #fff); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
   :global(.pk-primary:disabled) { opacity: 0.55; cursor: default; }
   .periksa-strip button:focus-visible, :global(.pk-primary:focus-visible) { outline: 2px solid var(--ring, var(--brand)); outline-offset: 2px; }
   :global(.periksa-overlay) { position: fixed; inset: 0; z-index: 50; background: color-mix(in oklab, var(--background) 45%, transparent); backdrop-filter: blur(10px) saturate(0.9); -webkit-backdrop-filter: blur(10px) saturate(0.9); }
   :global(.periksa-deck) { position: fixed; inset: 0; z-index: 51; display: flex; flex-direction: column; gap: 14px; padding: max(14px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); background: var(--background); color: var(--foreground); outline: none; overflow-y: auto; }
   @media (min-width: 640px) {
-    :global(.periksa-deck) { inset: auto; top: 50%; left: 50%; width: min(480px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); transform: translate(-50%, -50%); padding: 18px; border: 1px solid var(--border); border-radius: 20px; box-shadow: 0 24px 60px -20px rgb(0 0 0 / 0.35); }
+    :global(.periksa-deck) { inset: auto; top: 50%; left: 50%; width: min(480px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); transform: translate(-50%, -50%); padding: 18px; border: 1px solid var(--border); border-radius: var(--r-sheet); box-shadow: 0 24px 60px -20px rgb(0 0 0 / 0.35); }
   }
   .pk-head { display: flex; align-items: center; gap: 10px; }
   :global(.pk-title) { margin: 0; font-size: 17px; font-weight: 650; }
   .pk-count { margin-left: auto; font-size: 13px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
-  :global(.pk-close) { display: inline-grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 10px; background: transparent; color: var(--foreground); cursor: pointer; }
-  .pk-card { position: relative; display: grid; gap: 10px; padding: 20px 18px; border: 1px solid var(--border); border-radius: 18px; background: var(--card, var(--background)); box-shadow: 0 10px 30px -18px rgb(0 0 0 / 0.3); touch-action: pan-y; user-select: none; transform: translate(var(--dx), var(--dy)) rotate(var(--rot)); transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s, border-color 0.2s; cursor: grab; }
+  :global(.pk-close) { display: inline-grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--foreground); cursor: pointer; }
+  .pk-card { position: relative; display: grid; gap: 10px; padding: 20px 18px; border: 1px solid var(--border); border-radius: var(--r-card); background: var(--card, var(--background)); box-shadow: 0 10px 30px -18px rgb(0 0 0 / 0.3); touch-action: pan-y; user-select: none; transform: translate(var(--dx), var(--dy)) rotate(var(--rot)); transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s, border-color 0.2s; cursor: grab; }
   .pk-card:active { cursor: grabbing; transition: none; }
   .pk-card.lean-yes { border-color: color-mix(in oklab, var(--success, #2f7d4f) 60%, var(--border)); }
   .pk-card.lean-no { border-color: color-mix(in oklab, var(--destructive, #b3261e) 60%, var(--border)); }
@@ -206,33 +206,33 @@
   .pk-card[data-leaving='left'] { transform: translate(-120%, 0) rotate(-8deg); opacity: 0; }
   .pk-card[data-leaving='up'] { transform: translate(0, -40%); opacity: 0; }
   .pk-card[data-leaving='down'] { transform: translate(0, 30%); opacity: 0; }
-  .pk-kind { justify-self: start; padding: 2px 8px; border-radius: 999px; background: color-mix(in oklab, var(--brand) 12%, transparent); font-size: 12.5px; font-weight: 600; }
+  .pk-kind { justify-self: start; padding: 2px 8px; border-radius: var(--r-pill); background: color-mix(in oklab, var(--brand) 12%, transparent); font-size: 12.5px; font-weight: 600; }
   .pk-subject { margin: 0; font-size: clamp(26px, 7vw, 34px); font-weight: 700; line-height: 1.1; letter-spacing: -0.01em; overflow-wrap: anywhere; }
   .pk-statement { margin: 0; font-size: 17px; line-height: 1.5; }
   .pk-evidence { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
-  .pk-evidence li { display: grid; gap: 2px; padding: 8px 10px; border-radius: 10px; background: color-mix(in oklab, var(--foreground) 5%, transparent); font-size: 15px; line-height: 1.45; }
+  .pk-evidence li { display: grid; gap: 2px; padding: 8px 10px; border-radius: var(--r-field); background: color-mix(in oklab, var(--foreground) 5%, transparent); font-size: 15px; line-height: 1.45; }
   .pk-evidence small, .pk-by, .pk-help, .pk-count { color: var(--muted-foreground); }
   .pk-evidence small { font-size: 12.5px; }
   .pk-by { margin: 0; font-size: 13px; }
   .pk-help { margin: 0; font-size: 13.5px; line-height: 1.45; }
   .pk-error { margin: 0; font-size: 14px; color: var(--destructive, #b3261e); }
   .pk-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: auto; }
-  .pk-actions button { display: grid; justify-items: center; gap: 4px; min-height: 64px; padding: 8px 4px; border: 1px solid var(--border); border-radius: 14px; background: var(--background); color: var(--foreground); font: inherit; font-size: 13px; font-weight: 550; cursor: pointer; }
+  .pk-actions button { display: grid; justify-items: center; gap: 4px; min-height: 64px; padding: 8px 4px; border: 1px solid var(--border); border-radius: var(--r-card); background: var(--background); color: var(--foreground); font: inherit; font-size: 13px; font-weight: 550; cursor: pointer; }
   .pk-actions button:hover:not(:disabled) { background: color-mix(in oklab, var(--foreground) 5%, var(--background)); }
   .pk-actions button:focus-visible, .pk-own button:focus-visible, :global(.pk-close:focus-visible) { outline: 2px solid var(--ring, var(--brand)); outline-offset: 2px; }
   .pk-actions button:disabled { opacity: 0.55; cursor: default; }
   .pk-actions .pk-yes { border-color: color-mix(in oklab, var(--success, #2f7d4f) 55%, var(--border)); color: var(--success, #2f7d4f); }
   .pk-actions .pk-no { border-color: color-mix(in oklab, var(--destructive, #b3261e) 55%, var(--border)); color: var(--destructive, #b3261e); }
   .pk-classes { display: flex; flex-wrap: wrap; gap: 6px; }
-  .pk-classes button { min-height: 40px; padding: 0 14px; border: 1px solid var(--border); border-radius: 999px; background: var(--background); color: var(--foreground); font: inherit; font-size: 13.5px; font-weight: 550; cursor: pointer; }
+  .pk-classes button { min-height: 40px; padding: 0 14px; border: 1px solid var(--border); border-radius: var(--r-pill); background: var(--background); color: var(--foreground); font: inherit; font-size: 13.5px; font-weight: 550; cursor: pointer; }
   .pk-classes button[aria-pressed='true'] { border-color: transparent; background: var(--foreground); color: var(--background); }
   .pk-classes button:focus-visible { outline: 2px solid var(--ring, var(--brand)); outline-offset: 2px; }
   @media (pointer: coarse) { .pk-classes button { min-height: 44px; } }
   .pk-own { display: grid; gap: 8px; }
   .pk-own label { font-size: 14px; font-weight: 600; }
-  .pk-own textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--background); color: var(--foreground); font: inherit; font-size: 16px; resize: vertical; }
+  .pk-own textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r-field); background: var(--background); color: var(--foreground); font: inherit; font-size: 16px; resize: vertical; }
   .pk-own-actions { display: flex; justify-content: flex-end; gap: 8px; }
-  .pk-own-actions button:not(.pk-primary) { min-height: 40px; padding: 0 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--background); color: var(--foreground); font: inherit; font-size: 14px; cursor: pointer; }
+  .pk-own-actions button:not(.pk-primary) { min-height: 40px; padding: 0 16px; border: 1px solid var(--border); border-radius: var(--r-pill); background: var(--background); color: var(--foreground); font: inherit; font-size: 14px; cursor: pointer; }
   .pk-done { display: grid; gap: 10px; justify-items: start; margin: auto 0; }
   .pk-done h3 { margin: 0; font-size: 20px; line-height: 1.3; }
   .pk-done p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--muted-foreground); }

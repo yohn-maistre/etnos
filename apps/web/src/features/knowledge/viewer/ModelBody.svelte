@@ -414,11 +414,11 @@
   .mb-scale { position: absolute; left: 12px; bottom: 10px; right: 12px; margin: 0; font-size: 13px; color: var(--muted-foreground); pointer-events: none; }
   .mb-pin { position: absolute; transform: translate(-50%, -100%); display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; border: 1px solid color-mix(in oklab, var(--foreground) 25%, transparent); background: color-mix(in oklab, var(--background) 88%, transparent); backdrop-filter: blur(6px); color: var(--foreground); font-size: 12px; font-weight: 600; cursor: pointer; box-shadow: 0 4px 12px rgb(0 0 0 / 0.2); z-index: 4; }
   .mb-pin-active { background: var(--brand, #6430ab); color: #fff; border-color: transparent; }
-  .mb-pin-card, .mb-pin-form { position: absolute; left: 12px; bottom: 38px; width: min(290px, calc(100% - 24px)); padding: 11px 12px; border-radius: 12px; border: 1px solid var(--border); background: color-mix(in oklab, var(--background) 95%, transparent); backdrop-filter: blur(10px); color: var(--foreground); display: grid; gap: 6px; font-size: 13px; z-index: 6; box-shadow: 0 10px 28px rgb(0 0 0 / 0.28); }
+  .mb-pin-card, .mb-pin-form { position: absolute; left: 12px; bottom: 38px; width: min(290px, calc(100% - 24px)); padding: 12px 14px; border-radius: var(--r-card); border: 1px solid var(--border); background: color-mix(in oklab, var(--background) 95%, transparent); backdrop-filter: blur(10px); color: var(--foreground); display: grid; gap: 6px; font-size: 13px; z-index: 6; box-shadow: 0 10px 28px rgb(0 0 0 / 0.28); }
   .mb-pin-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .mb-pin-head button { border: 0; background: transparent; color: var(--muted-foreground); cursor: pointer; padding: 2px; }
   .mb-pin-word, .mb-pin-note { margin: 0; line-height: 1.4; }
-  .mb-pin-form input, .mb-pin-form textarea { width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 13px; background: var(--background); color: var(--foreground); }
-  .mb-pin-save { border: 0; border-radius: 8px; padding: 7px 10px; background: var(--brand, #6430ab); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  .mb-pin-form input, .mb-pin-form textarea { width: 100%; border: 1px solid var(--border); border-radius: var(--r-field); padding: 7px 10px; font: inherit; font-size: 13px; background: var(--background); color: var(--foreground); }
+  .mb-pin-save { border: 0; border-radius: var(--r-pill); padding: 8px 16px; background: var(--brand, #6430ab); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
   .mb-pin-err { color: var(--destructive, #b42318); }
 </style>

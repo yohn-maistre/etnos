@@ -103,7 +103,7 @@
   button:disabled { opacity: .5; cursor: default; }
   form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
   label { display: grid; gap: 4px; font-size: 12px; font-weight: 600; color: var(--foreground); min-width: 0; }
-  input, select { min-height: 40px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--background); color: var(--foreground); font: inherit; font-size: 14px; font-weight: 400; min-width: 0; width: 100%; }
+  input, select { min-height: 40px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--r-field); background: var(--background); color: var(--foreground); font: inherit; font-size: 14px; font-weight: 400; min-width: 0; width: 100%; }
   .wide, .hint, .actions { grid-column: 1 / -1; }
   .hint { font-size: 12px; }
   .actions button { margin: 0 6px 0 0; }

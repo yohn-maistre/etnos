@@ -14,6 +14,7 @@ export class VisualNode extends PerfNode{
     if(!owner)throw Error('Seed first')
     const sid=randomBytes(32).toString('base64url'),now=Date.now()
     s.run('INSERT INTO browser_sessions VALUES(?,?,?,?,?,0)',createHash('sha256').update(sid).digest('hex'),owner.id,'visual-csrf',now,now+86400000)
+    s.run('INSERT OR IGNORE INTO first_run_done(actor_id,done) VALUES(?,?)',owner.id,now)
     return sid
   }
 }

@@ -59,7 +59,7 @@
 <style>
  .kartu-asal-backdrop{position:fixed;inset:0;z-index:75;overflow-y:auto;background:var(--page-ground,var(--background));color:var(--foreground)}
  .ka-bar{position:sticky;top:0;display:flex;justify-content:space-between;gap:8px;padding:10px 16px;background:color-mix(in oklab,var(--background) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
- .ka-bar button{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border:1px solid var(--border);border-radius:10px;background:var(--background);color:var(--foreground);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+ .ka-bar button{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 16px;border:1px solid var(--border);border-radius:var(--r-pill);background:var(--background);color:var(--foreground);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
  .ka-bar .ka-print{border-color:transparent;background:var(--foreground);color:var(--background)}
  .ka-sheet{max-width:560px;margin:28px auto;padding:24px}
  .ka-card{display:flex;gap:18px;align-items:center;justify-content:space-between;padding:22px 24px;background:#fff;color:#141414;border:1.5px solid #141414;border-radius:12px}

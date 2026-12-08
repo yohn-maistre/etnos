@@ -120,10 +120,10 @@
 <style>
   .kamus-top { display: grid; gap: 12px; margin: 0 0 14px; padding: 0 var(--gutter, 24px); --kc-benda: #067132; --kc-kerja: #305eb7; --kc-sifat: #b54d98; --kc-lainnya: #857d0b; }
   :global(.dark) .kamus-top { --kc-benda: #1d7d3e; --kc-kerja: #4777d2; --kc-sifat: #c664a8; --kc-lainnya: #918112; }
-  .kt-notice { display: flex; align-items: center; gap: 12px; padding: 14px 14px 14px 16px; border-radius: 16px; background: var(--brand); color: var(--brand-foreground, #fff); }
+  .kt-notice { display: flex; align-items: center; gap: 12px; padding: 14px 14px 14px 16px; border-radius: var(--r-card); background: var(--brand); color: var(--brand-foreground, #fff); }
   .kt-notice p { flex: 1; margin: 0; font-size: 15px; line-height: 1.4; }
   .kt-notice strong { font-weight: 800; }
-  .kt-notice button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 12px; background: var(--brand-foreground, #fff); color: var(--brand); font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer; }
+  .kt-notice button { min-height: 44px; padding: 0 20px; border: 0; border-radius: var(--r-pill); background: var(--brand-foreground, #fff); color: var(--brand); font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer; }
   .kt-notice button:focus-visible { outline: 2px solid var(--brand-foreground, #fff); outline-offset: 2px; }
   .kt-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
   @media (max-width: 639px) {
@@ -131,7 +131,7 @@
     .kt-row { grid-auto-columns: 86%; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; margin: 0 -16px; padding: 0 16px 4px; scrollbar-width: none; }
     .kt-row > * { scroll-snap-align: start; }
   }
-  .kt-card { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; align-content: start; gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: 16px; background: color-mix(in oklab, var(--foreground) 2.5%, transparent); }
+  .kt-card { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; align-content: start; gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: var(--r-card); background: color-mix(in oklab, var(--foreground) 2.5%, transparent); }
   .kt-card h3 { margin: 0; font-size: 13.5px; font-weight: 650; color: var(--muted-foreground); }
   .kt-pic h3 { font-size: 16px; font-weight: 700; color: var(--foreground); line-height: 1.3; }
   .kt-ask { margin: 0; font-size: 19px; line-height: 1.3; font-weight: 500; }
@@ -142,8 +142,8 @@
   .kt-pic-body { display: grid; align-content: center; gap: 4px; }
   .kt-sub { margin: 0; font-size: 13.5px; color: var(--muted-foreground); }
   .kt-form { display: flex; gap: 6px; }
-  .kt-form input { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--background); color: var(--foreground); font: inherit; font-size: 16px; }
-  .kt-form button { display: inline-grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 12px; background: var(--foreground); color: var(--background); cursor: pointer; }
+  .kt-form input { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--r-field); background: var(--background); color: var(--foreground); font: inherit; font-size: 16px; }
+  .kt-form button { display: inline-grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: var(--r-pill); background: var(--foreground); color: var(--background); cursor: pointer; }
   .kt-form button:disabled { opacity: 0.4; cursor: default; }
   .kt-form input:focus-visible, .kt-form button:focus-visible, .kt-answers button:focus-visible { outline: 2px solid var(--ring, var(--brand)); outline-offset: 2px; }
   .kt-answers { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }

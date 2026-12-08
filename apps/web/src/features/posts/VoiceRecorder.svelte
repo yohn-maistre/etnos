@@ -239,10 +239,10 @@
 </div>
 
 <style>
-  .vr-box { border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; background: color-mix(in oklab, var(--card) 94%, var(--brand) 6%); display: grid; gap: 8px; }
-  .vr-compact { padding: 8px 10px; border-radius: 10px; }
+  .vr-box { border: 1px solid var(--border); border-radius: var(--r-card); padding: 10px 12px; background: color-mix(in oklab, var(--card) 94%, var(--brand) 6%); display: grid; gap: 8px; }
+  .vr-compact { padding: 8px 10px; border-radius: var(--r-field); }
   .vr-idle, .vr-live, .vr-preview { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .vr-rec, .vr-stop, .vr-up, .vr-play, .vr-trash { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; font-size: 0.84rem; font-weight: 600; cursor: pointer; border: 1px solid var(--border); padding: 6px 12px; background: var(--card); color: var(--foreground); }
+  .vr-rec, .vr-stop, .vr-up, .vr-play, .vr-trash { display: inline-flex; align-items: center; gap: 6px; border-radius: var(--r-pill); font-size: 0.84rem; font-weight: 600; cursor: pointer; border: 1px solid var(--border); padding: 6px 12px; background: var(--card); color: var(--foreground); }
   .vr-rec { background: var(--brand); color: var(--brand-foreground, #fff); border-color: transparent; }
   .vr-stop { background: #b42318; color: #fff; border-color: transparent; }
   .vr-play { width: 32px; height: 32px; padding: 0; justify-content: center; background: var(--brand); color: var(--brand-foreground, #fff); border-color: transparent; }
@@ -254,6 +254,6 @@
   .vr-bars span { flex: 1; border-radius: 999px; background: var(--brand); opacity: 0.72; min-height: 3px; }
   .vr-hint { font-size: 0.76rem; color: var(--muted-foreground); }
   .vr-meta { display: grid; gap: 6px; }
-  .vr-meta input[type='text'] { width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 0.84rem; background: var(--card); color: var(--foreground); }
+  .vr-meta input[type='text'] { width: 100%; border: 1px solid var(--border); border-radius: var(--r-field); padding: 7px 10px; font-size: 0.84rem; background: var(--card); color: var(--foreground); }
   .vr-proto { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--muted-foreground); cursor: pointer; }
 </style>

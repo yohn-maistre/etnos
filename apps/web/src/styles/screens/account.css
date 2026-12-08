@@ -95,8 +95,8 @@
 }
 .activity-count {
   font-size: 12px;
-  padding: 1px 6px;
-  border-radius: 5px;
+  padding: 1px 8px;
+  border-radius: var(--r-pill);
   background: var(--brand-soft);
   color: var(--brand);
 }
@@ -128,7 +128,7 @@
   max-width: calc(100vw - 32px);
   padding: 0;
   gap: 0;
-  border-radius: 20px;
+  border-radius: var(--r-sheet);
   overflow: hidden;
   max-height: calc(100dvh - 48px);
 }
@@ -157,9 +157,9 @@
 .search-close {
   color: var(--muted-foreground);
   font-size: 12px;
-  padding: 8px;
+  padding: 6px 12px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--r-pill);
 }
 .search-filters {
   display: flex;
@@ -171,9 +171,9 @@
 }
 .search-filters button {
   flex: none;
-  padding: 8px 12px;
+  padding: 8px 14px;
   min-height: 36px;
-  border-radius: 8px;
+  border-radius: var(--r-pill);
   color: var(--muted-foreground);
   font-size: 13px;
 }
@@ -202,7 +202,7 @@
   gap: 12px;
   padding: 12px;
   min-height: 64px;
-  border-radius: 10px;
+  border-radius: var(--r-field);
   cursor: pointer;
   outline: none;
 }

@@ -32,7 +32,7 @@
   place-items: center;
   width: 44px;
   min-height: 44px;
-  border-radius: 8px;
+  border-radius: var(--r-pill);
 }
 .dm-messages {
   min-height: 220px;

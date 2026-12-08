@@ -84,9 +84,9 @@
    "name": "Primary button",
    "kind": "button",
    "refersTo": "button-primary",
-   "description": "Ink on surface.",
+   "description": "Ink on surface, pill radius.",
    "html": "<button class=\"ds-btn\">Buka halaman</button>",
-   "css": ".ds-btn{height:42px;padding:0 16px;border:0;border-radius:10px;background:#171717;color:#fff;font:600 14.5px 'Geist Variable',sans-serif;cursor:pointer}.ds-btn:hover{background:#2a2a2a}.ds-btn:focus-visible{outline:2px solid #1f4e8c;outline-offset:2px}"
+   "css": ".ds-btn{height:42px;padding:0 20px;border:0;border-radius:999px;background:#171717;color:#fff;font:600 14.5px 'Geist Variable',sans-serif;cursor:pointer}.ds-btn:hover{background:#2a2a2a}.ds-btn:focus-visible{outline:2px solid #1f4e8c;outline-offset:2px}"
   },
   {
    "name": "Cover wash card",
@@ -104,6 +104,7 @@
    "Neutral graphite surfaces; colour only for the reader's accent, entry classes on the knowledge map and the gap mark.",
    "Heavy titles (700 to 800), 15 to 16px body, 13.5px meta.",
    "Open rows and pills instead of nested cards; varied shapes per section on one rhythm.",
+   "Four-token shape grammar: --r-pill (999px) for buttons/chips/badges, --r-field (12px) for inputs/selects/menus, --r-card (16px) for cards, --r-sheet (22px) for dialogs and sheets.",
    "One cover primitive (`cover-wash`) for image-led cards.",
    "Serat, a fine grain texture, on by default; the theme follows the time of day until the reader picks one."
   ],
@@ -132,6 +133,11 @@
     "name": "The Flat Card Rule",
     "body": "Cards do not float. A card is a rounded image or a hairline group, never a shadowed box inside another box.",
     "section": "elevation"
+   },
+   {
+    "name": "The Four-Token Shape Rule",
+    "body": "Every radius maps to --r-pill (999px buttons, chips, badges, icon buttons), --r-field (12px inputs, selects, menus), --r-card (16px resting cards), or --r-sheet (22px dialogs and sheets).",
+    "section": "shapes"
    }
   ],
   "dos": [

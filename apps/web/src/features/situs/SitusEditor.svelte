@@ -411,7 +411,7 @@
   .se-hint { margin: 0; font-size: 13.5px; line-height: 1.45; color: var(--muted-foreground); }
   .se-label { font-size: 14px; font-weight: 500; }
   .se-field { display: grid; gap: 8px; margin-top: 6px; }
-  .se-name { display: flex; align-items: center; border: 1px solid var(--input, var(--border)); border-radius: 10px; padding-left: 12px; background: var(--background); }
+  .se-name { display: flex; align-items: center; border: 1px solid var(--input, var(--border)); border-radius: var(--r-field); padding-left: 12px; background: var(--background); }
   .se-name:focus-within { outline: 2px solid var(--ring, var(--brand)); outline-offset: 1px; }
   .se-prefix { font-size: 14px; color: var(--muted-foreground); white-space: nowrap; }
   .se-name :global(input) { border: 0; box-shadow: none; padding-left: 2px; outline: none; }

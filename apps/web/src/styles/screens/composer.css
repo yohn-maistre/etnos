@@ -287,7 +287,7 @@
   line-height: 20px;
 }
 .post-composer.compact .composer-send {
-  border-radius: 12px;
+  border-radius: var(--r-pill);
   min-height: 36px;
   height: 36px;
   font-size: 13px;
@@ -379,8 +379,8 @@
   min-height: 36px;
   height: 36px;
   font-size: 13px;
-  padding: 0 16px;
-  border-radius: 12px;
+  padding: 0 18px;
+  border-radius: var(--r-pill);
 }
 @media (max-width: 767px) {
 .post-composer.compact .composer-content {
@@ -762,12 +762,12 @@
 .compose-dialog .composer-identity { gap: 8px; flex-wrap: wrap; min-width: 0; align-items: center; }
 .compose-dialog .composer-identity strong { font-size: 14px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .compose-dialog .composer-destination { max-width: 100%; }
-.compose-dialog .composer-destination [data-slot='select-trigger'] { min-height: 34px; height: auto; border-radius: 10px; padding: 5px 9px; background: var(--secondary); }
+.compose-dialog .composer-destination [data-slot='select-trigger'] { min-height: 34px; height: auto; border-radius: var(--r-pill); padding: 5px 12px; background: var(--secondary); }
 .compose-dialog .composer-scope { font-size: 11px; margin-top: 8px; gap: 6px; line-height: 1.6; }
 .compose-dialog .composer-text[data-slot='textarea'] { min-height: 160px; padding-top: 18px; font-size: 17px; line-height: 1.65; }
 .compose-dialog .composer-content > .composer-tools { border-top: 1px solid color-mix(in srgb, var(--foreground) 8%, transparent); padding-top: 12px; margin-top: 12px; gap: 4px; flex-wrap: wrap; }
 .compose-dialog .composer-tools > [data-slot='button'],
-.compose-dialog .composer-tool { width: auto; min-width: 44px; height: 44px; min-height: 44px; padding: 0 10px; border-radius: 11px; gap: 7px; font-size: 11px; }
+.compose-dialog .composer-tool { width: auto; min-width: 44px; height: 44px; min-height: 44px; padding: 0 14px; border-radius: var(--r-pill); gap: 7px; font-size: 11px; }
 .compose-dialog .composer-tools svg { width: 18px; height: 18px; }
 .composer-tool-label { display: none; }
 .compose-dialog .composer-tool-label { display: inline; }
@@ -804,13 +804,13 @@
 }
 .document-prose p:last-child { margin-bottom: 0; }
 .document-prose code { font-size: .88em; background: var(--secondary); padding: .12em .3em; border-radius: 4px; }
-.document-prose pre { white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 10px; padding: 14px; background: var(--secondary); }
+.document-prose pre { white-space: pre-wrap; overflow-wrap: anywhere; border-radius: var(--r-field); padding: 14px; background: var(--secondary); }
 .document-prose pre code { padding: 0; }
 .document-link-editor { padding: 12px; background: var(--secondary); border-bottom: 1px solid var(--reading-line); }
 .document-link-editor label { display: block; font-size: 12px; font-weight: 550; margin-bottom: 6px; }
 .document-link-editor > div { display: flex; gap: 6px; align-items: center; }
-.document-link-editor input { flex: 1; min-width: 0; width: 0; border: 1px solid var(--input); border-radius: 8px; background: var(--card); min-height: 40px; padding: 8px 10px; font-size: 14px; }
-.document-link-editor button { flex-shrink: 0; min-height: 40px; padding: 8px 10px; font-size: 12px; border-radius: 8px; color: var(--foreground); }
+.document-link-editor input { flex: 1; min-width: 0; width: 0; border: 1px solid var(--input); border-radius: var(--r-field); background: var(--card); min-height: 40px; padding: 8px 12px; font-size: 14px; }
+.document-link-editor button { flex-shrink: 0; min-height: 40px; padding: 8px 14px; font-size: 12px; border-radius: var(--r-pill); color: var(--foreground); }
 .document-link-editor button:hover { background: var(--card); }
 .document-link-editor > button { margin-top: 4px; text-decoration: underline; }
 .document-editor-error,

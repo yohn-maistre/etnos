@@ -79,7 +79,7 @@
   .mine-example { margin: 2px 0 0; font-size: 13.5px; color: var(--muted-foreground); font-style: italic; }
   .mine-link { padding: 0; border: 0; background: none; color: var(--brand); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
   .mine-edit { display: flex; gap: 6px; }
-  .mine-edit input { flex: 1; min-width: 0; min-height: 40px; padding: 0 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--background); color: var(--foreground); font: inherit; font-size: 16px; }
-  .mine-edit button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 10px; background: var(--foreground); color: var(--background); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .mine-edit input { flex: 1; min-width: 0; min-height: 40px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--r-field); background: var(--background); color: var(--foreground); font: inherit; font-size: 16px; }
+  .mine-edit button { min-height: 40px; padding: 0 16px; border: 0; border-radius: var(--r-pill); background: var(--foreground); color: var(--background); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
   button:focus-visible, input:focus-visible { outline: 2px solid var(--ring, var(--brand)); outline-offset: 2px; }
 </style>

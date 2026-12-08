@@ -64,16 +64,16 @@
   .sk { display: grid; gap: 8px; margin-top: 16px; }
   .sk h3 { margin: 0; font-size: 15px; font-weight: 600; }
   .sk ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-  .sk-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; }
+  .sk-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--r-card); }
   .sk-row > div:first-child { display: grid; gap: 2px; min-width: 0; }
   .sk-row small, .sk-form small, .sk-note { font-size: 13px; color: var(--muted-foreground); line-height: 1.45; }
-  .sk-form { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--border); border-radius: 12px; }
+  .sk-form { display: grid; gap: 8px; padding: 14px; border: 1px solid var(--border); border-radius: var(--r-card); }
   .sk-form label { font-size: 14px; font-weight: 600; }
   .sk-field { display: flex; gap: 6px; }
-  .sk-field input { flex: 1; min-width: 0; min-height: 40px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--background); color: var(--foreground); font-size: 14px; font-family: var(--font-mono, ui-monospace, monospace); }
-  .sk-field button, .sk-actions button:not(.sk-save) { display: inline-grid; place-items: center; min-width: 40px; min-height: 40px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--background); color: var(--foreground); font: inherit; font-size: 14px; cursor: pointer; }
+  .sk-field input { flex: 1; min-width: 0; min-height: 40px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--r-field); background: var(--background); color: var(--foreground); font-size: 14px; font-family: var(--font-mono, ui-monospace, monospace); }
+  .sk-field button, .sk-actions button:not(.sk-save) { display: inline-grid; place-items: center; min-width: 40px; min-height: 40px; padding: 0 14px; border: 1px solid var(--border); border-radius: var(--r-pill); background: var(--background); color: var(--foreground); font: inherit; font-size: 14px; cursor: pointer; }
   .sk-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-  .sk-save { min-height: 40px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--brand); color: var(--brand-foreground, #fff); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .sk-save { min-height: 40px; padding: 0 18px; border: 0; border-radius: var(--r-pill); background: var(--brand); color: var(--brand-foreground, #fff); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
   .sk-save:disabled { opacity: 0.55; cursor: default; }
   .sk-form a { display: inline-flex; align-items: center; gap: 2px; color: var(--foreground); text-underline-offset: 3px; }
   .sk p { margin: 0; }

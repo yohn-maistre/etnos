@@ -99,7 +99,7 @@
   .kamus-print { position: fixed; inset: 0; z-index: 70; overflow-y: auto; background: var(--page-ground, var(--background)); color: var(--foreground); }
   .kp-bar { position: sticky; top: 0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 16px; background: color-mix(in oklab, var(--background) 86%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); }
   .kp-modes { display: inline-flex; gap: 6px; }
-  .kp-bar button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--background); color: var(--foreground); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .kp-bar button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 16px; border: 1px solid var(--border); border-radius: var(--r-pill); background: var(--background); color: var(--foreground); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
   .kp-modes button.active { background: color-mix(in oklab, var(--brand) 14%, var(--background)); border-color: var(--brand); color: var(--brand); }
   .kp-bar .kp-print { border-color: transparent; background: var(--foreground); color: var(--background); }
   .kp-bar button:disabled { opacity: 0.5; }

@@ -1,6 +1,6 @@
 /* Kios offering card and catalog styles. */
 
-.offering-card { margin-top: 16px; border: 1px solid var(--reading-line); border-radius: 14px; padding: 18px; background: color-mix(in srgb,var(--brand-soft) 25%,var(--reading-surface)); }
+.offering-card { margin-top: 16px; border: 1px solid var(--reading-line); border-radius: var(--r-card); padding: 18px; background: color-mix(in srgb,var(--brand-soft) 25%,var(--reading-surface)); }
 .offering-caption { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--muted-foreground); font-size: 11px; }
 .offering-caption > span:first-child { display: inline-flex; align-items: center; gap: 6px; }
 .offering-closed { color: var(--foreground); }
@@ -11,17 +11,17 @@
 .offering-card > small { display: block; margin-top: 8px; }
 .offering-place { display: flex; align-items: center; gap: 5px; margin-top: 10px; font-size: 12px; color: var(--muted-foreground); }
 .offering-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-.offering-actions [data-slot='button'] { min-height: 40px; font-size: 12px; border-radius: 10px; padding-inline: 12px; }
+.offering-actions [data-slot='button'] { min-height: 40px; font-size: 12px; border-radius: var(--r-pill); padding-inline: 16px; }
 .offering-editor { display: grid; gap: 8px; margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--reading-line); }
 .offering-editor label { margin-top: 6px; color: var(--muted-foreground); font-size: 12px; }
-.offering-editor select { min-height: 42px; width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--reading-surface); }
+.offering-editor select { min-height: 42px; width: 100%; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--r-field); background: var(--reading-surface); }
 .offering-catalog > header { padding: 24px; display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 14px; }
 .offering-catalog > header > div { display: flex; align-items: center; gap: 10px; }
 .offering-catalog > header h2 { margin: 0; }
 .offering-catalog > header p { width: 100%; font-size: 13px; color: var(--muted-foreground); }
 .offering-catalog.compact > header { padding-block: 20px 12px; }
 .offering-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 0 24px 16px; border-bottom: 1px solid var(--reading-line); }
-.offering-filters button { min-height: 40px; padding: 8px 12px; border-radius: 10px; color: var(--muted-foreground); font-size: 12px; }
+.offering-filters button { min-height: 40px; padding: 8px 14px; border-radius: var(--r-pill); color: var(--muted-foreground); font-size: 12px; }
 .offering-filters button[aria-pressed='true'] { background: var(--secondary); color: var(--foreground); }
 .offering-filters label { display: flex; align-items: center; gap: 7px; margin-left: auto; min-height: 40px; font-size: 11px; color: var(--muted-foreground); }
 @media (max-width: 699px) {
