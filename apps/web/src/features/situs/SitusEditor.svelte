@@ -610,7 +610,7 @@
   .se-name { display: flex; align-items: center; border: 1px solid var(--input, var(--border)); border-radius: var(--r-field); padding-right: 12px; background: var(--background); }
   .se-name:focus-within { outline: 2px solid var(--ring, var(--brand)); outline-offset: 1px; }
   .se-suffix { font-size: 14px; color: var(--muted-foreground); white-space: nowrap; }
-  .se-name :global(input) { border: 0; box-shadow: none; padding-right: 2px; outline: none; min-width: 0; }
+  .se-name :global(input) { border: 0; box-shadow: none; background: transparent; padding-right: 2px; outline: none; min-width: 0; }
   .se-name :global(input:focus-visible) { box-shadow: none; outline: none; }
   .se-avail { margin: 0; font-size: 13.5px; font-weight: 550; color: var(--muted-foreground); }
   .se-avail.ok { color: var(--brand); }
@@ -687,6 +687,10 @@
     .se-panes button[aria-selected='true']::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: var(--r-pill); background: var(--foreground); }
     .hide { display: none; }
     iframe { height: 72vh; }
+  }
+  @media (max-width: 767px) {
+    .se { padding-bottom: 112px; }
+    .se-actions { position: static; margin: 12px 0 0; padding: 14px 0 0; background: none; backdrop-filter: none; }
   }
   @media (max-width: 639px) { .se { --gutter: 16px; padding-top: 12px; } h1 { font-size: 22px; } }
 </style>

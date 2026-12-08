@@ -304,7 +304,8 @@
 {/if}
 
 <style>
-  .cp { display: grid; gap: 12px; margin: 12px 0 18px; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--r-card); background: color-mix(in oklab, var(--foreground) 2.5%, transparent); }
+  .cp { display: grid; gap: 12px; margin: 16px 24px 18px; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--r-card); background: color-mix(in oklab, var(--foreground) 2.5%, transparent); }
+  @media (max-width: 767px) { .cp { margin: 14px 16px; } }
   .cp-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .cp-title { display: inline-flex; align-items: center; gap: 8px; }
   .cp-title h2 { margin: 0; font-size: 16px; font-weight: 750; letter-spacing: -0.01em; }

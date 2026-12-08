@@ -60,6 +60,7 @@ p{margin:0}
 .etnos-bar-page{display:none!important}
 @media (min-width:560px){.etnos-bar-page{display:inline-flex!important}}
 .draft-note{background:color-mix(in oklab,var(--a) 16%,var(--surface));font-size:14px;padding:10px 0}
+.draft-note .wrap{display:block}
 
 .site-head{position:sticky;top:0;z-index:10;background:color-mix(in oklab,var(--ground) 86%,transparent);-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid color-mix(in oklab,var(--line) 70%,transparent)}
 .head-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 20px;min-height:60px}

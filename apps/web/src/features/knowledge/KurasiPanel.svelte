@@ -311,7 +311,7 @@
               {/if}
             </div>
             {#if item.localName}
-              <p class="kp-local"><strong>{item.localName}</strong>{#if item.language} <span>({item.language})</span>{/if}</p>
+              <p class="kp-local"><strong>{item.localName}</strong>{#if item.language}{' '}<span>({item.language})</span>{/if}</p>
             {/if}
             <p class="kp-body">{item.body}</p>
             <small class="kp-meta">{item.author.name} · {relativeDate(item.created)} · {item.licence}</small>
@@ -327,7 +327,8 @@
 {/if}
 
 <style>
-  .kp { display: grid; gap: 12px; margin-top: 14px; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--r-card); background: color-mix(in oklab, var(--foreground) 2.5%, transparent); }
+  .kp { display: grid; gap: 12px; margin: 16px 24px 20px; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--r-card); background: color-mix(in oklab, var(--foreground) 2.5%, transparent); }
+  @media (max-width: 767px) { .kp { margin: 14px 16px 18px; } }
   .kp-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
   .kp-title { display: inline-flex; align-items: center; gap: 8px; }
   .kp-title h3 { margin: 0; font-size: 16px; font-weight: 750; letter-spacing: -0.01em; }
