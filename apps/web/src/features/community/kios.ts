@@ -29,5 +29,5 @@ export function offerPrice(o: { price: number | null; kind: string }) {
 
 /** A wa.me link with a short greeting about the Kios. */
 export function whatsappLink(number: string, kiosTitle: string) {
-  return 'https://wa.me/' + encodeURIComponent(number) + '?text=' + encodeURIComponent('Halo, saya lihat Kios ' + kiosTitle + ' di ETNOS.')
+  return 'https://wa.me/' + encodeURIComponent(number) + '?text=' + encodeURIComponent('Halo, saya lihat Kios ' + kiosTitle + ' di etnos.')
 }

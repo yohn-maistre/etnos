@@ -15,6 +15,21 @@ export function solarDarkness(now = new Date()) {
   )
 }
 
+/**
+ * Wider ~2-hour dawn/dusk transition for Grafit automatic mode: 0 above +15 deg
+ * (full day), 0.5 right at the horizon (0 deg, peak warm plum), 1 below -15 deg
+ * (full night). Near the equator the sun crosses this 30 deg band in roughly two hours.
+ */
+export function twilightProgress(now = new Date()) {
+  const alt = sunAltAz(
+    julianDate(now.getTime()),
+    sitePlace.latitude,
+    sitePlace.longitude,
+  ).alt
+  const u = Math.max(0, Math.min(1, (15 - alt) / 30))
+  return u * u * (3 - 2 * u)
+}
+
 export function scheduledTheme(
   mode: ThemeMode,
   now = new Date(),

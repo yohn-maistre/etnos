@@ -103,7 +103,7 @@
   })
   $effect(() => { entryRail.entry = entry })
   onDestroy(() => { entryRail.entry = null })
-  $effect(() => { if (entry) document.title = entry.title + ' · ' + OBSERVATORY_NAME + ' · ETNOS' })
+  $effect(() => { if (entry) document.title = entry.title + ' · ' + OBSERVATORY_NAME + ' · etnos' })
 
   function choose(next: EntryTab) {
     tab = next

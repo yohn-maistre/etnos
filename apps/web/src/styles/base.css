@@ -261,6 +261,6 @@
     top: calc(4.25rem + env(safe-area-inset-top, 0px));
   }
 }
-@keyframes welcome-content-in { from { opacity: 0; transform: translateX(4px); } to { opacity: 1; transform: none; } }
+@keyframes welcome-content-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes activity-colours { to { background-position: 100% 0; } }
 @keyframes resident-dot { 50% { opacity: 1; } }

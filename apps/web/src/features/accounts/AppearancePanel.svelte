@@ -8,6 +8,7 @@
   import { Check, Moon, Sun } from '@lucide/svelte'
   import { appearance, palettes } from '../../lib/appearance.svelte'
   import { bases } from '../../lib/appearance-bases'
+  import { contrast } from '../../lib/appearance-color'
   import { fontPairs } from '../../lib/font-pairs'
   import Choice from '../../components/Choice.svelte'
   import NotificationPreferences from './NotificationPreferences.svelte'
@@ -133,7 +134,7 @@
             <span class="color-dot" style:background={palette.color}>
               {#if appearance.accent === palette.color}<Check
                   size={13}
-                  color="#111"
+                  color={contrast(palette.color, '#ffffff') > contrast(palette.color, '#111111') ? '#ffffff' : '#111111'}
                 />{/if}
             </span>
             {palette.name}

@@ -33,7 +33,7 @@
   const di = $derived(q.get('di') ?? '')
   $effect(() => { void kind; void search; shown = 60 })
   const name = $derived(KIND_NAME[kind] ?? m.kind_entry())
-  $effect(() => { if (kind !== 'bahasa' && kind !== 'kamus') document.title = name + ' · ' + OBSERVATORY_NAME + ' · ETNOS' })
+  $effect(() => { if (kind !== 'bahasa' && kind !== 'kamus') document.title = name + ' · ' + OBSERVATORY_NAME + ' · etnos' })
 
   const ofKind = $derived((index?.entries ?? []).filter((e) => kind === 'semua' || e.kind === kind))
   const subs = $derived(kind === 'semua' ? [] : (index?.subs[kind] ?? []))

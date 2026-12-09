@@ -212,7 +212,7 @@
   async function share() {
     const url = new URL('/square/' + post.id, location.origin).href
     try {
-      if (navigator.share) await navigator.share({ title: 'ETNOS', url })
+      if (navigator.share) await navigator.share({ title: 'etnos', url })
       else {
         await navigator.clipboard.writeText(url)
         onError(m.post_link_copied())

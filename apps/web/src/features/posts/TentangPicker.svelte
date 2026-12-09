@@ -8,15 +8,30 @@
   import { MAX_TENTANG, searchNames, suggestions, type NameEntry, type NameIndex } from '../../shared/tentang-match.ts'
   import { loadNames, type Tag } from './tentang.svelte.ts'
 
-  let { value = $bindable([]), text = '', disabled = false }: { value?: Tag[]; text?: string; disabled?: boolean } = $props()
+  let {
+    value = $bindable([]),
+    text = '',
+    disabled = false,
+    open = $bindable(false),
+    hideTrigger = false,
+  }: {
+    value?: Tag[]
+    text?: string
+    disabled?: boolean
+    open?: boolean
+    hideTrigger?: boolean
+  } = $props()
   const uid = $props.id()
   let list = $state<NameEntry[]>([]), index = $state<NameIndex | null>(null), problem = $state('')
-  let open = $state(false), query = $state(''), dismissed = $state<string[]>([])
+  let query = $state(''), dismissed = $state<string[]>([])
   let field = $state<HTMLInputElement | null>(null)
   $effect(() => {
     let live = true
     loadNames().then((n) => { if (live) { list = n.list; index = n.index } }).catch(() => { if (live) problem = m.tentang_load_failed() })
     return () => { live = false }
+  })
+  $effect(() => {
+    if (open) queueMicrotask(() => field?.focus())
   })
   const chosen = $derived(new Set(value.map((t) => t.slug)))
   const full = $derived(value.length >= MAX_TENTANG)
@@ -32,19 +47,19 @@
   const remove = (slug: string) => { value = value.filter((t) => t.slug !== slug) }
   function toggle() {
     open = !open
-    if (open) queueMicrotask(() => field?.focus())
   }
 </script>
 
+{#if !hideTrigger || value.length > 0 || open || offered.length > 0}
 <div class="tp" role="group" aria-label={m.tentang_group()}>
-  <div class="tp-row">
+  {#if !hideTrigger || value.length > 0}<div class="tp-row">
     {#each value as t (t.slug)}<span class="tp-chip">
         <span>{t.title}</span>
         <button type="button" {disabled} aria-label={m.tentang_remove({ title: t.title })} onclick={() => remove(t.slug)}><X size={14} /></button>
       </span>{/each}
-    {#if !full}<button type="button" class="tp-add" {disabled} aria-expanded={open} aria-controls={uid + '-search'} onclick={toggle}><Plus size={15} aria-hidden="true" />{m.tentang_add()}</button>
-    {:else}<span class="tp-full">Paling banyak {MAX_TENTANG} entri</span>{/if}
-  </div>
+    {#if !hideTrigger}{#if !full}<button type="button" class="tp-add" {disabled} aria-expanded={open} aria-controls={uid + '-search'} onclick={toggle}><Plus size={15} aria-hidden="true" />{m.tentang_add()}</button>
+    {:else}<span class="tp-full">{m.tentang_max_reached({ max: MAX_TENTANG })}</span>{/if}{/if}
+  </div>{/if}
   {#if open && !full}<div class="tp-search" id={uid + '-search'}>
       <label class="sr-only" for={uid + '-q'}>{m.tentang_search_label()}</label>
       <input id={uid + '-q'} bind:this={field} type="search" bind:value={query} placeholder={m.tentang_search()} autocomplete="off" {disabled}
@@ -60,6 +75,7 @@
       <button type="button" class="tp-skip" {disabled} onclick={() => (dismissed = [...dismissed, ...offered.map((e) => e.slug)])}>{m.tentang_skip()}</button>
     </div>{/if}
 </div>
+{/if}
 
 <style>
   .tp { display: grid; gap: 8px; margin-top: 10px; }

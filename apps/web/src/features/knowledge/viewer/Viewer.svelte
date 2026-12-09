@@ -118,7 +118,7 @@
       withdrawBusy = false
     }
   }
-  $effect(() => { if (object) document.title = object.title + ' · ' + VIEWER_NAME + ' · ETNOS' })
+  $effect(() => { if (object) document.title = object.title + ' · ' + VIEWER_NAME + ' · etnos' })
   // Keep the current thumbnail in view as the reader steps.
   $effect(() => {
     void at

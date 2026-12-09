@@ -22,7 +22,7 @@
       .then((res) => {
         if (key !== slug) return
         data = res
-        document.title = res.name + ' · ' + m.silsilah_title() + ' · ETNOS'
+        document.title = res.name + ' · ' + m.silsilah_title() + ' · etnos'
       })
       .catch((err) => {
         if (key !== slug) return

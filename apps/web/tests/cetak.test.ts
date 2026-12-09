@@ -7,9 +7,9 @@ const book = (over: Partial<Book> = {}): Book => ({ kind: 'cerita', id: 'x', tit
 
 test('the page footer is a safe CSS string, and the cover carries no footer', () => {
   assert.equal(cssString('Kata "uji" \\ baris\nbaru'), '"Kata \\"uji\\" \\\\ baris baru"')
-  const css = pageRules('A5', 'ETNOS · etnos.space/x · dicetak 8 Desember 2026', 'hlm.')
+  const css = pageRules('A5', 'etnos · etnos.space/x · dicetak 8 Desember 2026', 'hlm.')
   assert.match(css, /size: A5 portrait/)
-  assert.match(css, /@bottom-left \{ content: "ETNOS · etnos.space\/x · dicetak 8 Desember 2026"/)
+  assert.match(css, /@bottom-left \{ content: "etnos · etnos.space\/x · dicetak 8 Desember 2026"/)
   assert.match(css, /counter\(page\)/)
   assert.match(css, /@page :first \{ @bottom-left \{ content: none \}/)
   assert.equal(shortUrl('https://etnos.space/silsilah/marga/nawipa/'), 'etnos.space/silsilah/marga/nawipa')

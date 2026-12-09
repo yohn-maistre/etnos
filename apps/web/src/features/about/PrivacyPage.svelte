@@ -8,9 +8,9 @@
   type Info = { name: string; operator: { name: string; email: string; url: string }; minimumAge: number }
   let info = $state<Info | null>(null)
   $effect(() => {
-    void request<Info>('/v1/privasi', undefined, undefined, true).then((i) => (info = i)).catch(() => (info = { name: 'ETNOS', operator: { name: '', email: '', url: '' }, minimumAge: 18 }))
+    void request<Info>('/v1/privasi', undefined, undefined, true).then((i) => (info = i)).catch(() => (info = { name: 'etnos', operator: { name: '', email: '', url: '' }, minimumAge: 18 }))
   })
-  const site = $derived(info?.name || 'ETNOS')
+  const site = $derived(info?.name || 'etnos')
 </script>
 
 <article class="privacy-page">

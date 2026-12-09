@@ -229,6 +229,25 @@
     if (source) document.getElementById(id)?.focus()
     else editor?.commands.focus()
   }
+  export function insertText(chunk: string) {
+    if (disabled || !chunk) return
+    if (source) {
+      const area = document.getElementById(id) as HTMLTextAreaElement | null
+      if (area) {
+        const start = area.selectionStart ?? value.length
+        const end = area.selectionEnd ?? value.length
+        value = value.slice(0, start) + chunk + value.slice(end)
+        void tick().then(() => {
+          area.focus()
+          area.setSelectionRange(start + chunk.length, start + chunk.length)
+        })
+      } else {
+        value += chunk
+      }
+      return
+    }
+    editor?.chain().focus().insertContent(chunk).run()
+  }
   export function insertImage(src: string, alt: string) {
     if (!/^\/v1\/media\/[-a-f0-9]{36}$/.test(src)) return
     if (source)

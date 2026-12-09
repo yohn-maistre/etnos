@@ -21,6 +21,6 @@ test('ready message and WhatsApp link: Indonesian numbers that start with 0 beco
   assert.equal(phoneNumber('WA 0812 3456 7890'), null)
   assert.equal(phoneNumber('12345'), null)
   const message = readyMessage(' Dina (data uji) ', 'https://etnos.space/gabung?kode=abc')
-  assert.equal(message, 'Halo Dina (data uji), ini undangan ETNOS kamu: https://etnos.space/gabung?kode=abc')
+  assert.equal(message, 'Halo Dina (data uji), ini undangan etnos kamu: https://etnos.space/gabung?kode=abc')
   assert.equal(whatsappLink('6281234567890', message), 'https://wa.me/6281234567890?text=' + encodeURIComponent(message))
 })

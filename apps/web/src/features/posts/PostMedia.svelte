@@ -5,6 +5,7 @@
   import PostText from './PostText.svelte'
   import { m } from '../../paraglide/messages.js'
   import type { MediaAttachment } from '../../lib/api'
+
   let {
     images,
     caption = '',
@@ -16,6 +17,7 @@
     author?: string
     inlineIds?: string[]
   } = $props()
+
   export function showImage(id: string) {
     const index = images.findIndex((i) => i.id === id)
     if (index < 0) return
@@ -23,47 +25,116 @@
     open = true
     showAlt = false
   }
+
   let selected = $state(0),
     open = $state(false),
     showAlt = $state(false),
-    failed = $state<Record<string, boolean>>({})
+    failed = $state<Record<string, boolean>>({}),
+    strip = $state<HTMLDivElement | null>(null),
+    canPrev = $state(false),
+    canNext = $state(false)
+
+  const visibleImages = $derived(images.filter((i) => !inlineIds.includes(i.id)))
+  const isStrip = $derived(visibleImages.length >= 2)
+
+  function updateScroll() {
+    if (!strip) {
+      canPrev = false
+      canNext = false
+      return
+    }
+    canPrev = strip.scrollLeft > 4
+    canNext = strip.scrollLeft + strip.clientWidth < strip.scrollWidth - 4
+  }
+
+  $effect(() => {
+    const el = strip
+    void visibleImages.length
+    if (!el || !isStrip) {
+      canPrev = false
+      canNext = false
+      return
+    }
+    updateScroll()
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateScroll) : null
+    ro?.observe(el)
+    return () => ro?.disconnect()
+  })
+
+  function scrollStrip(dir: -1 | 1) {
+    if (!strip) return
+    const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    strip.scrollBy({
+      left: dir * Math.max(220, strip.clientWidth * 0.75),
+      behavior: reduced ? 'instant' : 'smooth',
+    })
+  }
+
   function move(step: number) {
     selected = (selected + step + images.length) % images.length
     showAlt = false
   }
 </script>
 
-{#if images.some((i) => !inlineIds.includes(i.id))}<div
-    class="post-gallery"
-    data-count={images.filter((i) => !inlineIds.includes(i.id)).length}
-  >
-    {#each images.filter((i) => !inlineIds.includes(i.id)) as image, i (image.id)}
+{#if visibleImages.length}
+  <div class="post-gallery-wrap" class:is-strip={isStrip}>
+    <div
+      bind:this={strip}
+      class="post-gallery"
+      class:post-gallery-strip={isStrip}
+      data-count={visibleImages.length}
+      onscroll={isStrip ? updateScroll : undefined}
+    >
+      {#each visibleImages as image, i (image.id)}
+        <button
+          class="post-image"
+          type="button"
+          aria-label={image.alt ? m.media_open_image_alt({ n: i + 1, alt: image.alt }) : m.media_open_image({ n: i + 1 })}
+          onclick={() => {
+            selected = images.findIndex((x) => x.id === image.id)
+            open = true
+            showAlt = false
+          }}
+        >
+          <img
+            src={image.url}
+            alt={image.alt || m.media_image_alt()}
+            width={image.width}
+            height={image.height}
+            loading="lazy"
+            decoding="async"
+            onerror={() => (failed[image.id] = true)}
+          />
+          {#if failed[image.id]}<span class="image-failed-label"
+              >{m.media_image_failed()}</span
+            >{/if}
+          {#if image.alt}<span class="image-alt-label">ALT</span>{/if}
+        </button>
+      {/each}
+    </div>
+    {#if isStrip && canPrev}
       <button
-        class="post-image"
         type="button"
-        aria-label={image.alt ? m.media_open_image_alt({ n: i + 1, alt: image.alt }) : m.media_open_image({ n: i + 1 })}
-        onclick={() => {
-          selected = images.findIndex((x) => x.id === image.id)
-          open = true
-          showAlt = false
-        }}
+        class="gallery-nav prev"
+        aria-label={m.media_scroll_prev()}
+        onclick={() => scrollStrip(-1)}
       >
-        <img
-          src={image.url}
-          alt={image.alt || m.media_image_alt()}
-          width={image.width}
-          height={image.height}
-          loading="lazy"
-          decoding="async"
-          onerror={() => (failed[image.id] = true)}
-        />
-        {#if failed[image.id]}<span class="image-failed-label"
-            >{m.media_image_failed()}</span
-          >{/if}
-        {#if image.alt}<span class="image-alt-label">ALT</span>{/if}
+        <ChevronLeft size={18} />
       </button>
-    {/each}
-  </div>{/if}
+    {/if}
+    {#if isStrip && canNext}
+      <button
+        type="button"
+        class="gallery-nav next"
+        aria-label={m.media_scroll_next()}
+        onclick={() => scrollStrip(1)}
+      >
+        <ChevronRight size={18} />
+      </button>
+    {/if}
+  </div>
+{/if}
+
 <Dialog.Root bind:open>
   <Dialog.Content
     class="media-viewer"

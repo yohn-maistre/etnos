@@ -20,7 +20,7 @@
     failed = ''
     request<Book>(path, undefined, undefined, true).then((b) => { if (path === bookUrl) book = b }).catch((e) => { failed = e instanceof ApiError && e.status === 404 ? m.cetak_missing() : m.cetak_failed() })
   })
-  $effect(() => { if (book) document.title = book.title + ' · ETNOS' })
+  $effect(() => { if (book) document.title = book.title + ' · etnos' })
   function close() {
     if (history.length > 1 && document.referrer.startsWith(location.origin)) history.back()
     else navigate(book ? new URL(book.url).pathname + new URL(book.url).search : '/')

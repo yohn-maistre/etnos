@@ -396,13 +396,6 @@
           onclick={closeModal}
         >
           <X size={19} />
-        </Button>
-        <Button
-          class="compose-submit"
-          disabled={!composeState.canSubmit}
-          onclick={() => composerApi?.send()}
-        >
-          {m.shell_post()}
         </Button>{/if}
       <Dialog.Title>
         {modal === 'compose'
@@ -488,7 +481,7 @@
                 mutate(async () => {
                   await request(`/v1/reports/${r.id}/decide`, {
                     state: 'resolved',
-                    decision: 'Ditinjau pengelola melalui ETNOS',
+                    decision: 'Ditinjau pengelola melalui etnos',
                   })
                   await manage(communityId)
                 })}

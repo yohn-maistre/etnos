@@ -77,7 +77,7 @@ export const LIMIT_LABELS = { requests: m.db_l_requests(), rowsRead: m.db_l_rows
  * The ready message for an approved invitation request, and a WhatsApp link when the contact looks like a phone
  * number. The link only opens the steward's own WhatsApp with the message filled in; ETNOS sends nothing.
  */
-export const readyMessage = (name: string, url: string) => 'Halo ' + name.trim() + ', ini undangan ETNOS kamu: ' + url
+export const readyMessage = (name: string, url: string) => 'Halo ' + name.trim() + ', ini undangan etnos kamu: ' + url
 export function phoneNumber(contact: string): string | null {
   const text = contact.trim()
   // Only a contact that is a phone number and nothing else: digits with spaces, dots, dashes, brackets and one +.

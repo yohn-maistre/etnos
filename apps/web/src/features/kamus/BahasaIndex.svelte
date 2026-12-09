@@ -34,7 +34,7 @@
   const di = $derived(q.get('di') ?? '')
   const ada = $derived(kamusFirst || q.get('ada') === 'kamus')
   $effect(() => { void search; shown = 80 })
-  $effect(() => { document.title = (ada ? m.bi_kamus() : m.bi_languages()) + ' · ' + OBSERVATORY_NAME + ' · ETNOS' })
+  $effect(() => { document.title = (ada ? m.bi_kamus() : m.bi_languages()) + ' · ' + OBSERVATORY_NAME + ' · etnos' })
 
   const bySlug = $derived(new Map(langs.map((l) => [l.slug, l])))
   // Words per language: published wordlists and Peta Kata's community words (langs), plus the community Kamus.

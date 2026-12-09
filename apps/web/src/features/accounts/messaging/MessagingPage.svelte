@@ -18,6 +18,7 @@
     UserRoundX,
     Check,
     X,
+    Clock,
   } from '@lucide/svelte'
   import * as Card from '$lib/components/ui/card/index.js'
   import * as Dialog from '$lib/components/ui/dialog/index.js'
@@ -30,6 +31,7 @@
   import { Label } from '$lib/components/ui/label/index.js'
   import { Checkbox } from '$lib/components/ui/checkbox/index.js'
   import { request, initials, relativeDate, type Auth } from '../../../lib/api'
+  import { playCue } from '../../../lib/notifications.svelte'
   import * as crypto from './crypto'
   import * as vault from './vault'
   import type { DmThread, DmMessage, DeviceState } from './types'
@@ -67,11 +69,36 @@
     closeKind = $state<'close' | 'block' | null>(null)
   let mountedActor: string | undefined
   let generation = 0
+  let polling = false
+  let seenInboxActor = ''
+  const seenThreadVersions = new Map<string, number>()
+  const syncedThreads = new Set<string>()
   let scroller = $state<HTMLDivElement>(),
     messageLimit = $state(100)
   const id = $derived(path.split('/')[2]),
     recipient = $derived(new SvelteURLSearchParams(search).get('to')),
     peer = $derived(selected?.participants.find((p) => p.id !== auth.actor?.id))
+
+  /** Track newly arrived unread threads or incoming requests; never fires on initial load. */
+  function detectIncomingInThreads(list: DmThread[], actorId: string, excludeThreadId?: string): boolean {
+    if (seenInboxActor !== actorId) {
+      seenInboxActor = actorId
+      seenThreadVersions.clear()
+      for (const item of list) seenThreadVersions.set(item.id, item.version)
+      return false
+    }
+    let incoming = false
+    for (const item of list) {
+      const prev = seenThreadVersions.get(item.id)
+      if (item.id !== excludeThreadId) {
+        if (prev === undefined && item.state === 'pending' && item.incoming) incoming = true
+        else if (prev !== undefined && item.version > prev && item.version > item.readVersion) incoming = true
+      }
+      seenThreadVersions.set(item.id, item.version)
+    }
+    return incoming
+  }
+
   async function guarded(fn: () => Promise<void>) {
     if (busy) return
     busy = true
@@ -100,6 +127,7 @@
       if (mine !== generation) return
       device = state
       threads = list
+      const otherIncoming = detectIncomingInThreads(list, auth.actor.id, unlocked ? selectedId : undefined)
       localExists = await vault.exists(auth.actor.id)
       const chosen = selectedId
         ? await request<DmThread>('/v1/dm/threads/' + selectedId)
@@ -108,12 +136,46 @@
       selected = chosen
       messages = []
       pending = false
-      if (unlocked && selected) await sync()
+      if (unlocked && selected) {
+        const syncedIncoming = await sync(selected, true)
+        if (otherIncoming || syncedIncoming) playCue('message')
+      } else if (otherIncoming) {
+        playCue('message')
+      }
     } catch (e) {
       if (mine === generation)
         error = e instanceof Error ? e.message : m.dm_load_failed()
     } finally {
       if (mine === generation) loading = false
+    }
+  }
+  async function pollIncoming() {
+    if (!auth.actor || busy || loading || polling) return
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
+    polling = true
+    const actorId = auth.actor.id
+    const mine = generation
+    try {
+      const list = await request<DmThread[]>('/v1/dm/threads', undefined, undefined, true)
+      if (mine !== generation || auth.actor?.id !== actorId) return
+      threads = list
+      const activeId = unlocked ? selected?.id : undefined
+      const otherIncoming = detectIncomingInThreads(list, actorId, activeId)
+      let activeIncoming = false
+      if (unlocked && selected) {
+        const fresh = list.find((item) => item.id === selected!.id)
+        if (fresh) {
+          selected = fresh
+          if (fresh.state === 'active') {
+            activeIncoming = await sync(fresh, true, true)
+          }
+        }
+      }
+      if (otherIncoming || activeIncoming) playCue('message')
+    } catch {
+      /* Silent background check: ignore transient network errors. */
+    } finally {
+      polling = false
     }
   }
   $effect(() => {
@@ -122,6 +184,9 @@
     untrack(() => {
       if (mountedActor !== account) {
         vault.lock()
+        seenInboxActor = ''
+        seenThreadVersions.clear()
+        syncedThreads.clear()
         mountedActor = account
       }
       if (route && account) void load()
@@ -131,6 +196,12 @@
       generation++
     }
   })
+  $effect(() => {
+    const account = auth.actor?.id
+    if (!account) return
+    const timer = setInterval(() => void pollIncoming(), 12_000)
+    return () => clearInterval(timer)
+  })
   function locked() {
     unlocked = false
     messages = []
@@ -138,6 +209,7 @@
     passphrase = ''
     confirmation = ''
     pending = false
+    syncedThreads.clear()
   }
   onMount(() => {
     window.addEventListener('etnos-dm-locked', locked)
@@ -299,14 +371,14 @@
       await load()
     })
   }
-  async function sync(t = selected) {
-    if (!t || !auth.actor) return
+  async function sync(t = selected, allowCue = false, background = false): Promise<boolean> {
+    if (!t || !auth.actor) return false
     const v = vault.current(),
       local = v.threads[t.id]
     if (!local) {
       if (t.state === 'active' || t.state === 'closed')
         throw Error(m.dm_thread_key_missing())
-      return
+      return false
     }
     if (
       JSON.stringify(
@@ -317,11 +389,17 @@
       )
     )
       throw Error(m.dm_peer_key_changed())
+    const alreadySynced = syncedThreads.has(t.id)
     let after = local.seen,
-      more = true
+      more = true,
+      added = 0,
+      incomingFromPeer = false
     while (more) {
       const page = await request<{ items: DmMessage[]; next: number | null }>(
         '/v1/dm/threads/' + t.id + '/messages?after=' + after,
+        undefined,
+        undefined,
+        background,
       )
       for (const envelope of page.items) {
         if (envelope.sender_id === v.actorId) {
@@ -338,6 +416,7 @@
           if (vault.current() !== v) throw Error(m.dm_vault_closed())
           local.state = decoded.state
           local.texts[envelope.client_id] = decoded.text
+          incomingFromPeer = true
         }
         local.seen = envelope.version
         ;(local.rows ??= []).push({
@@ -349,19 +428,27 @@
           created: envelope.created,
         })
         after = envelope.version
+        added++
       }
       if (page.items.length) await vault.save()
       more = page.next !== null
     }
-    if (vault.current() !== v || selected?.id !== t.id) return
-    messages = (local.rows ?? []).map((m) => ({
-      ...m,
-      text: local.texts[m.client_id] ?? '',
-    }))
+    syncedThreads.add(t.id)
+    if (vault.current() !== v || selected?.id !== t.id) return false
+    if (!background || added > 0 || !messages.length) {
+      messages = (local.rows ?? []).map((m) => ({
+        ...m,
+        text: local.texts[m.client_id] ?? '',
+      }))
+    }
     pending = !!local.pending
-    await request('/v1/dm/threads/' + t.id + '/read', { version: local.seen })
-    await tick()
-    scroller?.scrollTo({ top: scroller.scrollHeight, behavior: 'instant' })
+    if (!background || added > 0) {
+      await request('/v1/dm/threads/' + t.id + '/read', { version: local.seen }, undefined, background)
+      seenThreadVersions.set(t.id, Math.max(seenThreadVersions.get(t.id) ?? 0, local.seen))
+      await tick()
+      scroller?.scrollTo({ top: scroller.scrollHeight, behavior: 'instant' })
+    }
+    return allowCue && alreadySynced && incomingFromPeer
   }
   async function flush(t = selected) {
     if (!t) return
@@ -481,18 +568,22 @@
   </div>
 {:else if !unlocked}
   <div class="etnos-narrow">
-    <Card.Root>
+    <Card.Root class="dm-setup-card">
       <Card.Header>
-        <KeyRound size={24} class="text-primary mb-2" /><Card.Title>
+        <div class="dm-setup-icon" aria-hidden="true">
+          <KeyRound size={20} />
+        </div>
+        <Card.Title>
           {localExists ? m.dm_unlock_title() : m.dm_setup_title()}
-        </Card.Title><Card.Description>
-          {m.dm_experimental()}
+        </Card.Title>
+        <Card.Description>
+          {localExists ? m.dm_unlock_desc() : m.dm_setup_desc()}
         </Card.Description>
       </Card.Header><Card.Content>
         {#if device?.device && !localExists}<p class="cx-hint">
             {m.dm_key_elsewhere()}
           </p>
-          <Button href="/preferences" variant="outline">
+          <Button href="/preferences" variant="outline" class="dm-setup-submit">
             {m.dm_restore_key()}
           </Button>{:else}<form
             class="cx-form"
@@ -505,6 +596,7 @@
               id="dm-passphrase"
               type="password"
               bind:value={passphrase}
+              placeholder={m.dm_passphrase_placeholder()}
               minlength={16}
               autocomplete={localExists ? 'current-password' : 'new-password'}
               required
@@ -514,6 +606,7 @@
                 id="dm-passphrase-confirm"
                 type="password"
                 bind:value={confirmation}
+                placeholder={m.dm_passphrase_placeholder()}
                 minlength={16}
                 autocomplete="new-password"
                 required
@@ -530,6 +623,7 @@
                 </Label>
               </div>{/if}<Button
               type="submit"
+              class="dm-setup-submit"
               disabled={busy || (!localExists && !consent)}
             >
               {#if busy}<LoaderCircle
@@ -555,7 +649,23 @@
     </Avatar.Root>
     <div class="dm-peer">
       <h2>{peer?.name}</h2>
-      <small>{m.dm_experimental_lower()}</small>
+      <span
+        class="dm-state-chip"
+        class:is-request={selected.state === 'pending' && selected.incoming}
+        class:is-waiting={selected.state === 'pending' && !selected.incoming}
+      >
+        {#if selected.state === 'pending'}
+          <Clock size={12} aria-hidden="true" />
+          {selected.incoming ? m.dm_chip_request() : m.dm_chip_waiting()}
+        {:else if selected.state === 'preparing'}
+          {m.dm_chip_preparing()}
+        {:else if selected.state === 'closed'}
+          {m.dm_chip_closed()}
+        {:else}
+          <LockKeyhole size={12} aria-hidden="true" />
+          {m.dm_chip_encrypted()}
+        {/if}
+      </span>
     </div>
     <Dropdown.Root>
       <Dropdown.Trigger class="dm-more" aria-label={m.dm_thread_options()}>
@@ -579,13 +689,13 @@
       </Dropdown.Content>
     </Dropdown.Root>
   </div>
-  {#if selected.state === 'preparing'}<div class="etnos-card">
+  {#if selected.state === 'preparing'}<div class="dm-notice-card">
       <p>{m.dm_request_unfinished()}</p>
       {#if !selected.incoming}<Button disabled={busy} onclick={resume}>
           {m.dm_request_continue()}
         </Button>{/if}
     </div>
-  {:else if selected.state === 'pending'}<div class="etnos-card">
+  {:else if selected.state === 'pending'}<div class="dm-notice-card">
       {#if selected.incoming}<h2>{m.dm_request_title()}</h2>
         <p class="cx-hint">
           {m.dm_accept_hint({ name: peer?.name ?? '' })}
@@ -658,7 +768,7 @@
       </form>{/if}
   {/if}
 {:else}
-  {#if recipient}<div class="etnos-card">
+  {#if recipient}<div class="dm-notice-card">
       <p>{m.dm_start_ask()}</p>
       <Button disabled={busy} onclick={() => begin(recipient)}>
         {m.dm_send_request()}
@@ -681,17 +791,23 @@
         </Avatar.Root>
         <span>
           <strong>{other?.name}</strong>
-          <small>
-            {thread.state === 'pending'
-              ? thread.incoming
-                ? m.dm_request_title()
-                : m.dm_state_waiting()
-              : thread.state === 'preparing'
-                ? m.dm_state_unfinished()
-                : thread.state === 'closed'
-                  ? m.dm_state_closed()
-                  : m.dm_state_encrypted()}
-          </small>
+          <span
+            class="dm-state-chip"
+            class:is-request={thread.state === 'pending' && thread.incoming}
+            class:is-waiting={thread.state === 'pending' && !thread.incoming}
+          >
+            {#if thread.state === 'pending'}
+              <Clock size={11} aria-hidden="true" />
+              {thread.incoming ? m.dm_chip_request() : m.dm_chip_waiting()}
+            {:else if thread.state === 'preparing'}
+              {m.dm_chip_preparing()}
+            {:else if thread.state === 'closed'}
+              {m.dm_chip_closed()}
+            {:else}
+              <LockKeyhole size={11} aria-hidden="true" />
+              {m.dm_chip_encrypted()}
+            {/if}
+          </span>
         </span>
         {#if thread.version > thread.readVersion}<span
             class="unread-dot"

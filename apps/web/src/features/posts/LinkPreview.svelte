@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ExternalLink } from '@lucide/svelte'
+  import { ExternalLink, Globe, BookOpen, Newspaper } from '@lucide/svelte'
   import { isUpstreamNewsUrl, localNewsPath, newsHeadline, newsStoryId } from '../knowledge/wiki/wiki-sources'
   import { loadEntry } from '../knowledge/entri'
   import { m } from '../../paraglide/messages.js'
@@ -14,6 +14,7 @@
     site: string
     image: string | null
   } | null>(null)
+  let imageFailed = $state(false)
   const supported = new Set([
     'github.com',
     'en.wikipedia.org',
@@ -68,10 +69,15 @@
           ? m.link_news_read()
           : url),
   )
+  const siteLabel = $derived(
+    preview?.site ?? (entry ? 'Ensiklopedia' : local ? m.link_news() : safeHost(url)),
+  )
+  const hasImage = $derived(!!preview?.image && !imageFailed)
   $effect(() => {
     const target = url,
       abort = new AbortController()
     preview = null
+    imageFailed = false
     if (!near) return
     if (entry) {
       void loadEntry(decodeURIComponent(entry.slice(6)), abort.signal)
@@ -122,22 +128,37 @@
   bind:this={card}
   class="external-preview"
   class:entry-card={!!entry}
+  class:has-image={hasImage}
   href={local ?? url}
   target={local ? undefined : '_blank'}
   rel={local ? undefined : 'noopener noreferrer nofollow'}
   referrerpolicy="no-referrer"
   title={displayTitle}
 >
-  {#if preview?.image}<img
-      src={preview.image}
-      alt=""
-      loading="lazy"
-      onerror={(e) => e.currentTarget.setAttribute('hidden', '')}
-    />{/if}
-  <div>
-    <small>{preview?.site ?? (entry ? 'Ensiklopedia' : local ? m.link_news() : safeHost(url))}</small>
+  {#if hasImage && preview?.image}
+    <div class="external-preview-cover">
+      <img
+        src={preview.image}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        onerror={() => (imageFailed = true)}
+      />
+    </div>
+  {/if}
+  <div class="external-preview-meta">
+    <div class="external-preview-host">
+      {#if entry}
+        <BookOpen size={13} aria-hidden="true" />
+      {:else if isNewsLocal}
+        <Newspaper size={13} aria-hidden="true" />
+      {:else}
+        <Globe size={13} aria-hidden="true" />
+      {/if}
+      <small>{siteLabel}</small>
+      {#if !local}<ExternalLink size={14} class="external-preview-ext" aria-hidden="true" />{/if}
+    </div>
     <strong>{displayTitle}</strong>
     {#if preview?.description}<p>{preview.description}</p>{/if}
   </div>
-  {#if !local}<ExternalLink size={16} />{/if}
 </a>

@@ -1,6 +1,18 @@
 import { m } from '../paraglide/messages.js'
+import { accentRoles, contrast } from './appearance-color'
+import { bases, baseRoles, accentSeed, DEFAULT_ACCENT, DEFAULT_BASE } from './appearance-bases'
+import { fontPairs, loadFontPair } from './font-pairs'
+import {
+  scheduledTheme,
+  solarDarkness,
+  twilightProgress,
+  type ThemeMode,
+} from './appearance-schedule'
+import { themeFrame, THEME_SHIFT_MS } from './appearance-transition'
+import { readStored, writeStored } from './device-storage.ts'
 /** Presentation only. No identity, membership or institution preferences live here. */
 export const palettes = [
+  { id: 'sky', name: m.accent_sky(), color: DEFAULT_ACCENT },
   { id: 'catatan', name: m.base_catatan(), color: '#6b2550' },
   { id: 'tinta-danau', name: m.accent_lake_ink(), color: '#1f4e8c' },
   { id: 'lumut', name: m.accent_moss(), color: '#3d6a3f' },
@@ -12,32 +24,21 @@ export const palettes = [
   { id: 'clay', name: m.accent_clay(), color: '#b7775c' },
   { id: 'sage', name: m.accent_leaf(), color: '#7b9287' },
   { id: 'neutral', name: m.accent_neutral(), color: '#8b8b95' },
-  { id: 'sky', name: m.accent_sky(), color: '#1680fa' },
   { id: 'sea', name: m.accent_sea(), color: '#6c9bab' },
   { id: 'ochre', name: m.accent_ochre(), color: '#bc945e' },
   { id: 'rose', name: m.accent_rose(), color: '#b9848a' },
 ] as const
-const APPEARANCE_VERSION = 3
+const APPEARANCE_VERSION = 4
 export const appearance = $state({
   theme: 'dark' as 'dark' | 'light',
   themeMode: 'clock' as ThemeMode,
-  accent: '#6b2550',
-  base: 'catatan',
+  accent: DEFAULT_ACCENT,
+  base: DEFAULT_BASE,
   texture: 'grain',
   textureStrength: 'soft',
   fontPair: 'geist',
   externalMedia: true,
 })
-import { accentRoles } from './appearance-color'
-import { bases, baseRoles, accentSeed, DEFAULT_ACCENT, DEFAULT_BASE } from './appearance-bases'
-import { fontPairs, loadFontPair } from './font-pairs'
-import {
-  scheduledTheme,
-  solarDarkness,
-  type ThemeMode,
-} from './appearance-schedule'
-import { themeFrame, THEME_SHIFT_MS } from './appearance-transition'
-import { readStored, writeStored } from './device-storage.ts'
 let lastAppearance: {
   theme: 'light' | 'dark'
   mode: ThemeMode
@@ -46,19 +47,29 @@ let lastAppearance: {
 } | null = null
 let stopShift: (() => void) | undefined
 
+function clockProgress(base: string) {
+  return base === 'graphite' ? twilightProgress() : solarDarkness()
+}
+
 export function applyAppearance() {
   if (!/^#[0-9a-f]{6}$/i.test(appearance.accent)) appearance.accent = DEFAULT_ACCENT
-  appearance.theme = scheduledTheme(appearance.themeMode)
-  const root = document.documentElement,
-    dark = appearance.theme === 'dark'
+  if (!bases.some((b) => b.id === appearance.base)) appearance.base = DEFAULT_BASE
+  const root = document.documentElement
   const previous = lastAppearance
-  // Automatic mode follows the sun: inside twilight the palette is a blend.
-  const twilight =
-    appearance.themeMode === 'clock' &&
-    !matchMedia('(prefers-reduced-motion: reduce)').matches
-      ? solarDarkness()
-      : null
+  // Automatic mode follows the sun: inside twilight the palette is a calm blend
+  // (including static snapshots under prefers-reduced-motion, without RAF flashing).
+  const twilight = appearance.themeMode === 'clock' ? clockProgress(appearance.base) : null
   const blending = twilight !== null && twilight > 0.001 && twilight < 0.999
+  const blendedFrame = blending
+    ? themeFrame(appearance.base, false, twilight, appearance.accent)
+    : null
+  appearance.theme = blendedFrame
+    ? contrast('#ffffff', blendedFrame['--reading-surface']) >
+      contrast('#000000', blendedFrame['--reading-surface'])
+      ? 'dark'
+      : 'light'
+    : scheduledTheme(appearance.themeMode)
+  const dark = appearance.theme === 'dark'
   const shift =
     !blending &&
     previous &&
@@ -85,7 +96,6 @@ export function applyAppearance() {
   }
   if (!shift) finishTheme()
   root.dataset.themeMode = appearance.themeMode
-  if (!bases.some((b) => b.id === appearance.base)) appearance.base = DEFAULT_BASE
   if (!['none', 'grain', 'dither'].includes(appearance.texture))
     appearance.texture = 'grain'
   root.dataset.texture = appearance.texture
@@ -112,11 +122,9 @@ export function applyAppearance() {
   root.style.setProperty('--brand', roles.ink)
   root.style.setProperty('--brand-foreground', roles.foreground)
   root.style.setProperty('--brand-soft', roles.soft)
-  if (blending) {
+  if (blendedFrame && twilight !== null) {
     root.dataset.twilight = twilight.toFixed(3)
-    for (const [name, value] of Object.entries(
-      themeFrame(appearance.base, false, twilight, appearance.accent),
-    ))
+    for (const [name, value] of Object.entries(blendedFrame))
       root.style.setProperty(name, value)
   } else delete root.dataset.twilight
   if (shift) {
@@ -182,8 +190,8 @@ export function restoreAppearance() {
     if (['clock', 'light', 'dark'].includes(saved?.themeMode))
       appearance.themeMode = saved.themeMode
     else if (theme === 'light' || theme === 'dark') appearance.themeMode = theme
-    // Version 3 made Catatan lapangan the default base and its plum and ochre pair the default accent; earlier
-    // saves move to both once.
+    // Version 4 makes Grafit the default base and dark-sky blue the default accent, with Catatan plum as the
+    // automatic dawn/dusk waypoint; earlier saves move cleanly once.
     const current = saved?.version === APPEARANCE_VERSION
     if (current && /^#[0-9a-f]{6}$/i.test(saved?.accent)) appearance.accent = saved.accent
     if (current && bases.some((b) => b.id === saved?.base)) appearance.base = saved.base
@@ -203,7 +211,7 @@ export function restoreAppearance() {
 export function startAppearanceClock() {
   const sync = () => {
     if (document.hidden || appearance.themeMode !== 'clock') return
-    const d = solarDarkness()
+    const d = clockProgress(appearance.base)
     // Inside twilight, or just leaving it, re-blend; otherwise only flip.
     if ((d > 0.001 && d < 0.999) || document.documentElement.dataset.twilight)
       applyAppearance()

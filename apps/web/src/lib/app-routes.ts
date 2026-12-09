@@ -79,7 +79,7 @@ export function pageHeading(path: string, communityTitle: string | undefined): s
                                       ? m.page_public_work()
                                       : path === '/topics' || path === '/contexts'
                                         ? m.page_places_topics()
-                                        : 'ETNOS'
+                                        : 'etnos'
   )
 }
 

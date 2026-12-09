@@ -73,7 +73,7 @@ export function loadNews(force = false) {
     } catch {
       news.error = true
       news.feed = {
-        source: { name: 'ETNOS', url: '/news' },
+        source: { name: 'etnos', url: '/news' },
         items: [],
         available: false,
       }

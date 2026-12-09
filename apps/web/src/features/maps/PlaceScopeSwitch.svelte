@@ -1,7 +1,7 @@
 <script lang="ts">
-  // One control for what Beranda shows: the feed (Terbaru, Komunitasku, Mengikuti) and the place.
+  // Controls what Beranda and place-scoped views show: feed options (Terbaru, Komunitasku, Mengikuti) and place scope.
   // Regions come first on a compact landscape map and in a clean list; any regency, city or kampung by search.
-  import { ChevronDown, Check, Search } from '@lucide/svelte'
+  import { ChevronDown, Check, MapPin, Search } from '@lucide/svelte'
   import * as Dialog from '$lib/components/ui/dialog/index.js'
   import { request } from '../../lib/api'
   import { loadContexts } from '../explore/explore-data'
@@ -10,12 +10,17 @@
   import { scopeRegions } from './scope-region.svelte'
   import { homeFilter, setHomeFilter, type HomeKind, type HomeSort } from '../posts/home-filter.svelte'
   type Feed = 'new' | 'mine' | 'following'
+  type Mode = 'feed' | 'place' | 'both'
   let {
+    mode = 'both',
     onChange,
     feed,
     onFeedChange,
-  }: { onChange?: () => void; feed?: Feed; onFeedChange?: (mode: Feed) => void } = $props()
+  }: { mode?: Mode; onChange?: () => void; feed?: Feed; onFeedChange?: (mode: Feed) => void } = $props()
   const scoped = scopeRegions()
+  const showFeed = $derived(mode !== 'place' && !!feed)
+  const showPlace = $derived(mode !== 'feed')
+  const hasSubRegion = $derived(!!placeScope.slug)
   type Ctx = { id: string; slug: string; title: string; kind: string; facet?: string; parents?: string[]; active?: number }
   const feeds: [Feed, string][] = [
     ['new', m.scope_feed_new()],
@@ -33,7 +38,7 @@
   ]
   let programs = $state<{ id: string; label: string }[]>([])
   $effect(() => {
-    if (!open || programs.length) return
+    if (!open || !showFeed || programs.length) return
     request<{ programs?: { id: string; label: string }[] }>('/v1/aksara/jadwal')
       .then((r) => (programs = r.programs ?? []))
       .catch(() => {})
@@ -54,7 +59,7 @@
     all = $state<Ctx[]>([]),
     loaded = $state(false)
   $effect(() => {
-    if (!open || loaded) return
+    if (!open || !showPlace || loaded) return
     loadContexts()
       .then((rows) => {
         all = rows
@@ -75,36 +80,67 @@
     if (!q) return []
     return all.filter((c) => (c.kind === 'place' || c.kind === 'region') && c.title.toLowerCase().includes(q)).slice(0, 30)
   })
-  const feedLabel = $derived((feeds.find(([mode]) => mode === feed)?.[1] ?? m.scope_feed_new()) + (filterLabel ? ' · ' + filterLabel : ''))
+  const feedLabel = $derived((feeds.find(([item]) => item === feed)?.[1] ?? m.scope_feed_new()) + (filterLabel ? ' · ' + filterLabel : ''))
+  const placeAria = $derived(m.scope_place_aria({ place: name(placeScope.title) }))
   function choose(c: { slug: string; title: string }) {
     setPlaceScope({ slug: c.slug, title: name(c.title) })
     open = false
     query = ''
     onChange?.()
   }
-  function pickFeed(mode: Feed) {
-    if (mode !== feed) onFeedChange?.(mode)
+  function pickFeed(next: Feed) {
+    if (next !== feed) onFeedChange?.(next)
   }
 </script>
 
-<button
-  class="surface-switch view-switch"
-  onclick={() => (open = true)}
-  aria-label={m.scope_change_view({ label: (feed ? feedLabel + ', ' : '') + name(placeScope.title) })}
->
-  <span class="vs-text">{#if feed}<small>{feedLabel}<span aria-hidden="true"> · </span></small>{/if}<strong>{name(placeScope.title)}</strong></span><ChevronDown size={14} />
-</button>
+{#if mode === 'place'}
+  <button
+    type="button"
+    class="place-pin-trigger"
+    class:scoped={hasSubRegion}
+    onclick={() => (open = true)}
+    title={placeAria}
+    aria-label={placeAria}
+    aria-haspopup="dialog"
+    aria-expanded={open}
+  >
+    <MapPin size={18} strokeWidth={1.85} aria-hidden="true" />
+    {#if hasSubRegion}<span class="place-pin-dot" aria-hidden="true"></span>{/if}
+  </button>
+{:else if mode === 'feed'}
+  <button
+    type="button"
+    class="surface-switch view-switch feed-only"
+    onclick={() => (open = true)}
+    aria-label={m.scope_change_view({ label: feedLabel })}
+    aria-haspopup="dialog"
+    aria-expanded={open}
+  >
+    <span class="vs-text"><strong>{feedLabel}</strong></span><ChevronDown size={14} aria-hidden="true" />
+  </button>
+{:else}
+  <button
+    type="button"
+    class="surface-switch view-switch"
+    onclick={() => (open = true)}
+    aria-label={m.scope_change_view({ label: (feed ? feedLabel + ', ' : '') + name(placeScope.title) })}
+    aria-haspopup="dialog"
+    aria-expanded={open}
+  >
+    <span class="vs-text">{#if feed}<small>{feedLabel}<span aria-hidden="true"> · </span></small>{/if}<strong>{name(placeScope.title)}</strong></span><ChevronDown size={14} aria-hidden="true" />
+  </button>
+{/if}
 
 <Dialog.Root bind:open>
   <Dialog.Content class="place-scope-dialog">
     <Dialog.Header>
-      <Dialog.Title>{feed ? m.scope_title_home() : m.scope_title_place()}</Dialog.Title>
+      <Dialog.Title>{showFeed ? m.scope_title_home() : m.scope_title_place()}</Dialog.Title>
     </Dialog.Header>
-    {#if feed}<div class="view-options">
+    {#if showFeed}<div class="view-options" class:solo={!showPlace}>
         <div class="view-feed" role="radiogroup" aria-labelledby="view-feed-label">
           <span id="view-feed-label" class="view-label">{m.scope_feed_label()}</span>
           <div class="view-choices">
-            {#each feeds as [mode, label] (mode)}<button type="button" role="radio" aria-checked={feed === mode} onclick={() => pickFeed(mode)}>{label}</button>{/each}
+            {#each feeds as [item, label] (item)}<button type="button" role="radio" aria-checked={feed === item} onclick={() => pickFeed(item)}>{label}</button>{/each}
           </div>
         </div>
       <div class="view-filter">
@@ -129,43 +165,89 @@
         </div>
       </div>
     </div>{/if}
-    <div class="place-pick">
-      <span class="view-label">{m.scope_place_label()}</span>
-      <label class="place-scope-search"><Search size={16} /><input bind:value={query} placeholder={m.scope_search_placeholder()} aria-label={m.scope_search_label()} /></label>
+    {#if showPlace}<div class="place-pick">
+      {#if showFeed}<span class="view-label">{m.scope_place_label()}</span>{/if}
+      <label class="place-scope-search"><Search size={16} aria-hidden="true" /><input bind:value={query} placeholder={m.scope_search_placeholder()} aria-label={m.scope_search_label()} /></label>
       <div class="place-body">
         {#if !query.trim() && regions.length}<div class="place-map">{#await import('./AtlasMap.svelte') then atlas}<atlas.default {regions} selected={placeScope.slug} within={scoped.list} labels={false} onpick={choose} />{/await}</div>{/if}
         <ul class="place-scope-list" class:region-grid={!query.trim()}>
           {#if !query.trim()}
-            <li><button onclick={() => choose({ slug: '', title: 'Tanah Papua' })} aria-pressed={!placeScope.slug}><span>Tanah Papua</span>{#if !placeScope.slug}<Check size={15} />{/if}</button></li>
-            {#each regions as r (r.id)}<li><button onclick={() => choose(r)} aria-pressed={placeScope.slug === r.slug}><span>{r.title}</span>{#if placeScope.slug === r.slug}<Check size={15} />{/if}</button></li>{/each}
+            <li><button type="button" onclick={() => choose({ slug: '', title: 'Tanah Papua' })} aria-pressed={!placeScope.slug}><span>Tanah Papua</span>{#if !placeScope.slug}<Check size={15} />{/if}</button></li>
+            {#each regions as r (r.id)}<li><button type="button" onclick={() => choose(r)} aria-pressed={placeScope.slug === r.slug}><span>{r.title}</span>{#if placeScope.slug === r.slug}<Check size={15} />{/if}</button></li>{/each}
             {#if !loaded}<li class="place-scope-note">{m.scope_loading()}</li>{/if}
           {:else}
-            {#each matches as c (c.id)}<li><button onclick={() => choose(c)} aria-pressed={placeScope.slug === c.slug}><span>{c.title}</span>{#if placeScope.slug === c.slug}<Check size={15} />{/if}</button></li>{/each}
+            {#each matches as c (c.id)}<li><button type="button" onclick={() => choose(c)} aria-pressed={placeScope.slug === c.slug}><span>{c.title}</span>{#if placeScope.slug === c.slug}<Check size={15} />{/if}</button></li>{/each}
             {#if loaded && !matches.length}<li class="place-scope-note">{m.scope_not_found()}</li>{/if}
           {/if}
         </ul>
       </div>
-    </div>
+    </div>{/if}
   </Dialog.Content>
 </Dialog.Root>
 
 <style>
+  .place-pin-trigger {
+    all: unset;
+    box-sizing: border-box;
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--r-pill);
+    color: var(--muted-foreground);
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+  .place-pin-trigger.scoped {
+    color: var(--foreground);
+  }
+  .place-pin-trigger:hover,
+  .place-pin-trigger[aria-expanded='true'] {
+    background: color-mix(in oklab, var(--foreground) 6%, transparent);
+    color: var(--foreground);
+  }
+  .place-pin-trigger:focus-visible {
+    outline: 2px solid var(--ring, var(--brand));
+    outline-offset: 2px;
+  }
+  .place-pin-dot {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 7px;
+    height: 7px;
+    border-radius: var(--r-pill);
+    background: var(--brand);
+    box-shadow: 0 0 0 2px var(--sidebar, var(--page-ground));
+  }
   .view-switch { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; max-width: 100%; font-weight: 600; cursor: pointer; }
   .vs-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .vs-text small { font: inherit; }
   .vs-text small span { margin-inline: 0.35em; color: var(--muted-foreground); }
   .vs-text strong { font-weight: inherit; }
   @media (max-width: 767px) {
+    .place-pin-trigger {
+      width: 40px;
+      height: 40px;
+    }
+    .place-pin-dot {
+      top: 8px;
+      right: 8px;
+      box-shadow: 0 0 0 2px var(--reading-surface, var(--background));
+    }
     .vs-text { display: grid; line-height: 1.15; text-align: left; }
     .vs-text small { font-size: 12px; font-weight: 500; color: var(--muted-foreground); }
     .vs-text small span { display: none; }
     .vs-text strong { font-size: 15px; overflow: hidden; text-overflow: ellipsis; }
+    .feed-only .vs-text { display: block; line-height: 1.2; }
   }
   .view-switch :global(svg) { flex: none; color: var(--muted-foreground); }
   .view-switch:focus-visible { outline: 2px solid var(--foreground); outline-offset: 2px; border-radius: 6px; }
   :global(.place-scope-dialog) { max-width: 460px; max-height: 92dvh; overflow: auto; gap: 14px; }
   .view-label { display: block; margin-bottom: 7px; font-size: 12px; font-weight: 600; color: var(--muted-foreground); }
   .view-options { display: grid; gap: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--commons-hairline, var(--border)); }
+  .view-options.solo { padding-bottom: 0; border-bottom: 0; }
   .view-feed { min-width: 0; }
   .view-filter { display: grid; gap: 12px; }
   .view-choices { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -223,6 +305,7 @@
   .place-scope-list button:focus-visible { outline: 2px solid var(--ring, var(--foreground)); outline-offset: -2px; }
   .place-scope-note { padding: 10px 8px; font-size: 14px; color: var(--muted-foreground); }
   @media (prefers-reduced-motion: reduce) {
+    .place-pin-trigger,
     .view-choices button { transition: none; }
   }
 </style>

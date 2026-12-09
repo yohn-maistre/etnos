@@ -93,7 +93,7 @@
     <Dialog.Description class="sr-only">{m.welcome_description()}</Dialog.Description>
     <div class="welcome-wordmark" aria-hidden="true"><BrandWordmark animate={intro}/></div>
     <Button class="welcome-close" variant="ghost" size="icon" aria-label={m.welcome_close()} disabled={busy} onclick={onclose}><X size={20}/></Button>
-    <div class="welcome-form-pane" inert={arriving && morph.current < .65}>
+    <div class="welcome-form-pane" inert={arriving && morph.current < .85}>
       {#if stage === 'welcome'}
         <div class="welcome-introduction">
           <h2>{m.welcome_heading()}</h2>

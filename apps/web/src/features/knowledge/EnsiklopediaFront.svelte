@@ -51,7 +51,7 @@
     atlas = $state<Atlas | null>(null)
 
   onMount(() => {
-    document.title = OBSERVATORY_NAME + ' · ETNOS'
+    document.title = OBSERVATORY_NAME + ' · etnos'
     const abort = new AbortController()
     loadIndex().then((i) => (index = i)).catch(() => (failed = true))
     fetch('/observatory/knowledge/graph.json', { signal: abort.signal }).then((r) => (r.ok ? r.json() : null)).then((g) => (graph = g)).catch(() => {})

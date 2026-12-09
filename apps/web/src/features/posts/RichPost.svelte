@@ -9,6 +9,7 @@
     Check,
     LockKeyhole,
     Languages,
+    FileText,
   } from '@lucide/svelte'
   import { Button } from '$lib/components/ui/button/index.js'
   import PostText from './PostText.svelte'
@@ -53,6 +54,7 @@
   const answerLabel = { wrong: m.rich_answer_wrong(), more: m.rich_answer_more() } as const
   let revealed = $state(false),
     expanded = $state(false),
+    longTextExpanded = $state(false),
     busy = $state(false)
   let mediaViewer = $state<PostMedia | undefined>()
   const inlineIds = $derived(post.content?.inlineMedia?.ids ?? [])
@@ -138,7 +140,7 @@
           <a href={'/square/' + post.id}>{shownTranslation?.title || post.content.title}</a>
         </h2>{/if}
       {#if post.content?.answer}<small class="post-answer-label">{answerLabel[post.content.answer]}</small>{/if}
-      <div class="cx-post-body etnos-body" class:post-clamped={truncated} lang={shownTranslation ? shownTranslation.target : undefined}>
+      {#if body || shownTranslation}<div class="cx-post-body etnos-body" class:post-clamped={truncated} lang={shownTranslation ? shownTranslation.target : undefined}>
         {#if shownTranslation}{#if post.content?.format === 'markdown'}<div class="post-markdown">
             {@html markdown(shownTranslation.text, inlineImages)}
           </div>{:else}<PostText text={shownTranslation.text} permalink={!detail ? '/square/' + post.id : undefined} />{/if}{:else if words}<KamusBody postId={post.id} communityId={post.community_id} markdown={post.content?.format === 'markdown'} html={post.content?.format === 'markdown' ? markdown(body, inlineImages) : undefined} text={body} />{:else if post.content?.format === 'markdown'}<div class="post-markdown">
@@ -147,7 +149,7 @@
             text={body}
             permalink={!detail ? '/square/' + post.id : undefined}
           />{/if}
-      </div>
+      </div>{/if}
       {#if truncated}<button
           class="post-read-more"
           onclick={() => (expanded = true)}
@@ -163,6 +165,43 @@
         </div>{/if}
       {#if words}{#await import('../kamus/KamusArtinya.svelte') then artinya}<artinya.default postId={post.id} count={words.a} member={canVote} viewer={kamus.viewer} />{/await}{/if}
       {#if card}{#await import('../aksara/cards/OpenCard.svelte') then m}<m.default source={card} />{/await}{/if}
+      {#if post.content?.longText}
+        {@const lt = post.content.longText}
+        {@const longClamped = !detail && !longTextExpanded && lt.body.length > 360}
+        <aside class="post-long-text" aria-label={lt.title || m.composer_long_text()}>
+          <div class="post-long-text-head">
+            <FileText size={15} aria-hidden="true" />
+            <strong>{lt.title || m.composer_long_text()}</strong>
+          </div>
+          <div class="post-long-text-body" class:clamped={longClamped}>
+            <PostText text={lt.body} />
+          </div>
+          {#if !detail && lt.body.length > 360}
+            <button
+              type="button"
+              class="post-long-text-toggle"
+              onclick={() => (longTextExpanded = !longTextExpanded)}
+            >
+              {longTextExpanded ? m.rich_long_text_close() : m.rich_long_text_open()}
+            </button>
+          {/if}
+        </aside>
+      {/if}
+      {#if post.content?.gif}
+        {@const gif = post.content.gif}
+        <div class="post-gif-card">
+          <img
+            src={gif.url}
+            alt={gif.alt || m.gif_alt_default()}
+            width={gif.width}
+            height={gif.height}
+            loading="lazy"
+            decoding="async"
+            referrerpolicy="no-referrer"
+          />
+          <span class="post-gif-badge">GIF</span>
+        </div>
+      {/if}
       {#if displayMedia.length}<PostMedia
           bind:this={mediaViewer}
           images={displayMedia}
@@ -360,4 +399,80 @@
     text-decoration: none;
   }
   .psc-link:hover { text-decoration: underline; }
+  .post-long-text {
+    margin-top: 10px;
+    padding: 14px 16px;
+    border: 1px solid var(--reading-line, var(--border));
+    border-radius: var(--r-card);
+    background: color-mix(in oklab, var(--foreground) 2.5%, transparent);
+    display: grid;
+    gap: 8px;
+  }
+  .post-long-text-head {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 14.5px;
+    line-height: 1.35;
+    color: var(--foreground);
+  }
+  .post-long-text-head strong {
+    font-weight: 700;
+  }
+  .post-long-text-body {
+    font-size: 14.5px;
+    line-height: 1.55;
+    color: color-mix(in oklab, var(--foreground) 88%, transparent);
+    overflow-wrap: anywhere;
+  }
+  .post-long-text-body.clamped {
+    display: -webkit-box;
+    -webkit-line-clamp: 6;
+    line-clamp: 6;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .post-long-text-toggle {
+    justify-self: start;
+    min-height: 32px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--brand);
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .post-long-text-toggle:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .post-gif-card {
+    position: relative;
+    display: inline-block;
+    margin-top: 10px;
+    max-width: min(440px, 100%);
+    border: 1px solid var(--reading-line, var(--border));
+    border-radius: var(--r-card);
+    overflow: hidden;
+    background: var(--muted);
+  }
+  .post-gif-card img {
+    display: block;
+    width: 100%;
+    max-height: 380px;
+    object-fit: contain;
+  }
+  .post-gif-badge {
+    position: absolute;
+    left: 8px;
+    bottom: 8px;
+    padding: 2px 7px;
+    border-radius: var(--r-pill);
+    background: #171717cc;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
 </style>

@@ -23,7 +23,7 @@
   import { contextRedirect, entryTab, isEntrySegment, isPageId } from './features/knowledge/entry-routes.ts'
   import { clearWikiDrafts } from './features/knowledge/wiki/wiki-drafts'
   import { kamus as kamusWords, setKamusViewer } from './features/kamus/kamus-posts.svelte.ts'
-  import { notifyError, dismissNotifications, playCue } from './lib/notifications.svelte'
+  import { notifyError, dismissNotifications, playCue, notificationPreferences } from './lib/notifications.svelte'
   import { pulse } from './lib/network.svelte'
   import { screens, preloadLink } from './lib/lazy-screens'
   import { DASBOR, commonsPath, directoryTarget, foundingLink, interceptLink, linkedTab, pageHeading } from './lib/app-routes'
@@ -123,6 +123,57 @@
     }
     prevUnreadActor = actorId
     prevUnreadCount = unread
+  })
+  // Light incoming-DM sound check only when signed in, message sound is on, and away from /messages.
+  let prevDmActor = ''
+  let prevDmVersions: Map<string, number> | null = null
+  $effect(() => {
+    const actorId = auth.actor?.id ?? ''
+    const onMessages = path.startsWith('/messages')
+    const soundOn = notificationPreferences.messagesSound
+    if (!actorId) {
+      prevDmActor = ''
+      prevDmVersions = null
+      return
+    }
+    if (prevDmActor !== actorId) {
+      prevDmActor = actorId
+      prevDmVersions = null
+    }
+    if (!soundOn || onMessages) return
+    const abort = new AbortController()
+    const check = async () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
+      try {
+        const list = await request<{ id: string; state: string; version: number; readVersion: number; incoming: boolean }[]>(
+          '/v1/dm/threads',
+          undefined,
+          abort.signal,
+          true,
+        )
+        if (abort.signal.aborted || auth.actor?.id !== actorId) return
+        if (prevDmVersions === null) {
+          prevDmVersions = new Map(list.map((t) => [t.id, t.version]))
+          return
+        }
+        let incoming = false
+        for (const t of list) {
+          const prev = prevDmVersions.get(t.id)
+          if (prev === undefined && t.state === 'pending' && t.incoming) incoming = true
+          else if (prev !== undefined && t.version > prev && t.version > t.readVersion) incoming = true
+          prevDmVersions.set(t.id, t.version)
+        }
+        if (incoming) playCue('message')
+      } catch {
+        /* Silent check: never interrupt reading on transient failure. */
+      }
+    }
+    void check()
+    const timer = setInterval(() => void check(), 45_000)
+    return () => {
+      clearInterval(timer)
+      abort.abort()
+    }
   })
   let generation = 0
   const parts = $derived(path.split('/').filter(Boolean)),
@@ -600,7 +651,7 @@
   })
 </script>
 
-<svelte:head><title>{heading} · ETNOS</title></svelte:head>
+<svelte:head><title>{heading} · etnos</title></svelte:head>
 <svelte:window
   onkeydown={(e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && !e.defaultPrevented && !(e.target instanceof Element && e.target.closest('input,textarea,[contenteditable="true"],.document-editor'))) {

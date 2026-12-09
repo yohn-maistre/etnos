@@ -33,7 +33,7 @@
     </div>
     <div class="ck-cover-foot">
       <div class="ck-imprint">
-        <strong>ETNOS</strong>
+        <strong>etnos</strong>
         <span>{address}</span>
         <span>{m.cetak_printed({ date: printed })}</span>
       </div>

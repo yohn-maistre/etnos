@@ -2,17 +2,17 @@ import { m } from '../paraglide/messages.js'
 /** Complete surface ramps. Base and accent are independent presentation choices. */
 export const bases = [
   {
+    id: 'graphite',
+    name: m.base_graphite(),
+    light: ['#fafafa', '#ffffff', '#f2f2f2', '#e5e5e5', '#171717', '#666666'],
+    dark: ['#0a0a0a', '#171717', '#242424', '#303030', '#f5f5f5', '#a1a1a1'],
+  },
+  {
     // The launch reel's two tones: field-notes paper by day, Midnight Violet plum by night.
     id: 'catatan',
     name: m.base_catatan(),
     light: ['#ebe2d2', '#f5eee2', '#e9dfcd', '#d6c7b1', '#2c1320', '#6c5760'],
     dark: ['#2c1320', '#351a29', '#422536', '#553245', '#f3eadd', '#c9aebb'],
-  },
-  {
-    id: 'graphite',
-    name: m.base_graphite(),
-    light: ['#fafafa', '#ffffff', '#f2f2f2', '#e5e5e5', '#171717', '#666666'],
-    dark: ['#0a0a0a', '#171717', '#242424', '#303030', '#f5f5f5', '#a1a1a1'],
   },
   {
     id: 'kabut',
@@ -61,10 +61,11 @@ export function baseRoles(id: string, dark: boolean) {
   }
 }
 
-/** The default base and accent. On Catatan lapangan the default accent is a pair: plum by day, ochre by night. */
-export const DEFAULT_BASE = 'catatan'
-export const DEFAULT_ACCENT = '#6b2550'
-const NIGHT_OCHRE = '#e3ab6c'
+/** Default base (Grafit) and calm dark-sky blue accent. Catatan lapangan retains its plum/ochre pair when chosen. */
+export const DEFAULT_BASE = 'graphite'
+export const DEFAULT_ACCENT = '#1f5ea8'
+export const CATATAN_PLUM = '#6b2550'
+export const NIGHT_OCHRE = '#e3ab6c'
 export function accentSeed(accent: string, base: string, dark: boolean) {
-  return base === DEFAULT_BASE && dark && accent.toLowerCase() === DEFAULT_ACCENT ? NIGHT_OCHRE : accent
+  return base === 'catatan' && dark && accent.toLowerCase() === CATATAN_PLUM ? NIGHT_OCHRE : accent
 }

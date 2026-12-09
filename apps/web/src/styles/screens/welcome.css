@@ -49,14 +49,14 @@
   position: absolute; right: 14px; top: 14px; z-index: 3;
   width: 44px; height: 44px;
   border-radius: 50%; background: color-mix(in srgb, var(--reading-surface) 92%, transparent);
-  /* Hidden while only the wordmark shows; it fades in with the form. */
-  opacity: clamp(0, calc((var(--arrival) - .45) * 2), 1);
+  /* Wait until the wordmark and dialog frame settle before fading in controls. */
+  opacity: clamp(0, calc((var(--arrival) - .78) * 4.6), 1);
 }
 .welcome-dialog[data-arriving='true'] .welcome-close[data-slot='button'] { pointer-events: none; }
 .welcome-form-pane {
   position: relative; height: 100%; width: 58%;
   padding: 116px 40px 28px; overflow: auto; overscroll-behavior: contain;
-  opacity: clamp(0, calc((var(--arrival) - .45) * 2), 1);
+  opacity: clamp(0, calc((var(--arrival) - .78) * 4.6), 1);
 }
 .welcome-dialog[data-art='false'] .welcome-form-pane { width: 100%; }
 .welcome-introduction h2 { font-family: var(--font-sans); font-size: clamp(23px, 2.4vw, 30px); font-weight: 550; line-height: 1.45; letter-spacing: -.04em; margin: 12px 0 28px; max-width: 24ch; }
@@ -65,7 +65,7 @@
 .welcome-join { justify-content: space-between; padding-inline: 22px; }
 .welcome-signin { background: transparent; padding-inline: 22px; }
 .welcome-browse[data-slot='button'] { margin-top: 18px; padding: 0; min-height: 44px; color: var(--muted-foreground); font-size: 13px; }
-.welcome-art { position: absolute; inset: 0 0 0 auto; width: 42%; margin: 0; background: #e7e4d7; overflow: hidden; opacity: clamp(0, calc((var(--arrival) - .35) * 1.7), 1); }
+.welcome-art { position: absolute; inset: 0 0 0 auto; width: 42%; margin: 0; background: #e7e4d7; overflow: hidden; opacity: clamp(0, calc((var(--arrival) - .55) * 2.25), 1); }
 .welcome-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .login-card-embedded[data-slot='card'] { gap: 22px; border: 0; border-radius: 0; background: transparent; box-shadow: none; padding: 0; animation: welcome-content-in 220ms ease-out; }
 .login-card-embedded [data-slot='card-header'],

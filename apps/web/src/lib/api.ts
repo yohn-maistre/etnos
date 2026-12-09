@@ -85,12 +85,37 @@ export type PostBagasi = {
   departAt?: number
   capacity: string
 }
+export type PostGif = {
+  url: string
+  previewUrl?: string
+  alt?: string
+  width?: number
+  height?: number
+}
+export type PostLongText = {
+  title?: string
+  body: string
+}
+export type GifItem = {
+  id: string
+  title: string
+  previewUrl: string
+  url: string
+  width: number
+  height: number
+}
+export type GifSearchResponse = {
+  configured: boolean
+  items: GifItem[]
+}
 export type PostContent = {
   title?: string
   url?: string
   format?: 'plain' | 'markdown'
   warning?: string
   inlineMedia?: { version: 1; ids: string[] }
+  gif?: PostGif
+  longText?: PostLongText
   poll?: { options: string[]; closesAt: number }
   event?: { startsAt: number; endsAt?: number; location: string }
   peluang?: PostPeluang

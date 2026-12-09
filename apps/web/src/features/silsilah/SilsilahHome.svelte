@@ -15,11 +15,12 @@
   let failed = $state('')
   let query = $state('')
   let filter = $state<'all' | 'marga' | 'kelompok'>('all')
+  let sukuFilter = $state<string>('all')
   let fromSlug = $state('nawipa')
   let toSlug = $state('pigai')
 
   $effect(() => {
-    document.title = m.silsilah_title() + ' · ETNOS'
+    document.title = m.silsilah_title() + ' · etnos'
     data = null
     failed = ''
     request<SilsilahIndex>('/v1/silsilah', undefined, undefined, true)
@@ -35,6 +36,16 @@
       })
   })
 
+  const sukuNames = $derived(new Map((data?.suku ?? []).map((s) => [s.slug, s.name])))
+  const scopedCounts = $derived.by(() => {
+    if (!data) return { marga: 0, kelompok: 0 }
+    const match = (suku?: string) => sukuFilter === 'all' || suku === sukuFilter
+    return {
+      marga: data.marga.filter((x) => match(x.suku)).length,
+      kelompok: data.kelompok.filter((k) => match(k.suku)).length,
+    }
+  })
+
   const directory = $derived.by(() => {
     if (!data) return []
     const items = [
@@ -42,6 +53,8 @@
         slug: k.slug,
         name: k.name,
         kind: k.kind,
+        suku: k.suku,
+        sukuName: k.suku ? (sukuNames.get(k.suku) ?? '') : '',
         claims: 0,
         disputed: false,
       })),
@@ -49,14 +62,23 @@
         slug: x.slug,
         name: x.name,
         kind: x.kind,
+        suku: x.suku,
+        sukuName: x.suku ? (sukuNames.get(x.suku) ?? '') : '',
         claims: x.claims,
         disputed: x.groups.length > 1,
       })),
     ]
     const q = query.trim().toLowerCase()
     return items
+      .filter((item) => (sukuFilter === 'all' ? true : item.suku === sukuFilter))
       .filter((item) => (filter === 'all' ? true : item.kind === filter))
-      .filter((item) => (!q ? true : item.name.toLowerCase().includes(q) || item.slug.includes(q)))
+      .filter((item) =>
+        !q
+          ? true
+          : item.name.toLowerCase().includes(q) ||
+            item.slug.includes(q) ||
+            item.sukuName.toLowerCase().includes(q),
+      )
       .sort((a, b) => a.name.localeCompare(b.name, 'id'))
   })
 
@@ -158,10 +180,19 @@
         <h2 id="sl-idx-h">{m.silsilah_index_heading()}</h2>
         <div class="sl-pills" role="group" aria-label={m.silsilah_index_heading()}>
           <button type="button" class="sl-pill" aria-pressed={filter === 'all'} onclick={() => (filter = 'all')}>{m.silsilah_filter_all()}</button>
-          <button type="button" class="sl-pill" aria-pressed={filter === 'marga'} onclick={() => (filter = 'marga')}>{m.silsilah_filter_marga()} ({data.marga.length})</button>
-          <button type="button" class="sl-pill" aria-pressed={filter === 'kelompok'} onclick={() => (filter = 'kelompok')}>{m.silsilah_filter_kelompok()} ({data.kelompok.length})</button>
+          <button type="button" class="sl-pill" aria-pressed={filter === 'marga'} onclick={() => (filter = 'marga')}>{m.silsilah_filter_marga()} ({scopedCounts.marga})</button>
+          <button type="button" class="sl-pill" aria-pressed={filter === 'kelompok'} onclick={() => (filter = 'kelompok')}>{m.silsilah_filter_kelompok()} ({scopedCounts.kelompok})</button>
         </div>
       </div>
+
+      {#if data.suku.length > 0}
+        <div class="sl-pills sl-suku-pills" role="group" aria-label={m.silsilah_suku_filter()}>
+          <button type="button" class="sl-pill" aria-pressed={sukuFilter === 'all'} onclick={() => (sukuFilter = 'all')}>{m.silsilah_filter_all_suku()}</button>
+          {#each data.suku as s (s.slug)}
+            <button type="button" class="sl-pill" aria-pressed={sukuFilter === s.slug} onclick={() => (sukuFilter = s.slug)}>{s.name}</button>
+          {/each}
+        </div>
+      {/if}
 
       <label class="sl-search">
         <Search size={16} aria-hidden="true" />
@@ -176,7 +207,7 @@
                 <span class="sl-item-main">
                   <strong>{item.name}</strong>
                   <small>
-                    {kindLabel(item.kind, msgs)}{#if item.claims}{' '}· {m.silsilah_claim_count({ count: item.claims })}{/if}{#if item.disputed}{' '}· <span class="sl-disp">{m.silsilah_disputed_badge()}</span>{/if}
+                    {#if item.sukuName}{item.sukuName} · {/if}{kindLabel(item.kind, msgs)}{#if item.claims}{' '}· {m.silsilah_claim_count({ count: item.claims })}{/if}{#if item.disputed}{' '}· <span class="sl-disp">{m.silsilah_disputed_badge()}</span>{/if}
                   </small>
                 </span>
                 <ArrowUpRight size={15} aria-hidden="true" />

@@ -36,7 +36,7 @@
   const qBasis = $derived((params.get('dasar') ?? '') as Basis | '')
 
   $effect(() => {
-    document.title = m.silsilah_path_heading() + ' · ' + m.silsilah_title() + ' · ETNOS'
+    document.title = m.silsilah_path_heading() + ' · ' + m.silsilah_title() + ' · etnos'
     request<SilsilahIndex>('/v1/silsilah', undefined, undefined, true)
       .then((res) => {
         index = res
