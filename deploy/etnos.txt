@@ -131,3 +131,4 @@
 2026-12-07e One post-visibility rule (src/posts/visibility.ts), Periksa evidence leak fixed, guard tests
 2026-12-08a Wave A: moderation follow-ups, App split, CSS split, Jelajah bootstrap, 4-token shape grammar and tab underline fix
 2026-12-08b Wave B + Wave C + Findings: Situs short names/namespace/own domains/readiness, 3D & Saluran UI, Cetak & Silsilah v0 (+ Marga Giyai), multi-operator DIDs, fast Dasbor + timeout retry, sidebar Posting alignment, desktop Jelajah hydration, deterministic notices
+2026-12-09a
