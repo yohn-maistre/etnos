@@ -146,3 +146,23 @@ test('sky: GET /v1/sky fails open with HTTP 200 when offline and forwards zero u
     s.close()
   }
 })
+
+test('sky: calls fetcher unbound so Cloudflare Workers global fetch does not throw Illegal invocation', async () => {
+  // Simulates Cloudflare Workers global fetch, which rejects method-style `this.fetcher(...)` calls.
+  async function strictUnboundFetch(this: unknown) {
+    if (this !== undefined && this !== globalThis) {
+      throw new TypeError('Illegal invocation')
+    }
+    return Response.json({
+      current: { weather_code: 1, temperature_2m: 27.4, cloud_cover: 35, is_day: 1 },
+    })
+  }
+  const sky = new Sky({ fetcher: strictUnboundFetch as unknown as typeof fetch })
+  const res = await sky.read('mamta-tabi')
+  assert.equal(res.ok, true)
+  if (res.ok) {
+    assert.equal(res.place.key, 'mamta-tabi')
+    assert.equal(res.condition, 'partly-cloudy')
+    assert.equal(res.tempC, 27)
+  }
+})

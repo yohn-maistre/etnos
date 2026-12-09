@@ -307,7 +307,7 @@ export class EtnosCore {
     const uri = c.visibility === 'public' && c.publication==='atproto' ? `at://${actor.did}/${this.contract.collection}/${pid}` : null
     if(uri&&(Object.keys(content).some(k=>k!=='format'&&k!=='answer'&&k!=='season')||(options.mediaIds?.length??0)>0||(options.voiceIds?.length??0)>0||content.format==='markdown'))throw new Fault(409,'Rich AT publishing is not enabled')
     if(typeof text!=='string'||text.length>(uri?6000:20000))throw new Fault(400,'Post text is too long')
-    if(!text.trim()&&!content.title&&!content.url&&!content.poll&&!content.event&&!options.mediaIds?.length&&!options.voiceIds?.length)throw new Fault(400,'Add text, a link or media')
+    if(!text.trim()&&!content.title&&!content.url&&!content.gif&&!content.longText&&!content.poll&&!content.event&&!content.peluang&&!content.bagasi&&!options.mediaIds?.length&&!options.voiceIds?.length)throw new Fault(400,'Add text, a link or media')
     this.run('INSERT INTO posts(id,author_id,community_id,parent_id,text,created,hidden,mandate_id,release_id,uri,root_id,content) VALUES(?,?,?,?,?,?,0,?,?,?,?,?)', pid, actorId, communityId, parentId ?? null, text.trim(), created, mandateId ?? null, releaseId ?? null, uri,parent?.root_id??pid,JSON.stringify(content))
     if (uri) {
       const record: PublicRecord = { $type: this.contract.collection, text: text.trim(), community: `${this.base}/v1/communities/${communityId}`, createdAt: new Date(created).toISOString(), actorKind:actor.kind, ...(parent?.uri ? { replyTo: parent.uri } : {}) }

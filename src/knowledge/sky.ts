@@ -140,7 +140,8 @@ export class Sky {
       return cached.value
     }
     try {
-      const response = await this.fetcher(openMeteoUrl(place), {
+      const doFetch = this.fetcher
+      const response = await doFetch(openMeteoUrl(place), {
         method: 'GET',
         headers: { accept: 'application/json' },
         redirect: 'manual',

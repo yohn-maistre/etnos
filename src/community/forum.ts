@@ -59,9 +59,9 @@ export class Forum {
    const {season:seasonPatch,...patch}=raw as Record<string,unknown>
    const season=seasonPatch===undefined?old.season:seasonPatch===null?undefined:contentInput({season:seasonPatch},s.clock()).season
    if(season&&season!==old.season)checkSeason(s,p.community_id,season)
-   const c={...contentInput(patch,s.clock()),...(old.answer?{answer:old.answer}:{}),...(old.poll?{poll:old.poll}:{}),...(old.event?{event:old.event}:{}),...(season?{season}:{})}
+   const c={...contentInput(patch,s.clock()),...(old.answer?{answer:old.answer}:{}),...(old.gif?{gif:old.gif}:{}),...(old.longText?{longText:old.longText}:{}),...(old.poll?{poll:old.poll}:{}),...(old.event?{event:old.event}:{}),...(old.peluang?{peluang:old.peluang}:{}),...(old.bagasi?{bagasi:old.bagasi}:{}),...(season?{season}:{})}
    checkInlineMedia(c,s.all<{id:string}>('SELECT id FROM media WHERE post_id=?',id).map(m=>m.id))
-   if(!b.text.trim()&&!c.title&&!c.url&&!c.poll&&!c.event&&!s.get('SELECT 1 FROM media WHERE post_id=?',id)&&!s.get('SELECT 1 FROM voice_clips WHERE post_id=?',id))throw new Fault(400,'Add text, a link or media')
+   if(!b.text.trim()&&!c.title&&!c.url&&!c.gif&&!c.longText&&!c.poll&&!c.event&&!c.peluang&&!c.bagasi&&!s.get('SELECT 1 FROM media WHERE post_id=?',id)&&!s.get('SELECT 1 FROM voice_clips WHERE post_id=?',id))throw new Fault(400,'Add text, a link or media')
    // An offer or request keeps to the Kios house rules after an edit too (src/community/kios-rules.ts).
    if(s.get('SELECT 1 FROM offerings WHERE post_id=?',id)&&brokenRule(activeRules(s),b.text,c.title))throw new Fault(422,'This listing breaks a Kios house rule')
    s.run('UPDATE posts SET text=?,content=?,revision=revision+1,updated=? WHERE id=?',b.text.trim(),JSON.stringify(c),s.clock(),id)

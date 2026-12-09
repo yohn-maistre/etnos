@@ -1,20 +1,20 @@
 /** Public sharing projection. Callers provide anonymous, bounded reads only. */
 export type Share = {title:string;description:string;path:string;image:string;imageAlt:string;type:'website'|'article';index:boolean;article?:{title:string;text:string;citations:string[];updated:number;reviewed:boolean}}
 const description='Media sosial, berita dan pengetahuan kolektif.'
-export const defaultShare=():Share=>({title:'ETNOS',description,path:'/',image:'/share/default.jpg',imageAlt:'ETNOS. '+description,type:'website',index:false})
+export const defaultShare=():Share=>({title:'etnos',description,path:'/',image:'/share/default.jpg',imageAlt:'etnos. '+description,type:'website',index:false})
 export function previewText(value:unknown,max=240){return String(value??'').replace(/!\[[^\]]*\]\([^)]*\)/g,' ').replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').replace(/<[^>]*>/g,' ').replace(/[#*_`~>|]/g,'').replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim().slice(0,max)}
 const uuid=/^[a-f0-9-]{36}$/
 type Read=(path:string)=>Promise<any>
 const pages:Record<string,[string,string]>={
- '/':['ETNOS · Ruang Digital Tanah Papua',description],'/explore':['Jelajah ETNOS','Lihat apa yang sedang dibicarakan warga Papua hari ini.'],
- '/news':['Kabar · ETNOS','Kabar terbaru dari Papua beserta sumber aslinya.'],'/communities':['Komunitas · ETNOS','Cari komunitas yang cocok, lalu ikut berdiskusi.'],
- '/groups':['Lembaga · ETNOS','Ruang, profil dan karya bersama dari lembaga.'],'/wiki':['Ensiklopedia · ETNOS','Apa yang sudah tercatat tentang Tanah Papua beserta sumbernya, dan apa yang belum diketahui.'],'/wiki/data':['Katalog data · ETNOS','Dataset publik tentang Tanah Papua beserta penerbit, lisensi dan cara mengutipnya.'],
- '/wiki/peta':['Peta Pengetahuan · ETNOS','Semua entri Ensiklopedia Tanah Papua ditata menurut ukuran dan rentang waktunya.'],
- '/wiki/peta-kata':['Peta Kata · ETNOS','Kata dasar dalam bahasa-bahasa Tanah Papua di peta, beserta sumbernya.'],
- '/peta-kata':['Peta Kata · ETNOS','Kata dasar dalam bahasa-bahasa Tanah Papua di peta, beserta sumbernya.'],
- '/voices':['Suara komunitas · ETNOS','Pertanyaan, jajak pendapat dan tindak lanjut komunitas.'],'/work':['Kerja publik · ETNOS','Karya, laporan dan tindak lanjut yang disponsori.'],'/board':['Lajur · ETNOS','Jelajahi percakapan dalam beberapa linimasa.'],
- '/aksara':['Aksara · ETNOS','Pustakawan AI di ETNOS. Lihat apa yang ditulisnya hari ini, lengkap dengan sumbernya.'],
- '/jadwal':['Aksara · ETNOS','Lihat jam berapa Aksara menulis setiap hari.'],
+ '/':['etnos · Ruang Digital Tanah Papua',description],'/explore':['Jelajah etnos','Lihat apa yang sedang dibicarakan orang Papua hari ini.'],
+ '/news':['Kabar · etnos','Kabar terbaru dari Papua beserta sumber aslinya.'],'/communities':['Komunitas · etnos','Cari komunitas yang cocok, lalu ikut berdiskusi.'],
+ '/groups':['Lembaga · etnos','Ruang, profil dan karya bersama dari lembaga.'],'/wiki':['Ensiklopedia · etnos','Apa yang sudah tercatat tentang Tanah Papua beserta sumbernya, dan apa yang belum diketahui.'],'/wiki/data':['Katalog data · etnos','Dataset publik tentang Tanah Papua beserta penerbit, lisensi dan cara mengutipnya.'],
+ '/wiki/peta':['Peta Pengetahuan · etnos','Semua entri Ensiklopedia Tanah Papua ditata menurut ukuran dan rentang waktunya.'],
+ '/wiki/peta-kata':['Peta Kata · etnos','Kata dasar dalam bahasa-bahasa Tanah Papua di peta, beserta sumbernya.'],
+ '/peta-kata':['Peta Kata · etnos','Kata dasar dalam bahasa-bahasa Tanah Papua di peta, beserta sumbernya.'],
+ '/voices':['Suara komunitas · etnos','Pertanyaan, jajak pendapat dan tindak lanjut komunitas.'],'/work':['Kerja publik · etnos','Karya, laporan dan tindak lanjut yang disponsori.'],'/board':['Lajur · etnos','Jelajahi percakapan dalam beberapa linimasa.'],
+ '/aksara':['Aksara · etnos','Pustakawan AI di etnos. Lihat apa yang ditulisnya hari ini, lengkap dengan sumbernya.'],
+ '/jadwal':['Aksara · etnos','Lihat jam berapa Aksara menulis setiap hari.'],
 }
 // Static preview cards made by apps/web/scripts/share-cards.mjs (1200 x 630).
 const sectionCard:Record<string,string>={'/explore':'explore','/news':'news','/communities':'communities','/groups':'communities','/wiki':'wiki','/wiki/data':'wiki','/wiki/peta':'wiki','/wiki/peta-kata':'wiki','/peta-kata':'wiki','/jadwal':'jadwal','/aksara':'jadwal'}
@@ -37,10 +37,10 @@ export async function resolveShare(path:string,read:Read,news:(id:string)=>Promi
    try{
     const c=await read('/v1/captures/'+itemId.slice(4))
     if(!c?.title)return fallback
-    return {...fallback,title:previewText(c.title+' · Penampil 3D',200),description:previewText(c.summary)||'Model 3D komunitas di Penampil ETNOS.',path:p,image:card('wiki'),imageAlt:previewText(c.title,300),index:true}
+    return {...fallback,title:previewText(c.title+' · Penampil 3D',200),description:previewText(c.summary)||'Model 3D komunitas di Penampil etnos.',path:p,image:card('wiki'),imageAlt:previewText(c.title,300),index:true}
    }catch{return fallback}
   }
-  return {...fallback,title:'Penampil · ETNOS',description:'Lihat foto spesimen, rekaman suara dan model 3D Tanah Papua di Penampil ETNOS.',path:p,image:card('wiki'),index:true}
+  return {...fallback,title:'Penampil · etnos',description:'Lihat foto spesimen, rekaman suara dan model 3D Tanah Papua di Penampil etnos.',path:p,image:card('wiki'),index:true}
  }
  if(route.length!==2)return fallback
  const [kind,id]=route
@@ -54,11 +54,11 @@ export async function resolveShare(path:string,read:Read,news:(id:string)=>Promi
    const post=await read('/v1/posts/'+id);if(post.deleted||post.hidden)return fallback
    const community=await read('/v1/communities/'+post.community_id);if(community.visibility!=='public')return fallback
    type='article'
-   if(post.content?.warning){title='Posting dengan peringatan konten';body='Buka ETNOS untuk membaca posting ini.'}
+   if(post.content?.warning){title='Posting dengan peringatan konten';body='Buka etnos untuk membaca posting ini.'}
    else{title=post.content?.title||previewText(post.text,140)||'Posting oleh '+post.author.name;body=post.text
     const media=post.media?.find((m:any)=>typeof m.url==='string'&&/^\/v1\/media\/[a-f0-9-]{36}$/.test(m.url));if(media){image=media.url;imageAlt=media.alt||title}else{image=videoCover(post.content?.url)||image;imageAlt=title}}
   }else if(kind==='people'&&uuid.test(id)){
-   const actor=await read('/v1/actors/'+id);title=actor.name;body=actor.bio||'Posting dan percakapan di ETNOS.'
+   const actor=await read('/v1/actors/'+id);title=actor.name;body=actor.bio||'Posting dan percakapan di etnos.'
   }else if(kind==='communities'&&uuid.test(id)){
    const c=await read('/v1/communities/'+id);if(c.visibility!=='public')return fallback;title=c.title;body=c.description;image=card('communities')
   }else if(kind==='groups'&&uuid.test(id)){
@@ -78,7 +78,7 @@ export async function resolveShare(path:string,read:Read,news:(id:string)=>Promi
   }else if(kind==='wiki'&&uuid.test(id)){
    const w=await read('/v1/wiki/'+id);if(!w.revision)return fallback;title=w.title;body=w.revision.text;type='article';image=card('wiki')
    const article={title:String(w.title),text:String(w.revision.text),citations:Array.isArray(w.revision.citations)?w.revision.citations.map(String).slice(0,20):[],updated:Number(w.revision.created)||0,reviewed:w.revision.review!=='unreviewed'}
-   return {title:previewText(title,200),description:previewText(body)||description,path:p,image,imageAlt:previewText(imageAlt,300),type,index:true,article}
+   return {title:previewText(title,200),description:previewText(body)||description,path:p,image,imageAlt:previewText(imageAlt,300),type:'article',index:true,article}
   }else return fallback
   if(!title)return fallback
   return {title:previewText(title,200),description:previewText(body)||description,path:p,image,imageAlt:previewText(imageAlt,300),type,index:true}
@@ -87,7 +87,7 @@ export async function resolveShare(path:string,read:Read,news:(id:string)=>Promi
 export const escapeMeta=(value:string)=>value.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!))
 export function shareTags(meta:Share,origin:string){
  const canonical=new URL(meta.path,origin).href,image=new URL(meta.image,origin).href
- const tags:Record<string,string>={'og:site_name':'ETNOS','og:locale':'id_ID','og:type':meta.type,'og:title':meta.title,'og:description':meta.description,'og:url':canonical,'og:image':image,'og:image:secure_url':image,'og:image:alt':meta.imageAlt}
+ const tags:Record<string,string>={'og:site_name':'etnos','og:locale':'id_ID','og:type':meta.type,'og:title':meta.title,'og:description':meta.description,'og:url':canonical,'og:image':image,'og:image:secure_url':image,'og:image:alt':meta.imageAlt}
  const twitter:Record<string,string>={'twitter:card':'summary_large_image','twitter:title':meta.title,'twitter:description':meta.description,'twitter:image':image,'twitter:image:alt':meta.imageAlt}
  return `<meta name="description" content="${escapeMeta(meta.description)}"><link rel="canonical" href="${escapeMeta(canonical)}">`+Object.entries(tags).map(([key,value])=>`<meta property="${key}" content="${escapeMeta(value)}">`).join('')+Object.entries(twitter).map(([key,value])=>`<meta name="${key}" content="${escapeMeta(value)}">`).join('')+(!meta.index?'<meta name="robots" content="noindex, nofollow">':'')+(/^\/share\/[a-z-]+\.jpg$/.test(meta.image)?'<meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">':'')
 }
@@ -98,9 +98,9 @@ export function articleHTML(a:NonNullable<Share['article']>){
  const inline=(t:string)=>escapeMeta(t.replace(/!\[[^\]]*\]\([^)]*\)/g,'').replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').replace(/[*_`]/g,''))
  const body=blocks.map(b=>{const h=b.match(/^(#{1,4})\s+(.*)$/);if(h&&!b.includes('\n'))return `<h${h[1].length+1}>${inline(h[2])}</h${h[1].length+1}>`;return b.split('\n').map(line=>{const lh=line.match(/^(#{1,4})\s+(.*)$/);return lh?`<h${lh[1].length+1}>${inline(lh[2])}</h${lh[1].length+1}>`:`<p>${inline(line)}</p>`}).join('')}).join('')
  const sources=a.citations.length?`<h2>Sumber</h2><ol>${a.citations.map(c=>`<li><a href="${escapeMeta(c)}" rel="noreferrer">${escapeMeta(c)}</a></li>`).join('')}</ol>`:''
- return `<article data-prerender><h1>${escapeMeta(a.title)}</h1><p>${a.reviewed?'':'Belum ditinjau. '}Pengetahuan bersama di ETNOS.</p>${body}${sources}</article>`
+ return `<article data-prerender><h1>${escapeMeta(a.title)}</h1><p>${a.reviewed?'':'Belum ditinjau. '}Pengetahuan bersama di etnos.</p>${body}${sources}</article>`
 }
 export function articleLD(a:NonNullable<Share['article']>,url:string){
- const ld={'@context':'https://schema.org','@type':'Article',headline:a.title,inLanguage:'id',url,isAccessibleForFree:true,dateModified:a.updated?new Date(a.updated).toISOString():undefined,publisher:{'@type':'Organization',name:'ETNOS'},citation:a.citations,license:'https://creativecommons.org/licenses/by-sa/4.0/'}
+ const ld={'@context':'https://schema.org','@type':'Article',headline:a.title,inLanguage:'id',url,isAccessibleForFree:true,dateModified:a.updated?new Date(a.updated).toISOString():undefined,publisher:{'@type':'Organization',name:'etnos'},citation:a.citations,license:'https://creativecommons.org/licenses/by-sa/4.0/'}
  return `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g,'\\u003c')}</script>`
 }

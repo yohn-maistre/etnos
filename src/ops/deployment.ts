@@ -122,7 +122,7 @@ export class Deployment {
   /** The deployment's name as people see it, for page titles and the Situs top strip. */
   name(): string {
     const v = this.s.get<{ value: string }>("SELECT value FROM deployment_settings WHERE key='name'")
-    return v ? (JSON.parse(v.value) as string) : 'ETNOS'
+    return v ? (JSON.parse(v.value) as string) : 'etnos'
   }
 
   /** For the public privacy page: the name, the operator's contact as set in etnos.yaml, and the sign-up age. */
@@ -136,7 +136,7 @@ export class Deployment {
     const operator = (st.get('operator') as EtnosFile['operator']) ?? {}
     const file: EtnosFile = {
       version: 1,
-      name: (st.get('name') as string) ?? 'ETNOS',
+      name: (st.get('name') as string) ?? 'etnos',
       description: (st.get('description') as string) ?? '',
       origin: i.origin,
       rootPlace: (st.get('rootPlace') as string | null) ?? null,
@@ -157,7 +157,7 @@ export class Deployment {
     const stamp = new Date(this.s.clock()).toISOString().slice(0, 10)
     return stringify(this.current(), [
       'etnos.yaml, pengaturan ' + this.current().name + ', diekspor ' + stamp + '.',
-      'Bentuknya: schemas/etnos.schema.json di kode ETNOS (AGPL-3.0).',
+      'Bentuknya: schemas/etnos.schema.json di kode etnos (AGPL-3.0).',
       'Berkas ini tidak pernah memuat kunci, token atau kata sandi.',
     ])
   }

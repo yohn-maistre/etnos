@@ -110,7 +110,7 @@ const blocks: Record<SitusBlock['type'], (c: Ctx, b: SitusBlock) => string> = {
     if (c.editorial) {
       const cards = c.snap.posts.map((p) => `<li><a class="card${p.image ? '' : ' text-only'}" href="${esc(etnos(c, '/square/' + encodeURIComponent(p.id)))}">${p.image ? img(p.image, 'card-img') : ''}
         <span class="card-body"><span class="meta"><time datetime="${new Date(p.created).toISOString().slice(0, 10)}">${esc(date(p.created))}</time> · ${esc(p.community.title)}</span><strong>${esc(p.title)}</strong>${p.excerpt ? `<span class="excerpt">${esc(p.excerpt)}</span>` : ''}</span></a></li>`)
-      return `${heading(c, b)}<ul class="cards">${cards.join('')}</ul><p class="more"><a href="${esc(c.lembagaHref)}">Kegiatan lain di ETNOS${icons.arrow}</a></p>`
+      return `${heading(c, b)}<ul class="cards">${cards.join('')}</ul><p class="more"><a href="${esc(c.lembagaHref)}">Kegiatan lain di etnos${icons.arrow}</a></p>`
     }
     const rows = c.snap.posts.map((p) => {
       const d = shortDate(p.created)
@@ -119,7 +119,7 @@ const blocks: Record<SitusBlock['type'], (c: Ctx, b: SitusBlock) => string> = {
         <span class="post-body"><strong>${esc(p.title)}</strong>${p.excerpt ? `<span class="excerpt">${esc(p.excerpt)}</span>` : ''}<span class="meta">${esc(p.community.title)}</span></span>
         ${p.image ? img(p.image, 'thumb') : ''}</a></li>`
     })
-    return `${heading(c, b)}<ol class="posts">${rows.join('')}</ol><p class="more"><a href="${esc(c.lembagaHref)}">Kegiatan lain di ETNOS${icons.arrow}</a></p>`
+    return `${heading(c, b)}<ol class="posts">${rows.join('')}</ol><p class="more"><a href="${esc(c.lembagaHref)}">Kegiatan lain di etnos${icons.arrow}</a></p>`
   },
   galeri(c, b) {
     if (!c.snap.gallery.length) return ''
@@ -140,13 +140,13 @@ const blocks: Record<SitusBlock['type'], (c: Ctx, b: SitusBlock) => string> = {
   },
   komunitas(c, b) {
     if (!c.snap.communities.length) return ''
-    return `${heading(c, b)}<ul class="rows">${c.snap.communities.map((m) => `<li><a href="${esc(etnos(c, '/communities/' + encodeURIComponent(m.id)))}"><span class="mono small" aria-hidden="true">${esc(initials(m.title))}</span><span><strong>${esc(m.title)}</strong>${m.description ? `<span class="meta">${esc(m.description)}</span>` : ''}</span>${icons.arrow}</a></li>`).join('')}</ul><p class="note">${icons.people}Komunitas ini terbuka di ETNOS. Siapa saja bisa membaca, dan anggota bisa ikut menulis.</p>`
+    return `${heading(c, b)}<ul class="rows">${c.snap.communities.map((m) => `<li><a href="${esc(etnos(c, '/communities/' + encodeURIComponent(m.id)))}"><span class="mono small" aria-hidden="true">${esc(initials(m.title))}</span><span><strong>${esc(m.title)}</strong>${m.description ? `<span class="meta">${esc(m.description)}</span>` : ''}</span>${icons.arrow}</a></li>`).join('')}</ul><p class="note">${icons.people}Komunitas ini terbuka di etnos. Siapa saja bisa membaca, dan anggota bisa ikut menulis.</p>`
   },
   kios(c, b) {
     const k = c.snap.kios
     if (!k || !k.items.length) return ''
     return `${heading(c, b)}<ul class="rows kios">${k.items.map((i) => `<li><a href="${esc(etnos(c, '/square/' + encodeURIComponent(i.id)))}"><span><strong>${esc(i.title)}</strong><span class="meta">${i.place ? esc(i.place) : 'Tanpa tempat'}</span></span><span class="price">${i.price === null ? 'Tanya harga' : esc(rupiah(i.price)) + (i.unit ? ` <span>per ${esc(i.unit)}</span>` : '')}</span></a></li>`).join('')}</ul>
-      <p class="note">${icons.bag}${k.whatsapp ? `Pesan lewat <a href="https://wa.me/${esc(k.whatsapp)}" rel="noreferrer">WhatsApp</a> atau Kirim pesan di ETNOS.` : 'Pesan lewat Kirim pesan di ETNOS.'} Pembayaran tidak lewat ETNOS.</p>`
+      <p class="note">${icons.bag}${k.whatsapp ? `Pesan lewat <a href="https://wa.me/${esc(k.whatsapp)}" rel="noreferrer">WhatsApp</a> atau Kirim pesan di etnos.` : 'Pesan lewat Kirim pesan di etnos.'} Pembayaran tidak lewat etnos.</p>`
   },
   kontak(c, b) {
     const l = c.snap.lembaga

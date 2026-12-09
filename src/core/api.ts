@@ -68,6 +68,7 @@ import {Silsilah} from '../silsilah/silsilah.ts'
 import {silsilahGet,silsilahPost} from '../silsilah/silsilah-api.ts'
 import {margaBook,sukuBook} from '../silsilah/books.ts'
 import {Sky} from '../knowledge/sky.ts'
+import {searchGifs,type GifCacheEntry} from '../posts/gif.ts'
 
 const MAX_BODY = 1500000
 export async function body(req: Request,maximum=MAX_BODY): Promise<Record<string, unknown>> {
@@ -94,7 +95,7 @@ const string = (v: unknown) => { if (typeof v !== 'string') throw new Fault(400,
 export function json(code: number, data: unknown) {
   return Response.json(data,{status:code,headers:{'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}})
 }
-export type ApiOptions={models?:()=>Promise<Models|undefined>;newsFetcher?:typeof fetch;researchFetcher?:typeof fetch;skyFetcher?:typeof fetch;voiceBucket?:VoiceBucket;transcribeVoice?:(bytes:Uint8Array,mime:string)=>Promise<string>;embedTexts?:Embedder;splatWorkerUrl?:string;splatSecret?:string;plantNetKey?:()=>Promise<string|undefined>|string|undefined;saluranFetcher?:typeof fetch;handleTaken?:(label:string)=>Promise<boolean|null>;situsSaas?:CfSaasClient;situsCnameTarget?:string;sourceFetcher?:SourceFetcher;residentProvider?:ResidentProvider;residentBudget?:ResidentBudget;modelRoute?:{keyless:string|null;keyed:{host:string;fast:string;synthesis:string}|null};agentAccess?:AgentAccess;decisions?:DecisionProvider;custodyFixture?:boolean;sources?:string[];runtime?:string;stewardDid?:string;catalogue?:string;authMode?:'atproto'|'local';enrollmentMode?:'open'|'invite'|'closed';principal?:(request:Request)=>Actor|undefined;writeGuard?:(request:Request)=>void}
+export type ApiOptions={models?:()=>Promise<Models|undefined>;newsFetcher?:typeof fetch;researchFetcher?:typeof fetch;skyFetcher?:typeof fetch;gifKey?:()=>Promise<string|undefined>|string|undefined;gifFetcher?:typeof fetch;voiceBucket?:VoiceBucket;transcribeVoice?:(bytes:Uint8Array,mime:string)=>Promise<string>;embedTexts?:Embedder;splatWorkerUrl?:string;splatSecret?:string;plantNetKey?:()=>Promise<string|undefined>|string|undefined;saluranFetcher?:typeof fetch;handleTaken?:(label:string)=>Promise<boolean|null>;situsSaas?:CfSaasClient;situsCnameTarget?:string;sourceFetcher?:SourceFetcher;residentProvider?:ResidentProvider;residentBudget?:ResidentBudget;modelRoute?:{keyless:string|null;keyed:{host:string;fast:string;synthesis:string}|null};agentAccess?:AgentAccess;decisions?:DecisionProvider;custodyFixture?:boolean;sources?:string[];runtime?:string;stewardDid?:string;catalogue?:string;authMode?:'atproto'|'local';enrollmentMode?:'open'|'invite'|'closed';principal?:(request:Request)=>Actor|undefined;writeGuard?:(request:Request)=>void}
 export function api(store: EtnosCore, options: ApiOptions = {}) {
   const operatorDids=new Set(stewardDids(options.stewardDid))
   const isOperator=(id:string)=>{const a=store.actor(id);return a.kind==='human'&&operatorDids.has(a.did)}
@@ -128,6 +129,7 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
   const cetak=new Cetak(store,{kamus,wiki})
   const silsilah=new Silsilah(store,groups,{operator:isOperator})
   const sky=new Sky({fetcher:options.skyFetcher??options.researchFetcher})
+  const gifCache=new Map<string,GifCacheEntry>()
   cetak.register('marga',(id,printed)=>margaBook(silsilah.graph(undefined),id,store.base,printed))
   cetak.register('suku',(id,printed)=>sukuBook(silsilah.graph(undefined),id,store.base,printed))
   const deployment=new Deployment(store,groups,()=>({origin:store.base,catalogue:options.catalogue,enrollment:options.enrollmentMode,sources:options.sources,stewardDid:options.stewardDid,model:options.modelRoute?.keyed??null}))
@@ -185,6 +187,7 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
         else if(parts.length===4&&parts[1]==='resident'&&parts[2]==='jobs')result=resident.job(authenticated(),parts[3])
         else if(path==='/v1/agents')result=agents.list(authenticated())
         else if(parts.length===4&&parts[1]==='communities'&&parts[3]==='desk')result=desk.list(authenticated(),parts[2])
+        else if(path==='/v1/media/gif'){const key=await options.gifKey?.();result=await searchGifs(url.searchParams.get('q')??'',{key,fetcher:options.gifFetcher??options.researchFetcher,cache:gifCache})}
         else if(parts.length===3&&parts[1]==='media')return media.response(actor?.id,parts[2])
         else if(parts.length===3&&parts[1]==='voice')return await voice.response(actor?.id,parts[2],req.headers.get('range'))
         else if(path==='/v1/captures')result={captures:captures.list(actor?.id,{communityId:url.searchParams.get('community')??undefined,entrySlug:url.searchParams.get('entry')??undefined})}

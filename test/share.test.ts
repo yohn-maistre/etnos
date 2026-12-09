@@ -11,7 +11,7 @@ test('sharing reads only anonymous public views; protected identities, groups an
  const read=async(path:string)=>{const r=await handler(new Request(s.base+path));if(!r.ok)throw Error();return r.json()},news=async()=>null
  try{
   for(const path of ['/square/'+privatePost.id,'/people/'+secret.actor.id,'/groups/'+group.id,'/wiki/'+draft.id,'/communities/'+hidden.id,'/communities/'+listed.id,'/messages','/find','/not-real']){
-   const card=await resolveShare(path,read,news);assert.equal(card.title,'ETNOS',path);assert.equal(card.index,false,path);assert.equal(card.path,'/');assert.doesNotMatch(JSON.stringify(card),/SECRET|Secret|Private/)
+   const card=await resolveShare(path,read,news);assert.equal(card.title,'etnos',path);assert.equal(card.index,false,path);assert.equal(card.path,'/');assert.doesNotMatch(JSON.stringify(card),/SECRET|Secret|Private/)
   }
   const card=await resolveShare('/square/'+publicPost.id,read,news);assert.equal(card.title,'A public conversation');assert.equal(card.index,true);assert.equal(card.type,'article')
   assert.equal((await resolveShare('/people/'+owner.actor.id,read,news)).title,'Public author')
@@ -51,20 +51,20 @@ test('a dataset record shares only when an anonymous reader can see it',async()=
   // A shipped record is public at once, labelled as not yet checked; its card names it.
   const first=shipped.datasets[0]!,card=await resolveShare('/wiki/data/'+datasetId(first.key),read,news)
   assert.equal(card.title,first.title+' · Katalog data');assert.equal(card.index,true);assert.equal(card.image,'/share/wiki.jpg')
-  // A member's proposal is seen by its proposer and stewards only, so its link shares as plain ETNOS.
+  // A member's proposal is seen by its proposer and stewards only, so its link shares as plain etnos.
   const proposal=new Datasets(s,g).propose(member.actor.id,{key:'url:https://data.uji.id/rahasia',title:'SECRET PROPOSAL',description:'Synthetic',kind:'table',publisher:'Uji',landingPage:'https://data.uji.id/rahasia',licence:'CC BY 4.0',distributions:[{title:'CSV',url:'https://data.uji.id/rahasia.csv'}],about:['bahasa-ekari'],requestKey:'share-proposal-1'})
   for(const path of ['/wiki/data/'+proposal.id,'/wiki/data/ds-'+'0'.repeat(20),'/wiki/data/not-an-id']){
-   const c=await resolveShare(path,read,news);assert.equal(c.title,'ETNOS',path);assert.equal(c.index,false,path);assert.doesNotMatch(JSON.stringify(c),/SECRET/)
+   const c=await resolveShare(path,read,news);assert.equal(c.title,'etnos',path);assert.equal(c.index,false,path);assert.doesNotMatch(JSON.stringify(c),/SECRET/)
   }
-  assert.equal((await resolveShare('/wiki',read,news)).title,'Ensiklopedia · ETNOS')
+  assert.equal((await resolveShare('/wiki',read,news)).title,'Ensiklopedia · etnos')
   // An entry shares under its own /wiki address, and an old /contexts link points there too.
   const entry=await resolveShare('/wiki/danau-paniai',read,news);assert.equal(entry.path,'/wiki/danau-paniai');assert.match(entry.title,/· Ensiklopedia$/);assert.equal(entry.index,true)
   assert.equal((await resolveShare('/contexts/danau-paniai',read,news)).path,'/wiki/danau-paniai')
-  const missing=await resolveShare('/wiki/tidak-ada-entri',read,news);assert.equal(missing.title,'ETNOS');assert.equal(missing.index,false)
-  assert.equal((await resolveShare('/wiki/peta',read,news)).title,'Peta Pengetahuan · ETNOS')
-  assert.equal((await resolveShare('/peta-kata',read,news)).title,'Peta Kata · ETNOS')
-  assert.equal((await resolveShare('/groups',read,news)).title,'Lembaga · ETNOS')
-  assert.equal((await resolveShare('/wiki/lihat/sample-3d',read,news)).title,'Penampil · ETNOS')
-  assert.equal((await resolveShare('/wiki/data',read,news)).title,'Katalog data · ETNOS')
+  const missing=await resolveShare('/wiki/tidak-ada-entri',read,news);assert.equal(missing.title,'etnos');assert.equal(missing.index,false)
+  assert.equal((await resolveShare('/wiki/peta',read,news)).title,'Peta Pengetahuan · etnos')
+  assert.equal((await resolveShare('/peta-kata',read,news)).title,'Peta Kata · etnos')
+  assert.equal((await resolveShare('/groups',read,news)).title,'Lembaga · etnos')
+  assert.equal((await resolveShare('/wiki/lihat/sample-3d',read,news)).title,'Penampil · etnos')
+  assert.equal((await resolveShare('/wiki/data',read,news)).title,'Katalog data · etnos')
  }finally{s.close()}
 })

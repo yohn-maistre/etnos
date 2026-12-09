@@ -248,7 +248,7 @@ export class Situs {
     if (held && held.group_id !== groupId) throw new Fault(409, 'Nama ini sudah dipakai lembaga lain.')
     if (opts.checkActors !== false) {
       const actor = this.s.get<{ id: string }>('SELECT id FROM actors WHERE lower(name)=?', checked.handle)
-      if (actor) throw new Fault(409, 'Nama ini sudah dipakai sebagai akun ETNOS.')
+      if (actor) throw new Fault(409, 'Nama ini sudah dipakai sebagai akun etnos.')
     }
     return checked.label
   }
@@ -257,7 +257,7 @@ export class Situs {
     const label = this.checkName(name, groupId)
     if (!this.handleTaken) return label
     const taken = await this.handleTaken(label)
-    if (taken === true) throw new Fault(409, 'Nama ini sudah dipakai sebagai akun ETNOS.')
+    if (taken === true) throw new Fault(409, 'Nama ini sudah dipakai sebagai akun etnos.')
     if (taken === null) throw new Fault(503, 'Tidak dapat memeriksa ketersediaan nama di server akun saat ini. Coba lagi sebentar.')
     return label
   }
@@ -274,7 +274,7 @@ export class Situs {
     }
     if (!situsOnly && this.handleTaken) {
       const taken = await this.handleTaken(checked.label)
-      if (taken === true) return { ok: true, available: false, label: checked.label, handle: checked.handle, reason: 'Nama ini sudah dipakai sebagai akun ETNOS.', status: 200 }
+      if (taken === true) return { ok: true, available: false, label: checked.label, handle: checked.handle, reason: 'Nama ini sudah dipakai sebagai akun etnos.', status: 200 }
       if (taken === null) return { ok: false, available: false, label: checked.label, handle: checked.handle, reason: 'Tidak dapat memeriksa ketersediaan nama di server akun saat ini.', status: 503 }
     }
     return { ok: true, available: true, label: checked.label, handle: checked.handle, status: 200 }
@@ -284,7 +284,7 @@ export class Situs {
     this.requireSteward(actorId, groupId)
     const r = this.row(groupId)
     if (name !== undefined && name !== r?.name) {
-      if (r?.active) throw new Fault(409, 'Nama alamat tidak bisa diubah setelah situs diaktifkan. Minta pengelola ETNOS bila perlu diganti.')
+      if (r?.active) throw new Fault(409, 'Nama alamat tidak bisa diubah setelah situs diaktifkan. Minta pengelola etnos bila perlu diganti.')
       return typeof name === 'string' ? name : ''
     }
     if (!r) return typeof name === 'string' ? name : this.freeName(this.groups.group(groupId).title)
@@ -587,7 +587,7 @@ export class Situs {
       const config = b.config === undefined ? (r ? (JSON.parse(r.draft) as SitusConfig) : this.defaultConfig(groupId)) : validConfig(b.config)
       let name = r?.name
       if (b.name !== undefined && b.name !== r?.name) {
-        if (r?.active) throw new Fault(409, 'Nama alamat tidak bisa diubah setelah situs diaktifkan. Minta pengelola ETNOS bila perlu diganti.')
+        if (r?.active) throw new Fault(409, 'Nama alamat tidak bisa diubah setelah situs diaktifkan. Minta pengelola etnos bila perlu diganti.')
         name = this.checkName(b.name, groupId)
       }
       if (!name) name = this.checkName(b.name ?? this.freeName(this.groups.group(groupId).title, groupId), groupId)
@@ -656,7 +656,7 @@ export class Situs {
       this.requireSteward(actorId, groupId)
       const r = this.row(groupId)
       if (!r) throw new Fault(409, 'Simpan draf situs lebih dulu.')
-      if (!r.active) throw new Fault(403, 'Situs ini belum diaktifkan oleh pengelola ETNOS. Draf dan pratinjau tetap bisa dipakai.')
+      if (!r.active) throw new Fault(403, 'Situs ini belum diaktifkan oleh pengelola etnos. Draf dan pratinjau tetap bisa dipakai.')
       const config = validConfig(JSON.parse(r.draft))
       const snapshot = this.collect(groupId, config, entryTitle)
       const version = (this.s.get<{ v: number | null }>('SELECT MAX(version) v FROM situs_versions WHERE group_id=?', groupId)?.v ?? 0) + 1
@@ -697,7 +697,7 @@ export class Situs {
     this.requireDomainManager(actorId, groupId)
     const r = this.row(groupId)
     if (!r) throw new Fault(409, 'Simpan draf situs lebih dulu.')
-    if (!r.active) throw new Fault(403, 'Situs harus diaktifkan oleh pengelola ETNOS sebelum menghubungkan domain sendiri.')
+    if (!r.active) throw new Fault(403, 'Situs harus diaktifkan oleh pengelola etnos sebelum menghubungkan domain sendiri.')
     const checked = checkCustomHostname(hostname, this.zone)
     if (!checked.ok) throw new Fault(400, checked.reason)
     const held = this.s.get<{ group_id: string }>('SELECT group_id FROM situs_domains WHERE hostname=?', checked.hostname)
@@ -714,7 +714,7 @@ export class Situs {
       // Re-check visibility & active inside the write tx before committing.
       this.requireDomainManager(actorId, groupId)
       const latest = this.row(groupId)
-      if (!latest?.active) throw new Fault(403, 'Situs harus diaktifkan oleh pengelola ETNOS sebelum menghubungkan domain sendiri.')
+      if (!latest?.active) throw new Fault(403, 'Situs harus diaktifkan oleh pengelola etnos sebelum menghubungkan domain sendiri.')
       const taken = this.s.get<{ group_id: string }>('SELECT group_id FROM situs_domains WHERE hostname=?', checked.hostname)
       if (taken && taken.group_id !== groupId) throw new Fault(409, 'Domain ini sudah dipakai oleh lembaga lain.')
       this.s.run(

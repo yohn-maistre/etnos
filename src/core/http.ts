@@ -6,7 +6,7 @@ import {agentRoutes} from '../agents/agent-mcp.ts'
 import type { EtnosCore } from './core.ts'
 
 /** Loopback HTTP transport; the application handler is shared with Workers. */
-export function server(store: EtnosCore, options: { custodyFixture?: boolean; catalogue?: string } = {}) {
+export function server(store: EtnosCore, options: { custodyFixture?: boolean; catalogue?: string; gifKey?: () => Promise<string | undefined> | string | undefined } = {}) {
   const access=new AgentAccess(store),routes=agentRoutes(store,access),app=api(store,{...options,agentAccess:access})
   const handle=async(req:Request)=>(await routes(req))??app(req)
   return createServer(async(req,res)=>{

@@ -263,7 +263,7 @@ test('the page escapes what the lembaga wrote and carries no script or inline st
     w.lembaga.setProfile(w.steward.actor.id, w.g.id, { about: 'Paragraf satu <b>tebal</b>.\n\nParagraf dua.', contacts: [{ label: 'Surel', value: 'halo@sanggar.example' }, { label: 'Telepon', value: '+62 812 3456 7890' }, { label: 'Catatan', value: 'javascript:alert(1)' }], website: 'https://sanggar.example' })
     w.situs.save(w.steward.actor.id, w.g.id, { name: 'sanggar-fixture', config: config() })
     const page = w.situs.page('sanggar-fixture', { draft: true, actorId: w.steward.actor.id })
-    const html = renderSitus(page, { origin: 'https://situs.example', canonical: 'https://situs.example/situs/sanggar-fixture', siteName: 'ETNOS', styleVersion: 'x' })
+    const html = renderSitus(page, { origin: 'https://situs.example', canonical: 'https://situs.example/situs/sanggar-fixture', siteName: 'etnos', styleVersion: 'x' })
     assert.ok(!/<script/i.test(html))
     assert.ok(!/<[^>]*\son[a-z]+=/i.test(html.replace(/"[^"]*"/g, '""')), 'no event handler attributes')
     assert.ok(!/ style=/i.test(html), 'no inline styles, so the CSP needs no unsafe-inline')
@@ -272,7 +272,7 @@ test('the page escapes what the lembaga wrote and carries no script or inline st
     assert.match(html, /&lt;b&gt;tebal&lt;\/b&gt;/)
     assert.match(html, /href="mailto:halo@sanggar\.example"/)
     assert.match(html, /href="tel:\+6281234567890"/)
-    assert.match(html, /Bagian dari ETNOS/)
+    assert.match(html, /Bagian dari etnos/)
     assert.match(html, /href="https:\/\/situs\.example\/groups\//, 'the link back to the lembaga page')
     assert.match(html, /<meta name="robots" content="noindex, nofollow">/, 'a draft is never indexed')
   } finally {
@@ -382,7 +382,7 @@ test('unified namespace refuses AT handles locally and remotely, fails closed, a
   try {
     // A local enrolled actor whose handle is under etnos.space reserves that name.
     w.s.provision('did:web:person1.example', 'yose-fixture.etnos.space')
-    assert.throws(() => w.situs.save(w.steward.actor.id, w.g.id, { name: 'yose-fixture' }), /akun ETNOS/)
+    assert.throws(() => w.situs.save(w.steward.actor.id, w.g.id, { name: 'yose-fixture' }), /akun etnos/)
 
     // Remote identity host check through API options: taken -> 409, unreachable -> 503 (fail-closed), free -> 200.
     let remoteState: Record<string, boolean | null> = { 'taken-on-host': true, 'outage-name': null }
@@ -396,7 +396,7 @@ test('unified namespace refuses AT handles locally and remotely, fails closed, a
     const takenAvail = await callApi(null, '/v1/situs/available?name=taken-on-host')
     assert.equal(takenAvail.status, 200)
     assert.equal(takenAvail.body.available, false)
-    assert.match(takenAvail.body.reason, /akun ETNOS/)
+    assert.match(takenAvail.body.reason, /akun etnos/)
     // scope=situs (used by the identity host) skips actor/host checks so there is never a circular call.
     const situsScope = await callApi(null, '/v1/situs/available?name=taken-on-host&scope=situs')
     assert.equal(situsScope.status, 200)

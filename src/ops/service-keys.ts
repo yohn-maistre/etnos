@@ -13,6 +13,8 @@ export const SERVICES:Service[]=[
   check:(key,f)=>ok('https://api.openalex.org/works?per-page=1&select=id',{authorization:'Bearer '+key},f)},
  {id:'plantnet',label:'Pl@ntNet',use:'Usulan nama spesies tumbuhan dari foto publik komunitas (opsional).',env:'PLANTNET_API_KEY',link:'https://my.plantnet.org/',
   check:(key,f)=>ok('https://my-api.plantnet.org/v2/projects?api-key='+encodeURIComponent(key),{},f)},
+ {id:'gif',label:'GIF (Giphy)',use:'Pencarian GIF untuk posting komunitas (opsional).',env:'ETNOS_GIF_KEY',link:'https://developers.giphy.com/',
+  check:(key,f)=>ok('https://api.giphy.com/v1/gifs/trending?api_key='+encodeURIComponent(key)+'&limit=1&rating=g',{},f)},
 ]
 
 export const service=(id:unknown)=>SERVICES.find(s=>s.id===id)??null

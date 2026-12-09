@@ -86,7 +86,7 @@ export function takeout(book: Book, format: TakeoutFormat) {
   const filename = `etnos-${final.kind}-${slug}-${final.printed}.${format}`
   const body = format === 'json'
     ? JSON.stringify({ format: 'etnos-cetak', version: 1, book: final }, null, 2) + '\n'
-    : stringify({ format: 'etnos-cetak', version: 1, book: final }, [`${final.title}. Dibuat dari ${final.url} pada ${final.printed}.`, 'Bentuknya: src/cetak/cetak.ts di kode ETNOS (AGPL-3.0). Isi tetap milik pemiliknya; lihat sumber dan lisensi di bawah.'])
+    : stringify({ format: 'etnos-cetak', version: 1, book: final }, [`${final.title}. Dibuat dari ${final.url} pada ${final.printed}.`, 'Bentuknya: src/cetak/cetak.ts di kode etnos (AGPL-3.0). Isi tetap milik pemiliknya; lihat sumber dan lisensi di bawah.'])
   return { filename, contentType: format === 'json' ? 'application/json; charset=utf-8' : 'application/yaml; charset=utf-8', body }
 }
 

@@ -166,7 +166,7 @@ export default {
     headers.set('permissions-policy','camera=(), microphone=(self), geolocation=()')
     if(headers.get('content-type')?.includes('text/html')){
       headers.set('cache-control','no-store')
-      headers.set('content-security-policy',"default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tiles.maps.eox.at https://elevation-tiles-prod.s3.amazonaws.com; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com https://tiles.maps.eox.at https://elevation-tiles-prod.s3.amazonaws.com; worker-src 'self' blob:; frame-src 'self' https://www.youtube-nocookie.com https://player.vimeo.com; media-src 'self' blob: https:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'")
+      headers.set('content-security-policy',"default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tiles.maps.eox.at https://elevation-tiles-prod.s3.amazonaws.com https://*.giphy.com https://media.tenor.com https://c.tenor.com; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com https://tiles.maps.eox.at https://elevation-tiles-prod.s3.amazonaws.com; worker-src 'self' blob:; frame-src 'self' https://www.youtube-nocookie.com https://player.vimeo.com; media-src 'self' blob: https:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'")
       if(request.method==='GET'&&response.ok){
         // Deliberately construct new anonymous requests: even signed-in readers
         // receive the same public-only sharing projection as an external crawler.
@@ -178,7 +178,7 @@ export default {
         headers.delete('etag');headers.delete('last-modified');headers.delete('content-length')
         if(!meta.index)headers.set('x-robots-tag','noindex, nofollow')
         const article=meta.article
-        return new HTMLRewriter().on('#app',{element(e){if(article)e.append(articleHTML(article),{html:true})}}).on('title',{element(e){e.setInnerContent(meta.title==='ETNOS'||meta.title.endsWith(' · ETNOS')?meta.title:meta.title+' · ETNOS')}}).on('meta[name="description"],meta[property^="og:"],meta[name^="twitter:"],meta[name="robots"],link[rel="canonical"]',{element(e){e.remove()}}).on('head',{element(e){e.append(shareTags(meta,config.ETNOS_ORIGIN)+(article?articleLD(article,new URL(meta.path,config.ETNOS_ORIGIN).href):''),{html:true})}}).transform(new Response(response.body,{status:response.status,headers}))
+        return new HTMLRewriter().on('#app',{element(e){if(article)e.append(articleHTML(article),{html:true})}}).on('title',{element(e){e.setInnerContent(meta.title==='etnos'||meta.title.endsWith(' · etnos')?meta.title:meta.title+' · etnos')}}).on('meta[name="description"],meta[property^="og:"],meta[name^="twitter:"],meta[name="robots"],link[rel="canonical"]',{element(e){e.remove()}}).on('head',{element(e){e.append(shareTags(meta,config.ETNOS_ORIGIN)+(article?articleLD(article,new URL(meta.path,config.ETNOS_ORIGIN).href):''),{html:true})}}).transform(new Response(response.body,{status:response.status,headers}))
       }
     }
     return new Response(response.body,{status:response.status,headers})
