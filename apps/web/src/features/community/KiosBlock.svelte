@@ -3,13 +3,13 @@
   // The Kios of a person or a lembaga (the internal note "one-page-system" §7): their open offers in public
   // communities as a compact block, with contact by Pesan or a WhatsApp link the seller sets. No checkout and no
   // payment. Whoever may open it sees the switch; opening shows the house rules first.
-  import { ShoppingBag, MapPin, MessageCircle, ArrowUpRight } from '@lucide/svelte'
+  import { ShoppingBag, MapPin, MessageCircle, ArrowUpRight, QrCode } from '@lucide/svelte'
   import * as Dialog from '$lib/components/ui/dialog/index.js'
   import { Switch } from '$lib/components/ui/switch/index.js'
   import { Button } from '$lib/components/ui/button/index.js'
   import { Input } from '$lib/components/ui/input/index.js'
   import { Label } from '$lib/components/ui/label/index.js'
-  import { request } from '../../lib/api'
+  import { request, type Post } from '../../lib/api'
   import { offerTitle, offerPrice, whatsappLink, type KiosOwner, type KiosView } from './kios'
 
   let { owner, inline = false, onCreate }: { owner: KiosOwner; inline?: boolean; onCreate?: () => void } = $props()
@@ -18,7 +18,8 @@
     rulesOpen = $state(false),
     whatsapp = $state(''),
     busy = $state(false),
-    problem = $state('')
+    problem = $state(''),
+    tagPost = $state<Post | null>(null)
 
   $effect(() => {
     const o = owner,
@@ -52,6 +53,19 @@
     } else void save({ open: false })
   }
   const visible = $derived(!!kios && (kios.canManage || kios.items.length > 0))
+  const tagItem = $derived(
+    tagPost?.offering && kios
+      ? {
+          id: tagPost.id,
+          title: offerTitle(tagPost),
+          maker: tagPost.author?.name || kios.owner.title,
+          communityTitle: owner.kind === 'group' ? kios.owner.title : undefined,
+          place: tagPost.offering.place?.title ?? null,
+          priceText: offerPrice(tagPost.offering),
+          unit: tagPost.offering.unit,
+        }
+      : null,
+  )
 </script>
 
 {#if kios && visible}
@@ -62,12 +76,23 @@
     </div>
     {#if kios.open}
       {#if kios.items.length}<ul class="kios-items">
-          {#each kios.items as p (p.id)}{#if p.offering}<li>
+          {#each kios.items as p (p.id)}{#if p.offering}<li class="kios-item-row">
               <a href={'/square/' + p.id}>
                 <strong>{offerTitle(p)}</strong>
                 <span class="kios-terms">{offerPrice(p.offering)}{#if p.offering.unit}{' · '}{p.offering.unit}{/if}</span>
                 {#if p.offering.place}<span class="kios-place"><MapPin size={12} aria-hidden="true" />{p.offering.place.title}</span>{/if}
               </a>
+              {#if p.offering.kind === 'offer'}
+                <button
+                  type="button"
+                  class="kios-qr"
+                  aria-label={m.kios_qr_for({ title: offerTitle(p) })}
+                  title={m.oc_tag()}
+                  onclick={() => (tagPost = p)}
+                >
+                  <QrCode size={15} aria-hidden="true" />
+                </button>
+              {/if}
             </li>{/if}{/each}
         </ul>
       {:else}<p class="kios-note">{m.kios_none()}</p>{/if}
@@ -80,6 +105,12 @@
     {:else if kios.canManage}<p class="kios-note">{m.kios_open_hint()}</p>{/if}
     {#if problem && !rulesOpen}<p class="kios-note" role="alert">{problem}</p>{/if}
   </section>
+{/if}
+
+{#if tagItem}
+  {#await import('./KartuAsalModal.svelte') then mod}
+    <mod.default item={tagItem} onClose={() => (tagPost = null)} />
+  {/await}
 {/if}
 
 <Dialog.Root bind:open={rulesOpen}>
@@ -114,16 +145,20 @@
   .kios-switch { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted-foreground); cursor: pointer; }
   .kios-items { display: grid; margin: 0; padding: 0; list-style: none; }
   .kios-items li + li { border-top: 1px solid var(--border); }
-  .kios-items a { display: grid; gap: 2px; padding: 9px 0; color: inherit; text-decoration: none; }
+  .kios-item-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .kios-items a { flex: 1; min-width: 0; display: grid; gap: 2px; padding: 9px 0; color: inherit; text-decoration: none; }
   .kios-items strong { font-size: 14.5px; font-weight: 650; line-height: 1.3; overflow-wrap: anywhere; }
   .kios-items a:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+  .kios-qr { flex: none; display: inline-grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--border); border-radius: var(--r-pill); background: transparent; color: var(--muted-foreground); cursor: pointer; transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease; }
+  .kios-qr:hover { background: color-mix(in oklab, var(--foreground) 4%, transparent); color: var(--foreground); border-color: color-mix(in oklab, var(--foreground) 18%, transparent); }
+  .kios-qr:focus-visible { outline: 2px solid var(--ring, var(--brand)); outline-offset: 2px; }
   .kios-terms { font-size: 13.5px; font-variant-numeric: tabular-nums; }
   .kios-place { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--muted-foreground); }
   .kios-contact { display: flex; flex-wrap: wrap; gap: 6px; }
   .kios-note, .kios-foot { margin: 0; font-size: 13.5px; line-height: 1.45; color: var(--muted-foreground); }
   .kios-foot { font-size: 12.5px; }
   .kios-form { display: grid; gap: 10px; }
-  .kios-rules { display: grid; gap: 6px; padding: 14px; border-radius: 14px; background: color-mix(in oklab, var(--foreground) 3%, transparent); }
+  .kios-rules { display: grid; gap: 6px; padding: 14px; border-radius: var(--r-card); background: color-mix(in oklab, var(--foreground) 3%, transparent); }
   .kios-rules h3 { margin: 0; font-size: 14.5px; font-weight: 700; }
   .kios-rules ul { display: grid; gap: 4px; margin: 0; padding-left: 18px; list-style: disc; font-size: 14.5px; line-height: 1.45; }
   .kios-rules p { margin: 0; font-size: 13.5px; color: var(--muted-foreground); }

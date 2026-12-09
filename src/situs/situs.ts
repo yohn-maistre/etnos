@@ -82,8 +82,10 @@ export type Snapshot = {
   communities: { id: string; title: string; description: string }[]
   entry: { slug: string; title: string } | null
   pages: { id: string; title: string }[]
+  books?: SnapshotBook[]
   kios: { whatsapp: string; items: { id: string; title: string; price: number | null; unit: string; place: string | null }[] } | null
 }
+export type SnapshotBook = { kind: 'kamus' | 'cerita'; communityId: string; title: string; subtitle: string }
 export type Picture = { id: string; alt: string; width: number; height: number }
 export type SitusPage = { name: string; config: SitusConfig; snapshot: Snapshot; version: number | null; published: number | null; draft: boolean }
 
@@ -358,6 +360,42 @@ export class Situs {
       ids,
     )
   }
+  /** Printable public Cetak books (checked non-sensitive Kamus and published Wiki stories) from shown public communities. */
+  private books(groupId: string): SnapshotBook[] {
+    const shown = this.shown(groupId)
+    if (!shown.length) return []
+    const ids = JSON.stringify(shown.map((c) => c.id))
+    const kamusCounts = new Map(
+      this.s
+        .all<{ community_id: string; n: number }>(
+          `SELECT e.community_id, COUNT(*) n
+           FROM kamus_entries e
+           LEFT JOIN claims cl ON cl.id=e.claim_id
+           WHERE e.community_id IN (SELECT value FROM json_each(?))
+             AND COALESCE(e.sensitive,0)=0
+             AND (cl.state='checked' OR (e.claim_id IS NULL AND e.state='checked'))
+           GROUP BY e.community_id`,
+          ids,
+        )
+        .map((r) => [r.community_id, r.n]),
+    )
+    const wikiCounts = new Map(
+      this.s
+        .all<{ community_id: string; n: number }>(
+          'SELECT w.community_id, COUNT(*) n FROM wiki_pages w WHERE w.community_id IN (SELECT value FROM json_each(?)) AND w.draft=0 AND w.revision_id IS NOT NULL GROUP BY w.community_id',
+          ids,
+        )
+        .map((r) => [r.community_id, r.n]),
+    )
+    const out: SnapshotBook[] = []
+    for (const c of shown) {
+      const kc = kamusCounts.get(c.id) ?? 0
+      if (kc > 0) out.push({ kind: 'kamus', communityId: c.id, title: 'Kamus ' + c.title, subtitle: `Buku kamus siap cetak (${kc} kata terperiksa)` })
+      const wc = wikiCounts.get(c.id) ?? 0
+      if (wc > 0) out.push({ kind: 'cerita', communityId: c.id, title: 'Cerita dan catatan ' + c.title, subtitle: `Buku cerita siap cetak (${wc} halaman terbit)` })
+    }
+    return out
+  }
   private profileExtra(groupId: string) {
     return this.s.get<{ cover: string | null; communities: string | null; logo: Uint8Array | null }>('SELECT cover,communities,logo FROM lembaga_profiles WHERE group_id=?', groupId)
   }
@@ -406,6 +444,7 @@ export class Situs {
       communities: this.shown(groupId).map((c) => ({ id: c.id, title: c.title, description: clip(c.description, 240) })),
       entry: claimed ? { slug: claimed, title: entryTitle(claimed) ?? claimed } : null,
       pages: this.pages(groupId),
+      books: this.books(groupId),
       kios: kios?.open
         ? {
             whatsapp: kios.whatsapp,
@@ -428,6 +467,7 @@ export class Situs {
     const pictures = new Set(this.pictures(groupId, 2000).map((p) => p.id))
     const communities = new Set(this.shown(groupId).map((c) => c.id))
     const pages = new Set(this.pages(groupId).map((p) => p.id))
+    const currentBooks = new Set(this.books(groupId).map((b) => `${b.kind}:${b.communityId}`))
     const extra = this.profileExtra(groupId)
     const kios = this.kios.view({ kind: 'group', id: groupId })
     const offers = new Set(kios?.open ? kios.items.map((i) => i.id) : [])
@@ -439,6 +479,7 @@ export class Situs {
       communities: snap.communities.filter((c) => communities.has(c.id)),
       entry: snap.entry && this.lembaga.claimedEntry(groupId) === snap.entry.slug ? snap.entry : null,
       pages: snap.pages.filter((p) => pages.has(p.id)),
+      books: (snap.books ?? []).filter((b) => currentBooks.has(`${b.kind}:${b.communityId}`)),
       kios: snap.kios && kios?.open ? { ...snap.kios, items: snap.kios.items.filter((i) => offers.has(i.id)) } : null,
     }
   }

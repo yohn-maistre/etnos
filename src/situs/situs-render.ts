@@ -128,6 +128,11 @@ const blocks: Record<SitusBlock['type'], (c: Ctx, b: SitusBlock) => string> = {
   publikasi(c, b) {
     const items = [
       ...(c.snap.entry ? [{ href: '/wiki/' + encodeURIComponent(c.snap.entry.slug), title: c.snap.entry.title, note: 'Entri ensiklopedia yang dikelola lembaga ini' }] : []),
+      ...(c.snap.books ?? []).map((bk) => ({
+        href: `/cetak/${bk.kind}/${encodeURIComponent(bk.communityId)}`,
+        title: bk.title,
+        note: bk.subtitle,
+      })),
       ...c.snap.pages.map((p) => ({ href: '/wiki/' + encodeURIComponent(p.id), title: p.title, note: 'Halaman ensiklopedia dari komunitas lembaga ini' })),
     ]
     if (!items.length) return ''

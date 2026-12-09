@@ -674,3 +674,52 @@ test('comma-separated operator DIDs allow any listed operator to activate and re
     s.close()
   }
 })
+
+test('Situs publikasi links public Cetak kamus and cerita books and drops private or sensitive ones on every read', async () => {
+  const { Wiki } = await import('../src/knowledge/wiki.ts')
+  const w = world()
+  try {
+    const now = w.s.clock()
+    const addCheckedWord = (communityId: string, id: string, lemma: string, sensitive = 0) => {
+      const claimId = 'claim-' + id
+      w.s.run('INSERT INTO claims(id,community_id,kind,subject,statement,evidence,proposer_id,state,created,settled) VALUES(?,?,?,?,?,?,?,?,?,?)',
+        claimId, communityId, 'word', lemma, `"${lemma}" artinya "arti uji".`, '[]', w.steward.actor.id, 'checked', now, now)
+      w.s.run('INSERT INTO kamus_entries(id,community_id,lemma,norm,gloss,pos,context,source,licence,page,state,claim_id,uses,speakers,examples,created,updated,sensitive) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+        id, communityId, lemma, lemma, 'arti uji', 'kata benda', 'Alam', 'room', '', null, 'proposed', claimId, 1, 1, '[]', now, now, sensitive)
+    }
+    addCheckedWord(w.open.id, 'w-pub', 'tugi', 0)
+    const wiki = new Wiki(w.s)
+    wiki.setLive(w.steward.actor.id, w.open.id, true)
+    const pubPage = wiki.create(w.steward.actor.id, w.open.id, 'Cerita danau uji (fixture)')
+    wiki.propose(w.steward.actor.id, pubPage.id, null, 'Isi cerita uji.', ['https://example.org/cerita-uji'], 'id', 'lembaga uji')
+
+    addCheckedWord(w.listed.id, 'w-listed', 'rahasialisted', 0)
+    addCheckedWord(w.hidden.id, 'w-hidden', 'rahasiahidden', 0)
+
+    const sensOnly = w.groups.createSpace(w.steward.actor.id, w.g.id, { title: 'Ruang sensitif fixture', description: 'Fixture', visibility: 'public' })
+    addCheckedWord(sensOnly.id, 'w-sens', 'katadijaga', 1)
+
+    const cfg: SitusConfig = {
+      ...config(),
+      blocks: [...config().blocks, { id: 'publikasi', type: 'publikasi' }],
+    }
+    w.situs.save(w.steward.actor.id, w.g.id, { name: 'sanggar-fixture', config: cfg })
+    w.situs.setActive(w.admin.actor.id, w.g.id, true)
+    w.situs.publish(w.steward.actor.id, w.g.id)
+
+    const html = (await w.call(null, '/v1/situs/sanggar-fixture/page')).text
+    assert.match(html, new RegExp(`/cetak/kamus/${w.open.id}`))
+    assert.match(html, new RegExp(`/cetak/cerita/${w.open.id}`))
+    assert.ok(!html.includes(`/cetak/kamus/${w.listed.id}`), 'listed-private community never gets a Cetak link')
+    assert.ok(!html.includes(`/cetak/kamus/${w.hidden.id}`), 'hidden-private community never gets a Cetak link')
+    assert.ok(!html.includes(`/cetak/kamus/${sensOnly.id}`), 'sensitive-only Kamus never gets a Cetak link')
+    assert.ok(!/<script/i.test(html) && !/ style=/i.test(html), 'zero JS and zero inline styles preserved')
+
+    w.s.run("UPDATE communities SET visibility='listed-private' WHERE id=?", w.open.id)
+    const after = (await w.call(null, '/v1/situs/sanggar-fixture/page')).text
+    assert.ok(!after.includes(`/cetak/kamus/${w.open.id}`), 'kamus link drops immediately after community turns private')
+    assert.ok(!after.includes(`/cetak/cerita/${w.open.id}`), 'cerita link drops immediately after community turns private')
+  } finally {
+    w.s.close()
+  }
+})
