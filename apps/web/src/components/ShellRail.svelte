@@ -1,7 +1,7 @@
 <script lang="ts">
   // The side rail of the shell on wide screens: Kios, the entry's Letak rail or the wiki contents, news, related
   // entries, communities and the foot links.
-  import { ArrowUpRight, BookOpen } from '@lucide/svelte'
+  import { ArrowUpRight, BookOpen, GitBranch, Languages, LockKeyhole } from '@lucide/svelte'
   import NewsSection from '../features/news/NewsSection.svelte'
   import { entryRail } from '../features/knowledge/entry-rail.svelte'
   import { isEntrySegment } from '../features/knowledge/entry-routes.ts'
@@ -70,20 +70,35 @@
     >
       <span class="cx-avatar sage small avatar-tinted" style={avatarTone(c.id)}>{initials(c.title)}</span>
       <span>
-        <strong>{c.title}</strong>
-        <small>
-          {c.visibility === 'public' ? m.community_public() : m.community_members_only()}
-        </small>
+        <strong class="cx-community-title">{#if c.visibility !== 'public'}<LockKeyhole size={12} aria-hidden="true" />{/if}<span class="cx-community-name">{c.title}</span></strong>
+        <small>{c.description?.trim() || (c.visibility === 'public' ? m.community_public() : m.community_members_only())}</small>
       </span>
     </a>{/each}{#if !communities.length}<p class="cx-hint">
       {m.rail_no_communities()}
     </p>{/if}
 </div>{/if}
-<a href="/wiki" class="rail-knowledge-link">
-  <BookOpen size={18} />
-  <span>{OBSERVATORY_NAME}</span>
-  <ArrowUpRight size={14} />
-</a>
+<section class="rail-doors" aria-label={OBSERVATORY_NAME}>
+  <div class="cx-section-head">
+    <h2>{OBSERVATORY_NAME}</h2>
+  </div>
+  <nav class="rail-door-list" aria-label={OBSERVATORY_NAME}>
+    <a href="/wiki" class="rail-door-link">
+      <BookOpen size={15} aria-hidden="true" />
+      <span>{OBSERVATORY_NAME}</span>
+      <ArrowUpRight size={14} aria-hidden="true" />
+    </a>
+    <a href="/peta-kata" class="rail-door-link">
+      <Languages size={15} aria-hidden="true" />
+      <span>{m.page_word_map()}</span>
+      <ArrowUpRight size={14} aria-hidden="true" />
+    </a>
+    <a href="/silsilah" class="rail-door-link">
+      <GitBranch size={15} aria-hidden="true" />
+      <span>{m.page_silsilah()}</span>
+      <ArrowUpRight size={14} aria-hidden="true" />
+    </a>
+  </nav>
+</section>
 <div class="cx-rail-footer">
   <a
     href="https://github.com/yohn-maistre/honai-metro"

@@ -16,6 +16,8 @@
     GitPullRequest,
     Sprout,
     Leaf,
+    MapPin,
+    Sparkle,
     Sparkles,
   } from '@lucide/svelte'
   import * as AlertDialog from '$lib/components/ui/alert-dialog/index.js'
@@ -69,6 +71,7 @@
   // Percakapan: the author changes what an opening public post is about; the card refreshes after any change.
   const canTag = $derived(!!post.permissions?.edit && post.author.kind === 'human' && !post.parent_id && !post.deleted && community?.visibility === 'public')
   const tagsOf = (p: Post): Tag[] => [...(p.contexts ?? []).map((c) => ({ slug: c.slug, title: c.title, label: '' })), ...(p.entries ?? [])]
+  const isPlaceEntry = (label?: string) => /^(tempat|bentang|danau|sungai|gunung|pulau|teluk|lembah|tanjung|selat|pegunungan|pantai|rawa|hutan|wilayah|kabupaten|kota|provinsi|distrik|kampung)/i.test(label ?? '')
   let tagging = $state(false), draftTags = $state<Tag[]>([])
   async function refresh() {
     try { Object.assign(post, await request<Post>('/v1/posts/' + post.id)) } catch { /* The card keeps what it shows. */ }
@@ -242,7 +245,11 @@
     aria-label={post.author.name}
   >
     <Avatar.Root class="size-10">
-      <Avatar.Fallback class="avatar-tinted" style={avatarTone(post.author.id)}>{initials(post.author.name)}</Avatar.Fallback>
+      {#if post.author.kind === 'agent'}
+        <Avatar.Fallback class="avatar-agent"><Sparkle size={18} aria-hidden="true" /></Avatar.Fallback>
+      {:else}
+        <Avatar.Fallback class="avatar-tinted" style={avatarTone(post.author.id)}>{initials(post.author.name)}</Avatar.Fallback>
+      {/if}
     </Avatar.Root>
   </a>
   <div class="cx-post-content">
@@ -355,9 +362,14 @@
         {#each post.contexts ?? [] as context}<Badge
             href={'/wiki/' + context.slug}
             variant="secondary"
+            class={context.kind === 'place' || context.kind === 'region' ? 'context-pill-place' : ''}
           >
-            {context.title}
-          </Badge>{/each}{#each post.entries ?? [] as entry (entry.slug)}<Badge href={'/wiki/' + encodeURIComponent(entry.slug)} variant="secondary">{entry.title}</Badge>{/each}
+            {#if context.kind === 'place' || context.kind === 'region'}<MapPin size={12} aria-hidden="true" />{/if}{context.title}
+          </Badge>{/each}{#each post.entries ?? [] as entry (entry.slug)}<Badge
+            href={'/wiki/' + encodeURIComponent(entry.slug)}
+            variant="secondary"
+            class={isPlaceEntry(entry.label) ? 'context-pill-place' : ''}
+          >{#if isPlaceEntry(entry.label)}<MapPin size={12} aria-hidden="true" />{/if}{entry.title}</Badge>{/each}
       </div>{/if}
     {#if post.uri}<div class="etnos-publication mt-3">
         <Globe size={12} />{#if post.publicationState === 'delivered'}<a

@@ -34,36 +34,44 @@ export type NewsFeed = {
   }
   placeOptions?: { slug: string; name: string }[]
 }
-export const news = $state<{ feed: NewsFeed | null; pending: boolean }>({
+export const news = $state<{ feed: NewsFeed | null; pending: boolean; error: boolean }>({
   feed: null,
-  pending: true,
+  pending: false,
+  error: false,
 })
 let inflight: Promise<void> | undefined,
   loadedAt = 0
-export function loadNews() {
+export function loadNews(force = false) {
   if (inflight) return inflight
-  if (Date.now() - loadedAt < 300000) return Promise.resolve()
+  if (!force && loadedAt > 0 && Date.now() - loadedAt < 300000) return Promise.resolve()
   news.pending = true
+  news.error = false
   inflight = (async () => {
     const done = beginRequest()
     try {
-      const request = () =>
-        fetch('/v1/news', {
+      const fetchFeed = async (): Promise<NewsFeed | null> => {
+        const res = await fetch('/v1/news', {
           credentials: 'omit',
           signal: AbortSignal.timeout(10000),
-        })
-      let res = await request().catch(() => null)
-      // The desk recovers quickly; one quiet retry avoids a false "unavailable".
-      if (!res?.ok) {
-        await new Promise((resolve) => setTimeout(resolve, 1200))
-        res = await request()
+        }).catch(() => null)
+        if (!res?.ok) return null
+        const data = (await res.json().catch(() => null)) as NewsFeed | null
+        if (!data || !Array.isArray(data.items)) return null
+        if (!data.available && !data.items.length) return null
+        return data
       }
-      if (!res.ok) throw Error('unavailable')
-      const feed = (await res.json()) as NewsFeed
-      if (!Array.isArray(feed.items)) throw Error('invalid feed')
+      let feed = await fetchFeed()
+      // The desk recovers quickly; one quiet retry avoids a false "unavailable".
+      if (!feed) {
+        await new Promise((resolve) => setTimeout(resolve, 1200))
+        feed = await fetchFeed()
+      }
+      if (!feed) throw Error('unavailable')
       news.feed = feed
-      loadedAt = Date.now()
+      news.error = false
+      if (feed.available && feed.items.length > 0) loadedAt = Date.now()
     } catch {
+      news.error = true
       news.feed = {
         source: { name: 'ETNOS', url: '/news' },
         items: [],

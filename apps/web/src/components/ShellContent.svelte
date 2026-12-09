@@ -159,6 +159,7 @@
       </div>{/if}
   </Sidebar.Content>
   <Sidebar.Footer class="p-4 gap-3">
+    <div class="sidebar-footer-divider" aria-hidden="true"></div>
     <Sidebar.Menu class="nav-personal">
       {#each personal as item (item.href)}{@render navItem(item)}{/each}
     </Sidebar.Menu>

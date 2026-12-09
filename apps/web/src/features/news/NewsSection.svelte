@@ -9,7 +9,7 @@
   let failedPhotos = $state<string[]>([])
   const items = $derived(news.feed?.items.slice(0, compact ? 4 : 3) ?? [])
   onMount(() => {
-    if (!compact || !('IntersectionObserver' in window) || !root) {
+    if (!compact || !('IntersectionObserver' in window) || !root || root.getClientRects().length > 0) {
       void loadNews()
       return
     }
@@ -36,7 +36,7 @@
       {m.news_see_all()} <ArrowUpRight size={13} />
     </a>
   </div>
-  {#if news.pending}<ContentSkeleton rows={2} />
+  {#if news.pending || (!news.feed && !news.error)}<ContentSkeleton rows={2} />
   {:else if items.length}<div class="news-grid">
       {#each items as item, i}{@const photo =
           !!item.image && !failedPhotos.includes(item.id)}
@@ -81,7 +81,8 @@
               {item.imageCredit}
             </small>{/if}
         </a>{/each}
-    </div>{:else}<p class="news-unavailable">
-      {m.news_unavailable()}
-    </p>{/if}
+    </div>{:else}<div class="news-unavailable">
+      <p>{m.news_unavailable()}</p>
+      <button type="button" class="news-retry" onclick={() => void loadNews(true)}>{m.common_retry()}</button>
+    </div>{/if}
 </section>

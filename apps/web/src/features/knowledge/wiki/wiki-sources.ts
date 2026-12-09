@@ -18,13 +18,18 @@ export function newsStoryId(url: string): string | null {
   return null
 }
 
+/** Whether a URL points to the upstream news-desk host. */
+export function isUpstreamNewsUrl(url: string): boolean {
+  try {
+    return new URL(url).hostname === 'westpapua.watch'
+  } catch {
+    return false
+  }
+}
+
 /** An upstream news-desk story link opens on ETNOS's own story page instead. */
 export function localNewsPath(url: string): string | null {
-  try {
-    if (new URL(url).hostname !== 'westpapua.watch') return null
-  } catch {
-    return null
-  }
+  if (!isUpstreamNewsUrl(url)) return null
   const id = newsStoryId(url)
   return id ? '/news/' + id : null
 }

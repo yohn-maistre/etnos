@@ -1,6 +1,6 @@
 <script lang="ts">
   import { ExternalLink } from '@lucide/svelte'
-  import { localNewsPath, newsHeadline, newsStoryId } from '../knowledge/wiki/wiki-sources'
+  import { isUpstreamNewsUrl, localNewsPath, newsHeadline, newsStoryId } from '../knowledge/wiki/wiki-sources'
   import { loadEntry } from '../knowledge/entri'
   import { m } from '../../paraglide/messages.js'
   let {
@@ -21,7 +21,6 @@
     'www.antaranews.com',
     'suarapapua.com',
     'jubi.id',
-    'westpapua.watch',
   ])
   // An Ensiklopedia link on this site shows as an entry card, read from the public entry API.
   function entryPath(u: string): string | null {
@@ -45,7 +44,30 @@
   })
   const entry = $derived(entryPath(url))
   // Upstream news-desk links open as ETNOS story pages, titled from our own copy of the story.
-  const local = $derived(entry ?? localNewsPath(url))
+  const upstreamNews = $derived(isUpstreamNewsUrl(url))
+  const local = $derived(entry ?? localNewsPath(url) ?? (upstreamNews ? '/news' : null))
+  const isNewsLocal = $derived(!!local && !entry)
+  const safeHost = (u: string) => {
+    try {
+      return new URL(u).hostname
+    } catch {
+      return ''
+    }
+  }
+  const cleanTitle = $derived(
+    title && !(upstreamNews && (title.trim() === url.trim() || isUpstreamNewsUrl(title)))
+      ? title
+      : '',
+  )
+  const displayTitle = $derived(
+    preview?.title ||
+      cleanTitle ||
+      (entry
+        ? decodeURIComponent(entry.slice(6)).replace(/-/g, ' ')
+        : isNewsLocal
+          ? m.link_news_read()
+          : url),
+  )
   $effect(() => {
     const target = url,
       abort = new AbortController()
@@ -104,7 +126,7 @@
   target={local ? undefined : '_blank'}
   rel={local ? undefined : 'noopener noreferrer nofollow'}
   referrerpolicy="no-referrer"
-  title={preview?.title || title || url}
+  title={displayTitle}
 >
   {#if preview?.image}<img
       src={preview.image}
@@ -113,8 +135,8 @@
       onerror={(e) => e.currentTarget.setAttribute('hidden', '')}
     />{/if}
   <div>
-    <small>{preview?.site ?? (entry ? 'Ensiklopedia' : local ? m.link_news() : new URL(url).hostname)}</small>
-    <strong>{preview?.title || title || (entry ? decodeURIComponent(entry.slice(6)).replace(/-/g, ' ') : url)}</strong>
+    <small>{preview?.site ?? (entry ? 'Ensiklopedia' : local ? m.link_news() : safeHost(url))}</small>
+    <strong>{displayTitle}</strong>
     {#if preview?.description}<p>{preview.description}</p>{/if}
   </div>
   {#if !local}<ExternalLink size={16} />{/if}
