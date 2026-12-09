@@ -10,7 +10,7 @@ import {join, relative} from 'node:path'
  * note why the read needs none: a steward's or the operator's view, the author's own posts, or an internal read
  * that nothing shows. Files that show posts to a reader or a model must import the helper. */
 const READS: Record<string, {reads: number; helper: boolean; note: string}> = {
-  'src/core/core.ts': {reads: 23, helper: true, note: 'getPost, feed, feedPage and views; the rest are posting limits, the outbox and moderation'},
+  'src/core/core.ts': {reads: 25, helper: true, note: 'getPost, feed, feedPage (with previewReply) and views; the rest are posting limits, the outbox and moderation'},
   'src/events/events.ts': {reads: 17, helper: true, note: 'event lists and thread answers; reminders and follow-ups recheck the person before sending'},
   'src/core/schema.ts': {reads: 15, helper: false, note: 'migrations, counters and notification triggers; src/accounts/push.ts checks the reader before sending'},
   'src/kamus/kamus-ask.ts': {reads: 10, helper: true, note: 'Kamus in posts: one community at a time, after its access check'},

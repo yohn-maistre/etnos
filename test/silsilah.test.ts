@@ -222,3 +222,14 @@ test('visitors read Silsilah from the edge cache; signed-in readers never do', (
     assert.equal(publicCacheTtl(new Request('https://silsilah.example' + p)), 60, p)
   assert.equal(publicCacheTtl(new Request('https://silsilah.example/v1/silsilah/hal/nawipa', { headers: { cookie: 'a=b' } })), null)
 })
+
+test('silsilah index includes each suku wiki slug for dynamic Ensiklopedia matching', async () => {
+  const f = fixture()
+  try {
+    const idx = (await (await f.call('/v1/silsilah')).json()) as { suku: { slug: string; wiki?: string }[] }
+    const meeSuku = idx.suku.find((x) => x.slug === 'mee')
+    assert.ok(meeSuku)
+    assert.equal(meeSuku.wiki, 'suku-mee')
+  } finally { f.s.close() }
+})
+

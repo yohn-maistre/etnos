@@ -424,8 +424,45 @@ export class EtnosCore {
     const rows=this.all<Post>(`SELECT p.* FROM posts p JOIN communities c ON c.id=p.community_id WHERE ${where.join(' AND ')} ORDER BY ${order} LIMIT ?`,...args,limit+1)
     const selected=rows.slice(0,limit),last=selected.at(-1)
     const pinned=options.communityId&&!options.cursor&&!options.query&&!options.rootId&&!options.topicId&&!options.contextId&&!options.authorId&&!options.followingId&&!options.linkUrls?this.views(this.all<Post>(`SELECT * FROM posts WHERE community_id=? AND pinned=1 AND ${postState('live','')} ORDER BY created DESC,id DESC LIMIT 3`,options.communityId),actorId):[]
+    const previewRows: Post[] = options.rootsOnly && !options.rootId && selected.length
+      ? (() => {
+          const rootIds = JSON.stringify(selected.filter((p) => !p.parent_id).map((p) => p.id))
+          if (rootIds === '[]') return []
+          const live = visiblePosts(readerOf(actorId), { state: 'live' })
+          return this.all<Post>(
+            `SELECT id,author_id,community_id,parent_id,text,created,hidden,mandate_id,release_id,uri,root_id,content,revision,updated,deleted,locked,pinned FROM (
+              SELECT p.*, ROW_NUMBER() OVER (
+                PARTITION BY p.root_id
+                ORDER BY
+                  CASE WHEN p.author_id=r.author_id THEN 0 WHEN a.kind='human' THEN 1 ELSE 2 END ASC,
+                  CASE WHEN p.author_id=r.author_id THEN p.created ELSE 0 END ASC,
+                  CASE WHEN p.author_id!=r.author_id AND a.kind='human' THEN COALESCE((SELECT SUM(v.value) FROM votes v WHERE v.post_id=p.id),0) ELSE 0 END DESC,
+                  CASE WHEN p.author_id=r.author_id THEN 0 ELSE p.created END DESC,
+                  CASE WHEN p.author_id=r.author_id THEN p.id ELSE '' END ASC,
+                  p.id DESC
+              ) rank
+              FROM posts p
+              JOIN posts r ON r.id=p.root_id AND r.community_id=p.community_id
+              JOIN communities c ON c.id=p.community_id
+              JOIN actors a ON a.id=p.author_id
+              WHERE ${live.sql}
+                AND p.root_id IN (SELECT value FROM json_each(?))
+                AND p.id!=p.root_id
+            ) WHERE rank=1`,
+            ...live.args,
+            rootIds,
+          )
+        })()
+      : []
     // The page keeps its rows; only their order changes, so the cursor still marks the last row read. Thread views stay chronological.
-    const items=this.views(selected,actorId)
+    const hydrated = this.views([...selected, ...previewRows], actorId)
+    type Hydrated = (typeof hydrated)[number]
+    const rootViews = hydrated.slice(0, selected.length)
+    const previewByRoot = new Map(hydrated.slice(selected.length).map((p) => [p.rootId, p]))
+    const items: Array<Hydrated & { previewReply?: Hydrated }> = rootViews.map((p) => {
+      const previewReply = previewByRoot.get(p.id)
+      return previewReply ? { ...p, previewReply } : p
+    })
     return {pinned,items:options.rootId||discussed?items:spreadAgentPosts(items,p=>p.actorKind==='agent'),nextCursor:!discussed&&rows.length>limit && last ? Buffer.from(JSON.stringify([last.created,last.id])).toString('base64url') : null}
   }
   source(actorId: string, sourceId: string) {

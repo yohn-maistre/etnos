@@ -899,6 +899,18 @@ CREATE INDEX IF NOT EXISTS reports_state_post ON reports(state, post_id);
 CREATE INDEX IF NOT EXISTS join_requests_community_state ON join_requests(community_id, state);
 CREATE INDEX IF NOT EXISTS actors_kind ON actors(kind);
 CREATE INDEX IF NOT EXISTS push_subscriptions_expires ON push_subscriptions(expires, actor_id);
+`, `
+CREATE TABLE IF NOT EXISTS problem_reports(
+  id TEXT PRIMARY KEY,
+  reporter_id TEXT NOT NULL REFERENCES actors(id),
+  path TEXT NOT NULL DEFAULT '',
+  reason TEXT NOT NULL,
+  state TEXT NOT NULL CHECK(state IN ('open','resolved','dismissed')),
+  decision TEXT,
+  reviewer_id TEXT REFERENCES actors(id),
+  created INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS problem_reports_state ON problem_reports(state, created DESC);
 `]
 
 export const schemaVersion=migrations.length

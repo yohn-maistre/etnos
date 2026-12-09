@@ -242,7 +242,7 @@ export class Angka {
     const s = this.s
     if (scope.kind === 'node') return {
       inviteRequests: s.get<{ n: number }>("SELECT count(*) n FROM invite_requests WHERE state='pending'")!.n,
-      reports: s.get<{ n: number }>("SELECT (SELECT count(*) FROM reports WHERE state='open')+(SELECT count(*) FROM operator_reports WHERE state='open') n")!.n,
+      reports: s.get<{ n: number }>("SELECT (SELECT count(*) FROM reports WHERE state='open')+(SELECT count(*) FROM operator_reports WHERE state='open')+(SELECT count(*) FROM problem_reports WHERE state='open') n")!.n,
     }
     return {
       joinRequests: s.get<{ n: number }>("SELECT count(*) n FROM join_requests WHERE community_id=? AND state='pending'", scope.id)!.n,
