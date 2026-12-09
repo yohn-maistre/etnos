@@ -69,7 +69,7 @@
     const second: Card[] = [
       card('makhluk', m.kind_entries_count({ count: count('makhluk') }) + (subWords('makhluk') ? ' · ' + subWords('makhluk') : '')),
       card('bentang-alam', m.kind_entries_count({ count: count('bentang-alam') }) + (subWords('bentang-alam') ? ' · ' + subWords('bentang-alam') : '')),
-      card('suku', m.kind_entries_count({ count: fmt(count('suku')) })),
+      card('suku', m.ek_suku_with_silsilah({ count: fmt(count('suku')) })),
     ]
     const keep = (list: Card[]) => list.filter((c) => count(c.kind) >= MIN)
     return (set === 'semua' ? [keep(first), keep(second)] : [keep(second)]).filter((t) => t.length)

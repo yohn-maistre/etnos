@@ -7,7 +7,7 @@
    one each, every other family shares the neutral. Light and dark sets. */
 .obs { --pk-f1: #257de0; --pk-f2: #f47230; --pk-f3: #00b894; --pk-other: color-mix(in oklab, var(--foreground) 52%, var(--background)); }
 .dark .obs { --pk-f1: #338ced; --pk-f2: #e76624; --pk-f3: #00a888; }
-@media (max-width: 640px) { .obs { --gutter: 16px; } }
+@media (max-width: 767px) { .obs { --gutter: 16px; } }
 .obs-section { display: grid; gap: 14px; padding: 28px var(--gutter) 24px; border-top: 1px solid var(--border); min-width: 0; }
 .obs-section:first-child, .obs > .obs-section.obs-top { border-top: 0; }
 .obs-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 10px 16px; }

@@ -1,11 +1,12 @@
 <script lang="ts">
   // /silsilah/jalur?dari=&ke=&dasar=: step-by-step attributed connections over typed claims. Never computes or shows
   // a closeness score, percentage, or ranking.
-  import { ArrowLeft, ArrowLeftRight, ArrowRight, Info } from '@lucide/svelte'
+  import { ArrowLeftRight, ArrowRight, Info } from '@lucide/svelte'
   import { Button } from '$lib/components/ui/button/index.js'
   import { m } from '../../paraglide/messages.js'
   import { ApiError, request } from '../../lib/api'
   import ContentSkeleton from '../../components/ContentSkeleton.svelte'
+  import JelajahCrumbs from '../knowledge/JelajahCrumbs.svelte'
   import SourceChips from './SourceChips.svelte'
   import {
     BASES,
@@ -117,7 +118,7 @@
 </script>
 
 <div class="sj">
-  <a class="sj-back" href="/silsilah"><ArrowLeft size={15} aria-hidden="true" />{m.silsilah_back()}</a>
+  <JelajahCrumbs trail={[{ title: m.silsilah_title(), href: '/silsilah' }]} />
 
   <header class="sj-head">
     <h1>{m.silsilah_path_heading()}</h1>
@@ -207,9 +208,7 @@
 </div>
 
 <style>
-  .sj { display: grid; gap: 22px; max-width: 800px; margin: 0 auto; padding: 20px 24px 64px; }
-  .sj-back { display: inline-flex; align-items: center; gap: 6px; width: fit-content; min-height: 36px; font-size: 14px; color: var(--muted-foreground); text-decoration: none; }
-  .sj-back:hover { color: var(--foreground); }
+  .sj { display: grid; gap: 22px; width: 100%; max-width: 800px; margin: 0 auto; padding: 20px 24px 36px; }
   .sj-head { display: grid; gap: 8px; }
   h1 { margin: 0; font-size: clamp(26px, 5vw, 34px); font-weight: 800; letter-spacing: -0.025em; line-height: 1.12; }
   h2 { margin: 0; font-size: 16.5px; font-weight: 750; letter-spacing: -0.01em; }
@@ -243,5 +242,5 @@
 
   .sj-oap { display: flex; align-items: flex-start; gap: 10px; margin: 4px 0 0; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--r-card); background: color-mix(in oklab, var(--foreground) 2.5%, transparent); font-size: 13.5px; line-height: 1.45; color: var(--muted-foreground); }
   .sj-oap :global(svg) { flex: none; margin-top: 2px; }
-  @media (max-width: 767px) { .sj { padding: 14px 16px 112px; } }
+  @media (max-width: 767px) { .sj { padding: 16px 16px 28px; } }
 </style>

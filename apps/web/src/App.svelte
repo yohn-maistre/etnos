@@ -23,7 +23,7 @@
   import { contextRedirect, entryTab, isEntrySegment, isPageId } from './features/knowledge/entry-routes.ts'
   import { clearWikiDrafts } from './features/knowledge/wiki/wiki-drafts'
   import { kamus as kamusWords, setKamusViewer } from './features/kamus/kamus-posts.svelte.ts'
-  import { notifyError, dismissNotifications } from './lib/notifications.svelte'
+  import { notifyError, dismissNotifications, playCue } from './lib/notifications.svelte'
   import { pulse } from './lib/network.svelte'
   import { screens, preloadLink } from './lib/lazy-screens'
   import { DASBOR, commonsPath, directoryTarget, foundingLink, interceptLink, linkedTab, pageHeading } from './lib/app-routes'
@@ -109,6 +109,21 @@
   let modal = $state<DialogKind | null>(null)
   let dialogs = $state<ReturnType<typeof AppDialogs>>()
   let unread = $state(0)
+  let prevUnreadActor = ''
+  let prevUnreadCount: number | null = null
+  $effect(() => {
+    const actorId = auth.actor?.id ?? ''
+    if (!actorId) {
+      prevUnreadActor = ''
+      prevUnreadCount = null
+      return
+    }
+    if (prevUnreadActor === actorId && prevUnreadCount !== null && unread > prevUnreadCount) {
+      playCue('activity')
+    }
+    prevUnreadActor = actorId
+    prevUnreadCount = unread
+  })
   let generation = 0
   const parts = $derived(path.split('/').filter(Boolean)),
     community = $derived(communities.find((c) => c.id === parts[1])),
@@ -134,8 +149,13 @@
   function goBack() {
     saveScroll()
     if (window.history.state?.etnosDepth > 0) window.history.back()
-    // Opened from outside: go one level up. The Ensiklopedia is a section of Jelajah.
-    else navigate(path === '/wiki' ? '/explore' : path.startsWith('/wiki/') ? '/wiki' : '/')
+    // Opened from outside: step one level up in the hierarchy.
+    else if (path.startsWith('/silsilah/')) navigate('/silsilah')
+    else if (path === '/silsilah' || path === '/wiki/silsilah') navigate('/wiki')
+    else if (path.startsWith('/wiki/data/')) navigate('/wiki/data')
+    else if (path.startsWith('/wiki/')) navigate('/wiki')
+    else if (path === '/wiki') navigate('/explore')
+    else navigate('/')
   }
   function navigate(href: string) {
     const u = new URL(href, location.origin)
@@ -614,11 +634,14 @@
   {path}
   {heading}
   {auth}
+  {communities}
+  {memberships}
   stewards={memberships.some((m) => ['owner', 'moderator'].includes(m.role))}
   {unread}
   onBack={goBack}
   onCompose={() => open('compose')}
   onRefresh={() => load(true)}
+  onLogout={logout}
   feedMode={feedTab}
   onFeedChange={(mode) => {
     if (mode === 'following' && !auth.actor) {
@@ -647,7 +670,7 @@
   {:else if path === '/lini-masa'}{#await import('./features/knowledge/Timeline.svelte') then module}<module.default />{/await}
   {:else if path === '/news'}{#await import('./features/news/NewsIndex.svelte') then module}<module.default {search} {navigate} />{/await}
   {:else if parts[0] === 'cetak' && parts[1] && parts[2] && !parts[3]}{#await import('./features/cetak/CetakPage.svelte')}<ContentSkeleton />{:then module}<module.default kind={parts[1]} id={decodeURIComponent(parts[2])} {navigate} />{/await}
-  {:else if parts[0] === 'silsilah'}{#await import('./features/silsilah/SilsilahRouter.svelte')}<ContentSkeleton />{:then module}<module.default {parts} {search} {auth} {navigate} />{/await}
+  {:else if parts[0] === 'silsilah' || (parts[0] === 'wiki' && parts[1] === 'silsilah')}{#await import('./features/silsilah/SilsilahRouter.svelte')}<ContentSkeleton />{:then module}<module.default parts={parts[0] === 'wiki' ? parts.slice(1) : parts} {search} {auth} {navigate} />{/await}
   {:else if path === '/labs/spaces'}{#await screens.spacesLab()}<ContentSkeleton />{:then screen}<screen.default />{/await}
   {:else if parts[0] === 'wiki' && parts[1] === 'peta' && !parts[2]}
     {#await import('./features/knowledge/KnowledgeMapPage.svelte')}<ContentSkeleton />{:then module}<module.default />{/await}

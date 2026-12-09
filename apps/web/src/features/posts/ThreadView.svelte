@@ -7,7 +7,6 @@
   import PostComposer from './PostComposer.svelte'
   import Choice from '../../components/Choice.svelte'
   import ThreadWork from '../community/ThreadWork.svelte'
-  import ThreadEnd from './ThreadEnd.svelte'
   import DecisionSuggestions from '../aksara/DecisionSuggestions.svelte'
   import ResidentRequests from '../aksara/ResidentRequests.svelte'
   import ThreadEvents from '../events/ThreadEvents.svelte'
@@ -192,7 +191,6 @@
     <ThreadWork postId={post.id} />
     {#await import('./RelatedPublicStrip.svelte') then module}<module.default postId={post.id} />{/await}
   {/if}
-  <ThreadEnd/>
 </div>
 
 {#if onWikiDraft && community?.visibility === 'public'}<Dialog.Root

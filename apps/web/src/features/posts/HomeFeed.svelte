@@ -7,7 +7,6 @@
   import SkyStrip from '../../components/SkyStrip.svelte'
   import FeedRefresh from './FeedRefresh.svelte'
   import PostCard from './PostCard.svelte'
-  import ThreadEnd from './ThreadEnd.svelte'
   import { homeFilter } from './home-filter.svelte'
   import { avatarTone } from '../../lib/avatar-tone'
   import { notifyError } from '../../lib/notifications.svelte'
@@ -44,7 +43,7 @@
     onLoad: () => Promise<void>
     onMore: () => void
   } = $props()
-  const isMember = (id: string) => memberships.some((m) => m.community_id === id)
+  const isMember = (id: string) => memberships.some((row) => row.community_id === id)
   const displayPosts = $derived(
     path === '/saved'
       ? saved
@@ -69,7 +68,8 @@
     <!-- Visitors see the same bar, but it leads to Masuk; writing needs an account. -->
     {#if !auth.actor}<div class="cx-composer-bar visitor-bar">
       <span class="cx-avatar sage" style="background:var(--brand-soft);color:var(--brand)" aria-hidden="true">+</span>
-      <Button href="/login" variant="outline">{m.home_visitor_bar()}</Button>
+      <a class="cx-composer-prompt" href="/login">{m.home_visitor_short()}</a>
+      <Button href="/login" class="cx-button primary" variant="default">{m.shell_login()}</Button>
     </div>{:else}<div class="cx-composer-bar">
       <span class="cx-avatar sage avatar-tinted" style={avatarTone(auth.actor.id)}>
         {initials(auth.actor.name)}
@@ -79,7 +79,7 @@
         type="button"
         variant="outline"
       >
-        {m.home_compose_prompt()}
+        {m.home_compose_short()}
       </Button>
       <Button
         class="cx-button primary"
@@ -91,16 +91,49 @@
       </Button>
     </div>{/if}{/if}
   {#if loading && !displayPosts.length}<ContentSkeleton />{/if}
-  {#each displayPosts as p}<PostCard
-      post={p}
-      community={communities.find((c) => c.id === p.community_id)}
-      loggedIn={!!auth.actor}
-      canVote={isMember(p.community_id)}
-      onError={notifyError}
-      onSaved={() => {
-        if (path === '/saved') saved = saved.filter((x) => x.bookmarked)
-      }}
-    />{/each}
+  {#each displayPosts as p (p.id)}
+    {@const room = communities.find((c) => c.id === p.community_id)}
+    {#if path !== '/saved' && p.previewReply}
+      <div class="feed-thread-pair">
+        <div class="feed-thread-root">
+          <PostCard
+            post={p}
+            community={room}
+            loggedIn={!!auth.actor}
+            canVote={isMember(p.community_id)}
+            onError={notifyError}
+          />
+        </div>
+        <div class="feed-thread-child">
+          <PostCard
+            post={p.previewReply}
+            community={room}
+            loggedIn={!!auth.actor}
+            canVote={isMember(p.community_id)}
+            reply
+            authorBadge={p.previewReply.author.id === p.author.id}
+            onError={notifyError}
+          />
+        </div>
+        {#if p.replies > 1}
+          <a class="feed-thread-more" href={'/square/' + p.id}>
+            {m.home_see_conversation({ count: p.replies })}
+          </a>
+        {/if}
+      </div>
+    {:else}
+      <PostCard
+        post={p}
+        community={room}
+        loggedIn={!!auth.actor}
+        canVote={isMember(p.community_id)}
+        onError={notifyError}
+        onSaved={() => {
+          if (path === '/saved') saved = saved.filter((x) => x.bookmarked)
+        }}
+      />
+    {/if}
+  {/each}
   {#if !displayPosts.length && !loading}<div class="etnos-nodata">
       <div class="etnos-empty-graphic">
         {#if path === '/saved'}<Bookmark size={27} />{:else}<MessageCircle
@@ -150,5 +183,4 @@
         {m.common_more_posts()}
       </Button>
     </div>{/if}
-  {#if !loading}<ThreadEnd/>{/if}
 </FeedRefresh>

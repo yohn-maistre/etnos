@@ -4,7 +4,6 @@
   import { Flag, Link, MapPin, MessagesSquare, Share2 } from '@lucide/svelte'
   import { Button } from '$lib/components/ui/button/index.js'
   import PostCard from '../posts/PostCard.svelte'
-  import ThreadEnd from '../posts/ThreadEnd.svelte'
   import { avatarTone } from '../../lib/avatar-tone'
   import { screens } from '../../lib/lazy-screens'
   import { tabScroll } from '../../lib/tab-scroll'
@@ -200,7 +199,7 @@
   {#if !profilePosts.length && !loading}<p class="search-state">
       {m.profile_empty()}
     </p>{/if}
-  {/if}<ThreadEnd/>
+  {/if}
 {:else if !loading}<div class="etnos-nodata">
     <h2>{m.profile_unavailable()}</h2>
     <p>{m.profile_unavailable_hint()}</p>

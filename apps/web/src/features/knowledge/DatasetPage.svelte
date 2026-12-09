@@ -4,6 +4,7 @@
   // which licence, its files with size and checksum, the things it is about, how to cite it, and its metadata as
   // schema.org Dataset with the Croissant core. The files stay with the publisher; this page links to them.
   import { ArrowUpRight, Copy, Download, Maximize2 } from '@lucide/svelte'
+  import JelajahCrumbs from './JelajahCrumbs.svelte'
   import { KIND, bytes, day, languageName, period, readDataset, thingHref, type Dataset } from './datasets.ts'
   import { datasetViewerHref } from './viewer/viewer-data.ts'
   import { VIEWER_NAME } from './observatory-name.ts'
@@ -42,16 +43,19 @@
 </script>
 
 <div class="obs">
-  {#if phase === 'loading'}<div class="obs-section obs-top"><div class="obs-skeleton" aria-hidden="true"></div><p class="sr-only" role="status">{m.dsp_loading()}</p></div>
+  {#if phase === 'loading'}<div class="obs-section obs-top"><JelajahCrumbs trail={[{ title: m.page_data_catalogue(), href: '/wiki/data' }]} /><div class="obs-skeleton" aria-hidden="true"></div><p class="sr-only" role="status">{m.dsp_loading()}</p></div>
   {:else if phase === 'missing'}<div class="obs-section obs-top">
+      <JelajahCrumbs trail={[{ title: m.page_data_catalogue(), href: '/wiki/data' }]} />
       <h1>{m.dsp_missing()}</h1>
       <p class="obs-lede">{m.dsp_missing_hint()} <a href="/wiki/data">{m.td_open_catalogue()}</a></p>
     </div>
   {:else if phase === 'failed' || !d}<div class="obs-section obs-top">
+      <JelajahCrumbs trail={[{ title: m.page_data_catalogue(), href: '/wiki/data' }]} />
       <p class="obs-note">{m.dsp_failed()} <button type="button" class="obs-inline" onclick={() => load(id)}>{m.common_retry()}</button></p>
     </div>
   {:else}
     <header class="obs-section obs-top">
+      <JelajahCrumbs trail={[{ title: m.page_data_catalogue(), href: '/wiki/data' }]} />
       <p class="obs-row-meta">{KIND[d.kind] ?? d.kind} · {d.publisher}</p>
       <h1>{d.title}</h1>
       <p class="ds-desc">{d.description}</p>

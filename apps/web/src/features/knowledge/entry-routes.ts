@@ -3,7 +3,7 @@
 // the web tests can run it directly.
 import { m } from '../../paraglide/messages.js'
 
-export type EntryTab = 'tentang' | 'kamus' | 'percakapan' | 'riset' | 'riwayat'
+export type EntryTab = 'tentang' | 'kamus' | 'silsilah' | 'percakapan' | 'riset' | 'riwayat'
 export const ENTRY_TABS: [EntryTab, string][] = [
   ['tentang', m.tab_about()],
   ['percakapan', m.tab_conversation()],
@@ -12,9 +12,11 @@ export const ENTRY_TABS: [EntryTab, string][] = [
 ]
 /** A language entry is the home of that language's Kamus, so it has a fifth tab (owner, 27 November 2026). */
 export const LANGUAGE_TABS: [EntryTab, string][] = [ENTRY_TABS[0], ['kamus', m.bi_kamus()], ...ENTRY_TABS.slice(1)]
-export const tabsFor = (kind: string | undefined) => (kind === 'bahasa' ? LANGUAGE_TABS : ENTRY_TABS)
+/** A suku entry integrates clan lineage records directly inside the Ensiklopedia. */
+export const SUKU_TABS: [EntryTab, string][] = [ENTRY_TABS[0], ['silsilah', m.tab_silsilah()], ...ENTRY_TABS.slice(1)]
+export const tabsFor = (kind: string | undefined) => (kind === 'bahasa' ? LANGUAGE_TABS : kind === 'suku' ? SUKU_TABS : ENTRY_TABS)
 /** Second segments under /wiki that are routes of their own, never entries. */
-export const RESERVED = new Set(['notes', 'data', 'peta', 'peta-kata', 'lihat', 'jenis'])
+export const RESERVED = new Set(['notes', 'data', 'peta', 'peta-kata', 'lihat', 'jenis', 'silsilah'])
 
 /** The old tabs of a context page and where their content lives now. */
 const OLD_TAB: Record<string, EntryTab | ''> = {
@@ -28,6 +30,7 @@ const OLD_TAB: Record<string, EntryTab | ''> = {
   lapisan: 'riwayat',
   riwayat: 'riwayat',
   kamus: 'kamus',
+  silsilah: 'silsilah',
   // Communities moved to the Letak rail, which shows beside every tab.
   komunitas: '',
 }

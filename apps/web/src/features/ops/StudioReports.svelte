@@ -9,7 +9,7 @@
   import { request, relativeDate, type Auth } from '../../lib/api'
   import { notify } from '../../lib/notifications.svelte'
 
-  type Item = { id: string; source: 'post' | 'operator'; kind: 'post' | 'profile' | 'community'; label: string; href: string; reason: string; state: 'open' | 'resolved' | 'dismissed'; created: number; decision: string | null }
+  type Item = { id: string; source: 'post' | 'operator' | 'problem'; kind: 'post' | 'profile' | 'community' | 'problem'; label: string; href: string; reason: string; state: 'open' | 'resolved' | 'dismissed'; created: number; decision: string | null }
   let { auth }: { auth: Auth } = $props()
   let items = $state<Item[] | null>(null),
     error = $state(''),
@@ -44,7 +44,7 @@
 {#snippet row(i: Item)}
   <article class="sr-row">
     <div class="sr-main">
-      <a href={i.href}><Flag size={14} />{i.label}</a>
+      <a href={i.href}><Flag size={14} />{i.label}{#if i.kind === 'problem' && i.href && i.href !== '/'}<span class="sr-path">· {i.href}</span>{/if}</a>
       <p>{i.reason}</p>
       <small>{relativeDate(i.created)}{i.state === 'resolved' ? ' · ' + m.sr_handled() : i.state === 'dismissed' ? ' · ' + m.sr_dismissed() : ''}</small>
     </div>
@@ -91,7 +91,8 @@
   .sr-section h2 { font-size: 1.05rem; font-weight: 650; margin: 0 0 8px; }
   .sr-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--border); }
   .sr-main { display: grid; gap: 4px; min-width: 0; flex: 1 1 280px; }
-  .sr-main a { display: inline-flex; align-items: center; gap: 6px; font-weight: 650; font-size: 15.5px; color: var(--foreground); }
+  .sr-main a { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; font-weight: 650; font-size: 15.5px; color: var(--foreground); }
+  .sr-path { font-size: 13px; font-weight: 450; color: var(--muted-foreground); }
   .sr-main p { margin: 0; font-size: 14.5px; line-height: 1.5; overflow-wrap: anywhere; }
   .sr-main small { color: var(--muted-foreground); font-size: 13px; }
   .sr-actions { display: flex; gap: 8px; align-items: start; }

@@ -6,6 +6,7 @@
   import { onMount } from 'svelte'
   import { Search } from '@lucide/svelte'
   import DatasetRow from './DatasetRow.svelte'
+  import JelajahCrumbs from './JelajahCrumbs.svelte'
   import { KIND, listDatasets, type Dataset } from './datasets.ts'
   import '../../styles/observatorium.css'
 
@@ -29,6 +30,7 @@
 
 <div class="obs">
   <header class="obs-section obs-top">
+    <JelajahCrumbs />
     <h1>{m.page_data_catalogue()}</h1>
     <p class="obs-lede">{m.dsc_lede()}</p>
     <label class="obs-search"><Search size={18} aria-hidden="true" /><input bind:value={query} type="search" aria-label={m.dsc_search()} placeholder={m.dsc_search_placeholder()} /></label>

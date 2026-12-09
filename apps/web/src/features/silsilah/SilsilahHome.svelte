@@ -5,6 +5,7 @@
   import { m } from '../../paraglide/messages.js'
   import { request } from '../../lib/api'
   import ContentSkeleton from '../../components/ContentSkeleton.svelte'
+  import JelajahCrumbs from '../knowledge/JelajahCrumbs.svelte'
   import { kindLabel, type MessageLookup, type SilsilahIndex } from './silsilah.ts'
 
   let { navigate }: { navigate: (href: string) => void } = $props()
@@ -75,6 +76,7 @@
 
 <div class="sl">
   <header class="sl-head">
+    <JelajahCrumbs trail={[{ title: m.silsilah_title() }]} />
     <h1>{m.silsilah_title()}</h1>
     <p class="sl-lede">{m.silsilah_lede()}</p>
     <p class="sl-oap">
@@ -190,7 +192,7 @@
 </div>
 
 <style>
-  .sl { display: grid; gap: 28px; max-width: 860px; margin: 0 auto; padding: 20px 24px 64px; }
+  .sl { display: grid; gap: 28px; width: 100%; max-width: 860px; margin: 0 auto; padding: 20px 24px 36px; }
   .sl-head { display: grid; gap: 10px; }
   h1 { margin: 0; font-size: clamp(28px, 5vw, 36px); font-weight: 800; letter-spacing: -0.025em; line-height: 1.1; }
   h2 { margin: 0; font-size: 19px; font-weight: 750; letter-spacing: -0.015em; }
@@ -240,5 +242,5 @@
   .sl-disp { color: var(--brand); font-weight: 600; }
   .sl-item :global(svg) { flex: none; color: var(--muted-foreground); }
 
-  @media (max-width: 767px) { .sl { padding: 14px 16px 112px; gap: 22px; } }
+  @media (max-width: 767px) { .sl { padding: 16px 16px 28px; gap: 22px; } }
 </style>

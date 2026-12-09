@@ -1,10 +1,11 @@
 <script lang="ts">
   // /silsilah/nama/:slug: look-alike names kept cleanly apart, each linking to its own Silsilah and wiki pages.
-  import { ArrowLeft, ArrowUpRight, BookOpen, Info } from '@lucide/svelte'
+  import { ArrowUpRight, BookOpen, Info } from '@lucide/svelte'
   import { Button } from '$lib/components/ui/button/index.js'
   import { m } from '../../paraglide/messages.js'
   import { ApiError, request } from '../../lib/api'
   import ContentSkeleton from '../../components/ContentSkeleton.svelte'
+  import JelajahCrumbs from '../knowledge/JelajahCrumbs.svelte'
   import { kindLabel, type DisambiguationPage, type MessageLookup } from './silsilah.ts'
 
   let { slug }: { slug: string } = $props()
@@ -31,7 +32,7 @@
 </script>
 
 <div class="sn">
-  <a class="sn-back" href="/silsilah"><ArrowLeft size={15} aria-hidden="true" />{m.silsilah_back()}</a>
+  <JelajahCrumbs trail={[{ title: m.silsilah_title(), href: '/silsilah' }]} />
 
   {#if failed}
     <p class="sn-err" role="alert">{failed}</p>
@@ -78,9 +79,7 @@
 </div>
 
 <style>
-  .sn { display: grid; gap: 22px; max-width: 760px; margin: 0 auto; padding: 20px 24px 64px; }
-  .sn-back { display: inline-flex; align-items: center; gap: 6px; width: fit-content; min-height: 36px; font-size: 14px; color: var(--muted-foreground); text-decoration: none; }
-  .sn-back:hover { color: var(--foreground); }
+  .sn { display: grid; gap: 22px; width: 100%; max-width: 760px; margin: 0 auto; padding: 20px 24px 36px; }
   .sn-head { display: grid; gap: 8px; }
   .sn-kicker { display: inline-flex; width: fit-content; padding: 3px 11px; border-radius: var(--r-pill); background: color-mix(in oklab, var(--foreground) 6%, transparent); font-size: 12.5px; font-weight: 600; color: var(--muted-foreground); }
   h1 { margin: 0; font-size: clamp(26px, 5vw, 34px); font-weight: 800; letter-spacing: -0.025em; line-height: 1.12; }
@@ -97,5 +96,5 @@
   .sn-actions { display: flex; flex-wrap: wrap; gap: 8px; }
   .sn-oap { display: flex; align-items: flex-start; gap: 10px; margin: 4px 0 0; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--r-card); background: color-mix(in oklab, var(--foreground) 2.5%, transparent); font-size: 13.5px; line-height: 1.45; color: var(--muted-foreground); }
   .sn-oap :global(svg) { flex: none; margin-top: 2px; }
-  @media (max-width: 767px) { .sn { padding: 14px 16px 112px; } }
+  @media (max-width: 767px) { .sn { padding: 16px 16px 28px; } }
 </style>

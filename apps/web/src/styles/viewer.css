@@ -2,14 +2,14 @@
    and a reading panel beside it on wide screens or below it on phones. Controls over a body are the round 36px
    buttons of the knowledge map (44px on touch screens) and pill groups, on a translucent ground. */
 .vw { position: fixed; inset: 0; z-index: 45; display: flex; flex-direction: column; background: var(--background); color: var(--foreground); --gutter: 24px; }
-@media (max-width: 640px) { .vw { --gutter: 16px; } }
+@media (max-width: 767px) { .vw { --gutter: 16px; } }
 .vw-bar { display: flex; align-items: center; gap: 14px; min-height: 60px; padding: max(8px, env(safe-area-inset-top)) var(--gutter) 8px; border-bottom: 1px solid var(--border); }
 .vw-close { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px 0 10px; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--foreground); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .vw-close:hover { background: color-mix(in oklab, var(--foreground) 4%, transparent); }
-.vw-crumb { margin: 0; font-size: 13.5px; color: var(--muted-foreground); }
-.vw-crumb a { color: inherit; text-decoration: none; }
-.vw-sep { margin: 0 6px; }
-.vw-crumb a:hover { color: var(--foreground); text-decoration: underline; text-underline-offset: 3px; }
+.vw-crumb { display: inline-flex; align-items: center; margin: 0; font-size: 13.5px; color: var(--muted-foreground); }
+.vw-crumb a { display: inline-flex; align-items: center; min-height: 36px; font-weight: 600; color: var(--foreground); text-decoration: none; }
+.vw-sep { margin: 0 7px; opacity: 0.7; }
+.vw-crumb a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .vw-main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 400px; }
 .vw-stage { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
 .vw-stage > * { height: 100%; }

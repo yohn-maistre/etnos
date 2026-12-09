@@ -118,7 +118,7 @@ export type SilsilahPageData = {
 }
 
 export type SilsilahIndex = {
-  suku: { slug: string; name: string; kind: ThingKind; about: string; marga: number; sources: number; claims: number }[]
+  suku: { slug: string; name: string; kind: ThingKind; wiki?: string; about: string; marga: number; sources: number; claims: number }[]
   marga: { slug: string; name: string; kind: ThingKind; suku?: string; claims: number; groups: string[] }[]
   kelompok: { slug: string; name: string; kind: ThingKind; suku?: string }[]
   claims: number

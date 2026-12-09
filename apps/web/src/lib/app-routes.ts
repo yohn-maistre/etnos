@@ -56,7 +56,7 @@ export function pageHeading(path: string, communityTitle: string | undefined): s
               : parts[0] === 'communities'
                 ? (communityTitle ?? m.shell_nav_communities())
                 : parts[0] === 'wiki'
-                  ? parts[1] === 'data' ? m.page_data_catalogue() : OBSERVATORY_NAME
+                  ? parts[1] === 'data' ? m.page_data_catalogue() : parts[1] === 'silsilah' ? m.page_silsilah() : OBSERVATORY_NAME
                   : parts[0] === 'saved'
                     ? m.shell_nav_saved()
                     : parts[0] === 'preferences'

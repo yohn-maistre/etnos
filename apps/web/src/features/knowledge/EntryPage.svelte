@@ -251,7 +251,7 @@
   const showBlurb = $derived(!!entry?.description && !(entry.kind === 'bahasa' && /^Rumpun .+ menurut Glottolog/.test(entry.description)) && entry.kind !== 'halaman')
   const kindLine = $derived(entry ? [entry.kindLabel, entry.sub && entry.sub.label !== entry.kindLabel ? entry.sub.label : ''].filter(Boolean).join(' · ') : '')
   const childHeading = $derived(entry?.kind === 'topik' ? m.ep_branches() : entry?.children.every((c) => c.kind === 'tempat') ? m.ep_regencies() : m.ep_inside())
-  const counts = $derived<Record<EntryTab, number>>({ tentang: 0, kamus: 0, percakapan: total, riset: entry?.research.datasets.length ?? 0, riwayat: entry?.history?.revisions ?? 0 })
+  const counts = $derived<Record<EntryTab, number>>({ tentang: 0, kamus: 0, silsilah: 0, percakapan: total, riset: entry?.research.datasets.length ?? 0, riwayat: entry?.history?.revisions ?? 0 })
   const chips = $derived(entry ? [...entry.overlay.map((o) => ({ ...o, label: m.ep_overlay({ title: o.title }) })), ...entry.related.slice(0, 6).map((r) => ({ ...r, label: r.title }))] : [])
 </script>
 
@@ -296,6 +296,8 @@
     <div class="ep-panel" id={uid + '-panel'} role="tabpanel" aria-labelledby={uid + '-tab-' + shownTab}>
       {#if shownTab === 'kamus' && glottocode}
         <LanguageKamus code={glottocode} name={entry.title} kamus={entry.kamus} />
+      {:else if shownTab === 'silsilah' && entry.kind === 'suku'}
+        {#await import('../silsilah/SukuSilsilah.svelte') then mod}<mod.default slug={entry.slug} title={entry.title} />{/await}
       {:else if shownTab === 'tentang'}
         {#if showBlurb}<p class="ep-blurb">{entry.description}</p>{/if}
         {#if entry.facts.length || entry.localNames?.length}<dl class="ep-facts">

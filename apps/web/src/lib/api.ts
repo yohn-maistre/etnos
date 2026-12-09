@@ -164,7 +164,24 @@ export type Post = {
   replies: number
   /** Answers to an agent post; null on other posts. */
   answers?: { right: number; wrong: number; more: number; mine: boolean } | null
+  /** One visibility-checked reply shown under a root post on Beranda. */
+  previewReply?: Post | null
 }
+export type SkyCondition = 'clear' | 'partly-cloudy' | 'cloudy' | 'mist' | 'rain' | 'storm'
+export type SkySummary =
+  | {
+      ok: true
+      place: { key: string; label: string; latitude: number; longitude: number }
+      condition: SkyCondition
+      tempC: number
+      cloudCover: number
+      isDay: boolean
+      fetchedAt: number
+    }
+  | {
+      ok: false
+      place: { key: string; label: string; latitude: number; longitude: number }
+    }
 export type Membership = {
   community_id: string
   role: 'owner' | 'moderator' | 'member'

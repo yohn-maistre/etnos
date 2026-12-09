@@ -6,7 +6,7 @@
   // the section comes near the screen, so a phone that never scrolls this far does not download it.
   import emblaCarouselSvelte from 'embla-carousel-svelte'
   import type { EmblaCarouselType } from 'embla-carousel'
-  import { ChevronLeft, ChevronRight } from '@lucide/svelte'
+  import { ArrowUpRight, ChevronLeft, ChevronRight, GitBranch, Sparkle } from '@lucide/svelte'
   import RegionArt, { type Atlas } from '../maps/RegionArt.svelte'
   import PetaKataGlimpse from '../kamus/PetaKataGlimpse.svelte'
   import EnsiklopediaKinds from '../knowledge/EnsiklopediaKinds.svelte'
@@ -162,6 +162,24 @@
 
   <div class="je-block">
     {#if near}<KnowledgeMapCard />{/if}
+    <div class="je-doors">
+      <a class="je-door" href="/silsilah">
+        <span class="je-door-icon" aria-hidden="true"><GitBranch size={18} /></span>
+        <span class="je-door-text">
+          <strong>{m.ef_silsilah_door()}</strong>
+          <small>{m.ef_silsilah_door_sub()}</small>
+        </span>
+        <ArrowUpRight size={16} aria-hidden="true" />
+      </a>
+      <a class="je-door quiet" href="/aksara">
+        <span class="je-door-icon" aria-hidden="true"><Sparkle size={18} /></span>
+        <span class="je-door-text">
+          <strong>{m.ef_aksara_door()}</strong>
+          <small>{m.ef_aksara_door_sub()}</small>
+        </span>
+        <ArrowUpRight size={16} aria-hidden="true" />
+      </a>
+    </div>
   </div>
 
   <a class="je-all" href="/wiki">{m.je_open_all({ name: OBSERVATORY_NAME })}</a>
@@ -204,6 +222,17 @@
   .je-bahasa-text em { font-style: normal; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; text-decoration-color: color-mix(in oklab, var(--foreground) 30%, transparent); }
   .je-bahasa-text small { font-size: 14px; line-height: 1.45; color: var(--muted-foreground); }
 
+  .je-doors { display: grid; gap: 10px; }
+  @media (min-width: 600px) { .je-doors { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .je-door { display: flex; align-items: center; gap: 12px; padding: 13px 15px; border: 1px solid var(--border); border-radius: var(--r-card); background: var(--background); color: inherit; text-decoration: none; transition: background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
+  .je-door:hover { background: var(--row-hover); }
+  .je-door:focus-visible { outline: 2px solid var(--ring, var(--foreground)); outline-offset: 2px; }
+  .je-door-icon { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: var(--r-field); background: color-mix(in oklab, var(--foreground) 5%, transparent); color: var(--foreground); }
+  .je-door-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+  .je-door-text strong { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+  .je-door-text small { font-size: 13px; line-height: 1.35; color: var(--muted-foreground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .je-door > :global(svg:last-child) { flex: none; color: var(--muted-foreground); }
+
   .je-all { display: flex; justify-content: center; align-items: center; min-height: 46px; margin-top: 24px; border: 1px solid var(--border); border-radius: 999px; color: var(--foreground); font-size: 15px; font-weight: 650; text-decoration: none; transition: background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
   .je-all:hover { background: var(--row-hover); }
   .je-all:focus-visible { outline: 2px solid var(--ring, var(--foreground)); outline-offset: 2px; }
@@ -213,6 +242,6 @@
     .je-bahasa-text strong { font-size: 19px; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .je-arrows button, .place-map, .je-bahasa, .je-all { transition: none; }
+    .je-arrows button, .place-map, .je-bahasa, .je-door, .je-all { transition: none; }
   }
 </style>

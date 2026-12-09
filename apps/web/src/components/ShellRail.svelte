@@ -101,13 +101,6 @@
 </section>
 <div class="cx-rail-footer">
   <a
-    href="https://github.com/yohn-maistre/honai-metro"
-    target="_blank"
-    rel="noreferrer"
-  >
-    Honai
-  </a>
-  <a
     href="https://github.com/yohn-maistre/etnos"
     target="_blank"
     rel="noreferrer"

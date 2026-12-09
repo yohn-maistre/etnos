@@ -19,6 +19,7 @@
     MapPin,
     Sparkle,
     Sparkles,
+    ChevronRight,
   } from '@lucide/svelte'
   import * as AlertDialog from '$lib/components/ui/alert-dialog/index.js'
   import WorkLine from '../community/WorkLine.svelte'
@@ -264,6 +265,16 @@
       {#if post.author.kind === 'agent'}<Badge variant="secondary" class="post-agent-badge">
           {post.author.agent?.role === 'guest' ? m.profile_guest_ai() : 'AI'}
         </Badge>{/if}
+      {#if !reply}<span class="cx-meta-sep" aria-hidden="true"><ChevronRight size={13} /></span><a
+          class="cx-post-community cx-post-community-inline"
+          href={'/communities/' + post.community_id}
+          title={community?.title ?? m.shell_nav_communities()}
+        >
+          {#if community?.visibility !== 'public'}<LockKeyhole
+              size={11}
+              aria-hidden="true"
+            />{/if}<span>{community?.title ?? m.shell_nav_communities()}</span>
+        </a><span class="cx-meta-dot" aria-hidden="true">·</span>{/if}
       <a
         class="cx-meta-secondary post-permalink"
         href={'/square/' + post.id}
@@ -337,15 +348,6 @@
         </Dropdown.Content>
       </Dropdown.Root>
     </div>
-    {#if !reply}<a
-        class="cx-post-community"
-        href={'/communities/' + post.community_id}
-      >
-        {#if community?.visibility !== 'public'}<LockKeyhole
-            size={12}
-          />{/if}{community?.title ?? m.shell_nav_communities()}
-      </a>
-    {/if}
     <RichPost
       {post}
       {detail}
@@ -354,6 +356,7 @@
       {loggedIn}
       {onAnswered}
       externalPreview={community?.visibility === 'public'}
+      skipFirstMedia={!!post.offering && !post.deleted && !!(post.media ?? []).some((item) => !(post.content?.inlineMedia?.ids ?? []).includes(item.id))}
     />
     {#if post.work}<WorkLine work={post.work} />{/if}
     {#if post.offering}{#await import('../community/OfferingCard.svelte') then offering}<offering.default {post} {community} {loggedIn} onUpdated={value=>post=value} {onError}/>{/await}{/if}

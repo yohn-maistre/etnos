@@ -1,6 +1,7 @@
 <script lang="ts">
   import PlaceScopeSwitch from '../features/maps/PlaceScopeSwitch.svelte'
-  import {avatarTone} from '../lib/avatar-tone'
+  import ThreadEnd from '../features/posts/ThreadEnd.svelte'
+  import { avatarTone } from '../lib/avatar-tone'
   import { type Snippet } from 'svelte'
   import * as Sidebar from '$lib/components/ui/sidebar/index.js'
   import * as Avatar from '$lib/components/ui/avatar/index.js'
@@ -18,16 +19,26 @@
     Sun,
     Moon,
     Menu,
+    Equal,
     X,
     Sparkle,
     LayoutDashboard,
     ArrowLeft,
-    ChevronDown,
     RefreshCw,
     Info,
+    Flag,
+    LogOut,
+    Volume2,
+    VolumeX,
   } from '@lucide/svelte'
   import { appearance } from '../lib/appearance.svelte'
-  import { initials, type Auth } from '../lib/api'
+  import {
+    notificationPreferences,
+    playCue,
+    setActivitySound,
+    setMessagesSound,
+  } from '../lib/notifications.svelte'
+  import { initials, type Auth, type Community, type Membership } from '../lib/api'
   import { m } from '../paraglide/messages.js'
   import LanguageChoice from './LanguageChoice.svelte'
   let {
@@ -36,12 +47,15 @@
     path,
     heading,
     auth,
+    communities = [],
+    memberships = [],
     stewards = false,
     unread = 0,
     onBack,
     onCompose,
     onSearch,
     onRefresh,
+    onLogout,
     feedMode,
     onFeedChange,
   }: {
@@ -50,6 +64,8 @@
     path: string
     heading: string
     auth: Auth
+    communities?: Community[]
+    memberships?: Membership[]
     /** The reader looks after at least one community: the Dasbor is their home for it. */
     stewards?: boolean
     unread?: number
@@ -57,25 +73,63 @@
     onCompose: () => void
     onSearch: (q: string) => void
     onRefresh: () => void
+    onLogout?: () => void
     feedMode: 'new' | 'mine' | 'following'
     onFeedChange: (mode: 'new' | 'mine' | 'following') => void
   } = $props()
   const sidebar = Sidebar.useSidebar()
-  // Pages inside another page get a back arrow; /wiki is a page of Jelajah, so it has one too.
-  const backable = $derived(/^\/(square|people|news|communities|wiki|contexts|groups|work)\/[^/]+/.test(path) || path === '/wiki')
-  let contextScroll=$state<HTMLDivElement|null>(null)
-  $effect(()=>{void path;if(contextScroll)contextScroll.scrollTop=0})
-  // The top group holds the places to go and the librarian; the bottom group belongs to the reader. Pesan,
-  // Aktivitas and Tersimpan need an account and the Dasbor is for the operator and community stewards, so visitors see Pengaturan and Masuk there.
-  // The Ensiklopedia has no item of its own: it is a section of Jelajah, and Jelajah stays lit on every /wiki page.
-  type NavItem = { href: string; label: string; icon: typeof Home; note?: string }
-  const places: NavItem[] = [
+  const backable = $derived(
+    /^\/(square|people|news|communities|wiki|contexts|groups|work|silsilah)\/[^/]+/.test(path) ||
+      [
+        '/wiki',
+        '/silsilah',
+        '/peta-kata',
+        '/lini-masa',
+        '/aksara',
+        '/jadwal',
+        '/tentang',
+        '/privasi',
+        '/offers',
+        '/news',
+      ].includes(path),
+  )
+  const hideThreadEnd = $derived(
+    ['/messages', '/cetak', '/wiki/lihat', '/wiki/peta', '/dashboard', '/studio', '/login', '/recover-messages'].some(
+      (prefix) => path === prefix || path.startsWith(prefix + '/'),
+    ),
+  )
+  let contextScroll = $state<HTMLDivElement | null>(null)
+  let utilityOpen = $state(false)
+  let utilityWrap = $state<HTMLDivElement | null>(null)
+  let reportOpen = $state(false)
+  let reportUsed = $state(false)
+
+  $effect(() => {
+    void path
+    if (contextScroll) contextScroll.scrollTop = 0
+    utilityOpen = false
+  })
+  $effect(() => {
+    if (!utilityOpen) return
+    const onPointerDown = (e: PointerEvent) => {
+      if (utilityWrap && e.target instanceof Node && !utilityWrap.contains(e.target)) utilityOpen = false
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') utilityOpen = false
+    }
+    window.addEventListener('pointerdown', onPointerDown)
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown)
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  })
+
+  type NavItem = { href: string; label: string; icon: typeof Home }
+  const primary = $derived<NavItem[]>([
     { href: '/', label: m.shell_nav_home(), icon: Home },
     { href: '/explore', label: m.shell_nav_explore(), icon: Compass },
     { href: '/communities', label: m.shell_nav_communities(), icon: Users },
-    { href: '/aksara', label: m.shell_nav_librarian(), icon: Sparkle, note: 'Aksara' },
-  ]
-  const personal = $derived<NavItem[]>([
     ...(auth.actor
       ? [
           { href: '/messages', label: m.shell_nav_messages(), icon: MessagesSquare },
@@ -83,18 +137,33 @@
           { href: '/saved', label: m.shell_nav_saved(), icon: Bookmark },
         ]
       : []),
-    ...(auth.steward || (auth.actor && stewards) ? [{ href: '/dashboard', label: m.shell_nav_dashboard(), icon: LayoutDashboard }] : []),
-    // Visitors get the page that says what ETNOS is, so the foot of the menu is not only a button.
-    ...(auth.actor ? [] : [{ href: '/tentang', label: m.shell_nav_about(), icon: Info }]),
-    { href: '/preferences', label: m.shell_nav_settings(), icon: Settings2 },
+    ...(auth.steward || (auth.actor && stewards)
+      ? [{ href: '/dashboard', label: m.shell_nav_dashboard(), icon: LayoutDashboard }]
+      : []),
   ])
+  const secondary = $derived<NavItem[]>([
+    { href: '/aksara', label: m.shell_nav_librarian(), icon: Sparkle },
+    { href: '/preferences', label: m.shell_nav_settings(), icon: Settings2 },
+    ...(auth.actor ? [] : [{ href: '/tentang', label: m.shell_nav_about(), icon: Info }]),
+  ])
+  const shortcutCommunities = $derived.by(() => {
+    const joined = new Set(memberships.map((row) => row.community_id))
+    const mine = communities.filter((c) => joined.has(c.id))
+    const others = communities.filter((c) => !joined.has(c.id) && c.visibility === 'public')
+    return [...mine, ...others].slice(0, 4)
+  })
   function active(href: string) {
     return href === '/'
       ? path === '/'
       : href === '/communities'
         ? path.startsWith('/communities') || path.startsWith('/groups')
         : href === '/explore'
-          ? path.startsWith('/explore') || path.startsWith('/contexts') || path.startsWith('/topics') || path.startsWith('/wiki') || path === '/peta-kata' || path.startsWith('/silsilah')
+          ? path.startsWith('/explore') ||
+            path.startsWith('/contexts') ||
+            path.startsWith('/topics') ||
+            path.startsWith('/wiki') ||
+            path === '/peta-kata' ||
+            path.startsWith('/silsilah')
           : href === '/aksara'
             ? path.startsWith('/aksara') || path.startsWith('/jadwal')
             : path.startsWith(href)
@@ -107,6 +176,17 @@
     sidebar.setOpenMobile(false)
     onCompose()
   }
+  function openReport() {
+    utilityOpen = false
+    sidebar.setOpenMobile(false)
+    reportUsed = true
+    reportOpen = true
+  }
+  function triggerLogout() {
+    utilityOpen = false
+    sidebar.setOpenMobile(false)
+    onLogout?.()
+  }
 </script>
 
 {#snippet navItem(item: NavItem)}<Sidebar.MenuItem>
@@ -114,12 +194,12 @@
       {#snippet child({ props })}<a
           {...props}
           href={item.href}
-          aria-label={item.href === '/notifications' && unread ? m.shell_unread({ label: item.label, count: unread }) : item.note ? item.label + ' ' + item.note : item.label}
-          title={item.note ? item.label + ' ' + item.note : item.label}
+          aria-label={item.href === '/notifications' && unread ? m.shell_unread({ label: item.label, count: unread }) : item.label}
+          title={item.label}
           aria-current={active(item.href) ? 'page' : undefined}
         >
-          <item.icon size={20} strokeWidth={1.7} />
-          {#if item.note}<span class="nav-two"><span>{item.label}</span><small>{item.note}</small></span>{:else}<span>{item.label}</span>{/if}
+          <item.icon size={19} strokeWidth={1.7} />
+          <span>{item.label}</span>
           {#if item.href === '/notifications' && unread}<span class="utility-unread notification-count" aria-hidden="true">{unread > 99 ? '99+' : unread}</span>{/if}
         </a>{/snippet}
     </Sidebar.MenuButton>
@@ -127,43 +207,161 @@
 
 <a class="cx-skip" href="#commons-main">{m.shell_skip_nav()}</a>
 <Sidebar.Root class="etnos-sidebar">
-  <Sidebar.Header class="p-5 pb-3">
-    <div class="cx-between">
+  <Sidebar.Header class="sidebar-head-bar">
+    <div class="cx-between sidebar-brand-row" bind:this={utilityWrap}>
       <a href="/" class="cx-brand" onclick={() => sidebar.setOpenMobile(false)}>
         <span class="brand-full">etnos</span>
         <span class="brand-compact" aria-hidden="true">e</span>
         <span class="brand-dot">.</span>
       </a>
-      <Button
-        variant="ghost"
-        size="icon"
-        class="md:hidden"
-        aria-label={m.shell_close_menu()}
-        onclick={() => sidebar.setOpenMobile(false)}
-      >
-        <X size={19} />
-      </Button>
+      <div class="sidebar-head-actions">
+        <button
+          type="button"
+          class="sidebar-utility-trigger"
+          aria-label={m.shell_utility_menu()}
+          aria-expanded={utilityOpen}
+          aria-haspopup="dialog"
+          title={m.shell_utility_menu()}
+          onclick={() => (utilityOpen = !utilityOpen)}
+        >
+          <Equal size={18} strokeWidth={1.9} />
+        </button>
+        <Button
+          variant="ghost"
+          size="icon"
+          class="md:hidden"
+          aria-label={m.shell_close_menu()}
+          onclick={() => sidebar.setOpenMobile(false)}
+        >
+          <X size={19} />
+        </Button>
+      </div>
+      {#if utilityOpen}
+        <div class="sidebar-utility-menu" role="dialog" aria-label={m.shell_utility_menu()}>
+          <div class="su-block">
+            <span class="su-label">{m.shell_appearance()}</span>
+            <div class="su-theme-group" role="group" aria-label={m.shell_appearance()}>
+              <button
+                type="button"
+                aria-pressed={appearance.themeMode === 'light'}
+                onclick={() => (appearance.themeMode = 'light')}
+              >
+                <Sun size={14} aria-hidden="true" />{m.appearance_light()}
+              </button>
+              <button
+                type="button"
+                aria-pressed={appearance.themeMode === 'dark'}
+                onclick={() => (appearance.themeMode = 'dark')}
+              >
+                <Moon size={14} aria-hidden="true" />{m.appearance_dark()}
+              </button>
+              <button
+                type="button"
+                aria-pressed={appearance.themeMode === 'clock'}
+                onclick={() => (appearance.themeMode = 'clock')}
+              >
+                {m.appearance_auto()}
+              </button>
+            </div>
+          </div>
+          <div class="su-block">
+            <span class="su-label">{m.shell_sound()}</span>
+            <button
+              type="button"
+              class="su-toggle-row"
+              role="switch"
+              aria-checked={notificationPreferences.activitySound}
+              onclick={() => {
+                const next = !notificationPreferences.activitySound
+                setActivitySound(next)
+                if (next) playCue('activity')
+              }}
+            >
+              <span>{#if notificationPreferences.activitySound}<Volume2 size={15} aria-hidden="true" />{:else}<VolumeX size={15} aria-hidden="true" />{/if}{m.shell_sound_activity()}</span>
+              <span class="su-pill" class:on={notificationPreferences.activitySound}>{notificationPreferences.activitySound ? m.notif_sound_on() : m.notif_sound_off()}</span>
+            </button>
+            <button
+              type="button"
+              class="su-toggle-row"
+              role="switch"
+              aria-checked={notificationPreferences.messagesSound}
+              onclick={() => {
+                const next = !notificationPreferences.messagesSound
+                setMessagesSound(next)
+                if (next) playCue('message')
+              }}
+            >
+              <span>{#if notificationPreferences.messagesSound}<Volume2 size={15} aria-hidden="true" />{:else}<VolumeX size={15} aria-hidden="true" />{/if}{m.shell_sound_messages()}</span>
+              <span class="su-pill" class:on={notificationPreferences.messagesSound}>{notificationPreferences.messagesSound ? m.notif_sound_on() : m.notif_sound_off()}</span>
+            </button>
+          </div>
+          <div class="su-sep" aria-hidden="true"></div>
+          <a
+            class="su-item"
+            href="/preferences"
+            onclick={() => {
+              utilityOpen = false
+              sidebar.setOpenMobile(false)
+            }}
+          >
+            <Settings2 size={15} aria-hidden="true" /><span>{m.shell_nav_settings()}</span>
+          </a>
+          <div class="su-sep" aria-hidden="true"></div>
+          <button type="button" class="su-item" onclick={openReport}>
+            <Flag size={15} aria-hidden="true" /><span>{m.shell_report_problem()}</span>
+          </button>
+          {#if auth.actor && onLogout}
+            <button type="button" class="su-item su-danger" onclick={triggerLogout}>
+              <LogOut size={15} aria-hidden="true" /><span>{m.shell_logout()}</span>
+            </button>
+          {/if}
+        </div>
+      {/if}
     </div>
   </Sidebar.Header>
-  <Sidebar.Content>
-    <Sidebar.Group>
+  <Sidebar.Content class="sidebar-body-flow">
+    <Sidebar.Group class="sidebar-primary-group">
       <Sidebar.Menu>
-        {#each places as item (item.href)}{@render navItem(item)}{/each}
+        {#each primary as item (item.href)}{@render navItem(item)}{/each}
       </Sidebar.Menu>
     </Sidebar.Group>
-    {#if auth.actor}<div class="sidebar-compose-wrap">
+    {#if shortcutCommunities.length}
+      <div class="sidebar-shortcuts" aria-label={m.shell_section_communities()}>
+        <span class="sidebar-section-label">{m.shell_section_communities()}</span>
+        <ul class="sidebar-shortcut-list">
+          {#each shortcutCommunities as c (c.id)}
+            <li>
+              <a
+                href={'/communities/' + c.id}
+                class="sidebar-shortcut-link"
+                class:active={path === '/communities/' + c.id}
+                title={c.title}
+                onclick={() => sidebar.setOpenMobile(false)}
+              >
+                <span class="sidebar-shortcut-dot avatar-tinted" style={avatarTone(c.id)} aria-hidden="true">{initials(c.title)}</span>
+                <span class="sidebar-shortcut-name">{c.title}</span>
+              </a>
+            </li>
+          {/each}
+        </ul>
+      </div>
+    {/if}
+    <Sidebar.Group class="sidebar-secondary-group">
+      <span class="sidebar-section-label">{m.shell_section_more()}</span>
+      <Sidebar.Menu class="nav-secondary">
+        {#each secondary as item (item.href)}{@render navItem(item)}{/each}
+      </Sidebar.Menu>
+    </Sidebar.Group>
+  </Sidebar.Content>
+  <Sidebar.Footer class="sidebar-foot-anchor">
+    {#if auth.actor}
+      <div class="sidebar-compose-wrap">
         <Button class="w-full sidebar-compose" aria-label={m.shell_post()} title={m.shell_post()} onclick={compose}>
           <Plus size={18} />
           <span>{m.shell_post()}</span>
         </Button>
-      </div>{/if}
-  </Sidebar.Content>
-  <Sidebar.Footer class="p-4 gap-3">
-    <div class="sidebar-footer-divider" aria-hidden="true"></div>
-    <Sidebar.Menu class="nav-personal">
-      {#each personal as item (item.href)}{@render navItem(item)}{/each}
-    </Sidebar.Menu>
-    {#if auth.actor}<a
+      </div>
+      <a
         href={'/people/' + auth.actor.id}
         class="account-link"
         aria-label={m.shell_profile_of({ name: auth.actor.name })}
@@ -177,15 +375,18 @@
           <strong>{auth.actor.name}</strong>
           <small>{m.shell_account_connected()}</small>
         </span>
-      </a>{:else}<p class="sidebar-login-hint">{m.shell_login_hint()}</p><Button
+      </a>
+    {:else}
+      <Button
         href="/login"
-        variant="outline"
+        variant="default"
         class="sidebar-login"
         onclick={() => sidebar.setOpenMobile(false)}
       >
         {m.shell_login()}
-      </Button>{/if}
-    {#if !auth.actor}<LanguageChoice variant="menu" onchoose={() => sidebar.setOpenMobile(false)} />{/if}
+      </Button>
+      <LanguageChoice variant="menu" onchoose={() => sidebar.setOpenMobile(false)} />
+    {/if}
     <nav class="preview-label" aria-label={m.shell_nav_about()}>
       <span aria-hidden="true"></span><a href="/tentang" onclick={() => sidebar.setOpenMobile(false)}>{m.shell_private_alpha()}</a>·<a href="/privasi" onclick={() => sidebar.setOpenMobile(false)}>{m.shell_privacy()}</a>
     </nav>
@@ -195,7 +396,7 @@
   <header
     class="cx-topbar"
     class:home-topbar={path === '/'}
-    class:directory-topbar={['/communities', '/groups', '/contexts','/topics'].includes(
+    class:directory-topbar={['/communities', '/groups', '/contexts', '/topics'].includes(
       path,
     )}
     class:sidebar-collapsed={sidebar.state === 'collapsed'}
@@ -213,7 +414,7 @@
     {/if}
     <!-- The sidebar stays put on desktop; phones open it from the dock's Menu. -->
     <div class="surface-heading" class:explore-title={path === '/explore'}>
-      {#if path === '/'}<PlaceScopeSwitch onChange={onRefresh} feed={feedMode} {onFeedChange} />{:else if ['/explore', '/wiki'].includes(path)}<h1 class="sr-only">{heading}</h1><PlaceScopeSwitch />{:else if ['/communities', '/groups', '/contexts','/topics'].includes(path)}<h1
+      {#if path === '/'}<PlaceScopeSwitch onChange={onRefresh} feed={feedMode} {onFeedChange} />{:else if ['/explore', '/wiki'].includes(path)}<h1 class="sr-only">{heading}</h1><PlaceScopeSwitch />{:else if ['/communities', '/groups', '/contexts', '/topics'].includes(path)}<h1
         >
           {heading}
         </h1>{:else}<span>{heading}</span>{/if}
@@ -252,7 +453,7 @@
       class="activity-bell"
       aria-label={unread ? m.shell_unread({ label: m.shell_nav_activity(), count: unread }) : m.shell_nav_activity()}
     >
-      <Bell size={18} />{#if unread}<span class="notification-count" aria-hidden="true">{unread>99?'99+':unread}</span>{/if}
+      <Bell size={18} />{#if unread}<span class="notification-count" aria-hidden="true">{unread > 99 ? '99+' : unread}</span>{/if}
     </Button>{/if}
     <Button
       variant="ghost"
@@ -280,6 +481,7 @@
   >
     <main id="commons-main" class="cx-main" data-route={path} tabindex="-1">
       {@render children()}
+      {#if !hideThreadEnd}<ThreadEnd />{/if}
     </main>
     <aside
       class="cx-context"
@@ -333,7 +535,7 @@
     aria-current={active('/notifications') ? 'page' : undefined}
     class="mobile-activity"
   >
-    <span class="mobile-activity-icon"><Bell size={21} />{#if unread}<span class="notification-count" aria-hidden="true">{unread>99?'99+':unread}</span>{/if}</span>
+    <span class="mobile-activity-icon"><Bell size={21} />{#if unread}<span class="notification-count" aria-hidden="true">{unread > 99 ? '99+' : unread}</span>{/if}</span>
     <span aria-hidden="true">{m.shell_nav_activity()}</span>
   </Button>{/if}
   <Button
@@ -347,3 +549,8 @@
     <span aria-hidden="true">{m.shell_menu()}</span>
   </Button>
 </nav>
+{#if reportUsed}
+  {#await import('./ProblemReportDialog.svelte') then dlg}
+    <dlg.default bind:open={reportOpen} {path} {auth} />
+  {/await}
+{/if}

@@ -175,7 +175,7 @@
 <div class="vw" use:portal role="dialog" aria-modal="true" aria-labelledby="vw-title">
   <header class="vw-bar">
     <button type="button" class="vw-close" onclick={close} aria-label={m.vw_close()}><X size={18} aria-hidden="true" /><span>{m.common_close()}</span></button>
-    <p class="vw-crumb"><a href="/wiki" bind:this={home}>{OBSERVATORY_NAME}</a><span class="vw-sep" aria-hidden="true">/</span>{VIEWER_NAME}</p>
+    <p class="vw-crumb"><a href="/wiki" bind:this={home}>{OBSERVATORY_NAME}</a><span class="vw-sep" aria-hidden="true">›</span><span>{VIEWER_NAME}</span></p>
   </header>
   {#if phase === 'loading'}<div class="vw-empty" role="status">{m.vw_loading()}</div>
   {:else if phase === 'missing' || !object}<div class="vw-empty">

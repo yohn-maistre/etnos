@@ -33,6 +33,7 @@
     externalPreview = false,
     loggedIn = false,
     onAnswered,
+    skipFirstMedia = false,
   }: {
     post: Post
     detail?: boolean
@@ -41,6 +42,7 @@
     externalPreview?: boolean
     loggedIn?: boolean
     onAnswered?: () => void
+    skipFirstMedia?: boolean
   } = $props()
   // An agent's closing "Sumber:" sections fold into the panel; the body reads without them.
   // An agent post may carry one composed card (OpenUI Lang in a fenced block); it renders under the text.
@@ -57,6 +59,12 @@
   const inlineImages = $derived(
     post.media?.filter((m) => inlineIds.includes(m.id)) ?? [],
   )
+  const displayMedia = $derived.by(() => {
+    const list = post.media ?? []
+    if (!skipFirstMedia) return list
+    const firstCover = list.find((item) => !inlineIds.includes(item.id))
+    return firstCover ? list.filter((item) => item.id !== firstCover.id) : list
+  })
   const embed = $derived(
     videoEmbed(post.content?.url ?? '') || directVideo(post.content?.url ?? ''),
   )
@@ -155,9 +163,9 @@
         </div>{/if}
       {#if words}{#await import('../kamus/KamusArtinya.svelte') then artinya}<artinya.default postId={post.id} count={words.a} member={canVote} viewer={kamus.viewer} />{/await}{/if}
       {#if card}{#await import('../aksara/cards/OpenCard.svelte') then m}<m.default source={card} />{/await}{/if}
-      {#if post.media?.length}<PostMedia
+      {#if displayMedia.length}<PostMedia
           bind:this={mediaViewer}
-          images={post.media}
+          images={displayMedia}
           {inlineIds}
           caption={post.text}
           author={post.author.name}

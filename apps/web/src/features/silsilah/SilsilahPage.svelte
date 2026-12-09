@@ -4,7 +4,6 @@
   // restricted stories outside their holding community show only their Local Contexts mark.
   import {
     AlertCircle,
-    ArrowLeft,
     ArrowUpRight,
     BookOpen,
     Download,
@@ -27,6 +26,7 @@
   import { intlLocale } from '../../lib/i18n.ts'
   import { notify } from '../../lib/notifications.svelte'
   import ContentSkeleton from '../../components/ContentSkeleton.svelte'
+  import JelajahCrumbs from '../knowledge/JelajahCrumbs.svelte'
   import SourceChips from './SourceChips.svelte'
   import {
     BASES,
@@ -166,13 +166,14 @@
 </script>
 
 <div class="sp">
-  <nav class="sp-crumbs" aria-label={m.silsilah_title()}>
-    <a href="/silsilah"><ArrowLeft size={15} aria-hidden="true" />{m.silsilah_back()}</a>
-    {#if page?.suku && page.suku.slug !== page.slug}
-      <span class="sp-sep" aria-hidden="true">/</span>
-      <a href={'/silsilah/' + encodeURIComponent(page.suku.slug)}>{page.suku.name}</a>
-    {/if}
-  </nav>
+  <JelajahCrumbs
+    trail={[
+      { title: m.silsilah_title(), href: '/silsilah' },
+      ...(page?.suku && page.suku.slug !== page.slug
+        ? [{ title: page.suku.name, href: '/silsilah/' + encodeURIComponent(page.suku.slug) }]
+        : []),
+    ]}
+  />
 
   {#if failed}
     <p class="sp-err" role="alert">{failed}</p>
@@ -662,11 +663,7 @@
 </div>
 
 <style>
-  .sp { display: grid; gap: 26px; max-width: 840px; margin: 0 auto; padding: 20px 24px 64px; }
-  .sp-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; color: var(--muted-foreground); }
-  .sp-crumbs a { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; color: inherit; text-decoration: none; }
-  .sp-crumbs a:hover { color: var(--foreground); }
-  .sp-sep { opacity: 0.5; }
+  .sp { display: grid; gap: 26px; width: 100%; max-width: 840px; margin: 0 auto; padding: 20px 24px 36px; }
   .sp-err { margin: 0; font-size: 14.5px; color: var(--destructive); }
 
   .sp-head { display: grid; gap: 10px; }
@@ -759,5 +756,5 @@
   .sp-oap { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--r-card); background: color-mix(in oklab, var(--foreground) 2.5%, transparent); font-size: 13.5px; line-height: 1.45; color: var(--muted-foreground); }
   .sp-oap :global(svg) { flex: none; margin-top: 2px; }
 
-  @media (max-width: 767px) { .sp { padding: 14px 16px 112px; gap: 20px; } }
+  @media (max-width: 767px) { .sp { padding: 16px 16px 28px; gap: 20px; } }
 </style>

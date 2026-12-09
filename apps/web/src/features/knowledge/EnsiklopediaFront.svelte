@@ -6,7 +6,7 @@
   // the kinds as cards with real glimpses (EnsiklopediaKinds.svelte), the Peta pengetahuan card, the tabbed rows,
   // and Katalog Data as a quiet link at the foot.
   import { onMount } from 'svelte'
-  import { ArrowUpRight, ChevronRight, Clock, Database, FileText, MessageCircleQuestionMark, Plus, Search } from '@lucide/svelte'
+  import { ArrowUpRight, ChevronRight, Clock, Database, FileText, GitBranch, MessageCircleQuestionMark, Plus, Search, Sparkle } from '@lucide/svelte'
   import type { Auth, Community, Membership } from '../../lib/api'
   import { request } from '../../lib/api'
   import { KIND_NAME, inScope, loadIndex, shortCount, type EntryIndex, type IndexEntry } from './entri'
@@ -244,6 +244,14 @@
 
     <section class="ef-tools" aria-label={MAP_NAME}>
       <KnowledgeMapCard />
+      <a class="ef-door" href="/silsilah">
+        <span class="ef-door-icon" aria-hidden="true"><GitBranch size={19} /></span>
+        <span class="ef-door-text">
+          <strong>{m.ef_silsilah_door()}</strong>
+          <small>{m.ef_silsilah_door_sub()}</small>
+        </span>
+        <ArrowUpRight size={17} aria-hidden="true" />
+      </a>
     </section>
 
     {#if gaps.length || questions.length || checked.length || words.length || near.length}
@@ -347,7 +355,10 @@
         </Tabs.Root>
       </section>
     {/if}
-    <p class="ef-foot"><a href="/wiki/data"><Database size={15} aria-hidden="true" />{m.ef_catalogue()}{index?.datasets ? ' · ' + m.ef_open_datasets({ count: shortCount(index.datasets) }) : ''}</a></p>
+    <div class="ef-foot">
+      <a href="/wiki/data"><Database size={15} aria-hidden="true" />{m.ef_catalogue()}{index?.datasets ? ' · ' + m.ef_open_datasets({ count: shortCount(index.datasets) }) : ''}</a>
+      <a href="/aksara"><Sparkle size={15} aria-hidden="true" />{m.ef_aksara_door()}</a>
+    </div>
   {/if}
 </div>
 
@@ -430,8 +441,16 @@
   .ef-figures-hold { height: 44px; border-radius: 10px; background: color-mix(in oklab, var(--foreground) 5%, transparent); }
 
   .ef-kinds { padding: 4px var(--gutter) 20px; min-width: 0; }
-  .ef-tools { padding: 0 var(--gutter) 18px; min-width: 0; }
-  .ef-foot { margin: 0; padding: 18px var(--gutter) 0; border-top: 1px solid var(--border); }
+  .ef-tools { display: grid; gap: 10px; padding: 0 var(--gutter) 18px; min-width: 0; }
+  .ef-door { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--r-card); background: var(--background); color: inherit; text-decoration: none; transition: background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
+  .ef-door:hover { background: var(--row-hover); }
+  .ef-door:focus-visible { outline: 2px solid var(--ring, var(--foreground)); outline-offset: 2px; }
+  .ef-door-icon { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: var(--r-field); background: color-mix(in oklab, var(--foreground) 5%, transparent); color: var(--foreground); }
+  .ef-door-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+  .ef-door-text strong { font-size: 15.5px; font-weight: 750; letter-spacing: -0.012em; }
+  .ef-door-text small { font-size: 13.5px; line-height: 1.4; color: var(--muted-foreground); }
+  .ef-door > :global(svg:last-child) { flex: none; color: var(--muted-foreground); }
+  .ef-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; margin: 0; padding: 18px var(--gutter) 0; border-top: 1px solid var(--border); }
   .ef-foot a { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; font-size: 14px; font-weight: 600; color: var(--muted-foreground); text-decoration: none; }
   .ef-foot a:hover { color: var(--foreground); text-decoration: underline; text-underline-offset: 3px; }
   .ef-foot a:focus-visible { outline: 2px solid var(--ring, var(--foreground)); outline-offset: 2px; border-radius: 6px; }
