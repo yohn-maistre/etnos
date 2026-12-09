@@ -191,7 +191,7 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
         else if(parts.length===4&&parts[1]==='viewer'&&parts[3]==='pins')result={pins:captures.pinsFor(actor?.id,decodeURIComponent(parts[2]))}
         else if(path==='/v1/local-contexts')result=localContexts.list()
         // Cetak (src/cetak/): public books and their takeout, always built as a visitor reads them.
-        else if(parts.length===4&&parts[1]==='cetak'){const r=cetak.respond(parts[2],decodeURIComponent(parts[3]),url.searchParams.get('unduh'));if(r instanceof Response)return r;result=r}
+        else if(parts.length===4&&parts[1]==='cetak'){const r=cetak.respond(parts[2],decodeURIComponent(parts[3]),url.searchParams.get('unduh'),{bebasNc:url.searchParams.get('bebas_nc')==='1'});if(r instanceof Response)return r;result=r}
         // Silsilah (src/silsilah/): the public clan-history graph.
         else if(parts[1]==='silsilah'&&(result=silsilahGet(silsilah,parts,url,actor?.id))!==undefined){if(result instanceof Response)return result}
         else if(path==='/v1/peta-kata/concepts')result=petaKata.concepts()

@@ -175,6 +175,7 @@ export type WikiPage = {
   community_id: string
   title: string
   revision_id: string | null
+  draft?: number | boolean
   created: number
   revision?: {
     id: string

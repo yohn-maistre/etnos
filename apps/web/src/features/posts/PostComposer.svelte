@@ -51,7 +51,7 @@
   import * as AlertDialog from '$lib/components/ui/alert-dialog/index.js'
   import { prepareImage, uploadImages, type ImageDraft } from './media'
   import VoiceRecorder from './VoiceRecorder.svelte'
-  import { uploadVoiceDraft, consumeSharedVoice, prepareVoiceFile, type VoiceDraft } from './voice'
+  import { uploadVoiceDraft, consumeSharedVoice, clearSharedVoice, prepareVoiceFile, type VoiceDraft } from './voice'
   import type DocumentEditor from './DocumentEditor.svelte'
   let documentEditor = $state<DocumentEditor | null>(null)
   async function insertImage(image: ImageDraft) {
@@ -179,20 +179,30 @@
       .then((k) => { kamusCache.set(id, !!k.settings.language); if (communityId === id) kamusOn = !!k.settings.language })
       .catch(() => {})
   })
-  // PWA share_target ("Titip Suara"): if the user forwarded a WhatsApp voice note to ETNOS, load it directly.
+  let sharedVoice = $state(false)
+  let checkedSharedVoice = false
+  // PWA share_target ("Titip Suara"): load forwarded audio with community protocol and explicit speaker-consent reminder.
   $effect(() => {
-    if (parentId || compact || typeof window === 'undefined') return
+    if (parentId || compact || checkedSharedVoice || typeof window === 'undefined') return
+    checkedSharedVoice = true
     void consumeSharedVoice().then(async (shared) => {
       if (!shared) return
       try {
-        voiceDraft = await prepareVoiceFile(shared.file)
+        const prepared = await prepareVoiceFile(shared.file)
+        prepared.protocol = 'community'
+        voiceDraft = prepared
+        sharedVoice = true
         showVoice = true
         if (shared.text && !text.trim()) text = shared.text
         if (shared.title && !title.trim()) { title = shared.title; showTitle = true }
       } catch (e) {
+        void clearSharedVoice()
         error = e instanceof Error ? e.message : m.composer_shared_recording_failed()
       }
     })
+  })
+  $effect(() => {
+    if (sharedVoice && !voiceDraft) sharedVoice = false
   })
   let mentionChoices=$state<ResidentChoice[]>([]),mentionLoading=$state(false),mentionError=$state(''),selectedMention=$state<(ResidentChoice&{communityId:string})|null>(null)
   const mentionEligible=$derived(destination?.visibility==='public'&&destination?.publication==='local'&&actor.kind==='human'&&kind!=='offering'&&!warning.trim())
@@ -238,6 +248,7 @@
   onDestroy(() => {
     images.forEach((image) => URL.revokeObjectURL(image.preview))
     if (voiceDraft) URL.revokeObjectURL(voiceDraft.previewUrl)
+    if (sharedVoice) void clearSharedVoice()
   })
   function remove(key: string) {
     const image = images.find((i) => i.key === key)
@@ -368,6 +379,7 @@
       images = []
       if (voiceDraft) URL.revokeObjectURL(voiceDraft.previewUrl)
       voiceDraft = null
+      sharedVoice = false
       showVoice = false
       resize()
       await onPosted(post)
@@ -619,6 +631,9 @@
             </div>{/each}
         </div>{/if}
       {#if (showVoice || voiceDraft) && destination?.publication === 'local'}
+        {#if sharedVoice && voiceDraft}
+          <p class="composer-voice-consent" role="note">{m.composer_shared_voice_consent()}</p>
+        {/if}
         <VoiceRecorder
           bind:draft={voiceDraft}
           allowProtocol={destination?.visibility === 'public'}
@@ -794,6 +809,7 @@
 
 <style>
   .composer-tentang-note { margin: 10px 0 0; font-size: 13.5px; line-height: 1.45; color: var(--muted-foreground); }
+  .composer-voice-consent { margin: 8px 0 6px; padding: 8px 11px; border: 1px solid color-mix(in oklab, var(--brand) 24%, var(--border)); border-radius: var(--r-field); background: color-mix(in oklab, var(--brand) 6%, transparent); font-size: 13px; line-height: 1.4; color: var(--foreground); }
   .composer-artinya { display: grid; gap: 6px; margin-top: 8px; }
   .composer-artinya label { font-size: 13.5px; font-weight: 600; }
   .composer-artinya label small { margin-left: 4px; font-weight: 400; color: var(--muted-foreground); }

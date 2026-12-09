@@ -8,7 +8,7 @@
  * - Every book names its sources and licences, and carries the live address it came from. */
 import { Fault } from '../core/core.ts'
 import { stringify } from '../core/yaml.ts'
-import { isNonCommercial } from '../knowledge/licence.ts'
+import { forPaidOutput, isNonCommercial } from '../knowledge/licence.ts'
 
 export type BookKind = 'kamus' | 'cerita' | 'marga' | 'suku'
 export type Access = 'publik' | 'terbatas'
@@ -103,8 +103,12 @@ type KamusList = { settings: { languageName?: string }; languages: { id: string;
 const sourceKey = (e: KamusEntry) => (e.source === 'room' || e.source === 'concept' ? 'anggota' : e.source.replace(/^seed:/, ''))
 
 /** The community's checked Kamus as a word book: one chapter per first letter, each word with its source. */
-export function kamusBook(list: KamusList, community: { id: string; title: string }, base: string, printed: string): Book {
-  const entries = list.entries.filter((e) => e.state === 'checked').sort((a, b) => a.lemma.localeCompare(b.lemma, 'id'))
+export function kamusBook(list: KamusList, community: { id: string; title: string }, base: string, printed: string, opts: { bebasNc?: boolean } = {}): Book {
+  const checked = list.entries.filter((e) => e.state === 'checked')
+  const entries = (opts.bebasNc
+    ? forPaidOutput(checked.map((e) => ({ entry: e, licence: e.licence || (e.source.startsWith('seed:') ? '' : 'Komunitas') }))).map((x) => x.entry)
+    : checked
+  ).sort((a, b) => a.lemma.localeCompare(b.lemma, 'id'))
   const letters = new Map<string, KamusEntry[]>()
   for (const e of entries) { const k = e.lemma.slice(0, 1).toUpperCase(); letters.set(k, [...(letters.get(k) ?? []), e]) }
   const cited = new Map<string, BookSource>()
@@ -130,7 +134,12 @@ export function kamusBook(list: KamusList, community: { id: string; title: strin
       })),
     })),
     sources: [...cited.values()], licences: entries.map((e) => e.licence).filter(Boolean), nonCommercial: false, contributors: [],
-    notes: ['Kamus ini memuat kata yang sudah diperiksa anggota komunitas.', 'Kata yang ditulis anggota adalah milik komunitas ' + community.title + '.'], withheld: 0,
+    notes: [
+      'Kamus ini memuat kata yang sudah diperiksa anggota komunitas.',
+      ...(opts.bebasNc ? ['Edisi tanpa sumber non-komersial. Hanya memuat kata berlisensi terbuka dan kata yang ditulis anggota komunitas.'] : []),
+      'Kata yang ditulis anggota adalah milik komunitas ' + community.title + '.',
+    ],
+    withheld: 0,
   })
 }
 

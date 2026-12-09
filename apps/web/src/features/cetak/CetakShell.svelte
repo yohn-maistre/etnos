@@ -82,7 +82,7 @@
   }
   @media print {
     :global(html.cetak-open body > :not(.cetak-root)) { display: none !important; }
-    :global(html.cetak-open), :global(html.cetak-open body) { background: #fff !important; }
+    :global(html.cetak-open), :global(html.cetak-open body) { color-scheme: light !important; background: #fff !important; }
     .cetak-root { position: static; overflow: visible; background: #fff; color: #111; }
     .ck-bar { display: none; }
     .ck-stage { padding: 0; }

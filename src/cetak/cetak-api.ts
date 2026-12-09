@@ -31,11 +31,11 @@ export class Cetak {
   }
   private today() { return new Date(this.store.clock()).toISOString().slice(0, 10) }
 
-  book(kind: string, id: string): Book {
+  book(kind: string, id: string, opts: { bebasNc?: boolean } = {}): Book {
     const printed = this.today()
     if (kind === 'kamus') {
       const c = this.publicCommunity(id)
-      return kamusBook(this.kamus.list(undefined, c.id, { state: 'checked', limit: 400 }), c, this.store.base, printed)
+      return kamusBook(this.kamus.list(undefined, c.id, { state: 'checked', limit: 400 }), c, this.store.base, printed, { bebasNc: !!opts.bebasNc })
     }
     if (kind === 'cerita') {
       const c = this.publicCommunity(id)
@@ -53,9 +53,9 @@ export class Cetak {
   }
 
   /** Answers GET /v1/cetak/<kind>/<id>, as the book or as a takeout file. */
-  respond(kind: string, id: string, unduh: string | null): Response | Book {
+  respond(kind: string, id: string, unduh: string | null, opts: { bebasNc?: boolean } = {}): Response | Book {
     const format = takeoutFormat(unduh)
-    const book = this.book(kind, id)
+    const book = this.book(kind, id, opts)
     return format ? takeoutResponse(book, format) : book
   }
 }

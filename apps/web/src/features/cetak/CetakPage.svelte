@@ -10,12 +10,15 @@
 
   let { kind, id, navigate }: { kind: string; id: string; navigate: (href: string) => void } = $props()
   let book = $state<Book | null>(null), failed = $state(''), size = $state<PageSize>('A4')
+  const bebasNc = $derived(kind === 'kamus' && typeof location !== 'undefined' && new URLSearchParams(location.search).get('bebas_nc') === '1')
   const api = $derived(`/v1/cetak/${encodeURIComponent(kind)}/${encodeURIComponent(id)}`)
+  const bookUrl = $derived(bebasNc ? api + '?bebas_nc=1' : api)
+  const takeoutSuffix = $derived(bebasNc ? '&bebas_nc=1' : '')
   $effect(() => {
-    const path = api
+    const path = bookUrl
     book = null
     failed = ''
-    request<Book>(path, undefined, undefined, true).then((b) => { if (path === api) book = b }).catch((e) => { failed = e instanceof ApiError && e.status === 404 ? m.cetak_missing() : m.cetak_failed() })
+    request<Book>(path, undefined, undefined, true).then((b) => { if (path === bookUrl) book = b }).catch((e) => { failed = e instanceof ApiError && e.status === 404 ? m.cetak_missing() : m.cetak_failed() })
   })
   $effect(() => { if (book) document.title = book.title + ' · ETNOS' })
   function close() {
@@ -25,7 +28,7 @@
 </script>
 
 <CetakShell label={book?.title ?? m.cetak_print()} bind:size canPrint={!!book} onClose={close}
-  downloads={book ? [{ href: api + '?unduh=yaml', label: m.cetak_download_yaml() }, { href: api + '?unduh=json', label: m.cetak_download_json() }] : []}>
+  downloads={book ? [{ href: api + '?unduh=yaml' + takeoutSuffix, label: m.cetak_download_yaml() }, { href: api + '?unduh=json' + takeoutSuffix, label: m.cetak_download_json() }] : []}>
   {#if failed}<p class="ck-state" role="alert">{failed}</p>
   {:else if !book}<div class="ck-state"><ContentSkeleton /></div>
   {:else}<BookView {book} {size} />{/if}

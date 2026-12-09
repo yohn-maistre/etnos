@@ -98,9 +98,29 @@ export async function analyzeAudioBlob(blob: Blob): Promise<{ durationMs: number
   }
 }
 
+const AUDIO_EXTENSIONS = new Set(['ogg', 'opus', 'webm', 'm4a', 'mp4', 'mp3', 'aac', '3gp', '3gpp', 'wav'])
+
 export async function prepareVoiceFile(file: File): Promise<VoiceDraft> {
+  if (file.size <= 0) {
+    throw new Error(m.vc_empty_file())
+  }
   if (file.size > VOICE_MAX_BYTES) {
     throw new Error(m.vc_too_big({ kb: Math.round(VOICE_MAX_BYTES / 1024) }))
+  }
+  const mime = (file.type || '').toLowerCase().split(';')[0].trim()
+  const mimeAllowed =
+    !mime ||
+    mime.startsWith('audio/') ||
+    mime === 'application/ogg' ||
+    mime === 'application/octet-stream' ||
+    mime === 'video/webm' ||
+    mime === 'video/mp4'
+  if (!mimeAllowed) {
+    throw new Error(m.vc_bad_type())
+  }
+  const ext = file.name.includes('.') ? file.name.split('.').pop()!.toLowerCase() : ''
+  if ((!mime || mime === 'application/octet-stream') && ext && !AUDIO_EXTENSIONS.has(ext)) {
+    throw new Error(m.vc_bad_type())
   }
   const { durationMs, peaks } = await analyzeAudioBlob(file)
   if (durationMs > VOICE_MAX_MS) {
@@ -145,6 +165,17 @@ export async function uploadVoiceDraft(communityId: string, draft: VoiceDraft): 
   })
   draft.uploaded = uploaded
   return uploaded
+}
+
+/** Deletes any audio file waiting in the PWA Share Target service worker cache. */
+export async function clearSharedVoice(): Promise<void> {
+  if (typeof caches === 'undefined') return
+  try {
+    const cache = await caches.open('etnos-share-intake')
+    await Promise.all([cache.delete('/__share_meta__'), cache.delete('/__share_audio__')])
+  } catch {
+    /* ignore */
+  }
 }
 
 /** Reads any audio file forwarded via the PWA Share Target service worker cache. */

@@ -60,8 +60,12 @@
     searchDialogOpen = $state(false),
     profileTab = $state('posts'),
     profile = $state<Actor | null>(null)
-  const firstWelcome = location.pathname === '/' && !hasSeenWelcome()
-  const initialBoot = location.pathname === '/' && (firstWelcome || !hasBootedThisSession())
+  const hasTitipSuara = (q: string) => new URLSearchParams(q).get('titip-suara') === '1'
+  const initialSharedVoice = hasTitipSuara(location.search)
+  let pendingSharedVoice = $state(initialSharedVoice)
+  let authSettled = $state(false)
+  const firstWelcome = location.pathname === '/' && !hasSeenWelcome() && !initialSharedVoice
+  const initialBoot = location.pathname === '/' && !initialSharedVoice && (firstWelcome || !hasBootedThisSession())
   // The welcome screen opens at the first paint; its code loads alongside the first requests.
   if (initialBoot || location.pathname === '/login') void screens.welcome().catch(() => {})
   let bootExitTimer: ReturnType<typeof setTimeout> | undefined
@@ -309,6 +313,7 @@
       // A session that ended or changed since the last screen refreshes the shared lists too.
       if (sharedCache && sharedCache.actor !== (identity.actor?.id ?? '')) shared = true
       auth = identity
+      authSettled = true
       if (authDialogOpen && authDialogMode === 'welcome') {
         rememberWelcome()
       }
@@ -425,6 +430,7 @@
         errorStatus = e instanceof ApiError ? e.status : 0
         if (e instanceof ApiError && e.status === 401) {
           auth = { actor: null, csrf: null, steward: false }
+          authSettled = true
           setCsrf(null)
           communities = []
           posts = []
@@ -445,6 +451,32 @@
       }
     }
   }
+  function stripTitipSuara() {
+    const u = new URL(location.href)
+    if (!u.searchParams.has('titip-suara')) return
+    u.searchParams.delete('titip-suara')
+    const nextSearch = u.searchParams.size ? '?' + u.searchParams.toString() : ''
+    window.history.replaceState(window.history.state, '', u.pathname + nextSearch + u.hash)
+    search = nextSearch
+  }
+  $effect(() => {
+    if (hasTitipSuara(search)) pendingSharedVoice = true
+  })
+  $effect(() => {
+    if (!pendingSharedVoice || !authSettled || loading) return
+    if (auth.actor) {
+      if (!dialogs) return
+      pendingSharedVoice = false
+      authDialogOpen = false
+      stripTitipSuara()
+      open('compose')
+    } else {
+      pendingSharedVoice = false
+      stripTitipSuara()
+      void import('./features/posts/voice').then((v) => v.clearSharedVoice()).catch(() => {})
+      navigate('/login')
+    }
+  })
   function startOffering(id=''){
     const eligible=communities.filter(c=>c.publication==='local'&&memberships.some(m=>m.community_id===c.id))
     const room=id?eligible.find(c=>c.id===id):eligible.find(c=>c.visibility==='public')??eligible[0]
@@ -675,6 +707,7 @@
       {wiki}
       {nextCursor}
       {loading}
+      {search}
       bind:tab
       onOpen={open}
       onStartOffering={startOffering}

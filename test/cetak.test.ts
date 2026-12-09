@@ -128,7 +128,68 @@ test('public book routes: visitors only, public communities only, downloads carr
 test('visitors get public books from the edge cache; a signed-in reader never does', () => {
   const id = '0f8fad5b-d9cb-469f-a165-70867728950e'
   assert.equal(publicCacheTtl(new Request('https://cetak.example/v1/cetak/kamus/' + id)), 60)
+  assert.equal(publicCacheTtl(new Request('https://cetak.example/v1/cetak/kamus/' + id + '?bebas_nc=1')), 60)
   assert.equal(publicCacheTtl(new Request('https://cetak.example/v1/cetak/cerita/' + id + '?unduh=yaml')), 60)
   assert.equal(publicCacheTtl(new Request('https://cetak.example/v1/cetak/kamus/' + id, { headers: { authorization: 'Bearer x' } })), null)
   assert.equal(publicCacheTtl(new Request('https://cetak.example/v1/cetak/lain/' + id)), null)
+})
+
+test('bebas_nc=1 strips CC BY-NC and unlicenced seed words, preserves CC BY 4.0 and community words, and keeps sensitive/private rows out', async () => {
+  const s = new Etnos(':memory:', 'https://cetak.example')
+  try {
+    const owner = s.provision('did:web:o.example', 'Pemilik uji')
+    const b = s.provision('did:web:b.example', 'Budi uji')
+    const c = s.provision('did:web:c.example', 'Citra uji')
+    const open = s.createCommunity(owner.actor.id, 'Kampung Bahasa Uji', 'Ruang uji', 'public', true)
+    const closed = s.createCommunity(owner.actor.id, 'Ruang Tertutup Uji', 'Tertutup', 'hidden-private')
+    for (const m of [b, c]) s.setMember(owner.actor.id, open.id, m.actor.id, true)
+    const now = s.clock()
+    const addChecked = (communityId: string, id: string, lemma: string, gloss: string, source: string, licence: string, sensitive = 0) => {
+      const claimId = 'claim-' + id
+      s.run("INSERT INTO claims(id,community_id,kind,subject,statement,evidence,proposer_id,state,created,settled) VALUES(?,?,?,?,?,?,?,?,?,?)",
+        claimId, communityId, 'word', lemma, `"${lemma}" artinya "${gloss}".`, '[]', owner.actor.id, 'checked', now, now)
+      s.run("INSERT INTO kamus_entries(id,community_id,lemma,norm,gloss,pos,context,source,licence,page,state,claim_id,uses,speakers,examples,created,updated,sensitive) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        id, communityId, lemma, lemma.toLowerCase(), gloss, 'kata benda', 'Alam', source, licence, null, 'proposed', claimId, 1, 1, '[]', now, now, sensitive)
+    }
+    addChecked(open.id, 'e-nc', 'ugee', 'ubi jalar', 'seed:steltenpool1969', 'CC BY-NC 3.0')
+    addChecked(open.id, 'e-nol', 'nokouji', 'tanpa lisensi', 'seed:unknown', '')
+    addChecked(open.id, 'e-ccby', 'uwo', 'air', 'seed:tng', 'CC BY 4.0')
+    addChecked(open.id, 'e-room', 'tugi', 'jagung', 'room', '')
+    addChecked(open.id, 'e-concept', 'emoge', 'makan', 'concept', '')
+    addChecked(open.id, 'e-sens', 'rahasia', 'kata dijaga', 'room', '', 1)
+    addChecked(closed.id, 'e-priv', 'tertutup', 'kata privat', 'room', '')
+
+    const handle = api(s)
+    const get = (path: string) => handle(new Request('https://cetak.example' + path))
+
+    // Default keeps CC BY-NC rows and marks the book nonCommercial, while still omitting sensitive words.
+    const full = (await (await get('/v1/cetak/kamus/' + open.id)).json()) as Book
+    const fullHeads = full.chapters.flatMap((ch) => ch.blocks).map((bk) => bk.kind === 'entry' ? bk.head : '')
+    assert.deepEqual(fullHeads, ['emoge', 'nokouji', 'tugi', 'ugee', 'uwo'])
+    assert.equal(full.nonCommercial, true)
+    assert.ok(!JSON.stringify(full).includes('rahasia'))
+
+    // ?bebas_nc=1 strips CC BY-NC and unlicenced seeds, keeps CC BY 4.0 + community-checked rows (room/concept), sets nonCommercial=false.
+    const paid = (await (await get('/v1/cetak/kamus/' + open.id + '?bebas_nc=1')).json()) as Book
+    const paidHeads = paid.chapters.flatMap((ch) => ch.blocks).map((bk) => bk.kind === 'entry' ? bk.head : '')
+    assert.deepEqual(paidHeads, ['emoge', 'tugi', 'uwo'])
+    assert.equal(paid.nonCommercial, false)
+    assert.deepEqual(paid.licences, ['CC BY 4.0'])
+    assert.ok(paid.notes.some((n) => n.includes('Tanpa sumber non-komersial') || n.includes('tanpa sumber non-komersial')))
+    assert.ok(!JSON.stringify(paid).includes('ugee'))
+    assert.ok(!JSON.stringify(paid).includes('nokouji'))
+    assert.ok(!JSON.stringify(paid).includes('rahasia'))
+
+    // YAML and JSON takeout carry the same bebas_nc filter.
+    const yamlRes = await get('/v1/cetak/kamus/' + open.id + '?unduh=yaml&bebas_nc=1')
+    assert.equal(yamlRes.status, 200)
+    const yamlText = await yamlRes.text()
+    assert.ok(!yamlText.includes('ugee') && !yamlText.includes('nokouji') && !yamlText.includes('rahasia'))
+    assert.ok(yamlText.includes('uwo') && yamlText.includes('tugi') && yamlText.includes('emoge'))
+    const parsed = parse(yamlText) as { book: Book }
+    assert.equal(parsed.book.nonCommercial, false)
+
+    // Private community still returns 404 even with bebas_nc=1.
+    assert.equal((await get('/v1/cetak/kamus/' + closed.id + '?bebas_nc=1')).status, 404)
+  } finally { s.close() }
 })

@@ -2,7 +2,7 @@
   import '../../styles/screens/community.css'
   // The page of one community (/communities/:id): its header, the Kamus or Periksa notice and the tabs. The shell
   // (App.svelte) loads the community's posts with the feed and opens the dialogs.
-  import { BookOpen, ChevronRight, Flag, Globe, LockKeyhole, MessageCircle, Plus, ShieldCheck } from '@lucide/svelte'
+  import { BookOpen, ChevronRight, Flag, Globe, LockKeyhole, MessageCircle, Plus, Printer, ShieldCheck } from '@lucide/svelte'
   import { Button } from '$lib/components/ui/button/index.js'
   import { Badge } from '$lib/components/ui/badge/index.js'
   import * as Card from '$lib/components/ui/card/index.js'
@@ -31,6 +31,7 @@
     wiki,
     nextCursor,
     loading,
+    search = '',
     tab = $bindable(),
     onOpen,
     onStartOffering,
@@ -45,6 +46,7 @@
     wiki: WikiPage[]
     nextCursor: string | null
     loading: boolean
+    search?: string
     tab: string
     onOpen: (kind: DialogKind, id?: string, preset?: DialogPreset) => void
     onStartOffering: (id?: string) => void
@@ -54,6 +56,8 @@
   const isMember = (id: string) => memberships.some((m) => m.community_id === id)
   const isSteward = (id: string) => memberships.some((m) => m.community_id === id && ['owner', 'moderator'].includes(m.role))
   const currentMembership = $derived(community ? memberships.find((m) => m.community_id === community.id) : undefined)
+  const publishedWiki = $derived(community ? wiki.filter((p) => p.community_id === community.id && !!p.revision_id && !p.draft) : [])
+  const kamusQuery = $derived(new URLSearchParams(search).get('q') ?? '')
   // The report dialog loads the first time it opens, then stays mounted so it can close gently.
   let reportCommunity = $state(false),
     reportUsed = $state(false)
@@ -158,7 +162,7 @@
       </Tabs.List>
     </div>
     <Tabs.Content value={tab}>
-      {#if tab==='kelola' && (isSteward(community.id) || auth.steward)}{#await import('./CommunityKelola.svelte')}<ContentSkeleton />{:then module}<module.default {community} steward={isSteward(community.id)} onSettings={() => onOpen('manage', community!.id)} />{/await}{:else if tab==='events'}{#await import('../events/CommunityEvents.svelte') then module}<module.default communityId={community.id} member={isMember(community.id)} onCreate={() => onOpen('compose', community!.id, { kind: 'event' })}/>{/await}{:else if tab==='kamus'}{#await import('../kamus/KamusTab.svelte') then module}<module.default communityId={community.id} title={community.title} steward={isSteward(community.id)} operator={auth.steward} member={isMember(community.id)} visibility={community.visibility} onChanged={() => { communityUi.kamusStarted[community.id] = true; communityUi.periksaTick++ }}/>{/await}{:else if tab==='offers'}{#await import('./OfferingCatalog.svelte') then module}<module.default {auth} {communities} {memberships} communityId={community.id} compact onCreate={()=>onStartOffering(community.id)}/>{/await}{:else if tab === 'voices'}{#await import('../explore/EngagementPage.svelte') then module}<module.default
+      {#if tab==='kelola' && (isSteward(community.id) || auth.steward)}{#await import('./CommunityKelola.svelte')}<ContentSkeleton />{:then module}<module.default {community} steward={isSteward(community.id)} onSettings={() => onOpen('manage', community!.id)} />{/await}{:else if tab==='events'}{#await import('../events/CommunityEvents.svelte') then module}<module.default communityId={community.id} member={isMember(community.id)} onCreate={() => onOpen('compose', community!.id, { kind: 'event' })}/>{/await}{:else if tab==='kamus'}{#await import('../kamus/KamusTab.svelte') then module}<module.default communityId={community.id} title={community.title} steward={isSteward(community.id)} operator={auth.steward} member={isMember(community.id)} visibility={community.visibility} publication={community.publication} initialQuery={kamusQuery} onChanged={() => { communityUi.kamusStarted[community.id] = true; communityUi.periksaTick++ }}/>{/await}{:else if tab==='offers'}{#await import('./OfferingCatalog.svelte') then module}<module.default {auth} {communities} {memberships} communityId={community.id} compact onCreate={()=>onStartOffering(community.id)}/>{/await}{:else if tab === 'voices'}{#await import('../explore/EngagementPage.svelte') then module}<module.default
             {auth}
             communityId={community.id}
             onAsk={() => onOpen('compose', community.id, { kind: 'poll' })}
@@ -187,14 +191,23 @@
               class="cx-list-row"
             >
               <BookOpen size={18} />{p.title}<ChevronRight size={15} />
-            </a>{/each}{#if isSteward(community.id) && community.visibility === 'public'}<Button
-              class="cx-button small"
-              onclick={() => onOpen('wiki', community.id)}
-              type="button"
-              variant="outline"
-            >
-              <Plus size={14} />{m.community_new_page()}
-            </Button>{/if}
+            </a>{/each}{#if community.visibility === 'public' && (isSteward(community.id) || publishedWiki.length > 0)}<div class="cx-actions">
+              {#if isSteward(community.id)}<Button
+                class="cx-button small"
+                onclick={() => onOpen('wiki', community.id)}
+                type="button"
+                variant="outline"
+              >
+                <Plus size={14} />{m.community_new_page()}
+              </Button>{/if}
+              {#if publishedWiki.length > 0}<Button
+                size="sm"
+                variant="outline"
+                href={'/cetak/cerita/' + encodeURIComponent(community.id)}
+              >
+                <Printer size={14} aria-hidden="true" />{m.community_print_stories()}
+              </Button>{/if}
+            </div>{/if}
         </Card.Root>{#await import('../knowledge/KurasiPanel.svelte') then module}<module.default communityId={community.id} visibility={community.visibility} actorId={auth.actor?.id ?? ''} member={isMember(community.id)} steward={isSteward(community.id)} onProposed={() => communityUi.periksaTick++} />{/await}{:else}{#if tab === 'media'}{#await import('../knowledge/viewer/CapturePanel.svelte') then module}<module.default communityId={community.id} visibility={community.visibility} member={isMember(community.id)} />{/await}{/if}{#each posts.filter((p) => tab !== 'media' || p.media?.length || p.voice?.length || videoEmbed(p.content?.url ?? '') || directVideo(p.content?.url ?? '')) as p}<PostCard
             post={p}
             {community}
