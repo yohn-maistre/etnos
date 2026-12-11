@@ -1,6 +1,6 @@
 /** Public sharing projection. Callers provide anonymous, bounded reads only. */
 export type Share = {title:string;description:string;path:string;image:string;imageAlt:string;type:'website'|'article';index:boolean;article?:{title:string;text:string;citations:string[];updated:number;reviewed:boolean}}
-const description='Media sosial, berita dan pengetahuan kolektif.'
+const description='Media sosial, kabar dan pengetahuan bersama.'
 export const defaultShare=():Share=>({title:'etnos',description,path:'/',image:'/share/default.jpg',imageAlt:'etnos. '+description,type:'website',index:false})
 export function previewText(value:unknown,max=240){return String(value??'').replace(/!\[[^\]]*\]\([^)]*\)/g,' ').replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').replace(/<[^>]*>/g,' ').replace(/[#*_`~>|]/g,'').replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim().slice(0,max)}
 const uuid=/^[a-f0-9-]{36}$/

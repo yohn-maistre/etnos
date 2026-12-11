@@ -35,6 +35,7 @@ function mapPanel(lit) {
 
 const INK = '#151515', ACCENT = '#6b2550'
 const css = `
+@font-face{font-family:Serif;src:url(${font('public/fonts/GeistSerif-Regular.woff2')}) format('woff2')}
 @font-face{font-family:Sans;src:url(${font('node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2')}) format('woff2');font-weight:100 900}
 *{box-sizing:border-box;margin:0}
 body{width:1200px;height:630px;overflow:hidden;background:#f3f1ea;color:${INK};font-family:Sans;-webkit-font-smoothing:antialiased}
@@ -56,22 +57,28 @@ p{margin-top:24px;font-size:26px;line-height:1.36;color:#4a4842;max-width:27ch;t
 function cover(c) {
   const [src, place] = art[c.cover]
   return `<!doctype html><meta charset="utf-8"><style>${css}
-  .bleed{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:${c.pos ?? '50% 55%'}}
-  .veil{position:absolute;inset:0;background:linear-gradient(180deg,rgba(243,241,234,.82) 0,rgba(243,241,234,0) 34%,rgba(0,0,0,0) 70%,rgba(10,10,10,.42) 100%)}
-  .cap{position:absolute;left:64px;bottom:40px;font-size:18px;color:#f3f1ea}.cap b{font-weight:640}
+  .bleed{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:${c.pos ?? '50% 45%'}}
+  .veil{position:absolute;inset:0;background:linear-gradient(90deg,rgba(243,241,234,.9) 0,rgba(243,241,234,.72) 34%,rgba(243,241,234,0) 64%)}
+  .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,10,10,0) 70%,rgba(10,10,10,.5) 100%)}
+  .big{position:absolute;left:58px;top:50px;height:178px;color:${INK}}.big svg{height:178px;width:auto;display:block}
+  .lede{position:absolute;left:66px;top:262px;max-width:600px}
+  .lede h1{font-family:Serif;font-weight:400;font-size:46px;line-height:1.08;letter-spacing:-.02em}
+  .lede p{margin-top:12px;font-size:23px;line-height:1.35;color:#3d3b36;max-width:none}
+  .cap{position:absolute;left:66px;bottom:38px;font-size:18px;color:#f3f1ea}.cap b{font-weight:640}
   .cap span{margin-left:14px;opacity:.85}</style>
-  <img class="bleed" src="${src}"><div class="veil"></div>
-  <div class="top"><div class="mark">${wordmark}</div>${c.kicker ? `<div class="kicker">${c.kicker}</div>` : ''}</div>
+  <img class="bleed" src="${src}"><div class="veil"></div><div class="shade"></div>
+  <div class="big">${wordmark}</div>
+  <div class="lede"><h1>${c.title}</h1><p>${c.text}</p></div>
   <div class="cap"><b>etnos.space</b><span>Ilustrasi · ${place}</span></div>`
 }
 function page(c) {
-  if (c.cover && !c.title) return cover(c)
+  if (c.cover && c.hero) return cover(c)
   if (c.cover) return riso(c)
   const art = c.word ? `<div class="word"><b>${c.word[0]}</b><span>${c.word[1]}</span></div>` : `<div class="art">${mapPanel(c.region)}</div>`
   return `<!doctype html><meta charset="utf-8"><style>${css}</style>
   <div class="top"><div class="mark">${wordmark}</div><div class="kicker">${c.kicker ?? 'Tanah Papua'}</div></div><div class="rule a"></div>
   ${art}<div class="copy"><h1>${c.title}</h1>${c.text ? `<p>${c.text}</p>` : ''}</div>
-  <div class="rule b"></div><div class="foot"><b>etnos.space</b><span>${c.foot ?? 'Media sosial, berita dan pengetahuan kolektif'}</span></div>`
+  <div class="rule b"></div><div class="foot"><b>etnos.space</b><span>${c.foot ?? 'Media sosial, kabar dan pengetahuan bersama'}</span></div>`
 }
 
 function riso(c) {
@@ -89,7 +96,7 @@ function riso(c) {
 const regionText = 'Baca kabar dan halaman tentang wilayah ini.'
 const names = { meepago: 'Mee Pago', 'la-pago': 'La Pago', 'ha-anim': 'Ha Anim', 'mamta-tabi': 'Mamta (Tabi)', saireri: 'Saireri', domberai: 'Domberai', bomberai: 'Bomberai' }
 const cards = [
-  { file: 'default', cover: 'tigi' },
+  { file: 'default', cover: 'tigi', hero: true, title: 'Ruang digital Tanah Papua', text: 'Media sosial, kabar dan pengetahuan bersama.' },
   { file: 'explore', kicker: 'Jelajah', title: 'Jelajah', text: 'Lihat apa yang sedang dibicarakan orang Papua hari ini.' },
   { file: 'news', kicker: 'Kabar', title: 'Kabar', text: 'Kabar terbaru dari Papua beserta sumber aslinya.' },
   { file: 'communities', kicker: 'Komunitas', title: 'Komunitas', text: 'Cari komunitas yang cocok, lalu ikut berdiskusi.' },
