@@ -63,10 +63,10 @@ function cover(c) {
   .bleed{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:${c.pos ?? '50% 45%'}}
   .veil{position:absolute;inset:0;background:linear-gradient(90deg,rgba(243,241,234,.94) 0,rgba(243,241,234,.82) 46%,rgba(243,241,234,0) 80%)}
   .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,10,10,0) 70%,rgba(10,10,10,.5) 100%)}
-  .big{position:absolute;left:44px;top:26px;height:330px;color:${INK}}.big svg{height:330px;width:auto;display:block}
-  .lede{position:absolute;left:62px;top:384px;width:566px}
-  .lede h1{font-family:Serif;font-weight:400;font-size:54px;line-height:1.02;letter-spacing:-.025em;text-wrap:balance}
-  .lede p{margin-top:10px;font-size:33px;line-height:1.25;color:#2f2d29;max-width:none;text-wrap:balance}
+  .big{position:absolute;left:52px;top:40px;height:268px;color:${INK}}.big svg{height:268px;width:auto;display:block}
+  .lede{position:absolute;left:64px;top:336px;width:600px}
+  .lede h1{font-family:Serif;font-weight:400;font-size:56px;line-height:1.02;letter-spacing:-.025em;text-wrap:balance}
+  .lede p{margin-top:12px;font-size:30px;line-height:1.25;color:#2f2d29;max-width:none;text-wrap:balance}
   .cap{position:absolute;left:66px;bottom:38px;font-size:18px;color:#f3f1ea}.cap b{font-weight:640}
   .cap span{margin-left:14px;opacity:.85}</style>
   <img class="bleed" src="${src}"><div class="veil"></div><div class="shade"></div>
