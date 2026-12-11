@@ -144,14 +144,11 @@
         ]
       : [],
   )
+  // Quiet links above the main button, the same for visitors and members (owner, 11 December 2026).
   const secondary = $derived<NavItem[]>([
     { href: '/aksara', label: m.shell_nav_librarian(), icon: Sparkle, tone: 'plum' },
-    ...(auth.actor
-      ? []
-      : [
-          { href: '/preferences', label: m.shell_nav_settings(), icon: Settings2 },
-          { href: '/tentang', label: m.shell_nav_about(), icon: Info },
-        ]),
+    { href: '/preferences', label: m.shell_nav_settings(), icon: Settings2 },
+    { href: '/tentang', label: m.shell_nav_about(), icon: Info },
   ])
   function active(href: string) {
     return href === '/'
@@ -246,20 +243,24 @@
       </Sidebar.Menu>
     </Sidebar.Group>
     {#if personal.length}
-      <Sidebar.Group class="sidebar-personal-group">
-        <span class="sidebar-section-label">{m.shell_section_personal()}</span>
+      <Sidebar.Group class="sidebar-personal-group" aria-label={m.shell_section_personal()}>
         <Sidebar.Menu>
           {#each personal as item (item.href)}{@render navItem(item)}{/each}
         </Sidebar.Menu>
       </Sidebar.Group>
     {/if}
-    <Sidebar.Group class="sidebar-secondary-group">
-      <Sidebar.Menu class="nav-secondary">
-        {#each secondary as item (item.href)}{@render navItem(item)}{/each}
-      </Sidebar.Menu>
-    </Sidebar.Group>
   </Sidebar.Content>
   <Sidebar.Footer class="sidebar-foot-anchor">
+    <nav class="sidebar-quiet-links" aria-label={m.shell_more_links()}>
+      {#each secondary as item (item.href)}<a
+          href={item.href}
+          class:active={active(item.href)}
+          class:plum={item.tone === 'plum'}
+          aria-current={active(item.href) ? 'page' : undefined}
+          title={item.label}
+          onclick={() => sidebar.setOpenMobile(false)}><item.icon size={14} aria-hidden="true" /><span>{item.label}</span></a
+        >{/each}
+    </nav>
     {#if auth.actor}
       <div class="sidebar-compose-wrap">
         <Button class="w-full sidebar-compose" aria-label={m.shell_post()} title={m.shell_post()} onclick={compose}>

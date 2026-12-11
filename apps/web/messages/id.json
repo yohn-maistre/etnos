@@ -4011,5 +4011,6 @@
   "ic_unknown": "Tautan ini tidak dikenal, atau permintaannya sudah ditolak.",
   "si_label": "Nama tautan (pilihan)",
   "si_label_hint": "Misalnya nama komunitas",
-  "si_by": "dibuat {name}"
+  "si_by": "dibuat {name}",
+  "shell_more_links": "Tautan lain"
 }

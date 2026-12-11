@@ -4688,5 +4688,6 @@
   "ic_unknown": "This link is not known, or the request was declined.",
   "si_label": "Link name (optional)",
   "si_label_hint": "For example the community name",
-  "si_by": "made by {name}"
+  "si_by": "made by {name}",
+  "shell_more_links": "More links"
 }

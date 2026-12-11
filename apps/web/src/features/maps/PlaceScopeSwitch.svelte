@@ -243,6 +243,11 @@
     .feed-only .vs-text { display: block; line-height: 1.2; }
   }
   .view-switch :global(svg) { flex: none; color: var(--muted-foreground); }
+  /* The home feed picker reads as a control, not a heading: a quiet pill with room around it (owner, 11 December). */
+  .view-switch.feed-only { min-height: 36px; padding: 0 12px 0 14px; border: 1px solid var(--border); border-radius: 999px; background: var(--card); font-size: 14px; font-weight: 600; box-shadow: 0 1px 0 rgb(0 0 0 / 0.03); }
+  .view-switch.feed-only:hover { background: var(--muted); }
+  .view-switch.feed-only:focus-visible { border-radius: 999px; }
+  @media (max-width: 767px) { .view-switch.feed-only { margin-left: 10px; min-height: 34px; } .feed-only .vs-text strong { font-size: 14px; } }
   .view-switch:focus-visible { outline: 2px solid var(--foreground); outline-offset: 2px; border-radius: 6px; }
   :global(.place-scope-dialog) { max-width: 460px; max-height: 92dvh; overflow: auto; gap: 14px; }
   .view-label { display: block; margin-bottom: 7px; font-size: 12px; font-weight: 600; color: var(--muted-foreground); }
