@@ -19,7 +19,7 @@ export class Forum {
   const input:unknown[]=[community,text,b.parentId??null,b.mandateId??null,b.content??{},b.mediaIds??[],b.contextIds??[],...(b.voiceIds!==undefined?[['voice',b.voiceIds]]:[])]
   if(b.agentMention!==undefined){
    const mention=b.agentMention as Record<string,unknown>
-   if(s.actor(actor).kind!=='human'||!key||!mention||typeof mention!=='object'||Array.isArray(mention)||Object.keys(mention).some(k=>!['actorId','choiceKey'].includes(k))||typeof mention.actorId!=='string'||mention.actorId.length>100||typeof mention.choiceKey!=='string'||!/^[a-f0-9]{64}$/.test(mention.choiceKey))throw new Fault(400,'Choose one available Aksara identity for this question')
+   if(s.actor(actor).kind!=='human'||!key||!mention||typeof mention!=='object'||Array.isArray(mention)||Object.keys(mention).some(k=>!['actorId','choiceKey','implicit'].includes(k))||(mention.implicit!==undefined&&typeof mention.implicit!=='boolean')||typeof mention.actorId!=='string'||mention.actorId.length>100||typeof mention.choiceKey!=='string'||!/^[a-f0-9]{64}$/.test(mention.choiceKey))throw new Fault(400,'Choose one available Aksara identity for this question')
    // Preserve historical request digests when no explicit agent request exists.
    input.push(['agent-reply',mention.actorId,mention.choiceKey])
   }

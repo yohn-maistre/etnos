@@ -133,6 +133,7 @@
           initialCommunity={community.id}
           parentId={target?.id ?? post.id}
           replyingTo={target?.author.name}
+          askAgent={(target ?? post).author.kind === 'agent' ? (target ?? post).author.id : undefined}
           onCancelReply={() => (target = null)}
           compact
           onPosted={async () => {

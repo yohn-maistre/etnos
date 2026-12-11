@@ -75,9 +75,13 @@ export class Resident{
    const route=this.routing.resolve(mention.actorId,communityId),config=route.config
    if(route.choiceKey!==mention.choiceKey)throw new Fault(409,'Pilihan Aksara berubah. Pilih kembali sebelum mengirim.')
    const question=this.questions.snapshot(actorId,post.id)
-   if(s.get<{n:number}>('SELECT count(*) n FROM resident_jobs WHERE requester_id=? AND created>?',actorId,s.clock()-86400000)!.n>=3)throw new Fault(429,'Batas tiga pertanyaan Aksara per orang per hari tercapai.')
-   if(s.get<{n:number}>('SELECT count(*) n FROM resident_jobs WHERE agent_id=? AND created>?',config.agent_id,s.clock()-86400000)!.n>=config.daily_limit)throw new Fault(429,'Anggaran tugas Aksara hari ini sudah terpakai. Kirim tanpa meminta balasan atau coba nanti.')
-   if(s.get("SELECT 1 FROM resident_jobs WHERE agent_id=? AND state IN ('queued','running')",config.agent_id))throw new Fault(409,'Aksara masih mengerjakan pertanyaan lain. Coba lagi sebentar.')
+   // A reply under an Aksara post asks implicitly; when a budget is spent it stays a plain reply.
+   const implicit=(b.agentMention as {implicit?:unknown}).implicit===true&&typeof b.parentId==='string'
+   const day=s.clock()-86400000,limit=s.get<{n:number}>('SELECT count(*) n FROM resident_jobs WHERE requester_id=? AND created>?',actorId,day)!.n>=3?'Batas tiga pertanyaan Aksara per orang per hari tercapai.'
+    :s.get<{n:number}>('SELECT count(*) n FROM resident_jobs WHERE agent_id=? AND created>?',config.agent_id,day)!.n>=config.daily_limit?'Anggaran tugas Aksara hari ini sudah terpakai. Kirim tanpa meminta balasan atau coba nanti.'
+    // Questions wait their turn; the alarm runs queued jobs one after another.
+    :s.get<{n:number}>("SELECT count(*) n FROM resident_jobs WHERE agent_id=? AND work_kind='thread-reply' AND state IN ('queued','running')",config.agent_id)!.n>=5?'Antrean pertanyaan untuk Aksara sedang penuh. Coba lagi sebentar.':''
+   if(limit){if(implicit)return post;throw new Fault(429,limit)}
    const id=randomUUID(),now=s.clock()
    // work_kind is the canonical effect; legacy skill retains persisted CHECK compatibility.
    s.run("INSERT INTO resident_jobs(id,community_id,agent_id,operator_id,config_revision,skill,request_key,state,generation,checkpoint,evidence,created,updated,trigger_post_id,requester_id,work_kind) VALUES(?,?,?,?,?,'source-digest',?,'queued',0,'question-queued','[]',?,?,?,?,'thread-reply')",id,communityId,config.agent_id,config.operator_id,config.revision,hash({actorId,postId:post.id,requestKey:b.requestKey}),now,now,post.id,actorId)

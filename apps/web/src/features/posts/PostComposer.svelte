@@ -93,6 +93,7 @@
     initialCommunity,
     parentId,
     replyingTo,
+    askAgent,
     onCancelReply,
     onPosted,
     onStateChange,
@@ -106,6 +107,8 @@
     initialCommunity: string
     parentId?: string
     replyingTo?: string
+    /** Aksara identity that wrote the post being replied to; a reply to it asks it by default. */
+    askAgent?: string
     onCancelReply?: () => void
     onPosted: (post: Post) => void | Promise<void>
     onStateChange?: (state: {
@@ -251,7 +254,8 @@
   let mentionChoices = $state<ResidentChoice[]>([]),
     mentionLoading = $state(false),
     mentionError = $state(''),
-    selectedMention = $state<(ResidentChoice & { communityId: string }) | null>(null)
+    selectedMention = $state<(ResidentChoice & { communityId: string; implicit?: boolean }) | null>(null),
+    implicitDeclined = $state(false)
   const mentionEligible = $derived(
     destination?.visibility === 'public' &&
       destination?.publication === 'local' &&
@@ -284,8 +288,23 @@
     return () => controller.abort()
   })
   $effect(() => {
-    if (selectedMention && (!mentionEligible || selectedMention.communityId !== communityId || !text.includes('](/people/' + selectedMention.actor.id + ')')))
+    if (
+      selectedMention &&
+      (!mentionEligible ||
+        selectedMention.communityId !== communityId ||
+        (!selectedMention.implicit && !text.includes('](/people/' + selectedMention.actor.id + ')')))
+    )
       selectedMention = null
+  })
+  // A reply under an Aksara post is a question to that Aksara unless the person turns it off.
+  $effect(() => {
+    if (!askAgent || selectedMention || implicitDeclined || !parentId) return
+    const choice = mentionChoices.find((c) => c.actor.id === askAgent && c.available && c.choiceKey)
+    if (choice) selectedMention = { ...choice, communityId, implicit: true }
+  })
+  $effect(() => {
+    void askAgent
+    implicitDeclined = false
   })
 
   const continuationsOverLimit = $derived(continuations.some((part) => part.text.length > textLimit))
@@ -516,7 +535,7 @@
               ...(voiceIds.length ? { voiceIds } : {}),
               content,
               ...(selectedMention
-                ? { agentMention: { actorId: selectedMention.actor.id, choiceKey: selectedMention.choiceKey } }
+                ? { agentMention: { actorId: selectedMention.actor.id, choiceKey: selectedMention.choiceKey, ...(selectedMention.implicit ? { implicit: true } : {}) } }
                 : {}),
               ...(tentangOn && tentangTags.length ? { tentang: tentangTags.map((t) => t.slug) } : {}),
               ...(kamusOn && kind !== 'offering' && !selectedMention && artinya.trim()
@@ -588,6 +607,12 @@
       }
 
       const ask = !parentId && kind !== 'offering' && destination?.visibility === 'public'
+      if (parentId && rootPost && selectedMention)
+        try {
+          sessionStorage.setItem('etnos.asked.' + rootPost.id, '1')
+        } catch {
+          /* Optional: only decides whether this tab follows an Aksara request. */
+        }
       pendingThread = null
       tentangTags = []
       showTentang = false
@@ -892,7 +917,10 @@
               disabled={busy || pending}
               aria-label={m.composer_send_without_aksara()}
               title={m.composer_send_without_aksara()}
-              onclick={() => (selectedMention = null)}><X size={16} /></button
+              onclick={() => {
+                if (selectedMention?.implicit) implicitDeclined = true
+                selectedMention = null
+              }}><X size={16} /></button
             >
           </div>{/if}
 

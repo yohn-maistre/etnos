@@ -46,7 +46,7 @@ test('invalid private, warning, agent and stale-choice requests cannot leave a p
   for(const body of [{...f.body(),communityId:f.hidden.id},{...f.body(),content:{warning:'Do not send to an assistant'}},{...f.body(),agentMention:{actorId:f.a.agent_id,choiceKey:'0'.repeat(64)}}]){const response=await f.call('/v1/posts',body);assert.ok(response.status>=400);assert.equal(f.s.all('SELECT id FROM posts').length,n);assert.equal(f.s.all('SELECT id FROM resident_jobs').length,0)}
   assert.equal((await f.call('/v1/resident/choices?community='+f.hidden.id,undefined,f.owner.token)).status,404)
   assert.throws(()=>f.r.createMentionPost(f.a.agent_id,f.body()),/human/i)
-  const pending=f.r.createMentionPost(f.person.actor.id,f.body()),sameAgent=f.body('A second question while this identity is busy');assert.equal((await f.call('/v1/posts',sameAgent)).status,409);assert.equal(f.s.all('SELECT id FROM posts').length,n+1);assert.ok(pending.id)
+  const pending=f.r.createMentionPost(f.person.actor.id,f.body()),sameAgent=f.body('A second question while this identity is busy');assert.equal((await f.call('/v1/posts',sameAgent)).status,200);assert.equal(f.s.all('SELECT id FROM posts').length,n+2);assert.equal(f.s.all("SELECT id FROM resident_jobs WHERE state='queued'").length,2);assert.ok(pending.id)
  }finally{f.s.close()}
 })
 test('question edits, requester removal, source withdrawal and destination shutdown fence an in-flight reply',async()=>{
@@ -97,5 +97,14 @@ test('one real sitewide identity can answer in an explicitly admitted destinatio
   const p=f.r.createMentionPost(f.person.actor.id,{...f.body(),communityId:target.id,agentMention:{actorId:choice.actor.id,choiceKey:choice.choiceKey}}),id=f.s.get<{job_id:string}>('SELECT job_id FROM resident_job_inputs WHERE target_post_id=?',p.id)!.job_id
   assert.equal((await f.r.run(id)).state,'succeeded');assert.equal(received!.community,target.title);assert.equal(received!.work.communityId,target.id);assert.equal(received!.evidence[0].title,'Public reference');assert.equal(f.s.get<{parent_id:string;community_id:string}>('SELECT parent_id,community_id FROM posts WHERE author_id=?',f.a.agent_id)!.parent_id,p.id)
   f.r.routing.setDestination(f.owner.actor.id,{agentId:f.a.agent_id,communityId:target.id,enabled:false,revision:1,requestKey:randomUUID()});assert.equal(f.r.routing.choices(f.person.actor.id,target.id)[0].available,false)
+ }finally{f.s.close()}
+})
+test('a reply that implicitly asks Aksara degrades to a plain reply when a question budget is spent',async()=>{
+ const f=await fixture();try{
+  const root=f.s.createPost(f.owner.actor.id,f.room.id,'Synthetic parent post'),ask=(text:string,implicit:boolean)=>f.call('/v1/posts',{...f.body(text),parentId:root.id,agentMention:{...f.body().agentMention,implicit}})
+  for(const n of [1,2,3])assert.equal((await ask('Question '+n,true)).status,200)
+  assert.equal(f.s.all('SELECT id FROM resident_jobs').length,3)
+  const plain=await ask('A fourth reply after the budget',true);assert.equal(plain.status,200);const post=await plain.json() as {id:string};assert.equal(f.s.get<{parent_id:string}>('SELECT parent_id FROM posts WHERE id=?',post.id)!.parent_id,root.id);assert.equal(f.s.all('SELECT id FROM resident_jobs').length,3)
+  assert.equal((await ask('An explicit fifth question',false)).status,429)
  }finally{f.s.close()}
 })
