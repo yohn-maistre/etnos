@@ -15,14 +15,20 @@ const pages:Record<string,[string,string]>={
  '/voices':['Suara komunitas · etnos','Pertanyaan, jajak pendapat dan tindak lanjut komunitas.'],'/work':['Kerja publik · etnos','Karya, laporan dan tindak lanjut yang disponsori.'],'/board':['Lajur · etnos','Jelajahi percakapan dalam beberapa linimasa.'],
  '/aksara':['Aksara · etnos','Pustakawan AI di etnos. Lihat apa yang ditulisnya hari ini, lengkap dengan sumbernya.'],
  '/jadwal':['Aksara · etnos','Lihat jam berapa Aksara menulis setiap hari.'],
+ '/silsilah':['Silsilah · etnos','Sejarah marga dan keluarga di Tanah Papua yang dicatat bersama.'],
+ '/tentang':['Tentang ETNOS','Perangkat lunak terbuka untuk percakapan yang menjadi pengetahuan bersama, dimulai dari Tanah Papua.'],
+ '/gabung':['Undangan ke etnos','Buka tautan ini untuk membuat akun dan bergabung di etnos.'],
+ '/antrean':['Permintaan undangan · etnos','Lihat apakah permintaan undanganmu ke etnos sudah disetujui.'],
 }
 // Static preview cards made by apps/web/scripts/share-cards.mjs (1200 x 630).
-const sectionCard:Record<string,string>={'/explore':'explore','/news':'news','/communities':'communities','/groups':'communities','/wiki':'wiki','/wiki/data':'wiki','/wiki/peta':'wiki','/wiki/peta-kata':'wiki','/peta-kata':'wiki','/jadwal':'jadwal','/aksara':'jadwal'}
+const sectionCard:Record<string,string>={'/explore':'explore','/news':'news','/communities':'communities','/groups':'communities','/wiki':'wiki','/wiki/data':'wiki','/wiki/peta':'wiki','/wiki/peta-kata':'kamus','/peta-kata':'kamus','/jadwal':'jadwal','/aksara':'aksara','/silsilah':'silsilah','/tentang':'about','/gabung':'invite','/antrean':'invite'}
 const regionCards=new Set(['ha-anim','saireri','meepago','bomberai','la-pago','mamta-tabi','domberai'])
 const card=(name:string)=>'/share/'+name+'.jpg'
 function videoCover(raw:unknown){try{const u=new URL(String(raw));if(u.protocol!=='https:'||u.username||u.password||u.port)return null;let id='';if(['youtube.com','www.youtube.com','m.youtube.com'].includes(u.hostname))id=u.searchParams.get('v')||u.pathname.match(/^\/(?:shorts|embed)\/([\w-]{11})$/)?.[1]||'';if(u.hostname==='youtu.be')id=u.pathname.slice(1);if(/^[\w-]{11}$/.test(id))return '/v1/video-preview/youtube/'+id+'/image';if(['vimeo.com','www.vimeo.com'].includes(u.hostname)&&/^\/\d{6,12}$/.test(u.pathname))return '/v1/video-preview/vimeo'+u.pathname+'/image'}catch{}return null}
 export async function resolveShare(path:string,read:Read,news:(id:string)=>Promise<any>):Promise<Share>{
  const fallback=defaultShare(),p=path.replace(/\/$/,'')||'/',route=p.split('/').slice(1)
+ if(route[0]==='gabung'||route[0]==='antrean'){const q=pages['/'+route[0]];return {...fallback,title:q[0],description:q[1],path:'/'+route[0],image:card('invite'),index:false}}
+ if(route[0]==='cetak')return {...fallback,title:'Cetak · etnos',description:'Halaman etnos yang siap dicetak dan dibagikan.',path:p,image:card('cetak'),index:false}
  if(pages[p])return {...fallback,title:pages[p][0],description:pages[p][1],path:p,image:sectionCard[p]?card(sectionCard[p]):fallback.image,index:true}
  // A dataset record: anonymous reads see only seeded or accepted records that point to public things.
  if(route.length===3&&route[0]==='wiki'&&route[1]==='data'&&/^(ds-[a-f0-9]{20}|[a-f0-9-]{36})$/.test(route[2])){

@@ -68,3 +68,10 @@ test('a dataset record shares only when an anonymous reader can see it',async()=
   assert.equal((await resolveShare('/wiki/data',read,news)).title,'Katalog data · etnos')
  }finally{s.close()}
 })
+test('silsilah, tentang, invitation and Cetak links get their own preview card',async()=>{
+ const read=async()=>{throw Error('no read')},news=async()=>null
+ for(const [path,image] of [['/silsilah','/share/silsilah.jpg'],['/tentang','/share/about.jpg'],['/gabung','/share/invite.jpg'],['/antrean/abc','/share/invite.jpg'],['/cetak/a/b','/share/cetak.jpg'],['/aksara','/share/aksara.jpg'],['/peta-kata','/share/kamus.jpg']]){
+  const card=await resolveShare(path,read,news);assert.equal(card.image,image,path);assert.notEqual(card.title,'etnos',path)
+ }
+ assert.equal((await resolveShare('/gabung',read,news)).index,false)
+})
