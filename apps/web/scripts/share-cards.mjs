@@ -11,9 +11,9 @@ const { chromium } = createRequire(import.meta.url)('playwright')
 const here = (p) => fileURLToPath(new URL('../' + p, import.meta.url))
 const atlas = JSON.parse(readFileSync(here('src/features/maps/papua-atlas.json'), 'utf8'))
 const wordmark = readFileSync(here('src/components/BrandWordmark.svelte'), 'utf8').match(/<svg[\s\S]*<\/svg>/)[0].replace(/class="[^"]*"|class:reveal=\{animate\}/g, '')
-// The full stop drawn as the mauve dot of the icon (public/branding/favicon.svg).
+// The square full stop in the icon's mauve (public/branding/favicon.svg).
 const DOT = '#b35fd9'
-const dotted = wordmark.replace(/<path d="M129 0V150H279V0Z" fill="var\(--brand\)"\/>/, `<circle cx="204" cy="84" r="84" fill="${DOT}"/>`)
+const dotted = wordmark.replace(/<path d="M129 0V150H279V0Z" fill="var\(--brand\)"\/>/, `<path d="M129 0V150H279V0Z" fill="${DOT}"/>`)
 const jpg = (p) => 'data:image/jpeg;base64,' + readFileSync(here(p)).toString('base64')
 const webp = (p) => 'data:image/webp;base64,' + readFileSync(here(p)).toString('base64')
 // AI illustrations from owner references (public/branding/artwork-manifest.json); the riso pair is their two-colour
