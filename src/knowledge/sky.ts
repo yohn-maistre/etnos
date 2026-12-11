@@ -20,6 +20,11 @@ export type SkySummary =
       tempC: number
       cloudCover: number
       isDay: boolean
+      /** Rain in the last hour, millimetres. */
+      precipMm: number
+      /** Wind at 10 m, km/h, and the compass bearing it blows from. */
+      windKmh: number
+      windFromDeg: number
       fetchedAt: number
     }
   | {
@@ -103,7 +108,13 @@ export function mapWmoCondition(weatherCode: number, cloudCover: number): SkyCon
 export function openMeteoUrl(place: SkyPlace): string {
   const lat = place.latitude.toFixed(4)
   const lon = place.longitude.toFixed(4)
-  return `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=weather_code,temperature_2m,cloud_cover,is_day&timezone=Asia%2FJayapura`
+  return `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=weather_code,temperature_2m,cloud_cover,is_day,precipitation,wind_speed_10m,wind_direction_10m&timezone=Asia%2FJayapura`
+}
+
+/** A finite number clamped to [min, max], or the fallback; Open-Meteo may omit optional fields. */
+function finiteOr(value: unknown, fallback: number, min: number, max: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback
+  return Math.round(Math.max(min, Math.min(max, value)) * 10) / 10
 }
 
 type CacheEntry = {
@@ -154,6 +165,9 @@ export class Sky {
           temperature_2m?: unknown
           cloud_cover?: unknown
           is_day?: unknown
+          precipitation?: unknown
+          wind_speed_10m?: unknown
+          wind_direction_10m?: unknown
         }
       }
       const cur = payload?.current
@@ -176,6 +190,9 @@ export class Sky {
         tempC: Math.round(cur.temperature_2m),
         cloudCover,
         isDay: cur.is_day === 1,
+        precipMm: finiteOr(cur.precipitation, 0, 0, 200),
+        windKmh: finiteOr(cur.wind_speed_10m, 0, 0, 300),
+        windFromDeg: finiteOr(cur.wind_direction_10m, 0, 0, 360),
         fetchedAt: now,
       }
       this.cache.set(place.key, { value, expiresAt: now + this.ttlMs })

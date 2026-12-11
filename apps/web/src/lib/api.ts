@@ -201,6 +201,9 @@ export type SkySummary =
       tempC: number
       cloudCover: number
       isDay: boolean
+      precipMm?: number
+      windKmh?: number
+      windFromDeg?: number
       fetchedAt: number
     }
   | {

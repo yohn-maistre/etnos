@@ -93,6 +93,35 @@ test('sky: caches per place for 30 minutes and refreshes after TTL', async () =>
   assert.equal(calls, 2)
 })
 
+test('sky: reads rain and wind, and falls back to calm when Open-Meteo omits them', async () => {
+  let payload: Record<string, unknown> = {
+    weather_code: 63,
+    temperature_2m: 22.1,
+    cloud_cover: 96,
+    is_day: 1,
+    precipitation: 3.46,
+    wind_speed_10m: 18.24,
+    wind_direction_10m: 250,
+  }
+  const sky = new Sky({ fetcher: async () => Response.json({ current: payload }), ttlMs: 0 })
+  const wet = await sky.read('la-pago')
+  assert.equal(wet.ok, true)
+  if (wet.ok) {
+    assert.equal(wet.condition, 'rain')
+    assert.equal(wet.precipMm, 3.5)
+    assert.equal(wet.windKmh, 18.2)
+    assert.equal(wet.windFromDeg, 250)
+  }
+  payload = { weather_code: 0, temperature_2m: 30, cloud_cover: 5, is_day: 1, precipitation: 'x', wind_speed_10m: -4 }
+  const calm = await sky.read('la-pago')
+  assert.equal(calm.ok, true)
+  if (calm.ok) {
+    assert.equal(calm.precipMm, 0)
+    assert.equal(calm.windKmh, 0)
+    assert.equal(calm.windFromDeg, 0)
+  }
+})
+
 test('sky: GET /v1/sky fails open with HTTP 200 when offline and forwards zero user headers', async () => {
   const seenHeaders: Record<string, string>[] = []
   const seenUrls: string[] = []

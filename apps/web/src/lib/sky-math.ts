@@ -132,3 +132,41 @@ export function visibleStars(
   }
   return { phase: phaseOf(sunAlt), sunAlt, placed }
 }
+
+/** Ecliptic longitude of the sun in degrees (same low-precision series as sunAltAz). */
+function sunLongitude(jd: number): number {
+  const n = jd - 2451545.0
+  const g = (357.528 + 0.9856003 * n) * RAD
+  return norm360(280.46 + 0.9856474 * n + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g))
+}
+
+/** Moon's ecliptic longitude and latitude in degrees: the leading terms of Meeus ch. 47,
+ *  good to about a degree, which is enough to place it in a decorative strip. */
+function moonEcliptic(jd: number): { lon: number; lat: number } {
+  const d = jd - 2451545.0
+  const L = 218.316 + 13.176396 * d
+  const M = (134.963 + 13.064993 * d) * RAD
+  const Ms = (357.529 + 0.98560028 * d) * RAD
+  const D = (297.85 + 12.190749 * d) * RAD
+  const F = (93.272 + 13.22935 * d) * RAD
+  const lon = L + 6.289 * Math.sin(M) + 1.274 * Math.sin(2 * D - M) + 0.658 * Math.sin(2 * D) - 0.186 * Math.sin(Ms)
+  const lat = 5.128 * Math.sin(F)
+  return { lon: norm360(lon), lat }
+}
+
+/** Moon's altitude and azimuth in degrees. */
+export function moonAltAz(jd: number, latitude: number, longitude: number): AltAz {
+  const { lon, lat } = moonEcliptic(jd)
+  const eps = (23.439 - 0.0000004 * (jd - 2451545.0)) * RAD
+  const l = lon * RAD,
+    b = lat * RAD
+  const ra = Math.atan2(Math.sin(l) * Math.cos(eps) - Math.tan(b) * Math.sin(eps), Math.cos(l)) / RAD
+  const dec = Math.asin(Math.sin(b) * Math.cos(eps) + Math.cos(b) * Math.sin(eps) * Math.sin(l)) / RAD
+  return altAz(jd, latitude, longitude, norm360(ra) / 15, dec)
+}
+
+/** Moon phase: lit fraction 0 (new) to 1 (full), and whether it is waxing. */
+export function moonPhase(jd: number): { lit: number; waxing: boolean } {
+  const elong = norm360(moonEcliptic(jd).lon - sunLongitude(jd))
+  return { lit: (1 - Math.cos(elong * RAD)) / 2, waxing: elong < 180 }
+}

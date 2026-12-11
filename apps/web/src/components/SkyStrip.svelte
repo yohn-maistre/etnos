@@ -8,6 +8,8 @@
     darkness,
     julianDate,
     altAz,
+    moonAltAz,
+    moonPhase,
     panorama,
     sunAltAz,
     visibleStars,
@@ -31,6 +33,8 @@
   let reduced = $state(true)
   let weather = $state<SkySummary | null>(null)
   let pinned = $state(false)
+  let inView = $state(true)
+  let windowEl = $state<HTMLButtonElement>()
 
   const activeLat = $derived(weather?.ok ? weather.place.latitude : latitude)
   const activeLon = $derived(weather?.ok ? weather.place.longitude : longitude)
@@ -83,31 +87,146 @@
     range(crest(96, 5, 4.2, [[330, 13, 80], [700, 16, 85]]), 2.6, 7, 4),
   ]
 
-  // Calm engraved cloud wisps and stippled rain strokes.
-  const cloudBands = [
-    { d: 'M85 24 Q145 14 210 22 Q265 16 320 25', dash: '14 4 6 3', heavy: false },
-    { d: 'M115 31 Q175 24 245 30', dash: '10 5', heavy: false },
-    { d: 'M620 20 Q690 11 765 19 Q825 14 890 23', dash: '16 4 8 3', heavy: false },
-    { d: 'M655 28 Q720 22 795 27', dash: '12 5', heavy: false },
-    { d: 'M360 18 Q440 9 525 17 Q575 13 615 21', dash: '15 4 7 4', heavy: true },
-    { d: 'M390 27 Q470 20 555 26', dash: '11 4', heavy: true },
+  // Weather, cut like the hills: bands of engraved strokes that hide what is behind
+  // them, a cloud deck when the sky is closed, long slanted rain strokes that
+  // follow the real wind, valley mist laid between the two ranges.
+  const rand = (i: number, k: number) => {
+    const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453
+    return v - Math.floor(v)
+  }
+  // A cloud is a band of engraved strokes, not a drawn outline: short at the
+  // top, longest a little below the middle, each stroke nudged sideways, and
+  // heavier toward the underside where an engraver would shade.
+  type Stroke = { x1: number; x2: number; y: number; width: number; dash: string }
+  type Cloud = { shape: string; strokes: Stroke[] }
+  function cloudBand(cx: number, base: number, w: number, h: number, seed: number): Cloud {
+    const n = Math.max(3, Math.round(h / 2.5))
+    const strokes: Stroke[] = []
+    for (let j = 0; j < n; j++) {
+      const t = n === 1 ? 1 : j / (n - 1)
+      const half = (w / 2) * (0.3 + 0.7 * Math.sin(Math.PI * (0.2 + 0.62 * t))) * (0.9 + 0.2 * rand(seed, j))
+      const shift = (rand(seed, j + 9) - 0.5) * w * 0.16 + (t - 0.5) * w * 0.1
+      strokes.push({
+        x1: cx + shift - half,
+        x2: cx + shift + half,
+        y: base - h + 1 + t * (h - 2),
+        width: 0.6 + 0.6 * t,
+        dash: `${18 + ((j * 13 + seed * 7) % 31)} ${1.4 + ((j + seed) % 3) * 0.9}`,
+      })
+    }
+    // The fill follows the stroke ends, so the band hides what is behind it.
+    const pad = 2
+    const left = strokes.map((st) => `${(st.x1 - pad).toFixed(1)} ${st.y.toFixed(1)}`)
+    const right = strokes.map((st) => `${(st.x2 + pad).toFixed(1)} ${st.y.toFixed(1)}`).reverse()
+    const shape = 'M' + [...left, ...right].join(' L') + ' Z'
+    return { shape, strokes }
+  }
+  // Slots for single clouds, widest gaps first; the first two sit inside the
+  // slice a phone shows (x 220 to 780).
+  const CLOUD_SLOTS: [number, number, number, number][] = [
+    [330, 33, 130, 15],
+    [690, 30, 150, 17],
+    [505, 25, 100, 12],
+    [150, 36, 120, 14],
+    [870, 34, 130, 15],
   ]
-  const mistBands = [
-    { y: 49, x1: 60, x2: 410, dash: '18 6 4 6' },
-    { y: 55, x1: 230, x2: 740, dash: '24 8 6 6' },
-    { y: 61, x1: 520, x2: 940, dash: '16 7 4 5' },
+  function deck(lowY: number) {
+    const edge: string[] = []
+    for (let x = 1020; x >= -20; x -= 3) {
+      const yy = lowY + 5.5 * Math.abs(Math.sin(x / 26 + 0.7)) + 2.5 * Math.sin(x / 83)
+      edge.push(`L${x} ${yy.toFixed(1)}`)
+    }
+    const lower = 'M1020 ' + edge[0]!.split(' ')[1] + ' ' + edge.slice(1).join(' ')
+    return { shape: 'M-20 -4 L1020 -4 ' + edge.join(' ') + ' Z', edge: lower }
+  }
+  function rainLines(count: number, slant: number, fromY: number) {
+    return Array.from({ length: count }, (_, i) => {
+      const x = -90 + rand(i, 3) * 1180
+      const y1 = fromY + rand(i, 5) * 8
+      return {
+        x1: x,
+        y1,
+        x2: x + slant * (H - y1),
+        y2: H,
+        kind: i % 3,
+        delay: -(rand(i, 7) * 2).toFixed(2) + 's',
+      }
+    })
+  }
+  // Fog banks lie in the valleys: between the far peaks (x 170, 520, 860)
+  // and in front of the near range's saddles.
+  const mistRibbons = [
+    { d: 'M240 69 Q340 65 450 69', w: 8, o: 0.85 },
+    { d: 'M610 67 Q700 63 790 67', w: 8, o: 0.85 },
+    { d: 'M420 83 Q520 79 640 83', w: 10, o: 0.75 },
+    { d: 'M-20 86 Q80 82 200 86', w: 9, o: 0.7 },
+    { d: 'M800 85 Q900 81 1020 85', w: 9, o: 0.7 },
+    { d: 'M300 76 Q380 73 470 76', w: 5, o: 0.55 },
   ]
-  const rainDrops = Array.from({ length: 28 }, (_, i) => {
-    const x = 35 + ((i * 37) % 930)
-    const y1 = 16 + ((i * 19) % 28)
-    const len = 12 + (i % 3) * 5
-    return { x1: x, y1, x2: x - 4, y2: y1 + len, storm: i % 2 === 0 }
-  })
 
   const sunAt = $derived(
     sun.alt > -1 && sun.alt < 80 ? panorama(Math.max(sun.alt, 10), sun.az) : null,
   )
   const y = (p: number) => SKY_TOP + p * (SKY_BOTTOM - SKY_TOP)
+  // How closed the sky is, 0 to 100. The condition sets a floor, so a rain
+  // code with a low cloud reading still draws a closed sky.
+  const cover = $derived.by(() => {
+    if (!weather?.ok) return 0
+    const floor = { clear: 0, 'partly-cloudy': 40, cloudy: 85, mist: 60, rain: 90, storm: 100 }[weather.condition]
+    return Math.max(floor, weather.cloudCover)
+  })
+  const wet = $derived(condition === 'rain' || condition === 'storm')
+  const closed = $derived(cover >= 85)
+  const deckShape = $derived(closed ? deck(condition === 'storm' ? 27 : wet ? 23 : 19) : null)
+  const clouds = $derived.by(() => {
+    if (closed || cover < 15 || condition === 'mist') return []
+    const count = cover < 35 ? 1 : cover < 60 ? 2 : cover < 75 ? 3 : 5
+    return CLOUD_SLOTS.slice(0, count).map(([cx, base, w, h], i) => {
+      // From 35% one cloud drifts across the sun, covering its lower side.
+      if (i === 0 && cover >= 35 && sunAt) return cloudBand(sunAt.x * W + w * 0.3, y(sunAt.y) + 7, w, h, 11)
+      return cloudBand(cx, base, w, h, i + 3)
+    })
+  })
+  // Wind comes from windFromDeg; the panorama looks south, so east is on the
+  // left. Rain leans the way the wind blows, with a slight lean when calm.
+  const slant = $derived.by(() => {
+    const kmh = weather?.ok ? (weather.windKmh ?? 0) : 0
+    const to = (((weather?.ok ? (weather.windFromDeg ?? 0) : 0) + 180) * Math.PI) / 180
+    const lean = -Math.sin(to) * Math.min(1, kmh / 35) * 0.55
+    return Math.abs(lean) < 0.08 ? 0.1 : lean
+  })
+  const rain = $derived.by(() => {
+    if (!wet) return []
+    const mm = weather?.ok ? (weather.precipMm ?? 0) : 0
+    let count = mm <= 0.3 ? 24 : mm <= 1.5 ? 36 : mm <= 4 ? 48 : 60
+    if (condition === 'storm') count = Math.max(count, 54)
+    return rainLines(count, slant, closed ? 22 : 30)
+  })
+  const mist = $derived(condition === 'mist' ? 1 : wet ? 0.5 : cover >= 85 && dark < 0.5 && glow > 0.2 ? 0.4 : 0)
+  // The sun shows through gaps; behind a closed sky only a pale disc remains.
+  const sunLight = $derived(condition === 'mist' ? 0.4 : closed ? 0.16 : 1)
+  const moon = $derived.by(() => {
+    if (dark < 0.5) return null
+    const jd = julianDate(now)
+    const h = moonAltAz(jd, activeLat, activeLon)
+    if (h.alt < 3) return null
+    const phase = moonPhase(jd)
+    if (phase.lit < 0.04) return null
+    // The moon often crosses near the zenith here, north of it half the year,
+    // which a south-facing panorama would put at its very edge. Project it on
+    // the east-west arc instead: east on the left, overhead in the middle.
+    const alt = Math.min(Math.max(h.alt, 12), 78)
+    const x = 0.5 - 0.47 * Math.sin((h.az * Math.PI) / 180) * Math.cos((alt * Math.PI) / 180)
+    return { x: x * W, y: y(1 - (alt - 10) / 70), ...phase }
+  })
+  function litPath(cx: number, cy: number, r: number, lit: number, waxing: boolean) {
+    const rx = (r * Math.abs(1 - 2 * lit)).toFixed(2)
+    const top = `${cx.toFixed(1)} ${(cy - r).toFixed(1)}`,
+      bot = `${cx.toFixed(1)} ${(cy + r).toFixed(1)}`
+    return waxing
+      ? `M${top} A${r} ${r} 0 0 1 ${bot} A${rx} ${r} 0 0 ${lit < 0.5 ? 0 : 1} ${top} Z`
+      : `M${top} A${r} ${r} 0 0 0 ${bot} A${rx} ${r} 0 0 ${lit < 0.5 ? 1 : 0} ${top} Z`
+  }
   const figures = $derived.by(() => {
     if (dark < 0.6) return []
     const jd = julianDate(now)
@@ -196,11 +315,18 @@
       now = Date.now()
       timer = setInterval(() => (now = Date.now()), 30_000)
     }
+    // Weather keeps moving only while the strip is on screen.
+    const io =
+      'IntersectionObserver' in window && windowEl
+        ? new IntersectionObserver(([e]) => (inView = !!e?.isIntersecting))
+        : null
+    if (io && windowEl) io.observe(windowEl)
     const onVis = () => (document.hidden ? stop() : start())
     document.addEventListener('visibilitychange', onVis)
     if (!document.hidden) start()
     return () => {
       stop()
+      io?.disconnect()
       document.removeEventListener('visibilitychange', onVis)
       mq.removeEventListener('change', onMq)
     }
@@ -240,6 +366,8 @@
 <button
   type="button"
   class="sky-window"
+  bind:this={windowEl}
+  class:paused={!inView}
   class:pinned
   aria-pressed={pinned}
   aria-label={description}
@@ -289,6 +417,9 @@
       <mask id={'duskmask-' + uid} maskContentUnits="objectBoundingBox">
         <rect width="1" height="1" fill={'url(#dusk-' + uid + ')'} />
       </mask>
+      <filter id={'fog-' + uid} x="-10%" y="-60%" width="120%" height="220%">
+        <feGaussianBlur stdDeviation="2.6 1.6" />
+      </filter>
     </defs>
 
     {#if glow > 0.02}
@@ -306,9 +437,9 @@
     {#if sunAt}
       {@const sunX = sunAt.x * W}
       {@const sunY = y(sunAt.y)}
-      <g class="sun">
+      <g class="sun" opacity={sunLight}>
         <circle cx={sunX} cy={sunY} r="7" class="sun-core" />
-        {#each [11, 15, 19.5, 24.5] as r, k}
+        {#each sunLight < 1 ? [11] : [11, 15, 19.5, 24.5] as r, k}
           <circle
             cx={sunX}
             cy={sunY}
@@ -323,9 +454,20 @@
       </g>
     {/if}
 
+    {#if moon}
+      <g class="moon" opacity={closed ? 0.2 : 1}>
+        {#if moon.lit > 0.6}
+          <circle cx={moon.x} cy={moon.y} r="11" class="moon-halo" />
+        {/if}
+        <circle cx={moon.x} cy={moon.y} r="6.5" class="moon-dark" />
+        <path d={litPath(moon.x, moon.y, 6.5, moon.lit, moon.waxing)} class="moon-lit" />
+      </g>
+    {/if}
+
     {#each figures as l, i (i)}
       <line
         class="figure"
+        class:hidden-sky={closed}
         class:breathe={!reduced}
         style="animation-delay: {i * 1.7}s"
         x1={l.x1}
@@ -341,39 +483,58 @@
         class:twinkle={!reduced && i % 6 === 0}
         style="animation-delay: {(i % 7) * 0.8}s"
         fill="currentColor"
-        opacity={Math.max(0.3, p.fade * Math.min(1, 0.95 - p.star.mag * 0.12))}
+        opacity={(closed ? 0.12 : 1) * Math.max(0.3, p.fade * Math.min(1, 0.95 - p.star.mag * 0.12))}
         cx={p.x * W}
         cy={y(p.y)}
         r={radius(p.star.mag)}
       />
     {/each}
 
-    {#if condition === 'partly-cloudy' || condition === 'cloudy' || condition === 'storm'}
-      <g class="weather-clouds" opacity={condition === 'partly-cloudy' ? 0.34 : 0.52}>
-        {#each cloudBands as band, idx (idx)}
-          {#if !band.heavy || condition === 'cloudy' || condition === 'storm'}
-            <path d={band.d} stroke-dasharray={band.dash} stroke-width={band.heavy ? 1.5 : 1.25} />
-          {/if}
+    {#if clouds.length}
+      <g class="weather drift" style="--drift: {slant < 0 ? -16 : 16}px">
+        {#each clouds as c, i (i)}
+          <path d={c.shape} class="cloud-body" />
+          <g class="cloud-hatch">
+            {#each c.strokes as st, k (k)}
+              <line x1={st.x1} x2={st.x2} y1={st.y} y2={st.y} stroke-width={st.width} stroke-dasharray={st.dash} />
+            {/each}
+          </g>
         {/each}
       </g>
     {/if}
 
-    {#if condition === 'mist'}
-      <g class="weather-mist" opacity="0.46">
-        {#each mistBands as band, idx (idx)}
-          <line x1={band.x1} y1={band.y} x2={band.x2} y2={band.y} stroke-dasharray={band.dash} />
+    {#if deckShape}
+      <g class="weather" class:storm={condition === 'storm'}>
+        <clipPath id={'deck-' + uid}><path d={deckShape.shape} /></clipPath>
+        <path d={deckShape.shape} class="cloud-body deck-body" />
+        <g clip-path={'url(#deck-' + uid + ')'} class="cloud-hatch">
+          {#each Array.from({ length: condition === 'storm' ? 15 : wet ? 11 : 8 }, (_, k) => k) as k}
+            {@const gap = condition === 'storm' ? 2.1 : 2.9}
+            <line
+              x1="-20"
+              x2="1020"
+              y1={(condition === 'storm' ? 33 : wet ? 29 : 25) - k * gap}
+              y2={(condition === 'storm' ? 33 : wet ? 29 : 25) - k * gap}
+              stroke-dasharray="{40 + ((k * 23) % 47)} {1.5 + (k % 3) * 0.8}"
+              stroke-dashoffset={(k * 17) % 41}
+              stroke-width={Math.max(0.5, 1.15 - k * 0.06)}
+            />
+          {/each}
+        </g>
+        <path d={deckShape.edge} class="cloud-edge" />
+      </g>
+    {/if}
+
+    {#if rain.length}
+      <g class="weather rain" opacity={condition === 'storm' ? 0.62 : 0.5}>
+        {#each rain as r, i (i)}
+          <line x1={r.x1} y1={r.y1} x2={r.x2} y2={r.y2} class={'drop drop-' + r.kind} style="animation-delay: {r.delay}" />
         {/each}
       </g>
     {/if}
 
-    {#if condition === 'rain' || condition === 'storm'}
-      <g class="weather-rain" opacity={condition === 'storm' ? 0.52 : 0.38}>
-        {#each rainDrops as drop, idx (idx)}
-          {#if condition === 'storm' || drop.storm}
-            <line x1={drop.x1} y1={drop.y1} x2={drop.x2} y2={drop.y2} />
-          {/if}
-        {/each}
-      </g>
+    {#if condition === 'storm'}
+      <path class="bolt" d="M612 31 L603 47 L611 48 L599 66 L607 67 L594 88" />
     {/if}
 
     <g mask={'url(#fade-' + uid + ')'}>
@@ -386,6 +547,14 @@
           {/each}
         </g>
         <path d={r.crest} class="crest" />
+        {#if i === 0 && mist > 0}
+          <g class="mist drift" style="--drift: 12px" opacity={mist} filter={'url(#fog-' + uid + ')'}>
+            {#each mistRibbons as band, k (k)}
+              <path d={band.d} class="mist-veil" stroke-width={band.w} opacity={band.o} />
+              <path d={band.d} class="mist-grain" stroke={'url(#fine-' + uid + ')'} stroke-width={band.w * 0.45} />
+            {/each}
+          </g>
+        {/if}
       {/each}
     </g>
   </svg>
@@ -458,20 +627,79 @@
   }
   .hatch path,
   .crest,
-  .weather-clouds path,
-  .weather-mist line,
-  .weather-rain line {
+  .cloud-hatch line,
+  .cloud-edge,
+  .rain line,
+  .bolt {
     fill: none;
     stroke: currentColor;
     stroke-linecap: round;
     vector-effect: non-scaling-stroke;
   }
-  .weather-mist line {
-    stroke-width: 1.4;
+  .cloud-body {
+    fill: var(--card, var(--background));
+    opacity: 0.94;
   }
-  .weather-rain line {
-    stroke-width: 1.1;
-    stroke-dasharray: 2 3;
+  .cloud-edge {
+    stroke-width: 1.2;
+    opacity: 0.75;
+  }
+  .cloud-hatch line {
+    opacity: 0.7;
+  }
+  .storm .cloud-hatch line {
+    opacity: 0.85;
+  }
+  .rain line {
+    stroke-width: 0.9;
+  }
+  .drop-0 {
+    stroke-dasharray: 10 22;
+  }
+  .drop-1 {
+    stroke-dasharray: 16 26;
+  }
+  .drop-2 {
+    stroke-dasharray: 7 18;
+  }
+  .bolt {
+    stroke-width: 1.6;
+    stroke-linejoin: round;
+    opacity: 0;
+  }
+  .mist-veil,
+  .mist-grain {
+    fill: none;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .mist-veil {
+    stroke: color-mix(in oklab, var(--card, var(--background)) 82%, currentColor);
+  }
+  .mist-grain {
+    opacity: 0.45;
+  }
+  .hidden-sky {
+    display: none;
+  }
+  .moon-dark {
+    fill: var(--card, var(--background));
+    stroke: currentColor;
+    stroke-width: 0.8;
+    opacity: 0.9;
+    vector-effect: non-scaling-stroke;
+  }
+  .moon-lit {
+    fill: currentColor;
+    opacity: 0.85;
+  }
+  .moon-halo {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 0.8;
+    stroke-dasharray: 1.5 3;
+    opacity: 0.45;
+    vector-effect: non-scaling-stroke;
   }
   .crest {
     stroke-width: 1.8;
@@ -528,6 +756,68 @@
     .sky-window:hover .figure,
     .sky-window:focus-visible .figure {
       animation: sky-breathe 3.6s ease-in-out infinite;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .drift {
+      animation: sky-drift 70s ease-in-out infinite alternate;
+    }
+    .drop-0 {
+      animation: sky-fall 0.7s linear infinite;
+    }
+    .drop-1 {
+      animation: sky-fall-1 0.85s linear infinite;
+    }
+    .drop-2 {
+      animation: sky-fall-2 0.55s linear infinite;
+    }
+    .bolt {
+      animation: sky-bolt 7.5s linear infinite;
+    }
+    .paused :global(*) {
+      animation-play-state: paused !important;
+    }
+  }
+  @keyframes sky-drift {
+    to {
+      transform: translateX(var(--drift));
+    }
+  }
+  /* Each dash pattern repeats every 32, 42 or 25 units; moving the offset by
+     that much reads as falling. */
+  @keyframes sky-fall {
+    to {
+      stroke-dashoffset: -32;
+    }
+  }
+  @keyframes sky-fall-1 {
+    to {
+      stroke-dashoffset: -42;
+    }
+  }
+  @keyframes sky-fall-2 {
+    to {
+      stroke-dashoffset: -25;
+    }
+  }
+  /* Two quick flashes, then a long dark: far under three flashes a second. */
+  @keyframes sky-bolt {
+    0%,
+    92%,
+    100% {
+      opacity: 0;
+    }
+    92.6% {
+      opacity: 0.9;
+    }
+    93.4% {
+      opacity: 0.1;
+    }
+    94.2% {
+      opacity: 0.75;
+    }
+    95.5% {
+      opacity: 0;
     }
   }
   @keyframes sky-orbit {

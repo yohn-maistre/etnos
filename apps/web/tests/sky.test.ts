@@ -5,6 +5,8 @@ import {
   gmstDeg,
   julianDate,
   localSiderealDeg,
+  moonAltAz,
+  moonPhase,
   phaseOf,
   sunAltitude,
   visibleStars,
@@ -70,4 +72,20 @@ test('every placed star has its own key, even the two stars of Acrux that share 
   const acrux = placed.filter((p) => p.star.ra === 12.443 && p.star.dec === -63.099)
   assert.equal(acrux.length, 2, 'both Acrux stars are up at this hour')
   assert.equal(new Set(placed.map((p) => p.key)).size, placed.length)
+})
+
+test('moon phase at known new and full moons, and the moon tracks the sky', () => {
+  // New moon 2024-01-11 11:57 UT, first quarter 2024-01-18 03:53 UT, full moon 2024-01-25 17:54 UT.
+  const nw = moonPhase(julianDate(Date.UTC(2024, 0, 11, 11, 57)))
+  near(nw.lit, 0, 0.02, 'lit at new moon')
+  const fq = moonPhase(julianDate(Date.UTC(2024, 0, 18, 3, 53)))
+  near(fq.lit, 0.5, 0.05, 'lit at first quarter')
+  assert.equal(fq.waxing, true)
+  const full = moonPhase(julianDate(Date.UTC(2024, 0, 25, 17, 54)))
+  near(full.lit, 1, 0.02, 'lit at full moon')
+  assert.equal(moonPhase(julianDate(Date.UTC(2024, 0, 29))).waxing, false)
+  // A full moon sits opposite the sun: high near local midnight, below the horizon near local noon.
+  // 2024-01-25 15:00 UT is 00:00 WIT in Jayapura; 2024-01-26 03:00 UT is 12:00 WIT.
+  assert.ok(moonAltAz(julianDate(Date.UTC(2024, 0, 25, 15)), LAT, LON).alt > 60, 'full moon high at midnight')
+  assert.ok(moonAltAz(julianDate(Date.UTC(2024, 0, 26, 3)), LAT, LON).alt < -40, 'full moon down at noon')
 })
