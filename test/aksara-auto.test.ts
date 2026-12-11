@@ -405,3 +405,33 @@ test('Aksara writes at most four posts a day in one community, and shares a new 
     g.s.close()
   }
 })
+
+test('usulan-periksa harvests human answers to the daily question into credited Periksa cards and thanks each person once', async () => {
+  const f = setupFixture({ withModel: false })
+  try {
+    await f.resident.runNow(f.owner.actor.id, f.room.id, 'riset-ensiklopedia', randomUUID())
+    const qJob = await f.resident.runNow(f.owner.actor.id, f.room.id, 'pertanyaan-harian', randomUUID())
+    const question = qJob.result_id!
+    const neighbor = f.s.provision('did:web:harvest-neighbor.example', 'Tetangga uji')
+    f.s.join(neighbor.actor.id, f.room.id)
+    const answer = f.s.createPost(neighbor.actor.id, f.room.id, 'Orang di kampung kami menyebut tempat itu dengan nama lama dari moyang, dan dipakai untuk mencari sagu. (data uji)', question)
+    f.s.createPost(neighbor.actor.id, f.room.id, 'Siapa yang tahu?', question)
+    f.s.createPost(neighbor.actor.id, f.room.id, 'Ok', question)
+
+    const pJob = await f.resident.runNow(f.owner.actor.id, f.room.id, 'usulan-periksa', randomUUID())
+    assert.equal(pJob.state, 'succeeded')
+    const cards = f.s.all<{ statement: string; evidence: string }>('SELECT statement,evidence FROM claims WHERE community_id=? AND evidence LIKE ?', f.room.id, '%' + answer.id + '%')
+    assert.equal(cards.length, 1)
+    assert.match(cards[0]!.statement, /nama lama dari moyang/)
+    assert.match(cards[0]!.evidence, /Tetangga uji/)
+    const thanks = f.s.all<{ text: string }>('SELECT text FROM posts WHERE parent_id=? AND author_id=?', answer.id, f.agent.agent_id)
+    assert.equal(thanks.length, 1)
+    assert.match(thanks[0]!.text, /Periksa/)
+
+    await f.resident.runNow(f.owner.actor.id, f.room.id, 'usulan-periksa', randomUUID()).catch(() => undefined)
+    assert.equal(f.s.all('SELECT id FROM claims WHERE evidence LIKE ?', '%' + answer.id + '%').length, 1)
+    assert.equal(f.s.all('SELECT id FROM posts WHERE parent_id=? AND author_id=?', answer.id, f.agent.agent_id).length, 1)
+  } finally {
+    f.s.close()
+  }
+})

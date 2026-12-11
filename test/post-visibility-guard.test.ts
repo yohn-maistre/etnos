@@ -15,7 +15,7 @@ const READS: Record<string, {reads: number; helper: boolean; note: string}> = {
   'src/core/schema.ts': {reads: 15, helper: false, note: 'migrations, counters and notification triggers; src/accounts/push.ts checks the reader before sending'},
   'src/kamus/kamus-ask.ts': {reads: 10, helper: true, note: 'Kamus in posts: one community at a time, after its access check'},
   'src/community/forum.ts': {reads: 5, helper: true, note: 'edit and delete checks, the steward moderation view, posting rate'},
-  'src/aksara/aksara-auto.ts': {reads: 5, helper: true, note: "Aksara's own recent posts, in public communities only (modelMayRead)"},
+  'src/aksara/aksara-auto.ts': {reads: 7, helper: true, note: "Aksara's own recent posts and the replies under its daily questions, in public communities only (modelMayRead)"},
   'src/knowledge/tentang.ts': {reads: 4, helper: true, note: 'Percakapan: public opening posts'},
   'src/knowledge/knowledge-model.ts': {reads: 6, helper: true, note: 'cited posts; a steward cites, the witness scope is checked'},
   'src/accounts/social.ts': {reads: 4, helper: true, note: 'people and bookmarks as the reader; report lists for stewards'},

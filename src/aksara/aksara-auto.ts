@@ -9,7 +9,7 @@
  * bite-sized verification cards into Periksa.
  */
 import type { EtnosCore } from '../core/core.ts'
-import { modelMayRead } from '../posts/visibility.ts'
+import { modelMayRead, postState } from '../posts/visibility.ts'
 import { Fault } from '../core/core.ts'
 import { Wiki } from '../knowledge/wiki.ts'
 import { Periksa } from '../knowledge/periksa.ts'
@@ -663,8 +663,14 @@ async function runUsulanPeriksa(
   const kamus = new Kamus(store, kamusLexicon())
   const lang = kamus.settings(target.communityId)
 
-  type DraftClaim = { kind: 'word' | 'wiki'; subject: string; statement: string; evidenceText: string }
+  type DraftClaim = { kind: 'word' | 'wiki' | 'other'; subject: string; statement: string; evidenceText: string; thank?: string }
   const drafts: DraftClaim[] = []
+
+  // Panen jawaban: what people answered under Aksara's daily questions becomes a credited card first.
+  for (const a of harvestAnswers(store, target)) {
+    if (drafts.length >= 3) break
+    drafts.push(a)
+  }
 
   if (lang.language) {
     const conceptList = (concepts as { concepts?: { id: string; id_gloss?: string; gloss?: string }[] }).concepts ?? []
@@ -733,11 +739,50 @@ async function runUsulanPeriksa(
         } catch {
           break
         }
+        if (d.thank)
+          store.createPost(
+            target.agentId,
+            target.communityId,
+            'Terima kasih sudah menjawab. Jawaban ini sa bawa ke Periksa supaya warga lain bisa ikut memeriksa, dengan nama ko sebagai sumbernya.',
+            d.thank,
+            target.postingMandateId ?? undefined,
+          )
       }
       if (!added) throw new Fault(422, 'Belum ada bahan klaim baru untuk kartu Periksa hari ini')
       return { resultKind: 'periksa', resultId: target.communityId }
     },
   }
+}
+
+/** Human answers under Aksara's recent daily questions that are worth checking and not yet carried to Periksa. */
+function harvestAnswers(store: EtnosCore, target: AutoTarget) {
+  const rows = store.all<{ id: string; text: string; name: string; created: number; topic: string | null; question: string }>(
+    `SELECT p.id,p.text,a.name,p.created,json_extract(q.content,'$.url') topic,q.text question
+     FROM resident_jobs j
+     JOIN posts q ON q.id=j.result_id AND ${postState('live', 'q')}
+     JOIN posts p ON p.parent_id=q.id AND ${postState('live', 'p')}
+     JOIN actors a ON a.id=p.author_id AND a.kind='human'
+     WHERE j.community_id=? AND j.agent_id=? AND j.program='pertanyaan-harian' AND j.result_kind='post' AND j.state='succeeded'
+       AND q.created>? AND json_extract(p.content,'$.warning') IS NULL
+     ORDER BY p.created LIMIT 30`,
+    target.communityId,
+    target.agentId,
+    store.clock() - 7 * 86400000,
+  )
+  const out: { kind: 'other'; subject: string; statement: string; evidenceText: string; thank: string }[] = []
+  for (const r of rows) {
+    const clean = r.text.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[#*_`>]/g, '').replace(/\s+/g, ' ').trim()
+    // Short replies, questions back, and heavy or contested topics stay in the thread.
+    if (clean.length < 40 || /\?\s*$/.test(clean) || isSensitive(clean) || isPolitical(clean)) continue
+    const url = `${store.base}/square/${r.id}`
+    if (store.get('SELECT 1 FROM claims WHERE community_id=? AND evidence LIKE ?', target.communityId, '%' + r.id + '%')) continue
+    const slug = r.topic && r.topic.startsWith(store.base + '/wiki/') ? decodeURIComponent(r.topic.slice((store.base + '/wiki/').length)) : ''
+    const named = slug ? store.get<{ title: string }>('SELECT title FROM contexts WHERE slug=? UNION ALL SELECT title FROM wiki_pages WHERE id=? LIMIT 1', slug, slug)?.title : undefined
+    const subject = (named ?? r.question.split(/[.?!]/)[0]!).slice(0, 120)
+    const day = new Date(r.created).toISOString().slice(0, 10)
+    out.push({ kind: 'other', subject, statement: clean.slice(0, 480), evidenceText: `Jawaban ${r.name} atas pertanyaan Aksara, ${day} (${url})`, thank: r.id })
+  }
+  return out
 }
 
 /** 4. Pertanyaan harian: posts one grounded question about an unreviewed entry, a place gap, or fresh news. */
