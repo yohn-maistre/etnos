@@ -94,50 +94,9 @@
     const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453
     return v - Math.floor(v)
   }
-  // A cloud is a band of engraved strokes, not a drawn outline: short at the
-  // top, longest a little below the middle, each stroke nudged sideways, and
-  // heavier toward the underside where an engraver would shade.
-  type Stroke = { x1: number; x2: number; y: number; width: number; dash: string }
-  type Cloud = { shape: string; strokes: Stroke[] }
-  function cloudBand(cx: number, base: number, w: number, h: number, seed: number): Cloud {
-    const n = Math.max(3, Math.round(h / 2.5))
-    const strokes: Stroke[] = []
-    for (let j = 0; j < n; j++) {
-      const t = n === 1 ? 1 : j / (n - 1)
-      const half = (w / 2) * (0.3 + 0.7 * Math.sin(Math.PI * (0.2 + 0.62 * t))) * (0.9 + 0.2 * rand(seed, j))
-      const shift = (rand(seed, j + 9) - 0.5) * w * 0.16 + (t - 0.5) * w * 0.1
-      strokes.push({
-        x1: cx + shift - half,
-        x2: cx + shift + half,
-        y: base - h + 1 + t * (h - 2),
-        width: 0.6 + 0.6 * t,
-        dash: `${18 + ((j * 13 + seed * 7) % 31)} ${1.4 + ((j + seed) % 3) * 0.9}`,
-      })
-    }
-    // The fill follows the stroke ends, so the band hides what is behind it.
-    const pad = 2
-    const left = strokes.map((st) => `${(st.x1 - pad).toFixed(1)} ${st.y.toFixed(1)}`)
-    const right = strokes.map((st) => `${(st.x2 + pad).toFixed(1)} ${st.y.toFixed(1)}`).reverse()
-    const shape = 'M' + [...left, ...right].join(' L') + ' Z'
-    return { shape, strokes }
-  }
-  // Slots for single clouds, widest gaps first; the first two sit inside the
-  // slice a phone shows (x 220 to 780).
-  const CLOUD_SLOTS: [number, number, number, number][] = [
-    [330, 33, 130, 15],
-    [690, 30, 150, 17],
-    [505, 25, 100, 12],
-    [150, 36, 120, 14],
-    [870, 34, 130, 15],
-  ]
-  function deck(lowY: number) {
-    const edge: string[] = []
-    for (let x = 1020; x >= -20; x -= 3) {
-      const yy = lowY + 5.5 * Math.abs(Math.sin(x / 26 + 0.7)) + 2.5 * Math.sin(x / 83)
-      edge.push(`L${x} ${yy.toFixed(1)}`)
-    }
-    const lower = 'M1020 ' + edge[0]!.split(' ')[1] + ' ' + edge.slice(1).join(' ')
-    return { shape: 'M-20 -4 L1020 -4 ' + edge.join(' ') + ' Z', edge: lower }
+  const smooth = (lo: number, hi: number, v: number) => {
+    const t = Math.max(0, Math.min(1, (v - lo) / (hi - lo)))
+    return t * t * (3 - 2 * t)
   }
   function rainLines(count: number, slant: number, fromY: number) {
     return Array.from({ length: count }, (_, i) => {
@@ -177,30 +136,110 @@
   })
   const wet = $derived(condition === 'rain' || condition === 'storm')
   const closed = $derived(cover >= 85)
-  const deckShape = $derived(closed ? deck(condition === 'storm' ? 27 : wet ? 23 : 19) : null)
-  const clouds = $derived.by(() => {
-    if (closed || cover < 15 || condition === 'mist') return []
-    const count = cover < 35 ? 1 : cover < 60 ? 2 : cover < 75 ? 3 : 5
-    return CLOUD_SLOTS.slice(0, count).map(([cx, base, w, h], i) => {
-      // From 35% one cloud drifts across the sun, covering its lower side.
-      if (i === 0 && cover >= 35 && sunAt) return cloudBand(sunAt.x * W + w * 0.3, y(sunAt.y) + 7, w, h, 11)
-      return cloudBand(cx, base, w, h, i + 3)
-    })
-  })
   // Wind comes from windFromDeg; the panorama looks south, so east is on the
   // left. Rain leans the way the wind blows, with a slight lean when calm.
   const slant = $derived.by(() => {
     const kmh = weather?.ok ? (weather.windKmh ?? 0) : 0
-    const to = (((weather?.ok ? (weather.windFromDeg ?? 0) : 0) + 180) * Math.PI) / 180
-    const lean = -Math.sin(to) * Math.min(1, kmh / 35) * 0.55
+    const lean = Math.sign(windX) * Math.min(1, kmh / 35) * 0.55
     return Math.abs(lean) < 0.08 ? 0.1 : lean
+  })
+  // The sky as a field of engraved lines, like the hatching of the hills
+  // carried upward. Cloud cover decides how much of the field is inked; where
+  // it is, the lines swell irregularly and each one hides the lines behind it.
+  // The swells drift with the real wind.
+  let drift = $state(0)
+  const fieldOn = $derived(cover >= 12)
+  const windX = $derived.by(() => {
+    if (!weather?.ok) return 0
+    const to = (((weather.windFromDeg ?? 0) + 180) * Math.PI) / 180
+    return -Math.sin(to) * (weather.windKmh ?? 0)
+  })
+  // Cloud cells: soft masses the lines lift over. Fixed seeds, so the sky
+  // keeps its shape from visit to visit and only drifts.
+  const CELLS = Array.from({ length: 8 }, (_, i) => ({
+    x: [330, 700, 120, 520, 900, 250, 620, 820][i]!,
+    k: 0.3 + rand(i, 21) * 0.5,
+    sx: 34 + rand(i, 22) * 46,
+    sk: 0.16 + rand(i, 23) * 0.14,
+    amp: 0.7 + rand(i, 24) * 0.45,
+  }))
+  const field = $derived.by(() => {
+    if (!fieldOn) return []
+    const c = cover / 100
+    const storm = condition === 'storm'
+    const n = storm ? 17 : c < 0.35 ? 9 : c < 0.7 ? 12 : 15
+    const gap = storm ? 2.6 : 3
+    const lift = storm ? 12 : closed ? 9 : 11
+    const used = CELLS.slice(0, storm ? 8 : c < 0.35 ? 2 : c < 0.6 ? 3 : c < 0.85 ? 5 : 7)
+    const base = closed ? 0.12 : 0
+    const cells = used.map((cell) => ({
+      ...cell,
+      x: ((((cell.x + drift * 40) % 1240) + 1240) % 1240) - 120,
+    }))
+    const lines = []
+    for (let k = 0; k < n; k++) {
+      const y0 = 5 + k * gap
+      const kn = k / (n - 1)
+      const runs: string[] = []
+      const fills: string[] = []
+      let pts: [number, number][] = []
+      const flush = () => {
+        if (pts.length > 2) {
+          const d = pts.map(([x, yy], i) => `${i ? 'L' : 'M'}${x} ${yy.toFixed(1)}`).join(' ')
+          const floor = (y0 + gap * 0.9).toFixed(1)
+          runs.push(d)
+          fills.push(`${d} L${pts[pts.length - 1]![0]} ${floor} L${pts[0]![0]} ${floor} Z`)
+        }
+        pts = []
+      }
+      for (let x = -20; x <= 1020; x += 5) {
+        let d = base
+        for (const [ci, cell] of cells.entries()) {
+          // Each line meets the cell a little to one side, so the swells lean
+          // and overlap instead of stacking in parallel.
+          const dx = (x - cell.x - 22 * Math.sin(k * 1.7 + ci * 2.1)) / cell.sx,
+            dk = (kn - cell.k) / cell.sk
+          d += cell.amp * Math.exp(-dx * dx - dk * dk)
+        }
+        // A little grain so no swell is perfectly smooth.
+        d *= 1 + 0.12 * Math.sin(x / 9 + k * 1.3 + drift * 2)
+        if (d < (closed ? 0.07 : 0.16)) {
+          flush()
+          continue
+        }
+        pts.push([x, y0 - lift * Math.min(1.4, d) ** 1.5])
+      }
+      flush()
+      lines.push({ runs, fills, width: 0.55 + 0.5 * kn, opacity: 0.45 + 0.45 * kn })
+    }
+    return lines
+  })
+  // About a twelfth of a second per step; faster in wind, leftward when it blows east.
+  const driftRate = $derived((0.035 + Math.min(40, Math.abs(windX)) * 0.006) * (windX >= 0 ? -1 : 1))
+  $effect(() => {
+    if (!mounted || !fieldOn || reduced || !inView) return
+    const rate = driftRate
+    let raf = 0,
+      last = performance.now(),
+      acc = 0
+    const tick = (at: number) => {
+      acc += (at - last) / 1000
+      last = at
+      if (acc >= 1 / 12) {
+        if (!document.hidden) drift += rate * acc
+        acc = 0
+      }
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
   })
   const rain = $derived.by(() => {
     if (!wet) return []
     const mm = weather?.ok ? (weather.precipMm ?? 0) : 0
     let count = mm <= 0.3 ? 24 : mm <= 1.5 ? 36 : mm <= 4 ? 48 : 60
     if (condition === 'storm') count = Math.max(count, 54)
-    return rainLines(count, slant, closed ? 22 : 30)
+    return rainLines(count, slant, 34)
   })
   const mist = $derived(condition === 'mist' ? 1 : wet ? 0.5 : cover >= 85 && dark < 0.5 && glow > 0.2 ? 0.4 : 0)
   // The sun shows through gaps; behind a closed sky only a pale disc remains.
@@ -490,38 +529,12 @@
       />
     {/each}
 
-    {#if clouds.length}
-      <g class="weather drift" style="--drift: {slant < 0 ? -16 : 16}px">
-        {#each clouds as c, i (i)}
-          <path d={c.shape} class="cloud-body" />
-          <g class="cloud-hatch">
-            {#each c.strokes as st, k (k)}
-              <line x1={st.x1} x2={st.x2} y1={st.y} y2={st.y} stroke-width={st.width} stroke-dasharray={st.dash} />
-            {/each}
-          </g>
-        {/each}
-      </g>
-    {/if}
-
-    {#if deckShape}
+    {#if field.length}
       <g class="weather" class:storm={condition === 'storm'}>
-        <clipPath id={'deck-' + uid}><path d={deckShape.shape} /></clipPath>
-        <path d={deckShape.shape} class="cloud-body deck-body" />
-        <g clip-path={'url(#deck-' + uid + ')'} class="cloud-hatch">
-          {#each Array.from({ length: condition === 'storm' ? 15 : wet ? 11 : 8 }, (_, k) => k) as k}
-            {@const gap = condition === 'storm' ? 2.1 : 2.9}
-            <line
-              x1="-20"
-              x2="1020"
-              y1={(condition === 'storm' ? 33 : wet ? 29 : 25) - k * gap}
-              y2={(condition === 'storm' ? 33 : wet ? 29 : 25) - k * gap}
-              stroke-dasharray="{40 + ((k * 23) % 47)} {1.5 + (k % 3) * 0.8}"
-              stroke-dashoffset={(k * 17) % 41}
-              stroke-width={Math.max(0.5, 1.15 - k * 0.06)}
-            />
-          {/each}
-        </g>
-        <path d={deckShape.edge} class="cloud-edge" />
+        {#each field as row, k (k)}
+          {#each row.fills as f}<path d={f} class="cloud-body" />{/each}
+          {#each row.runs as r}<path d={r} class="cloud-line" stroke-width={row.width} opacity={row.opacity} />{/each}
+        {/each}
       </g>
     {/if}
 
@@ -627,8 +640,7 @@
   }
   .hatch path,
   .crest,
-  .cloud-hatch line,
-  .cloud-edge,
+  .cloud-line,
   .rain line,
   .bolt {
     fill: none;
@@ -638,17 +650,9 @@
   }
   .cloud-body {
     fill: var(--card, var(--background));
-    opacity: 0.94;
   }
-  .cloud-edge {
-    stroke-width: 1.2;
-    opacity: 0.75;
-  }
-  .cloud-hatch line {
-    opacity: 0.7;
-  }
-  .storm .cloud-hatch line {
-    opacity: 0.85;
+  .cloud-line {
+    stroke-linejoin: round;
   }
   .rain line {
     stroke-width: 0.9;
