@@ -401,7 +401,8 @@
   }
 .compose-dialog .composer-writing {
     flex: 1;
-    align-items: flex-start;
+    /* Stretch, so the avatar column and its thread line run the full height of the first part. */
+    align-items: stretch;
   }
 .compose-dialog .composer-text {
     font-size: 16px;
@@ -768,6 +769,10 @@
 }
 .post-composer:not(.compact) > .composer-body-scroll {
   display: grid;
+  /* One column that may shrink below its content, so a long name or community never widens the dialog,
+     and rows that keep their own height instead of sharing the dialog's spare height. */
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 0;
 }
 .composer-writing {
