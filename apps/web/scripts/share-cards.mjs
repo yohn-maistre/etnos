@@ -11,6 +11,9 @@ const { chromium } = createRequire(import.meta.url)('playwright')
 const here = (p) => fileURLToPath(new URL('../' + p, import.meta.url))
 const atlas = JSON.parse(readFileSync(here('src/features/maps/papua-atlas.json'), 'utf8'))
 const wordmark = readFileSync(here('src/components/BrandWordmark.svelte'), 'utf8').match(/<svg[\s\S]*<\/svg>/)[0].replace(/class="[^"]*"|class:reveal=\{animate\}/g, '')
+// The full stop drawn as the mauve dot of the icon (public/branding/favicon.svg).
+const DOT = '#b35fd9'
+const dotted = wordmark.replace(/<path d="M129 0V150H279V0Z" fill="var\(--brand\)"\/>/, `<circle cx="204" cy="84" r="84" fill="${DOT}"/>`)
 const jpg = (p) => 'data:image/jpeg;base64,' + readFileSync(here(p)).toString('base64')
 const webp = (p) => 'data:image/webp;base64,' + readFileSync(here(p)).toString('base64')
 // AI illustrations from owner references (public/branding/artwork-manifest.json); the riso pair is their two-colour
@@ -58,16 +61,16 @@ function cover(c) {
   const [src, place] = art[c.cover]
   return `<!doctype html><meta charset="utf-8"><style>${css}
   .bleed{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:${c.pos ?? '50% 45%'}}
-  .veil{position:absolute;inset:0;background:linear-gradient(90deg,rgba(243,241,234,.9) 0,rgba(243,241,234,.72) 34%,rgba(243,241,234,0) 64%)}
+  .veil{position:absolute;inset:0;background:linear-gradient(90deg,rgba(243,241,234,.92) 0,rgba(243,241,234,.78) 40%,rgba(243,241,234,0) 70%)}
   .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,10,10,0) 70%,rgba(10,10,10,.5) 100%)}
   .big{position:absolute;left:58px;top:50px;height:178px;color:${INK}}.big svg{height:178px;width:auto;display:block}
-  .lede{position:absolute;left:66px;top:262px;max-width:600px}
-  .lede h1{font-family:Serif;font-weight:400;font-size:46px;line-height:1.08;letter-spacing:-.02em}
-  .lede p{margin-top:12px;font-size:23px;line-height:1.35;color:#3d3b36;max-width:none}
+  .lede{position:absolute;left:66px;top:252px;width:560px}
+  .lede h1{font-family:Serif;font-weight:400;font-size:66px;line-height:1.02;letter-spacing:-.025em;text-wrap:balance}
+  .lede p{margin-top:16px;font-size:32px;line-height:1.25;color:#2f2d29;max-width:none;text-wrap:balance}
   .cap{position:absolute;left:66px;bottom:38px;font-size:18px;color:#f3f1ea}.cap b{font-weight:640}
   .cap span{margin-left:14px;opacity:.85}</style>
   <img class="bleed" src="${src}"><div class="veil"></div><div class="shade"></div>
-  <div class="big">${wordmark}</div>
+  <div class="big">${dotted}</div>
   <div class="lede"><h1>${c.title}</h1><p>${c.text}</p></div>
   <div class="cap"><b>etnos.space</b><span>Ilustrasi · ${place}</span></div>`
 }
@@ -76,7 +79,7 @@ function page(c) {
   if (c.cover) return riso(c)
   const art = c.word ? `<div class="word"><b>${c.word[0]}</b><span>${c.word[1]}</span></div>` : `<div class="art">${mapPanel(c.region)}</div>`
   return `<!doctype html><meta charset="utf-8"><style>${css}</style>
-  <div class="top"><div class="mark">${wordmark}</div><div class="kicker">${c.kicker ?? 'Tanah Papua'}</div></div><div class="rule a"></div>
+  <div class="top"><div class="mark">${dotted}</div><div class="kicker">${c.kicker ?? 'Tanah Papua'}</div></div><div class="rule a"></div>
   ${art}<div class="copy"><h1>${c.title}</h1>${c.text ? `<p>${c.text}</p>` : ''}</div>
   <div class="rule b"></div><div class="foot"><b>etnos.space</b><span>${c.foot ?? 'Media sosial, kabar dan pengetahuan bersama'}</span></div>`
 }
@@ -88,7 +91,7 @@ function riso(c) {
   .plate span{position:absolute;right:16px;bottom:12px;font-size:13px;color:#f3f1ea;opacity:.9}
   .copy{width:500px}h1{font-size:84px}</style>
   <div class="plate"><img src="${src}"><span>Ilustrasi · ${place}</span></div>
-  <div class="top"><div class="mark">${wordmark}</div><div class="kicker">${c.kicker}</div></div><div class="rule a"></div>
+  <div class="top"><div class="mark">${dotted}</div><div class="kicker">${c.kicker}</div></div><div class="rule a"></div>
   <div class="copy"><h1>${c.title}</h1><p>${c.text}</p></div>
   <div class="foot" style="right:auto"><b>etnos.space</b></div>`
 }
