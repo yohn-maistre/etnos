@@ -762,6 +762,8 @@
   "composer_artinya_placeholder": "Tulis terjemahan posting ini",
   "composer_artinya_open": "Tambahkan artinya dalam bahasa Indonesia",
   "composer_stray_aksara": "Ini akan jadi posting biasa. Pilih Aksara dari daftar untuk meminta jawaban.",
+  "composer_stray_aksara_ask": "Ini masih posting biasa.",
+  "composer_stray_aksara_button": "Minta {name} menjawab",
   "composer_event_draft_thread": "Aksara akan menyiapkan draf acara dari percakapan ini. Penulis percakapan yang memeriksa dan menerbitkannya.",
   "composer_event_draft_post": "Aksara akan menyiapkan draf acara dari posting ini. Kamu yang memeriksa dan menerbitkannya.",
   "composer_event_list": "Aksara akan membalas dengan daftar acara yang akan datang.",

@@ -254,7 +254,7 @@
   let mentionChoices = $state<ResidentChoice[]>([]),
     mentionLoading = $state(false),
     mentionError = $state(''),
-    selectedMention = $state<(ResidentChoice & { communityId: string; implicit?: boolean }) | null>(null),
+    selectedMention = $state<(ResidentChoice & { communityId: string; implicit?: boolean; bare?: boolean }) | null>(null),
     implicitDeclined = $state(false)
   const mentionEligible = $derived(
     destination?.visibility === 'public' &&
@@ -265,6 +265,7 @@
   )
   const askedEvent = $derived(actor.kind === 'human' && kind !== 'offering' ? eventAsk(text) : null)
   const strayAksara = $derived(mentionEligible && !selectedMention && !askedEvent && /@aksara/i.test(text))
+  const strayChoice = $derived(strayAksara ? mentionChoices.find((c) => c.available && c.choiceKey) : undefined)
   const textLimit = $derived(selectedMention ? 4000 : destination?.publication === 'atproto' ? 6000 : 20000)
 
   $effect(() => {
@@ -292,7 +293,7 @@
       selectedMention &&
       (!mentionEligible ||
         selectedMention.communityId !== communityId ||
-        (!selectedMention.implicit && !text.includes('](/people/' + selectedMention.actor.id + ')')))
+        (!selectedMention.implicit && !selectedMention.bare && !text.includes('](/people/' + selectedMention.actor.id + ')')))
     )
       selectedMention = null
   })
@@ -893,7 +894,16 @@
         {#if text.length > textLimit}<p role="alert" class="document-editor-error">
             {m.composer_too_long({ limit: textLimit.toLocaleString(intlLocale()) })}
           </p>{/if}
-        {#if strayAksara}<p class="composer-aksara-hint" role="status">{m.composer_stray_aksara()}</p>{/if}
+        {#if strayAksara}<p class="composer-aksara-hint" role="status">
+            {#if strayChoice}{m.composer_stray_aksara_ask()}
+              <button
+                type="button"
+                class="composer-aksara-hint-action"
+                disabled={busy || pending}
+                onclick={() => strayChoice && (selectedMention = { ...strayChoice, communityId, bare: true })}
+                >{m.composer_stray_aksara_button({ name: strayChoice.actor.name })}</button
+              >{:else}{m.composer_stray_aksara()}{/if}
+          </p>{/if}
         {#if askedEvent}<p class="composer-aksara-hint" role="status">
             {askedEvent === 'draft'
               ? parentId

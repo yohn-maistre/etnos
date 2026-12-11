@@ -972,6 +972,8 @@
   "composer_artinya_placeholder": "Write the translation of this post",
   "composer_artinya_open": "Add its meaning in Indonesian",
   "composer_stray_aksara": "This will be an ordinary post. Choose Aksara from the list to ask for an answer.",
+  "composer_stray_aksara_ask": "This is still an ordinary post.",
+  "composer_stray_aksara_button": "Ask {name} to reply",
   "composer_event_draft_thread": "Aksara will prepare an event draft from this conversation. The person who started the conversation checks and publishes it.",
   "composer_event_draft_post": "Aksara will prepare an event draft from this post. You check and publish it.",
   "composer_event_list": "Aksara will reply with a list of upcoming events.",
