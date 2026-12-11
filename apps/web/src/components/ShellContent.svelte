@@ -243,7 +243,8 @@
       </Sidebar.Menu>
     </Sidebar.Group>
     {#if personal.length}
-      <Sidebar.Group class="sidebar-personal-group" aria-label={m.shell_section_personal()}>
+      <Sidebar.Group class="sidebar-personal-group">
+        <span class="sidebar-section-label">{m.shell_section_personal()}</span>
         <Sidebar.Menu>
           {#each personal as item (item.href)}{@render navItem(item)}{/each}
         </Sidebar.Menu>
@@ -251,6 +252,7 @@
     {/if}
   </Sidebar.Content>
   <Sidebar.Footer class="sidebar-foot-anchor">
+    <span class="sidebar-section-label sidebar-quiet-label" aria-hidden="true">{m.shell_more_links()}</span>
     <nav class="sidebar-quiet-links" aria-label={m.shell_more_links()}>
       {#each secondary as item (item.href)}<a
           href={item.href}

@@ -4689,5 +4689,5 @@
   "si_label": "Link name (optional)",
   "si_label_hint": "For example the community name",
   "si_by": "made by {name}",
-  "shell_more_links": "More links"
+  "shell_more_links": "More"
 }

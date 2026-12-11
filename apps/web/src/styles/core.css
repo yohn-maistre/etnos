@@ -4970,7 +4970,10 @@ html { scroll-padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px)); }
   color: var(--muted-foreground);
 }
 .etnos-sidebar .sidebar-personal-group {
-  margin-top: 18px;
+  margin-top: 10px;
+}
+.etnos-sidebar .sidebar-quiet-label {
+  padding: 0 6px 2px;
 }
 .etnos-sidebar .sidebar-quiet-links {
   display: flex;
