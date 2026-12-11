@@ -20,7 +20,7 @@ import { publicNews, type NewsFeed, type NewsItem } from '../news/news.ts'
 import { redactPublicModelText } from '../core/redaction.ts'
 import type { Models } from './models.ts'
 import type { AutonomousSkill } from './resident-contract.ts'
-import { voiceFor, SENSITIVE_RULE, DAILY_POSTS, gateAksaraPost, indonesianOnly, isSensitive, looksEnglish, sourceLabel, tidyPost } from './aksara-voice.ts'
+import { voiceFor, SENSITIVE_RULE, DAILY_POSTS, gateAksaraPost, indonesianOnly, isSensitive, isPolitical, looksEnglish, sourceLabel, tidyPost } from './aksara-voice.ts'
 import { registerFor, REGISTER_RULE, type Register } from './aksara-register.ts'
 import concepts from '../../seed/kamus/leipzig-jakarta-100.json' with { type: 'json' }
 
@@ -332,13 +332,16 @@ async function runKabarHarian(
 
   // One story: multi-source clusters first, then the freshest. A heavy story is only chosen when nothing lighter is new.
   const ranked = [...fresh].sort((a, b) => (b.sourceCount - a.sourceCount) || (Date.parse(b.publishedAt ?? '') || 0) - (Date.parse(a.publishedAt ?? '') || 0))
-  const story = ranked.find((c) => !isSensitive(c.title, c.summary)) ?? ranked[0]
-  const sensitive = isSensitive(story.title, story.summary)
+  const heavy = (c: { title: string; summary: string }) => isSensitive(c.title, c.summary) || isPolitical(c.title, c.summary)
+  const story = ranked.find((c) => !heavy(c)) ?? ranked[0]
+  const political = isPolitical(story.title, story.summary)
+  const sensitive = heavy(story)
   const places = story.places.map((p) => p.name).slice(0, 4)
   const basis = [story.title, story.summary, ...places, target.communityTitle].join(' ')
 
-  // The register comes from the community (src/aksara/aksara-register.ts); heavy news keeps its own calm rule as well.
-  const register = registerFor(store, { communityId: target.communityId }).register
+  // The register comes from the community (src/aksara/aksara-register.ts); heavy news keeps its own calm rule as well,
+  // and contested politics is always written in the calm register.
+  const register = political ? 'tenang' : registerFor(store, { communityId: target.communityId }).register
   const voiced = await writeVoiced(await deps.models?.(), reserveModel, {
     register,
     task: sensitive
@@ -770,7 +773,7 @@ async function runPertanyaanHarian(
   const gap = !freshPage ? pickResearchTarget(store, target.communityId) : null
   const fetcher = deps.newsFetcher ?? deps.fetcher ?? fetch
   const news = !freshPage && !gap ? await readNews(fetcher, labels[0]?.slug) : []
-  const topNews = news.find((n) => !isSensitive(n.title, n.summary) && !postedUrls.has(n.url) && !recent.some((r) => r.includes(n.url) || r.includes(n.title.slice(0, 40))))
+  const topNews = news.find((n) => !isSensitive(n.title, n.summary) && !isPolitical(n.title, n.summary) && !postedUrls.has(n.url) && !recent.some((r) => r.includes(n.url) || r.includes(n.title.slice(0, 40))))
 
   let topicTitle = ''
   let sourceLink = ''

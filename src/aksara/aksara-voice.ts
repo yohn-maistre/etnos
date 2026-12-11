@@ -39,17 +39,28 @@ export const SENSITIVE_RULE =
   'Berita ini menyangkut hal yang berat. Tulis 1 atau 2 kalimat yang tenang dan faktual, sebut bahwa ini menurut laporan media. ' +
   'Jangan bertanya, jangan bercanda, jangan menilai siapa yang salah, dan jangan menebak hal yang tidak ada di data.'
 
-const SENSITIVE = /\b(tewas|meninggal|wafat|gugur|jenazah|korban|dibunuh|pembunuhan|ditembak|penembakan|tembak|bentrok|kontak senjata|kerusuhan|konflik|bersenjata|kkb|tpnpb|opm|separatis|teror|ditangkap|penangkapan|tersangka|dugaan|diduga|tuduhan|penganiayaan|kekerasan|pemerkosaan|pelecehan|mengungsi|pengungsi|demo|demonstrasi|unjuk rasa|aparat|polisi|brimob|tni|militer|makar|ham)\b/i
+const SENSITIVE = /\b(tewas|meninggal|wafat|gugur|jenazah|korban|dibunuh|pembunuhan|ditembak|penembakan|tembak|bentrok|kontak senjata|kerusuhan|konflik|bersenjata|kkb|tpnpb|opm|separatis|teror|ditangkap|penangkapan|ditahan|penahanan|bintang kejora|tersangka|dugaan|diduga|tuduhan|penganiayaan|kekerasan|pemerkosaan|pelecehan|mengungsi|pengungsi|demo|demonstrasi|unjuk rasa|aparat|polisi|brimob|tni|militer|makar|ham)\b/i
 
 /** True when a news item touches death, violence, conflict, arrests or allegations. */
 export function isSensitive(...texts: string[]): boolean {
   return SENSITIVE.test(texts.join(' '))
 }
 
+const POLITICAL = /\b(oap|orang asli papua|perdasus|perdasi|otsus|otonomi khusus|pemekaran|dob|daerah otonom baru|pilkada|pemilu|pilgub|pilbup|pileg|kampanye|caleg|mrp|majelis rakyat papua|psn|proyek strategis nasional|food estate|lumbung pangan|hgu|tanah ulayat|hak ulayat|referendum|pepera)\b/i
+
+/** True when a news item is contested politics in Tanah Papua: OAP status, special autonomy, new provinces, elections,
+ * the MRP, national strategic projects and customary land. Aksara reports it calmly and never asks for opinions on it. */
+export function isPolitical(...texts: string[]): boolean {
+  return POLITICAL.test(texts.join(' '))
+}
+
 const SLANG = /\b(gue|gw|lo|lu|banget|nggak|ngga|gak|aja|sih|deh|kok|dong|bro|guys|anjir|wkwk)\b/i
 const OPENERS = /^(halo|hai|hallo|selamat (pagi|siang|sore|malam)|salam|berikut|ringkasan|kabar (pagi|terbaru|hari ini)|catatan awal|pengumuman|info)\b/i
 const ALLOWED_CAPS = new Set(['Sa', 'Ko', 'Kam', 'Tong', 'Aksara', 'ETNOS', 'Ensiklopedia', 'Kamus', 'Periksa', 'Papua', 'Indonesia', 'AI'])
 
+/** The first three words, with common spelling variants folded ("liat" is "lihat"), so repeated openers are caught. */
+const openerOf = (s: string) =>
+  s.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean).slice(0, 3).map((w) => (w === 'liat' ? 'lihat' : w)).join(' ')
 const words = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter((w) => w.length > 2)
 
 /** Proper nouns and numbers in `text` that do not appear in `basis`. Sentence-initial words are skipped. */
@@ -97,6 +108,8 @@ export function gateAksaraPost(text: string, basis: string, recent: string[], ma
   if (t.split(/(?<=[.!?])\s+/).filter(Boolean).length > 4) reasons.push('lebih dari 4 kalimat')
   const missing = ungrounded(t, basis)
   if (missing.length) reasons.push('nama atau angka di luar data: ' + missing.slice(0, 6).join(', '))
+  const opening = openerOf(t)
+  if (opening && recent.some((r) => openerOf(r) === opening)) reasons.push('pembuka sama dengan posting sebelumnya')
   const mine = new Set(words(t))
   for (const r of recent) {
     const theirs = new Set(words(r))

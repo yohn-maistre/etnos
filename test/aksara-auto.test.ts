@@ -287,6 +287,10 @@ test('Aksara quality gate: texting voice passes; URLs, dashes, warga, slang, ann
   assert.deepEqual(ungrounded('Sa baru baca soal Danau Sentani. Ko tahu?', basis), [])
   assert.equal(isSensitive('Dua orang tewas dalam kontak senjata di Intan Jaya'), true)
   assert.equal(isSensitive('Harga cabai di Pasar Youtefa turun'), false)
+  assert.equal(isSensitive('Belasan bendera Bintang Kejora dikibarkan di Sorong'), true)
+  assert.equal(isSensitive('Dua belas orang Papua ditahan di Bandara Bali'), true)
+  const opener = 'Sa lihat catatan tentang Danau Sentani masih sedikit. Ko tahu perahu hias dari kampung mana?'
+  assert.match(gateAksaraPost('Sa liat catatan soal festival di Sentani masih tipis. Ko pernah ikut?', basis, [opener]).reasons.join(';'), /pembuka/)
 })
 
 test('kabar-harian writes one story per post, prefers a lighter story, and writes heavy news calmly without a question', async () => {
@@ -311,6 +315,37 @@ test('kabar-harian writes one story per post, prefers a lighter story, and write
     // The daily question never turns heavy news into a question.
     const q = await g.resident.runNow(g.owner.actor.id, g.room.id, 'pertanyaan-harian', randomUUID())
     if (q.state === 'succeeded') assert.ok(!g.s.get<{ text: string }>('SELECT text FROM posts WHERE id=?', q.result_id!)!.text.includes('Intan Jaya'))
+  } finally {
+    g.s.close()
+  }
+})
+
+test('contested political news is written calmly, never asked about, and never becomes the daily question', async () => {
+  const { isPolitical, isSensitive } = await import('../src/aksara/aksara-voice.ts')
+  assert.equal(isPolitical('Paulus Waterpauw minta kriteria OAP segera masuk Perdasus'), true)
+  assert.equal(isPolitical('Pemekaran daerah otonom baru dibahas lagi di DPR'), true)
+  assert.equal(isPolitical('Proyek Strategis Nasional di Merauke buka lahan tebu'), true)
+  assert.equal(isPolitical('Harga cabai di Pasar Youtefa turun'), false)
+  assert.equal(isSensitive('Paulus Waterpauw minta kriteria OAP segera masuk Perdasus'), false)
+  const political = { id: 903, title: { id: 'Kriteria OAP diminta masuk Perdasus' }, summary: { id: 'Usulan kriteria orang asli Papua dibahas di Nabire.' }, latest_report_at: '2026-11-24T03:00:00Z', source_count: 6, places: [{ name: 'Nabire', slug: 'nabire', latitude: -3.36, longitude: 135.5 }] }
+  const f = setupFixture({ withModel: true, news: { ...NEWS_FEED, items: [political, ...NEWS_FEED.items] }, voiceText: 'Festival Danau Sentani jalan lagi, perahu hias dari banyak kampung turun ke danau. Ko pernah nonton langsung?' })
+  try {
+    const first = await f.resident.runNow(f.owner.actor.id, f.room.id, 'kabar-harian', randomUUID())
+    assert.equal(first.state, 'succeeded')
+    const post = f.s.get<{ content: string }>('SELECT content FROM posts WHERE id=?', first.result_id!)!
+    assert.equal(JSON.parse(post.content).url, 'https://westpapua.watch/story/?id=901', 'a lighter story goes before contested politics')
+  } finally {
+    f.s.close()
+  }
+  const g = setupFixture({ withModel: false, news: { ...NEWS_FEED, items: [political] } })
+  try {
+    const job = await g.resident.runNow(g.owner.actor.id, g.room.id, 'kabar-harian', randomUUID())
+    assert.equal(job.state, 'succeeded')
+    const text = g.s.get<{ text: string }>('SELECT text FROM posts WHERE id=?', job.result_id!)!.text
+    assert.ok(!text.includes('?'), 'no question under contested politics')
+    assert.ok(!/\b(ko|sa|tong)\b/i.test(text), 'calm register, no casual pronouns')
+    const q = await g.resident.runNow(g.owner.actor.id, g.room.id, 'pertanyaan-harian', randomUUID())
+    if (q.state === 'succeeded') assert.ok(!g.s.get<{ text: string }>('SELECT text FROM posts WHERE id=?', q.result_id!)!.text.includes('OAP'))
   } finally {
     g.s.close()
   }
