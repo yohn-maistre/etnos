@@ -717,6 +717,7 @@
       />{:then { default: NewsPage }}<NewsPage id={parts[1]} {auth} {communities} {memberships} onError={fail} onShare={(url) => open('compose', '', { url })} />{/await}
   {:else if path === '/voices'}{#await import('./features/explore/EngagementPage.svelte') then module}<module.default {auth} onAsk={() => open('compose', '', { kind: 'poll' })} />{/await}
   {:else if path === '/privasi'}{#await import('./features/about/PrivacyPage.svelte') then module}<module.default />{/await}
+  {:else if parts[0] === 'antrean' && parts[1] && !parts[2]}{#await import('./features/accounts/InviteClaimPage.svelte') then module}<module.default claim={parts[1]} />{/await}
   {:else if path === '/tentang'}{#await import('./features/about/AboutPage.svelte') then module}<module.default />{/await}
   {:else if path === '/lini-masa'}{#await import('./features/knowledge/Timeline.svelte') then module}<module.default />{/await}
   {:else if path === '/news'}{#await import('./features/news/NewsIndex.svelte') then module}<module.default {search} {navigate} />{/await}

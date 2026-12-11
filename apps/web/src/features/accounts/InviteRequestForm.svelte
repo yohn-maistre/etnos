@@ -17,6 +17,8 @@
     reason = $state(''),
     busy = $state(false),
     sent = $state(false),
+    claimUrl = $state(''),
+    copied = $state(false),
     error = $state(''),
     canNotify = $state(false),
     wantNotify = $state(false),
@@ -36,8 +38,16 @@
     try {
       // The browser asks for permission here, after the person ticked the box.
       const sub = canNotify && wantNotify ? await browserSubscription(true).catch(() => null) : null
-      const answer = await request<{ notify?: boolean }>('/auth/invite-requests', { name: name.trim(), contact: contact.trim(), reason: reason.trim(), ...(sub ? { push: sub.toJSON() } : {}) })
+      const answer = await request<{ notify?: boolean; claim?: string }>('/auth/invite-requests', { name: name.trim(), contact: contact.trim(), reason: reason.trim(), ...(sub ? { push: sub.toJSON() } : {}) })
       notifying = !!answer.notify
+      if (answer.claim) {
+        claimUrl = location.origin + '/antrean/' + answer.claim
+        try {
+          localStorage.setItem('etnos.invite.claim', answer.claim)
+        } catch {
+          /* The link on screen is enough. */
+        }
+      }
       sent = true
     } catch (e) {
       error =
@@ -57,6 +67,11 @@
     <h2 id="invite-request-title">{m.invite_sent_title()}</h2>
     <p>{m.invite_sent_text()}</p>
     {#if notifying}<p>{m.invite_sent_notify()}</p>{/if}
+    {#if claimUrl}<p>{m.invite_claim_text()}</p>
+      <div class="invite-claim-link">
+        <input readonly value={claimUrl} aria-label={m.invite_claim_label()} onfocus={(e) => e.currentTarget.select()} />
+        <Button variant="outline" size="sm" onclick={async () => { try { await navigator.clipboard.writeText(claimUrl); copied = true } catch {} }}>{copied ? m.mi_copied() : m.mi_copy()}</Button>
+      </div>{/if}
   {:else}
     <h2 id="invite-request-title">{m.invite_title()}</h2>
     <p>{m.invite_intro()}</p>
@@ -98,5 +113,7 @@
   .invite-request.compact h2 { font-size: 17px; }
   .invite-request-notify { display: flex; align-items: flex-start; gap: 10px; font-size: 14.5px; line-height: 1.45; }
   .invite-request-notify :global(button) { margin-top: 2px; flex: none; }
+  .invite-claim-link { display: flex; gap: 8px; align-items: center; }
+  .invite-claim-link input { flex: 1; min-width: 0; min-height: 36px; padding: 0 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--muted); color: var(--foreground); font: inherit; font-size: 14px; }
   .invite-request > p { margin: 0; font-size: 15px; line-height: 1.55; color: var(--muted-foreground); }
 </style>

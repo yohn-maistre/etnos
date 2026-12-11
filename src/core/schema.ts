@@ -911,6 +911,10 @@ CREATE TABLE IF NOT EXISTS problem_reports(
   created INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS problem_reports_state ON problem_reports(state, created DESC);
+`, `
+ALTER TABLE enrollment_invitations ADD COLUMN label TEXT;
+CREATE INDEX IF NOT EXISTS enrollment_invitations_issuer ON enrollment_invitations(issuer_id, created);
+CREATE INDEX IF NOT EXISTS invite_requests_claim ON invite_requests(claim_hash);
 `]
 
 export const schemaVersion=migrations.length

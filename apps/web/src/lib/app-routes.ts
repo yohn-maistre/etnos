@@ -33,6 +33,8 @@ export function pageHeading(path: string, communityTitle: string | undefined): s
         ? m.shell_nav_about()
       : parts[0] === 'gabung'
         ? m.page_invitation()
+      : parts[0] === 'antrean'
+        ? m.ic_title()
       : parts[0] === 'privasi'
         ? m.shell_privacy()
       : parts[0] === 'mulai'

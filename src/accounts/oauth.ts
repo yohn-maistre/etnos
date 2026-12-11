@@ -12,6 +12,7 @@ import {signupMinimumAge} from '../ops/deployment.ts'
 
 const SESSION_COOKIE='__Host-strata',FLOW_COOKIE='__Host-strata_flow'
 const token=()=>randomBytes(32).toString('base64url')
+const MEMBER_INVITES=3
 const hash=(s:string)=>createHash('sha256').update(s).digest('hex')
 function equal(a:string,b:string){const x=Buffer.from(a),y=Buffer.from(b);return x.length===y.length && timingSafeEqual(x,y)}
 function cookie(request:Request,name:string){
@@ -27,7 +28,7 @@ export type OAuthConfiguration={origin:string;privateJwk:string;sealKey:string;s
   /** Web push is configured: someone asking for an invitation may ask to hear back by notification. */
   pushEnabled?:boolean}
 type EnrollmentInvite={id:string;hash:string;issuer_id:string;created:number;expires:number;revoked:number;used_by:string|null;used_at:number|null;uses:number;max_uses:number}
-type InviteRequest={id:string;name:string;contact:string;reason:string;created:number;state:'pending'|'approved';decided:number|null;invitation_id:string|null}
+type InviteRequest={id:string;name:string;contact:string;reason:string;created:number;state:'pending'|'approved';decided:number|null;invitation_id:string|null;sealed_invitation?:string|null}
 /** Free text from a visitor: no control characters, trimmed, bounded. */
 function plain(value:unknown,max:number){return typeof value==='string'?value.replace(/[\x00-\x08\x0b-\x1f\x7f]/g,'').replace(/[ \t]+/g,' ').trim().slice(0,max):''}
 type FlowContext={browser:string;returnTo:string;enroll?:'open'|'invite'|'host';inviteHash?:string;did?:string}
@@ -220,14 +221,21 @@ export class BrowserAuth {
   }
   private hostLinks(){return !!this.accountHost()&&!!linkKeyBytes(this.config.hostLinkKey)}
   /** Make one invitation link: 1 to 30 days, 1 to 20 uses. The code is shown once; only its hash is kept. */
-  createInvitation(issuerId:string,days:unknown=7,uses:unknown=1){
+  createInvitation(issuerId:string,days:unknown=7,uses:unknown=1,label:unknown=null,member=false){
     if(!Number.isInteger(days)||Number(days)<1||Number(days)>30)throw new Fault(400,'Choose 1 to 30 days')
-    if(!Number.isInteger(uses)||Number(uses)<1||Number(uses)>20)throw new Fault(400,'Choose 1 to 20 uses')
+    // A steward's community link may carry up to 200 people; a member's own link carries one.
+    if(!Number.isInteger(uses)||Number(uses)<1||Number(uses)>200)throw new Fault(400,'Choose 1 to 200 uses')
+    const name=label===null||label===undefined||label===''?null:plain(label,80)
     const invitation=token(),id=crypto.randomUUID(),now=this.store.clock(),expires=now+Number(days)*86400000
     this.store.tx(()=>{
-      const active=this.store.get<{n:number}>('SELECT count(*) n FROM enrollment_invitations WHERE revoked=0 AND uses<max_uses AND expires>?',now)!.n
-      if(active>=50)throw new Fault(429,'Revoke an unused invitation before creating another')
-      this.store.run('INSERT INTO enrollment_invitations(id,hash,issuer_id,created,expires,max_uses) VALUES(?,?,?,?,?,?)',id,hash(invitation),issuerId,now,expires,Number(uses))
+      if(member){
+        // Three links for each member, ever: used, expired and revoked links still count.
+        if(this.store.get<{n:number}>('SELECT count(*) n FROM enrollment_invitations WHERE issuer_id=?',issuerId)!.n>=MEMBER_INVITES)throw new Fault(429,'Kamu sudah memakai tiga undanganmu.')
+      }else{
+        const active=this.store.get<{n:number}>('SELECT count(*) n FROM enrollment_invitations WHERE revoked=0 AND uses<max_uses AND expires>?',now)!.n
+        if(active>=50)throw new Fault(429,'Revoke an unused invitation before creating another')
+      }
+      this.store.run('INSERT INTO enrollment_invitations(id,hash,issuer_id,created,expires,max_uses,label) VALUES(?,?,?,?,?,?,?)',id,hash(invitation),issuerId,now,expires,Number(uses),name)
       this.store.audit(issuerId,'enrollment.invite.create',id)
     })
     return {id,invitation,expires,maxUses:Number(uses),url:this.inviteUrl(invitation)}
@@ -328,15 +336,37 @@ export class BrowserAuth {
         // An optional browser subscription, used once to say that the request was approved.
         let push:PushInput|undefined
         if(this.config.pushEnabled&&body.push!==undefined){try{push=pushInput(body.push)}catch{push=undefined}}
-        const id=crypto.randomUUID()
+        // The claim is a capability for this browser alone: it shows the request's state and, once approved, its link.
+        const id=crypto.randomUUID(),claim=token()
         this.store.tx(()=>{
           this.requestLimit(request)
-          this.store.run('INSERT INTO invite_requests(id,name,contact,reason,created) VALUES(?,?,?,?,?)',id,name,contact,reason,this.store.clock())
+          this.store.run('INSERT INTO invite_requests(id,name,contact,reason,created,claim_hash) VALUES(?,?,?,?,?,?)',id,name,contact,reason,this.store.clock(),hash(claim))
         })
         if(push)this.push.subscribe({requestId:id},push)
         // Operators hear about it by push, batched (src/accounts/push.ts).
         for(const operator of this.operatorActors())this.push.queueSteward(operator.id,'invite',id)
-        return json(200,{ok:true,notify:!!push})
+        return json(200,{ok:true,notify:!!push,claim})
+      }
+      if(path==='/auth/invite-requests/claim' && request.method==='POST'){
+        if(request.headers.get('origin')!==this.config.origin)throw new Fault(403,'Origin not allowed')
+        const body=await readBody(request,500)
+        if(typeof body.claim!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(body.claim))return json(200,{state:'unknown'})
+        const row=this.store.get<InviteRequest>('SELECT * FROM invite_requests WHERE claim_hash=?',hash(body.claim))
+        if(!row)return json(200,{state:'unknown'})
+        if(row.state!=='approved')return json(200,{state:'pending'})
+        const usable=!!row.invitation_id&&!!this.store.get('SELECT 1 FROM enrollment_invitations WHERE id=? AND revoked=0 AND uses<max_uses AND expires>?',row.invitation_id,this.store.clock())
+        const code=usable&&row.sealed_invitation?await this.records.unseal('invite:'+row.id,row.sealed_invitation):undefined
+        return json(200,code?{state:'approved',url:this.inviteUrl(code)}:{state:'used'})
+      }
+      if(path==='/auth/my-invites'){
+        const current=this.session(request)
+        if(!current)throw new Fault(401,'Authentication required')
+        if(current.actor.kind!=='human')throw new Fault(403,'Human account required')
+        const list=()=>this.store.all<{id:string}>('SELECT id,created,expires,revoked,uses,max_uses AS maxUses FROM enrollment_invitations WHERE issuer_id=? ORDER BY created DESC',current.actor.id)
+        if(request.method==='GET'){const invitations=list();return json(200,{left:Math.max(0,MEMBER_INVITES-invitations.length),invitations})}
+        if(request.method!=='POST')throw new Fault(405,'Method not allowed')
+        this.writeGuard(request)
+        return json(200,this.createInvitation(current.actor.id,30,1,null,true))
       }
       if(path==='/auth/invite-requests' && request.method==='GET'){
         this.readSteward(request)
@@ -539,7 +569,7 @@ export class BrowserAuth {
       }
       if(path==='/auth/enrollment-invites' || /^\/auth\/enrollment-invites\/[0-9a-f-]{36}\/revoke$/.test(path)){
         const current=request.method==='GET'?this.readSteward(request):this.steward(request)
-        if(path==='/auth/enrollment-invites' && request.method==='GET')return json(200,{invitations:this.store.all('SELECT id,created,expires,revoked,used_at,uses,max_uses AS maxUses FROM enrollment_invitations ORDER BY created DESC,id DESC LIMIT 50')})
+        if(path==='/auth/enrollment-invites' && request.method==='GET')return json(200,{invitations:this.store.all('SELECT i.id,i.created,i.expires,i.revoked,i.used_at,i.uses,i.max_uses AS maxUses,i.label,a.name AS issuer FROM enrollment_invitations i LEFT JOIN actors a ON a.id=i.issuer_id ORDER BY i.created DESC,i.id DESC LIMIT 100')})
         if(request.method!=='POST')throw new Fault(405,'Method not allowed')
         const body=await readBody(request,1000);this.writeGuard(request)
         if(path.endsWith('/revoke')){
@@ -547,7 +577,7 @@ export class BrowserAuth {
           this.store.tx(()=>{this.store.run('UPDATE enrollment_invitations SET revoked=1 WHERE id=?',id);this.store.audit(current.actor.id,'enrollment.invite.revoke',id)})
           return json(200,{ok:true})
         }
-        return json(200,this.createInvitation(current.actor.id,body.days??7,body.uses??1))
+        return json(200,this.createInvitation(current.actor.id,body.days??7,body.uses??1,body.label??null))
       }
       throw new Fault(404,'Not found')
     }catch(error){

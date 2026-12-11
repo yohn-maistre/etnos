@@ -61,7 +61,7 @@ test('one link, n uses: each use enrols one person, then the link stops; expired
   assert.equal(f.s.get<{n:number}>('SELECT count(*) n FROM enrollment_invitation_uses')!.n,2)
   const check=async(invitation:string)=>await(await f.auth.route(req('/auth/invite-check',{invitation})))!.json() as {valid:boolean}
   assert.equal((await check(link.invitation)).valid,false)
-  for(const uses of [0,21,1.5])assert.equal((await f.auth.route(req('/auth/enrollment-invites',{days:7,uses},f.steward,f.csrf)))!.status,400)
+  for(const uses of [0,201,1.5])assert.equal((await f.auth.route(req('/auth/enrollment-invites',{days:7,uses},f.steward,f.csrf)))!.status,400)
   const expired=await f.invite();f.s.run('UPDATE enrollment_invitations SET expires=? WHERE id=?',f.s.clock()-1,expired.id)
   assert.equal((await check(expired.invitation)).valid,false)
   assert.equal((await f.auth.route(req('/auth/start',{mode:'signup',ageConfirmed:true,invitation:expired.invitation})))!.status,403)
@@ -177,17 +177,17 @@ test('a request may ask to hear back by notification: one generic message on app
  const off=await setup()
  try{
   const r=(await off.auth.route(req('/auth/invite-requests',{name:'Tanpa notifikasi (data uji)',contact:'kontak uji',reason:'',push:sub('off')},'','','203.0.113.80')))!
-  assert.deepEqual(await r.json(),{ok:true,notify:false})
+  assert.deepEqual({...await r.json() as object,claim:undefined},{ok:true,notify:false,claim:undefined})
   assert.equal(off.s.all('SELECT 1 FROM push_subscriptions').length,0,'no push without keys on the node')
  }finally{off.s.close()}
  const f=await setup({pushEnabled:true})
  try{
   for(const [i,name] of ['Dina (data uji)','Eli (data uji)'].entries()){
    const r=(await f.auth.route(req('/auth/invite-requests',{name,contact:'kontak uji '+i,reason:'',push:sub(String(i))},'','','203.0.113.8'+i)))!
-   assert.deepEqual(await r.json(),{ok:true,notify:true})
+   assert.deepEqual({...await r.json() as object,claim:undefined},{ok:true,notify:true,claim:undefined})
   }
   const bad=(await f.auth.route(req('/auth/invite-requests',{name:'Fani (data uji)',contact:'kontak uji',reason:'',push:{endpoint:'https://evil.example/x'}},'','','203.0.113.90')))!
-  assert.deepEqual(await bad.json(),{ok:true,notify:false},'a bad subscription is ignored, the request still counts')
+  assert.deepEqual({...await bad.json() as object,claim:undefined},{ok:true,notify:false,claim:undefined},'a bad subscription is ignored, the request still counts')
   const rows=f.s.all<{id:string;name:string}>('SELECT id,name FROM invite_requests ORDER BY name')
   assert.equal(f.s.all('SELECT 1 FROM push_subscriptions WHERE request_id IS NOT NULL').length,2)
   const approve=(await f.auth.route(req('/auth/invite-requests/'+rows[0].id+'/approve',{},f.steward,f.csrf)))!
@@ -227,5 +227,49 @@ test('joining needs the age confirmed; the age comes from etnos.yaml (signup.min
   // An out-of-range stored value falls back to 18.
   f.s.run("UPDATE deployment_settings SET value='7' WHERE key='signup.minimumAge'")
   assert.equal(await options(),18)
+ }finally{f.s.close()}
+})
+
+test('a request returns a claim link: the browser that asked sees pending, then its own working link after approval',async()=>{
+ const f=await setup()
+ try{
+  const sent=await(await f.auth.route(req('/auth/invite-requests',{name:'Klaim (fixture)',contact:'wa 0800 (fixture)'},'','','203.0.113.40')))!.json() as {ok:boolean;claim:string}
+  assert.match(sent.claim,/^[A-Za-z0-9_-]{43}$/)
+  const claim=async(token:string)=>await(await f.auth.route(req('/auth/invite-requests/claim',{claim:token},'','','203.0.113.41')))!.json() as {state:string;url?:string}
+  assert.deepEqual(await claim(sent.claim),{state:'pending'})
+  assert.deepEqual(await claim('x'.repeat(43)),{state:'unknown'})
+  const queue=await(await f.auth.route(req('/auth/invite-requests',undefined,f.steward,f.csrf)))!.json() as {requests:{id:string}[]}
+  assert.equal((await f.auth.route(req('/auth/invite-requests/'+queue.requests[0]!.id+'/approve',{},f.steward,f.csrf)))!.status,200)
+  const approved=await claim(sent.claim)
+  assert.equal(approved.state,'approved');assert.match(approved.url!,/\/gabung\?kode=/)
+  const code=new URL(approved.url!).searchParams.get('kode')
+  assert.equal((await(await f.auth.route(req('/auth/invite-check',{invitation:code})))!.json() as {valid:boolean}).valid,true)
+ }finally{f.s.close()}
+})
+
+test('every member can make three single-use invitation links; stewards make labelled community links',async()=>{
+ const f=await setup()
+ try{
+  const memberDid='did:plc:nnnnnnnnnnnnnnnnnnnnnnnn',member=f.s.provision(memberDid,'Member')
+  f.s.run('INSERT INTO enrollment_allowlist VALUES(?,?)',memberDid,f.owner.actor.id)
+  const msid='n'.repeat(43);f.s.run('INSERT INTO browser_sessions VALUES(?,?,?,?,?,0)',createHash('sha256').update(msid).digest('hex'),member.actor.id,'member-csrf',f.s.clock(),f.s.clock()+86400000)
+  const cookie='__Host-strata='+msid
+  assert.equal((await f.auth.route(req('/auth/my-invites')))!.status,401)
+  const mine=async()=>await(await f.auth.route(req('/auth/my-invites',undefined,cookie)))!.json() as {left:number;invitations:{id:string;uses:number}[]}
+  assert.equal((await mine()).left,3)
+  for(let i=0;i<3;i++){
+   const r=(await f.auth.route(req('/auth/my-invites',{},cookie,'member-csrf')))!
+   assert.equal(r.status,200);const made=await r.json() as {url:string;maxUses:number};assert.match(made.url,/\/gabung\?kode=/);assert.equal(made.maxUses,1)
+  }
+  assert.equal((await mine()).left,0);assert.equal((await mine()).invitations.length,3)
+  assert.equal((await f.auth.route(req('/auth/my-invites',{},cookie,'member-csrf')))!.status,429)
+  assert.equal((await f.auth.route(req('/auth/my-invites',{},cookie,'')))!.status,403,'confirmation header required')
+  // The steward list still shows everything; members never reach it.
+  assert.equal((await f.auth.route(req('/auth/enrollment-invites',undefined,cookie)))!.status,403)
+  const link=await f.invite({days:30,uses:150,label:'IPMADE (data uji)'})
+  assert.equal(link.maxUses,150)
+  const list=await(await f.auth.route(req('/auth/enrollment-invites',undefined,f.steward)))!.json() as {invitations:{label:string|null;issuer:string|null}[]}
+  assert.ok(list.invitations.some(i=>i.label==='IPMADE (data uji)'))
+  assert.equal(list.invitations.filter(i=>i.issuer==='Member').length,3)
  }finally{f.s.close()}
 })

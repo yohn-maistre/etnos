@@ -11,6 +11,7 @@
   import { mutate, work } from '../../lib/busy.svelte'
   import { request, type Auth, type Membership } from '../../lib/api'
   import { m } from '../../paraglide/messages.js'
+  import MemberInvites from './MemberInvites.svelte'
 
   let { auth, memberships, onLogout }: { auth: Auth; memberships: Membership[]; onLogout: () => void } = $props()
   let inviteHandle = $state('')
@@ -19,6 +20,7 @@
 <div class="cx-page-head"><h1>{m.shell_nav_settings()}</h1></div>
 <Card.Root class="etnos-card etnos-preferences">
   {#if auth.actor}{#await screens.push() then panel}<panel.default />{/await}{/if}
+  {#if auth.actor && auth.actor.kind === 'human'}<MemberInvites />{/if}
   {#await screens.appearance() then panel}<panel.default />{/await}
   {#if auth.steward || memberships.some((m) => ['owner', 'moderator'].includes(m.role))}<a class="cx-list-row" href="/dashboard">Dasbor <ChevronRight size={16}/></a>{/if}
   {#await screens.vault() then panel}<panel.default actorId={auth.actor?.id} />{/await}

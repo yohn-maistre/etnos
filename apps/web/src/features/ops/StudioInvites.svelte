@@ -14,7 +14,7 @@
   import { request, relativeDate, type Auth } from '../../lib/api'
   import { notify } from '../../lib/notifications.svelte'
 
-  type Invitation = { id: string; created: number; expires: number; revoked: number; used_at: number | null; uses: number; maxUses: number }
+  type Invitation = { id: string; created: number; expires: number; revoked: number; used_at: number | null; uses: number; maxUses: number; label?: string | null; issuer?: string | null }
   type InviteRequest = { id: string; name: string; contact: string; reason: string; created: number; state: 'pending' | 'approved'; decided: number | null; url: string | null; used: boolean }
   type Made = { id: string; url: string; expires: number; maxUses: number }
 
@@ -25,6 +25,7 @@
     busy = $state(false),
     days = $state('7'),
     uses = $state('1'),
+    label = $state(''),
     made = $state<Made | null>(null),
     selected = $state<string[]>([]),
     hostLinks = $state(false),
@@ -77,7 +78,7 @@
   }
   const create = () =>
     act(async () => {
-      made = await request<Made>('/auth/enrollment-invites', { days: Number(days), uses: Number(uses) })
+      made = await request<Made>('/auth/enrollment-invites', { days: Number(days), uses: Number(uses), label: label.trim() })
     })
   const revoke = (i: Invitation) => act(async () => { await request('/auth/enrollment-invites/' + i.id + '/revoke', {}) })
   const approve = (r: InviteRequest) =>
@@ -129,7 +130,8 @@
       <h2 id="si-new">{m.si_new()}</h2>
       <form class="si-form" onsubmit={(e) => { e.preventDefault(); void create() }}>
         <label>{m.si_valid()}<select bind:value={days}><option value="1">{m.si_1_day()}</option><option value="7">{m.av_7()}</option><option value="14">{m.si_14()}</option><option value="30">{m.av_30()}</option></select></label>
-        <label>{m.si_people()}<Input type="number" min="1" max="20" bind:value={uses} /></label>
+        <label>{m.si_people()}<Input type="number" min="1" max="200" bind:value={uses} /></label>
+        <label>{m.si_label()}<Input bind:value={label} maxlength={80} placeholder={m.si_label_hint()} /></label>
         <Button type="submit" disabled={busy}><Plus size={16} />{m.si_make()}</Button>
       </form>
       {#if made}
@@ -204,8 +206,8 @@
       {#each invitations as i (i.id)}
         <article class="si-row">
           <div class="si-main">
-            <h3><Link2 size={15} />{status(i)}</h3>
-            <small>{m.si_link_meta({ created: date(i.created), expires: date(i.expires), uses: i.uses, max: i.maxUses })}</small>
+            <h3><Link2 size={15} />{i.label ? i.label + ' · ' : ''}{status(i)}</h3>
+            <small>{m.si_link_meta({ created: date(i.created), expires: date(i.expires), uses: i.uses, max: i.maxUses })}{i.issuer ? ' · ' + m.si_by({ name: i.issuer }) : ''}</small>
           </div>
           {#if status(i) === m.si_active()}<div class="si-actions"><Button variant="ghost" disabled={busy} onclick={() => revoke(i)}>{m.si_revoke()}</Button></div>{/if}
         </article>
