@@ -22,6 +22,7 @@ import type { Models } from './models.ts'
 import type { AutonomousSkill } from './resident-contract.ts'
 import { voiceFor, SENSITIVE_RULE, DAILY_POSTS, gateAksaraPost, indonesianOnly, isSensitive, isPolitical, looksEnglish, sourceLabel, tidyPost } from './aksara-voice.ts'
 import { registerFor, REGISTER_RULE, type Register } from './aksara-register.ts'
+import { runSleepConsolidation } from './sleep-consolidation.ts'
 import concepts from '../../seed/kamus/leipzig-jakarta-100.json' with { type: 'json' }
 
 export const AUTONOMOUS_SKILLS: readonly AutonomousSkill[] = [
@@ -29,6 +30,7 @@ export const AUTONOMOUS_SKILLS: readonly AutonomousSkill[] = [
   'riset-ensiklopedia',
   'usulan-periksa',
   'pertanyaan-harian',
+  'konsolidasi-malam',
 ]
 
 export const isAutonomousSkill = (skill: string): skill is AutonomousSkill =>
@@ -37,7 +39,7 @@ export const isAutonomousSkill = (skill: string): skill is AutonomousSkill =>
 /** Legacy resident_jobs.skill value that satisfies the original SQLite CHECK constraint. */
 export function legacySkillOf(skill: AutonomousSkill): 'source-digest' | 'research-question' | 'knowledge-draft' {
   if (skill === 'kabar-harian') return 'source-digest'
-  if (skill === 'riset-ensiklopedia') return 'knowledge-draft'
+  if (skill === 'riset-ensiklopedia' || skill === 'konsolidasi-malam') return 'knowledge-draft'
   return 'research-question'
 }
 
@@ -56,7 +58,7 @@ export type AutoTarget = {
 }
 
 export type AutoCommitted = {
-  resultKind: 'post' | 'wiki' | 'periksa'
+  resultKind: 'post' | 'wiki' | 'periksa' | 'memory'
   resultId: string
 }
 
@@ -894,5 +896,6 @@ export async function runAutonomousSkill(
   if (skill === 'kabar-harian') return runKabarHarian(store, target, deps, reserveModel)
   if (skill === 'riset-ensiklopedia') return runRisetEnsiklopedia(store, target, deps, reserveModel)
   if (skill === 'usulan-periksa') return runUsulanPeriksa(store, target)
+  if (skill === 'konsolidasi-malam') return runSleepConsolidation(store, target, deps, reserveModel)
   return runPertanyaanHarian(store, target, deps, reserveModel)
 }

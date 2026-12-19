@@ -6,6 +6,7 @@
     { "id": "pertanyaan-hari-ini", "at": "10:00", "skill": "pertanyaan-harian", "label": "Pertanyaan hari ini" },
     { "id": "riset-ensiklopedia", "at": "14:00", "skill": "riset-ensiklopedia", "label": "Riset Ensiklopedia" },
     { "id": "kartu-periksa", "at": "17:30", "skill": "usulan-periksa", "label": "Kartu Periksa" },
-    { "id": "hari-ini-di-wiki", "at": "20:00", "skill": "knowledge-draft", "label": "Hari ini di Wiki" }
+    { "id": "hari-ini-di-wiki", "at": "20:00", "skill": "knowledge-draft", "label": "Hari ini di Wiki" },
+    { "id": "konsolidasi-malam", "at": "23:30", "skill": "konsolidasi-malam", "label": "Konsolidasi malam" }
   ]
 }

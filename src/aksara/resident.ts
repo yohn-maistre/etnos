@@ -9,7 +9,8 @@ import {Knowledge} from '../knowledge/knowledge.ts'
 import {Forum} from '../community/forum.ts'
 import {Groups} from '../community/groups.ts'
 import {ResidentRouting} from './resident-routing.ts'
-import {ResidentQuestions} from './resident-question.ts'
+import {ResidentQuestions,classifyReplyStyle} from './resident-question.ts'
+import {recentCommunityMemory} from './sleep-consolidation.ts'
 import {residentFailureCode,ResidentFailure} from './resident-failure.ts'
 import {JadwalRunner,defaultJadwal,localTime,slotRequestKey,jadwalSkills,type Jadwal} from './jadwal.ts'
 import {text,key,transition,expected,emit,hash,publicSteward,contextEpoch} from '../core/commons.ts'
@@ -277,7 +278,9 @@ export class Resident{
    let result:ResidentOutput
    if(this.provider){
     s.tx(()=>{this.recheck(job);if(s.get<{n:number}>('SELECT count(*) n FROM resident_jobs WHERE inference_started_at>?',s.clock()-86400000)!.n>=this.budget.modelCalls)throw new Fault(429,'Daily model-call budget reached');s.run("UPDATE resident_jobs SET checkpoint='model-started',inference_started=1,inference_started_at=?,model=? WHERE id=?",s.clock(),this.provider!.label,id)})
-    result=await this.provider.draft({skill,community:community.title,language:'id',register:this.register(job,skill),evidence,...(thread?{question:thread.question}:{}),work:{jobId:id,generation:job.generation,ticket,communityId:job.community_id,agentId:job.agent_id,contextEpoch:job.context_epoch,sessionKey:job.trigger_post_id??job.skill}},AbortSignal.timeout(65000))
+    const replyStyle=thread?classifyReplyStyle(thread.question.text):undefined
+    const communityMemory=thread?recentCommunityMemory(s,job.community_id,2).map(m=>m.digest):undefined
+    result=await this.provider.draft({skill,community:community.title,language:'id',register:this.register(job,skill),...(replyStyle?{replyStyle}:{}),...(communityMemory?.length?{communityMemory}:{}),evidence,...(thread?{question:thread.question}:{}),work:{jobId:id,generation:job.generation,ticket,communityId:job.community_id,agentId:job.agent_id,contextEpoch:job.context_epoch,sessionKey:job.trigger_post_id??job.skill}},AbortSignal.timeout(65000))
    }else{
     const body=evidence.map((e,i)=>`${i+1}. ${e.title}${e.summary?' — '+e.summary:''}`).join('\n')
     result={model:'model-free:source-index',text:thread?`Catatan sumber otomatis · tanpa model. Belum ada kesimpulan untuk pertanyaan ini.
@@ -544,6 +547,19 @@ ${body}`:job.skill==='research-question'?`Dari kabar berikut, apa yang perlu kit
    created:w.created,
    action:(w.revCount<=1?'draft':'update') as 'draft'|'update',
   }))
+  const consolidations=s.all<{id:string;community_id:string;communityTitle:string;day:string;digest:string;contested:string;citations:string;model:string;created:number}>(
+   `SELECT am.id,am.community_id,c.title communityTitle,am.day,am.digest,am.contested,am.citations,am.model,am.created
+    FROM aksara_memory am
+    JOIN communities c ON c.id=am.community_id
+    WHERE c.visibility='public' AND am.created>=?
+    ORDER BY am.day DESC,am.created DESC LIMIT 12`,
+   since,
+  ).map(r=>{
+   let contested:unknown[]=[],citations:string[]=[]
+   try{const p=JSON.parse(r.contested);if(Array.isArray(p))contested=p}catch{contested=[]}
+   try{const p=JSON.parse(r.citations);if(Array.isArray(p))citations=p.filter((x):x is string=>typeof x==='string')}catch{citations=[]}
+   return {id:r.id,communityId:r.community_id,communityTitle:r.communityTitle,day:r.day,digest:r.digest,contested,citations,model:r.model,created:r.created}
+  })
   return {
    windowDays:7,
    since,
@@ -553,12 +569,56 @@ ${body}`:job.skill==='research-question'?`Dari kabar berikut, apa yang perlu kit
     harvested:harvested.length,
     wikiEntries:wikiEntries.length,
     newsSummaries:newsRows.length,
+    consolidations:consolidations.length,
    },
    questions:questionRows.map(q=>({...q,path:'/square/'+q.id})),
    harvested,
    wikiEntries,
    newsSummaries:newsRows.map(n=>({...n,path:'/square/'+n.id})),
+   consolidations,
   }
+ }
+ /** Bounded SSE stream for one public thread-reply job. Refuses private communities and non-thread-reply jobs. */
+ streamJob(id:string):Response{
+  const s=this.store
+  const job=s.get<ResidentJob>('SELECT * FROM resident_jobs WHERE id=?',id)
+  if(!job||job.work_kind!=='thread-reply')throw new Fault(404,'Not found')
+  const comm=s.community(job.community_id)
+  if(comm.visibility!=='public'||comm.publication!=='local')throw new Fault(404,'Not found')
+  const enc=new TextEncoder()
+  const frame=(event:string,data:unknown)=>enc.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)
+  let replyPost:{id:string;text:string}|null=null
+  const note=job.state==='abstained'&&job.result_kind==='abstention-reply'
+  if((job.state==='succeeded'&&job.result_kind==='post'||note)&&job.result_id){
+   try{
+    const p=s.getPost(undefined,job.result_id)
+    if(!p.deleted&&p.community_id===comm.id)replyPost={id:p.id,text:p.text}
+   }catch{replyPost=null}
+  }
+  const status=job.state==='succeeded'||note?(replyPost?'answered':'unavailable'):['queued','running'].includes(job.state)?job.state:'unavailable'
+  const stream=new ReadableStream<Uint8Array>({
+   start(controller){
+    controller.enqueue(frame('status',{jobId:job.id,state:status}))
+    if(replyPost&&replyPost.text){
+     const words=replyPost.text.split(/(\s+)/).filter(Boolean)
+     const chunkSize=Math.max(1,Math.ceil(words.length/8))
+     for(let i=0;i<words.length;i+=chunkSize){
+      controller.enqueue(frame('delta',{text:words.slice(i,i+chunkSize).join('')}))
+     }
+    }
+    controller.enqueue(frame('done',{jobId:job.id,state:status,postId:replyPost?.id??null}))
+    controller.close()
+   },
+  })
+  return new Response(stream,{
+   status:200,
+   headers:{
+    'content-type':'text/event-stream; charset=utf-8',
+    'cache-control':'no-store',
+    'x-content-type-options':'nosniff',
+    'referrer-policy':'no-referrer',
+   },
+  })
  }
  async tick(){
   const s=this.store;this.recover();this.renewDue();this.runSlots()

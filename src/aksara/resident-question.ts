@@ -7,6 +7,15 @@ import type {ResidentJob} from './resident.ts'
 import type {ResidentQuestion} from './resident-contract.ts'
 import {residentFailureCode} from './resident-failure.ts'
 export type ResidentQuestionRecord={job_id:string;config_community_id:string;target_post_id:string;target_revision:number;target_digest:string;snapshot:string;posting_mandate_id:string;global_revision:number;route_revision:number;coverage:string;created:number}
+const DEEP_QUESTION = /\b(jelaskan|bandingkan|ringkas|rangkum|mengapa|kenapa|bagaimana|sejarah|latar belakang|perbedaan|daftar|langkah)\b/i
+
+/** Picks concise phone replies ('ringkas') vs structured explanations ('mendalam'). */
+export function classifyReplyStyle(questionText: string): 'ringkas' | 'mendalam' {
+ const t = questionText.trim()
+ if (t.length >= 140 || DEEP_QUESTION.test(t)) return 'mendalam'
+ return 'ringkas'
+}
+
 /** Public, explicitly addressed questions. Protected rooms and execution logs never enter this projection. */
 export class ResidentQuestions {
  readonly store:EtnosCore

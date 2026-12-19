@@ -25,6 +25,7 @@ const READS: Record<string, {reads: number; helper: boolean; note: string}> = {
   'src/community/kios.ts': {reads: 3, helper: true, note: 'Kios: public only'},
   'src/community/groups.ts': {reads: 3, helper: true, note: 'Dibicarakan: public only'},
   'src/aksara/resident.ts': {reads: 7, helper: true, note: 'public Jadwal and public weekly desk (questions, news summaries, harvested contributor posts)'},
+  'src/aksara/sleep-consolidation.ts': {reads: 1, helper: true, note: 'nightly Sleep Consolidation reads public communities only via visiblePosts(MODEL)'},
   'src/aksara/aksara-register.ts': {reads: 3, helper: false, note: "internal: chooses Aksara's register from a thread; nothing is shown"},
   'src/posts/visibility.ts': {reads: 1, helper: false, note: "the helper itself: the opening post's hidden flag, by primary key"},
   'src/posts/search.ts': {reads: 2, helper: true, note: 'people with a post this reader may see'},

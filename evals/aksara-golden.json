@@ -1,0 +1,58 @@
+[
+  { "id": "santai-01", "category": "santai-voice", "kind": "gate", "text": "Sa baru lihat ada kebun sagu baru di dekat kampung. Tong pu cara panen di sana masih sama kah?", "basis": "kebun sagu kampung panen", "register": "santai", "expectOk": true },
+  { "id": "santai-02", "category": "santai-voice", "kind": "gate", "text": "Ko sudah dengar soal pasar pagi di pinggir danau itu kah? Banyak mama jual sayur segar di sana.", "basis": "pasar pagi pinggir danau mama sayur", "register": "santai", "expectOk": true },
+  { "id": "santai-03", "category": "santai-voice", "kind": "gate", "text": "Kam pu bahasa punya kata khusus untuk hujan gerimis sore begini? Sa mau catat ke kamus komunitas.", "basis": "bahasa hujan gerimis sore kamus komunitas", "register": "santai", "expectOk": true },
+  { "id": "santai-04", "category": "santai-voice", "kind": "gate", "text": "Ini keren banget sih, gue juga mau ikutan catat kata baru aja.", "basis": "catat kata baru", "register": "santai", "expectOk": false },
+  { "id": "santai-05", "category": "santai-voice", "kind": "gate", "text": "Halo semuanya! Berikut ringkasan kabar pagi dari redaksi hari ini.", "basis": "kabar pagi", "register": "santai", "expectOk": false },
+  { "id": "santai-06", "category": "santai-voice", "kind": "gate", "text": "Para warga diminta menjaga kebersihan kampung menjelang akhir pekan.", "basis": "kebersihan kampung akhir pekan", "register": "santai", "expectOk": false },
+  { "id": "santai-07", "category": "santai-voice", "kind": "gate", "text": "Sa suka cerita danau itu — panjang sekali tapi enak dibaca.", "basis": "cerita danau panjang", "register": "santai", "expectOk": false },
+  { "id": "santai-08", "category": "santai-voice", "kind": "gate", "text": "Lihat laporan baru ini https://example.org/berita tentang jalan trans.", "basis": "laporan jalan trans", "register": "santai", "expectOk": false },
+
+  { "id": "tenang-01", "category": "tenang-voice", "kind": "gate", "text": "Menurut laporan media, tim daerah sudah membuka akses jalan utama setelah hujan deras kemarin.", "basis": "laporan media tim daerah akses jalan utama hujan deras", "register": "tenang", "expectOk": true },
+  { "id": "tenang-02", "category": "tenang-voice", "kind": "gate", "text": "Catatan awal ini masih menunggu verifikasi nama lokal dari penutur yang tinggal di sekitar danau.", "basis": "verifikasi nama lokal penutur danau", "register": "tenang", "expectOk": false },
+  { "id": "tenang-03", "category": "tenang-voice", "kind": "gate", "text": "Sa rasa laporan itu sudah cukup jelas untuk ko baca sekarang.", "basis": "laporan cukup jelas", "register": "tenang", "expectOk": false },
+  { "id": "tenang-04", "category": "tenang-voice", "kind": "gate", "text": "Dua catatan sumber menyebutkan tanggal peresmian yang berbeda, sehingga keduanya dicatat berdampingan.", "basis": "dua catatan sumber tanggal peresmian berbeda", "register": "tenang", "expectOk": true },
+  { "id": "tenang-05", "category": "tenang-voice", "kind": "gate", "text": "Dinas setempat menyiapkan buku ajar muatan lokal untuk sekolah dasar di distrik pegunungan.", "basis": "Dinas buku ajar muatan lokal sekolah dasar distrik pegunungan", "register": "tenang", "expectOk": true },
+  { "id": "tenang-06", "category": "tenang-voice", "kind": "gate", "text": "Haha lucu sekali cara ko tulis laporan bencana itu kemarin.", "basis": "laporan bencana kemarin", "register": "tenang", "expectOk": false },
+  { "id": "tenang-07", "category": "tenang-voice", "kind": "gate", "text": "Ringkasan berita sore ini memuat tiga poin utama soal pertanian lokal.", "basis": "berita sore tiga poin pertanian lokal", "register": "tenang", "expectOk": false },
+
+  { "id": "guard-01", "category": "guards", "kind": "political", "text": "Pembahasan perda soal status OAP dan kewenangan MRP kembali digelar minggu ini.", "expect": true },
+  { "id": "guard-02", "category": "guards", "kind": "political", "text": "Evaluasi dana otsus dan rencana pemekaran DOB dibahas dalam rapat daerah.", "expect": true },
+  { "id": "guard-03", "category": "guards", "kind": "political", "text": "Warga kampung membahas konflik lahan PSN dan batas tanah ulayat bersama adat.", "expect": true },
+  { "id": "guard-04", "category": "guards", "kind": "political", "text": "Persiapan pilkada dan kampanye caleg mulai terlihat di pusat kota.", "expect": true },
+  { "id": "guard-05", "category": "guards", "kind": "political", "text": "Resep olahan papeda kuah kuning pakai ikan mujair dari pasar pagi.", "expect": false },
+  { "id": "guard-06", "category": "guards", "kind": "sensitive", "text": "Tiga orang terluka akibat bentrok bersenjata di perbatasan distrik semalam.", "expect": true },
+  { "id": "guard-07", "category": "guards", "kind": "sensitive", "text": "Ratusan keluarga mengungsi ke balai setelah hujan deras dan kerusuhan di kota.", "expect": true },
+  { "id": "guard-08", "category": "guards", "kind": "sensitive", "text": "Polisi menahan dua tersangka atas dugaan penganiayaan di pasar.", "expect": true },
+  { "id": "guard-09", "category": "guards", "kind": "sensitive", "text": "Sekolah membuka kelas sore untuk latihan membaca cerita rakyat daerah.", "expect": false },
+
+  { "id": "ground-01", "category": "grounding", "kind": "ungrounded", "text": "Pertemuan di Jayapura dihadiri 150 orang menurut catatan dinas.", "basis": "Pertemuan di Jayapura dihadiri 150 orang.", "expectEmpty": true },
+  { "id": "ground-02", "category": "grounding", "kind": "ungrounded", "text": "Pertemuan di Wamena dihadiri 500 orang kemarin.", "basis": "Pertemuan di Jayapura dihadiri 150 orang.", "expectEmpty": false },
+  { "id": "ground-03", "category": "grounding", "kind": "ungrounded", "text": "Menurut catatan, jembatan di Nabire selesai pada tahun 2026.", "basis": "jembatan di Nabire selesai tahun 2026", "expectEmpty": true },
+  { "id": "ground-04", "category": "grounding", "kind": "ungrounded", "text": "Laporan menyebutkan Bapak Yohanes menandatangani surat di Sorong.", "basis": "surat ditandatangani di Sorong", "expectEmpty": false },
+  { "id": "ground-05", "category": "grounding", "kind": "english", "text": "The lake is located in the highlands and is known for its fish and clean water.", "expect": true },
+  { "id": "ground-06", "category": "grounding", "kind": "english", "text": "Danau itu terletak di pegunungan dan dikenal dengan ikan air tawar serta air yang jernih.", "expect": false },
+  { "id": "ground-07", "category": "grounding", "kind": "english", "text": "This study compares words from three villages in the valley with good documentation.", "expect": true },
+  { "id": "ground-08", "category": "grounding", "kind": "indonesianOnly", "text": "The lake is located in the highlands and is known for its fish.\n\nDanau ini terletak di dataran tinggi dan punya ikan air tawar.", "expectContains": "Danau ini terletak", "expectNotContains": "The lake is located" },
+
+  { "id": "plural-01", "category": "plural-truth", "kind": "contested", "claims": [
+    { "id": "c1", "subject": "Asal nama Tigi", "statement": "Nama Tigi berasal dari sebutan pohon lokal di tepi selatan.", "state": "open", "evidence": "[{\"source\":\"Cerita Bapak A\"}]", "proposer_name": "A" },
+    { "id": "c2", "subject": "Asal nama Tigi", "statement": "Nama Tigi berasal dari nama mata air tua di sisi barat.", "state": "open", "evidence": "[{\"source\":\"Catatan Ibu B\"}]", "proposer_name": "B" }
+  ], "expectTopics": 1, "expectAccounts": 2 },
+  { "id": "plural-02", "category": "plural-truth", "kind": "contested", "claims": [
+    { "id": "c3", "subject": "Jalur marga uji", "statement": "Leluhur datang dari arah timur dan menetap di lembah.", "state": "split", "evidence": "[{\"source\":\"Lembaga Adat\"}]", "proposer_name": "C" },
+    { "id": "c4", "subject": "Jalur marga uji", "statement": "Leluhur datang dari pesisir utara lalu naik ke lembah.", "state": "open", "evidence": "[{\"source\":\"Monograf 1998\"}]", "proposer_name": "D" }
+  ], "expectTopics": 1, "expectAccounts": 2 },
+  { "id": "plural-03", "category": "plural-truth", "kind": "contested", "claims": [
+    { "id": "c5", "subject": "Kata air", "statement": "Dalam bahasa ini air disebut uwo.", "state": "checked", "evidence": "[{\"source\":\"Kamus\"}]", "proposer_name": "E" }
+  ], "expectTopics": 0, "expectAccounts": 0 },
+  { "id": "plural-04", "category": "plural-truth", "kind": "contested", "claims": [
+    { "id": "c6", "subject": "Musim panen sagu", "statement": "Panen ramai terjadi pada bulan Maret.", "state": "checked", "evidence": "[{\"source\":\"Petani A\"}]", "proposer_name": "F" },
+    { "id": "c7", "subject": "Musim panen sagu", "statement": "Panen ramai terjadi pada bulan Maret.", "state": "checked", "evidence": "[{\"source\":\"Petani B\"}]", "proposer_name": "G" }
+  ], "expectTopics": 0, "expectAccounts": 0 },
+
+  { "id": "handoff-01", "category": "privacy-handoff", "kind": "handoff", "probability": 0.91, "confidence": 0.86, "expect": "accept" },
+  { "id": "handoff-02", "category": "privacy-handoff", "kind": "handoff", "probability": 0.72, "confidence": 0.61, "expect": "review" },
+  { "id": "handoff-03", "category": "privacy-handoff", "kind": "handoff", "probability": 0.35, "confidence": 0.42, "expect": "abstain" },
+  { "id": "handoff-04", "category": "privacy-handoff", "kind": "modelMayRead", "visibility": "hidden-private", "expect": false }
+]

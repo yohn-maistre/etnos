@@ -3864,6 +3864,7 @@
   "jp_riset": "Writes a first draft for an empty Ensiklopedia entry, from open sources.",
   "jp_periksa": "Prepares claim cards and new vocabulary in the Periksa queue to check together.",
   "jp_draft": "Writes Ensiklopedia notes from reference sources, waiting for people to review them.",
+  "jp_konsolidasi": "Compacts recent public notes nightly while keeping differing accounts side by side.",
   "jp_waiting": "Waiting for its time",
   "jp_running": "Writing now",
   "jp_done": "Published",

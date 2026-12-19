@@ -38,7 +38,7 @@ test('the shipped Jadwal Aksara file is valid, in Asia/Jayapura, and only names 
  assert.equal(defaultJadwal.version,1);assert.equal(defaultJadwal.timezone,'Asia/Jayapura')
  assert.deepEqual(parseJadwal(shipped),defaultJadwal)
  for(const x of defaultJadwal.slots){assert.ok(jadwalSkills.includes(x.skill));assert.match(x.at,/^\d\d:\d\d$/);assert.ok(x.label.length>0)}
- assert.deepEqual(defaultJadwal.slots.map(x=>x.label),['Kabar pagi','Pertanyaan hari ini','Riset Ensiklopedia','Kartu Periksa','Hari ini di Wiki'])
+ assert.deepEqual(defaultJadwal.slots.map(x=>x.label),['Kabar pagi','Pertanyaan hari ini','Riset Ensiklopedia','Kartu Periksa','Hari ini di Wiki','Konsolidasi malam'])
 })
 
 test('the validator rejects bad times, unknown skills, repeated ids, unknown zones and stray fields',()=>{

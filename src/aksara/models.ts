@@ -39,18 +39,29 @@ export function modelRoute(env:ModelEnv){
  return {keyless:env.AI?keylessModel:null,keyed:keyed?{host:new URL(keyed.baseUrl).host,fast:keyed.fast,synthesis:keyed.synthesis}:null}
 }
 
-export type Models={chat:(request:ChatRequest)=>Promise<ChatReply>}
+export type Models={chat:(request:ChatRequest)=>Promise<ChatReply>;chatStream?:(request:ChatRequest,onDelta:(chunk:string)=>void)=>Promise<ChatReply>}
 
 export function nodeModels(env:ModelEnv,fetcher:typeof fetch=fetch):Models|undefined{
  const keyed=keyedProvider(env),ai=env.AI
  if(!keyed&&!ai)return undefined
- return {async chat(request){
-  if(keyed){
-   try{return await keyedChat(keyed,request,fetcher)}
-   catch(error){if(!ai||!(error instanceof ModelError)||error.code!=='model-unavailable'||request.signal?.aborted)throw error}
-  }
-  return keylessChat(ai!,request)
- }}
+ return {
+  async chat(request){
+   if(keyed){
+    try{return await keyedChat(keyed,request,fetcher)}
+    catch(error){if(!ai||!(error instanceof ModelError)||error.code!=='model-unavailable'||request.signal?.aborted)throw error}
+   }
+   return keylessChat(ai!,request)
+  },
+  async chatStream(request,onDelta){
+   if(keyed){
+    try{return await keyedChatStream(keyed,request,fetcher,onDelta)}
+    catch(error){if(!ai||!(error instanceof ModelError)||error.code!=='model-unavailable'||request.signal?.aborted)throw error}
+   }
+   const reply=await keylessChat(ai!,request)
+   if(reply.text)onDelta(reply.text)
+   return reply
+  },
+ }
 }
 
 async function keyedChat(p:Keyed,request:ChatRequest,fetcher:typeof fetch):Promise<ChatReply>{
@@ -65,6 +76,49 @@ async function keyedChat(p:Keyed,request:ChatRequest,fetcher:typeof fetch):Promi
  // 4xx other than 402/408/429 means the request or the key is wrong. Falling back would hide it.
  if(!response.ok){await response.body?.cancel().catch(()=>{});throw new ModelError('model-config','Keyed provider refused the request ('+response.status+')')}
  return normalize(await bounded(response),model,'key')
+}
+
+async function keyedChatStream(p:Keyed,request:ChatRequest,fetcher:typeof fetch,onDelta:(chunk:string)=>void):Promise<ChatReply>{
+ const model=request.purpose==='synthesis'?p.synthesis:p.fast
+ const body={model,messages:request.messages,max_tokens:request.maxTokens,stream:true,...(request.temperature===undefined?{}:{temperature:request.temperature}),...(p.reasoning?{reasoning_effort:p.reasoning}:{})}
+ const openrouter=new URL(p.baseUrl).hostname==='openrouter.ai'
+ const headers:Record<string,string>={'content-type':'application/json',accept:'text/event-stream',authorization:'Bearer '+p.key,...(openrouter?{'HTTP-Referer':'https://etnos.space','X-Title':'ETNOS'}:{})}
+ let response:Response
+ try{response=await fetcher(p.baseUrl+'/chat/completions',{method:'POST',redirect:'error',headers,body:JSON.stringify(body),signal:request.signal??AbortSignal.timeout(60000)})}
+ catch{throw new ModelError('model-unavailable','Keyed provider unreachable')}
+ if(response.status===402||response.status===408||response.status===429||response.status>=500){await response.body?.cancel().catch(()=>{});throw new ModelError('model-unavailable','Keyed provider '+response.status)}
+ if(!response.ok){await response.body?.cancel().catch(()=>{});throw new ModelError('model-config','Keyed provider refused the request ('+response.status+')')}
+ const ct=response.headers.get('content-type')??''
+ if(!ct.includes('text/event-stream')){
+  const reply=normalize(await bounded(response),model,'key')
+  if(reply.text)onDelta(reply.text)
+  return reply
+ }
+ const reader=response.body?.getReader();if(!reader)throw new ModelError('model-output','Empty model stream')
+ const decoder=new TextDecoder();let buf='',text='',total=0,resolvedModel=model,inputTokens=0,outputTokens=0
+ try{
+  while(true){
+   const {done,value}=await reader.read();if(done)break
+   buf+=decoder.decode(value,{stream:true})
+   const lines=buf.split('\n');buf=lines.pop()??''
+   for(const line of lines){
+    const trimmed=line.trim();if(!trimmed.startsWith('data:'))continue
+    const payload=trimmed.slice(5).trim()
+    if(!payload||payload==='[DONE]')continue
+    let parsed:{model?:string;choices?:{delta?:{content?:string}}[];usage?:{prompt_tokens?:number;completion_tokens?:number}}
+    try{parsed=JSON.parse(payload)}catch{continue}
+    if(typeof parsed.model==='string'&&parsed.model)resolvedModel=parsed.model.slice(0,200)
+    if(parsed.usage){inputTokens=Number(parsed.usage.prompt_tokens??inputTokens)||inputTokens;outputTokens=Number(parsed.usage.completion_tokens??outputTokens)||outputTokens}
+    const delta=parsed.choices?.[0]?.delta?.content
+    if(typeof delta==='string'&&delta){
+     total+=delta.length;if(total>MAX_REPLY)throw new ModelError('model-output','Model response too large')
+     text+=delta;onDelta(delta)
+    }
+   }
+  }
+ }finally{await reader.cancel().catch(()=>{});reader.releaseLock()}
+ if(!text.trim())throw new ModelError('model-output','Empty model stream')
+ return {text,model:resolvedModel,route:'key',inputTokens,outputTokens}
 }
 
 async function keylessChat(ai:NonNullable<ModelEnv['AI']>,request:ChatRequest):Promise<ChatReply>{

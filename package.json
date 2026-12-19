@@ -22,6 +22,7 @@
     "dev:worker": "wrangler dev --var ETNOS_ORIGIN:http://localhost:8787",
     "pds": "node --disable-warning=ExperimentalWarning src/pds-cli.ts",
     "test:web": "wrangler deploy --dry-run --config wrangler.web-test.jsonc --outdir .wrangler/web-test && node --test test/web-origin.test.mjs",
+    "eval:aksara": "node --disable-warning=ExperimentalWarning evals/run.ts",
     "demo:steward": "node --disable-warning=ExperimentalWarning scripts/simulate-steward.ts"
   },
   "dependencies": {

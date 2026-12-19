@@ -37,6 +37,7 @@
     'riset-ensiklopedia': m.jp_riset(),
     'usulan-periksa': m.jp_periksa(),
     'knowledge-draft': m.jp_draft(),
+    'konsolidasi-malam': m.jp_konsolidasi(),
   }
   const stateText: Record<Slot['state'], string> = {
     menunggu: m.jp_waiting(),
