@@ -254,7 +254,7 @@
                 </span>
               {/if}
               {#if poll.entrySlug}
-                <a class="poll-entry-link" href={'/wiki/' + encodeURIComponent(poll.entrySlug)}>{m.poll_linked_entry({ slug: poll.entrySlug })}</a>
+                <a class="poll-entry-link" href={'/wiki/' + encodeURIComponent(poll.entrySlug)}>{m.poll_linked_entry({ slug: poll.entrySlug.replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) })}</a>
               {/if}
             </div>
           {/if}
