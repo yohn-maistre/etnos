@@ -123,9 +123,9 @@ function renderHero(c: Ctx, b: Extract<SitusBlock, { type: 'hero' }>): string {
     const longest = rest.length > a.length ? rest : a
     const f = fitName(longest, 'schibsted', { track: -0.05, maxLines: 1, cap: 150, fill: 100 })
     const inner = rest
-      ? `<span>${esc(a)}</span>${img(cover, 'strip', true)}<span>${esc(rest)}</span>`
-      : `<span>${esc(a)}</span>${img(cover, 'strip', true)}`
-    return `<section class="hero"><div class="wrap"><h1 class="fit ${f.className}">${inner}</h1><div class="sub"><p>${esc(kindPlace(c))}</p>${primaryCta(c)}</div></div></section>`
+      ? `<span aria-hidden="true">${esc(a)}</span>${img(cover, 'strip', true)}<span aria-hidden="true">${esc(rest)}</span>`
+      : `<span aria-hidden="true">${esc(a)}</span>${img(cover, 'strip', true)}`
+    return `<section class="hero"><div class="wrap"><h1 class="sr-only">${esc(title)}</h1><div class="sampul-title fit ${f.className}">${inner}</div><div class="sub"><p>${esc(kindPlace(c))}</p>${primaryCta(c)}</div></div></section>`
   }
 
   if (c.template === 'poster' || c.template === 'sampul') {
@@ -162,7 +162,7 @@ function renderHero(c: Ctx, b: Extract<SitusBlock, { type: 'hero' }>): string {
   if (heroWords.length) {
     const pick = heroWords[Math.abs(jayapuraDayIndex(c.now)) % heroWords.length]
     const alpha = (c.snap.kamusHero?.alphabet ?? []).slice(0, 32).join(' ')
-    return `<section class="hero"><div class="wrap"><div class="spec"><span class="w">${esc(pick.lemma)}</span><span class="m">Kata hari ini dari Kamus komunitas. Artinya: ${esc(pick.gloss)}.</span>${alpha ? `<span class="abc">${esc(alpha)}</span>` : ''}</div><h1>${esc(title)}</h1><p class="kind">${esc(kindPlace(c))}</p>${primaryCta(c)}</div></section>`
+    return `<section class="hero"><div class="wrap"><div class="spec"><span class="w">${esc(pick.lemma)}</span><span class="m">Kata hari ini dari Kamus komunitas. Arti kata ini adalah ${esc(pick.gloss)}.</span>${alpha ? `<span class="abc">${esc(alpha)}</span>` : ''}</div><h1>${esc(title)}</h1><p class="kind">${esc(kindPlace(c))}</p>${primaryCta(c)}</div></section>`
   }
   const f = fitName(title, 'literata', { track: -0.02, maxLines: 3, cap: 116 })
   return `<section class="hero"><div class="wrap"><h1 class="fit ${f.className}">${fitSpans(f.lines)}</h1><p class="kind">${esc(kindPlace(c))}</p>${primaryCta(c)}</div></section>`
@@ -345,8 +345,7 @@ ${page.draft ? '<meta name="robots" content="noindex, nofollow">' : ''}
 </head>
 <body class="${esc(classes)}">
 <a class="skip" href="#isi">Langsung ke isi</a>
-<div class="bar"><div class="wrap"><a href="${esc(c.lembagaHref)}">Bagian dari&nbsp;<b>${esc(o.siteName)}</b></a>${page.draft ? '<span class="uji">Pratinjau draf</span>' : ''}<a class="bar-right" href="${esc(c.lembagaHref)}">Halaman lembaga ${ARROW}</a></div></div>
-${page.draft ? '<p class="draft-note" role="status"><span class="wrap">Pratinjau draf. Halaman ini belum diterbitkan dan hanya terlihat oleh pengelola lembaga.</span></p>' : ''}
+<div class="bar"><div class="wrap"><a href="${esc(o.origin)}">Bagian dari&nbsp;<b>${esc(o.siteName)}</b></a>${page.draft ? '<span class="uji" role="status">Pratinjau draf (belum terbit)</span>' : ''}<a class="bar-right" href="${esc(c.lembagaHref)}">Halaman lembaga ${ARROW}</a></div></div>
 <header class="head"><div class="wrap"><a class="nm" href="#isi">${logo(c, 'brand-logo')}<span>${esc(l.title)}</span></a>${nav.length ? `<nav aria-label="Bagian situs">${nav.map((n) => `<a href="#${esc(n.block)}">${esc(n.label)}</a>`).join('')}</nav>` : ''}</div></header>
 <main id="isi">
 ${hasHero ? '' : `<div class="wrap plain-title"><h1>${esc(l.title)}</h1></div>`}

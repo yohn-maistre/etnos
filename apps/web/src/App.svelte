@@ -795,15 +795,15 @@
   {:else if path === '/privasi'}{#await import('./features/about/PrivacyPage.svelte') then module}<module.default />{/await}
   {:else if parts[0] === 'antrean' && parts[1] && !parts[2]}{#await import('./features/accounts/InviteClaimPage.svelte') then module}<module.default claim={parts[1]} />{/await}
   {:else if path === '/tentang'}{#await import('./features/about/AboutPage.svelte') then module}<module.default />{/await}
-  {:else if path === '/lini-masa'}{#await import('./features/knowledge/Timeline.svelte') then module}<module.default />{/await}
+  {:else if path === '/lini-masa' || path === '/wiki/lini-masa'}{#await import('./features/knowledge/Timeline.svelte') then module}<module.default />{/await}
   {:else if path === '/news'}{#await import('./features/news/NewsIndex.svelte') then module}<module.default {search} {navigate} />{/await}
   {:else if parts[0] === 'cetak' && parts[1] && parts[2] && !parts[3]}{#await import('./features/cetak/CetakPage.svelte')}<ContentSkeleton />{:then module}<module.default kind={parts[1]} id={decodeURIComponent(parts[2])} {navigate} />{/await}
   {:else if parts[0] === 'silsilah' || (parts[0] === 'wiki' && parts[1] === 'silsilah')}{#await import('./features/silsilah/SilsilahRouter.svelte')}<ContentSkeleton />{:then module}<module.default parts={parts[0] === 'wiki' ? parts.slice(1) : parts} {search} {auth} {navigate} />{/await}
   {:else if path === '/labs/spaces'}{#await screens.spacesLab()}<ContentSkeleton />{:then screen}<screen.default />{/await}
   {:else if parts[0] === 'wiki' && parts[1] === 'peta' && !parts[2]}
     {#await import('./features/knowledge/KnowledgeMapPage.svelte')}<ContentSkeleton />{:then module}<module.default />{/await}
-  {:else if parts[0] === 'wiki' && parts[1] === 'lihat' && parts[2] && !parts[3]}
-    {#await import('./features/knowledge/viewer/Viewer.svelte')}<ContentSkeleton />{:then module}<module.default id={decodeURIComponent(parts[2])} list={new SvelteURLSearchParams(search).get('daftar') ?? ''} grid={new SvelteURLSearchParams(search).get('semua') === '1'} />{/await}
+  {:else if parts[0] === 'wiki' && parts[1] === 'lihat' && !parts[3]}
+    {#await import('./features/knowledge/viewer/Viewer.svelte')}<ContentSkeleton />{:then module}<module.default id={parts[2] ? decodeURIComponent(parts[2]) : ''} list={new SvelteURLSearchParams(search).get('daftar') ?? ''} grid={!parts[2] || new SvelteURLSearchParams(search).get('semua') === '1'} />{/await}
   {:else if parts[0] === 'wiki' && parts[1] === 'data' && !parts[3]}
     {#if parts[2]}{#await import('./features/knowledge/DatasetPage.svelte')}<ContentSkeleton />{:then module}<module.default id={parts[2]} />{/await}
     {:else}{#await import('./features/knowledge/DatasetCatalogue.svelte')}<ContentSkeleton />{:then module}<module.default />{/await}{/if}

@@ -102,7 +102,7 @@
 .welcome-dialog[data-stage='welcome'] .welcome-art { display: block; inset: auto 0 0; width: 100%; height: 92px; }
 .welcome-dialog[data-stage='welcome'] .welcome-art img { object-position: 50% 62%; }
 .welcome-dialog[data-stage='welcome'] .welcome-art figcaption { padding: 25px 20px 10px; }
-.welcome-dialog[data-stage='welcome'] .welcome-art figcaption small { display: none; }
+.welcome-dialog[data-stage='welcome'] .welcome-art figcaption small { display: inline; margin-top: 2px; opacity: .9; }
 .welcome-dialog[data-stage='welcome'][data-art='true'] .welcome-form-pane { height: calc(100% - 92px); }
 .welcome-introduction h2 { font-size: 25px; }
 }
@@ -118,8 +118,8 @@ body:has(.welcome-dialog[data-exiting='true']) [data-slot='dialog-overlay'] { tr
 }
 .welcome-art figcaption {
   position: absolute; inset: auto 0 0; padding: 56px 18px 14px; font-size: 10px; line-height: 1.45;
-  background: linear-gradient(to top, color-mix(in srgb, var(--image-scrim) 46%, transparent), color-mix(in srgb, var(--image-scrim) 16%, transparent) 55%, transparent);
-  color: var(--image-ink); text-shadow: 0 1px 2px color-mix(in srgb, var(--image-scrim) 45%, transparent);
+  background: linear-gradient(to top, color-mix(in srgb, var(--image-scrim) 72%, transparent), color-mix(in srgb, var(--image-scrim) 34%, transparent) 55%, transparent);
+  color: var(--image-ink); text-shadow: 0 1px 2px color-mix(in srgb, var(--image-scrim) 65%, transparent);
 }
 .welcome-signin[data-slot='button'] { background: var(--card); }
 @media (max-width: 699px) {

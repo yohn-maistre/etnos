@@ -94,7 +94,7 @@
   const saveBlocked = $derived(busy || (!st?.active && (nameCheck.state === 'taken' || nameCheck.state === 'checking')))
   const activeSwatch = $derived(st?.choices.palette.find((p) => p.id === primary) ?? st?.choices.palette[0])
   const coverUrl = $derived(cover ? st?.sources.pictures.find((p) => p.id === cover)?.url ?? null : null)
-  const previewShort = $derived((shortName.trim() || st?.group.title.split(/\s+/)[0] || 'ETNOS').slice(0, 10))
+  const previewShort = $derived((shortName.trim() || st?.group.title.split(/\s+/)[0] || 'etnos').slice(0, 10))
   const recommendedTemplates = $derived(
     st ? st.choices.templates.filter((t) => (st!.family ? t.family === st!.family : t.id === st!.recommendedTemplate)) : [],
   )
@@ -102,6 +102,16 @@
     st ? st.choices.templates.filter((t) => !recommendedTemplates.some((r) => r.id === t.id)) : [],
   )
 
+  function patchMeta(s: State) {
+    if (!dirty) {
+      fill(s)
+      return
+    }
+    st = s
+    renameValue = s.name ?? renameValue
+    domainInput = s.customDomain?.hostname ?? ''
+    if (!s.active) name = s.name ?? name
+  }
   function fill(s: State) {
     st = s
     const d = s.draft
@@ -254,46 +264,52 @@
       frameKey++
       notify(m.se_published_toast())
     })
-  const unpublish = () =>
-    run(async () => {
+  const unpublish = () => {
+    if (!confirm(m.se_unpublish() + '?')) return
+    void run(async () => {
       fill(await request<State>('/v1/groups/' + groupId + '/situs/unpublish', {}))
       view = 'draft'
       frameKey++
       notify(m.se_unpublished())
     })
+  }
   const setActive = (active: boolean) =>
     run(async () => {
-      fill(await request<State>('/v1/groups/' + groupId + '/situs/active', { active }))
+      patchMeta(await request<State>('/v1/groups/' + groupId + '/situs/active', { active }))
       notify(active ? m.se_activated() : m.se_deactivated())
     })
   const renameAddress = () =>
     run(async () => {
-      fill(await request<State>('/v1/groups/' + groupId + '/situs/rename', { name: renameValue.trim().toLowerCase() }))
+      patchMeta(await request<State>('/v1/groups/' + groupId + '/situs/rename', { name: renameValue.trim().toLowerCase() }))
       frameKey++
       notify(m.se_renamed())
     })
   const connectDomain = () =>
     run(async () => {
-      fill(await request<State>('/v1/groups/' + groupId + '/situs/domain', { hostname: domainInput.trim().toLowerCase() }))
+      patchMeta(await request<State>('/v1/groups/' + groupId + '/situs/domain', { hostname: domainInput.trim().toLowerCase() }))
       notify(m.se_domain_connected())
     })
   const checkDomain = () =>
     run(async () => {
-      fill(await request<State>('/v1/groups/' + groupId + '/situs/domain/check', {}))
+      patchMeta(await request<State>('/v1/groups/' + groupId + '/situs/domain/check', {}))
       notify(m.se_domain_checked())
     })
-  const removeDomain = () =>
-    run(async () => {
-      fill(await request<State>('/v1/groups/' + groupId + '/situs/domain/remove', {}))
+  const removeDomain = () => {
+    if (!confirm(m.se_domain_remove() + '?')) return
+    void run(async () => {
+      patchMeta(await request<State>('/v1/groups/' + groupId + '/situs/domain/remove', {}))
       notify(m.se_domain_removed())
     })
-  const restore = (version: number) =>
-    run(async () => {
+  }
+  const restore = (version: number) => {
+    if (dirty && !confirm(m.se_dirty() + '?')) return
+    void run(async () => {
       fill(await request<State>('/v1/groups/' + groupId + '/situs/restore', { version }))
       view = 'draft'
       frameKey++
       notify(m.se_restored({ n: version }))
     })
+  }
   const download = (file: string, text: string) => {
     const url = URL.createObjectURL(new Blob([text], { type: 'application/yaml' }))
     const a = Object.assign(document.createElement('a'), { href: url, download: file })
@@ -735,7 +751,7 @@
   .se-avail.bad { color: var(--destructive); }
   .se-suggest { display: grid; gap: 6px; }
   .se-templates { display: grid; gap: 8px; }
-  .se-template { display: grid; grid-template-columns: 56px minmax(0, 1fr) 16px; gap: 12px; align-items: center; padding: 12px; border: 1px solid var(--border); border-radius: var(--r-card); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .se-template { display: grid; grid-template-columns: 64px minmax(0, 1fr) 16px; gap: 12px; align-items: center; padding: 12px; border: 1px solid var(--border); border-radius: var(--r-card); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
   .se-template:hover { background: color-mix(in oklab, var(--foreground) 4%, transparent); }
   .se-template[aria-checked='true'] { border-color: var(--foreground); box-shadow: inset 0 0 0 1px var(--foreground); }
   .se-template span:nth-child(2) { display: grid; gap: 2px; }
@@ -813,7 +829,7 @@
     .se-panes { position: sticky; top: 0; z-index: 3; display: flex; gap: 22px; margin: 0 calc(var(--gutter) * -1) 8px; padding: 0 var(--gutter); background: var(--background); border-bottom: 1px solid var(--border); }
     .se-panes button { position: relative; min-height: 44px; border: 0; background: none; color: var(--muted-foreground); font: inherit; font-size: 15px; font-weight: 550; cursor: pointer; }
     .se-panes button[aria-selected='true'] { color: var(--foreground); font-weight: 650; }
-    .se-panes button[aria-selected='true']::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: var(--r-pill); background: var(--foreground); }
+    .se-panes button[aria-selected='true']::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: var(--r-pill); background: var(--brand); }
     .hide { display: none; }
     iframe { height: 72vh; }
   }

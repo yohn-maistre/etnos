@@ -259,6 +259,7 @@
   .sl-idx-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
   .sl-pills { display: flex; flex-wrap: wrap; gap: 6px; }
   .sl-pill { min-height: 36px; padding: 0 14px; border: 1px solid var(--border); border-radius: var(--r-pill); background: var(--background); color: var(--muted-foreground); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+  @media (max-width: 767px) { .sl-pill { min-height: 44px; } }
   .sl-pill:hover { color: var(--foreground); border-color: color-mix(in oklab, var(--foreground) 30%, transparent); }
   .sl-pill[aria-pressed='true'] { border-color: var(--foreground); background: var(--foreground); color: var(--background); }
 

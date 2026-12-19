@@ -45,6 +45,8 @@ ul,ol{padding:0;list-style:none}
 img{display:block;max-width:100%;height:auto}
 a{color:inherit;text-underline-offset:.18em;text-decoration-thickness:.07em}
 :focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.on-field :focus-visible,.lebih :focus-visible{outline-color:var(--on)}
 .wrap{width:100%;max-width:calc(var(--max) + 2 * var(--gutter));margin:0 auto;padding:0 var(--gutter)}
 .i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px}
 .muted{color:var(--muted)}
@@ -54,25 +56,24 @@ a{color:inherit;text-underline-offset:.18em;text-decoration-thickness:.07em}
 /* Shared ETNOS bar: neutral tone step, 40px, never sticky, no blur. */
 .bar{background:var(--step);font-size:13.5px;color:var(--muted)}
 .bar .wrap{display:flex;justify-content:space-between;align-items:center;min-height:40px;gap:12px;padding-top:8px;padding-bottom:8px}
-.bar a{text-decoration:none;display:inline-flex;gap:4px;align-items:center;white-space:nowrap}
-.bar a:hover{color:var(--ink-0)}
+.bar a{text-decoration:underline;text-decoration-color:color-mix(in oklab,currentColor 40%,transparent);display:inline-flex;gap:4px;align-items:center;white-space:nowrap}
+.bar a:hover{color:var(--ink-0);text-decoration-color:currentColor}
 .bar b{color:var(--ink-0);font-weight:700}
 .bar .uji{font-weight:600;color:var(--ink)}
 .bar-right{display:none!important}
 @media (min-width:520px){.bar-right{display:inline-flex!important}}
-.draft-note{background:color-mix(in oklab,var(--ink) 12%,var(--step));font-size:14px;padding:10px 0;color:var(--ink-0)}
-.draft-note .wrap{display:block}
 
-/* Page head: name small and up to four anchor links on desktop. */
+/* Page head: name small and up to four anchor links, scrollable on phones. */
 .head .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 20px;min-height:56px}
 .head .nm{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:15px;text-decoration:none;min-width:0}
 .head .nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .brand-logo{width:28px;height:28px;object-fit:cover}
 .mono-logo{display:inline-grid;place-items:center;flex:none;width:28px;height:28px;background:var(--step);color:var(--ink);font-weight:800;font-size:12px}
-.head nav{display:flex;gap:18px;font-size:15px}
-.head nav a{text-decoration:none;color:var(--muted)}
+.head nav{display:flex;gap:16px;font-size:15px;overflow-x:auto;scrollbar-width:none;max-width:100%}
+.head nav::-webkit-scrollbar{display:none}
+.head nav a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none;color:var(--muted);white-space:nowrap}
 .head nav a:hover{color:var(--ink-0)}
-@media (max-width:540px){.head nav{display:none}}
+@media (max-width:540px){.head .wrap{padding-top:6px;padding-bottom:4px;gap:2px 16px}.head nav{width:100%;font-size:14px;gap:14px}}
 
 /* Primary action pill: 48px tall in the lembaga's field colour, inverted on field heroes. */
 .btn{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 22px;border-radius:var(--r-pill);background:var(--field);color:var(--on);text-decoration:none;font-weight:600;font-size:15.5px;white-space:nowrap}
@@ -92,7 +93,7 @@ section.blk{padding:var(--gap) 0 0}
 .facts dt{font-size:var(--s-small);color:var(--muted)}
 .facts dd{font-weight:600;font-size:16.5px;line-height:1.35}
 .facts dd a{text-decoration-color:color-mix(in oklab,var(--ink) 50%,transparent)}
-@media (min-width:900px){.facts{grid-template-columns:repeat(4,minmax(0,1fr));padding:28px 32px}}
+@media (min-width:900px){.facts{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));padding:28px 32px}}
 .facts .src{display:block;font-weight:400;font-size:13.5px;color:var(--muted);margin-top:2px}
 
 .tentang{display:grid;gap:32px}
@@ -112,12 +113,13 @@ section.blk{padding:var(--gap) 0 0}
 .feature strong{font-family:var(--display,var(--text));font-weight:var(--dw,700);letter-spacing:var(--dt,-.025em);font-size:clamp(26px,6vw,44px);line-height:1.02;color:var(--ink)}
 @media (min-width:900px){.feature{grid-template-columns:1.3fr 1fr;align-items:end;gap:40px}}
 
-/* Acara: date set large in the display face. */
-.acara li{display:grid;grid-template-columns:88px minmax(0,1fr);gap:16px;padding:16px 0;align-items:baseline}
+/* Acara: date set large in the display face beside event title. */
+.acara li>a{display:grid;grid-template-columns:88px minmax(0,1fr);gap:16px;padding:16px 0;align-items:baseline;text-decoration:none}
 .acara .d{font-family:var(--display,var(--text));font-weight:var(--dw,700);font-size:44px;line-height:.9;color:var(--ink);font-variant-numeric:tabular-nums lining-nums}
 .acara .d small{display:block;font-family:var(--text);font-size:14px;font-weight:600;margin-top:6px;color:var(--ink-0)}
 .acara strong{font-size:18px;display:block;line-height:1.3}
-.acara a{text-decoration:none}.acara a:hover strong{text-decoration:underline}
+.acara li>a:hover strong{text-decoration:underline}
+.acara .muted{display:block;margin-top:3px;font-size:var(--s-small)}
 @media (min-width:900px){.acara{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 40px}}
 
 /* Galeri: editorial mosaic. */
@@ -152,11 +154,11 @@ section.blk{padding:var(--gap) 0 0}
 @media (min-width:900px){.pubwrap{display:grid;grid-template-columns:1fr 1.4fr;gap:56px;align-items:start}}
 
 /* Kontak: main channel set large as the display line. */
-.kontak .big{font-family:var(--display,var(--text));font-weight:var(--dw,700);letter-spacing:var(--dt,-.02em);font-size:clamp(28px,7.8vw,78px);line-height:1;display:block;text-decoration:none;color:var(--ink);margin:6px 0 28px;overflow-wrap:anywhere}
-.kontak dl{display:grid;gap:16px 32px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
-.kontak dt{font-size:var(--s-small);color:var(--muted)}
-.kontak dd{font-weight:600;overflow-wrap:anywhere}
-@media (min-width:900px){.kontak .wrap{display:grid;grid-template-columns:1fr 1fr;column-gap:56px;align-items:end}.kontak .h2{grid-column:1/-1}.kontak .big{margin:0}}
+.b-kontak .big{font-family:var(--display,var(--text));font-weight:var(--dw,700);letter-spacing:var(--dt,-.02em);font-size:clamp(26px,4.2vw,46px);line-height:1.05;display:block;text-decoration:none;color:var(--ink);margin:6px 0 28px;overflow-wrap:anywhere}
+.b-kontak dl{display:grid;gap:16px 32px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.b-kontak dt{font-size:var(--s-small);color:var(--muted)}
+.b-kontak dd{font-weight:600;overflow-wrap:anywhere}
+@media (min-width:900px){.b-kontak .wrap{display:grid;grid-template-columns:1fr 1fr;column-gap:56px;align-items:end}.b-kontak .h2{grid-column:1/-1}.b-kontak .big{margin:0}}
 
 /* Closing band and full-width display name footer. */
 .lebih{background:var(--field);color:var(--on);margin-top:var(--gap);padding:56px 0}
@@ -178,7 +180,7 @@ section.blk{padding:var(--gap) 0 0}
 /* sampul */
 .t-sampul{--display:"Schibsted Grotesk",var(--text);--dw:800;--dt:-.045em}
 .t-sampul .hero{padding:28px 0 0}
-.t-sampul .hero h1{font-family:var(--display);font-weight:800;letter-spacing:-.05em;line-height:.9;color:var(--ink)}
+.t-sampul .hero .sampul-title{font-family:var(--display);font-weight:800;letter-spacing:-.05em;line-height:.9;color:var(--ink)}
 .t-sampul .strip{display:block;width:100%;aspect-ratio:2/1;object-fit:cover;margin:.1em 0 .12em;background:var(--step)}
 @media (min-width:900px){.t-sampul .strip{aspect-ratio:5/1}}
 .t-sampul .sub{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;margin-top:22px}
@@ -186,7 +188,8 @@ section.blk{padding:var(--gap) 0 0}
 
 /* poster */
 .t-poster{--display:"Big Shoulders Display",var(--text);--dw:900;--dt:-.005em}
-.t-poster .hero{background:var(--field);color:var(--on);padding:28px 0;min-height:min(84svh,740px);display:flex}
+.t-poster .hero{background:var(--field);color:var(--on);padding:28px 0;min-height:min(58svh,460px);display:flex}
+@media (min-width:900px){.t-poster .hero{min-height:min(84svh,740px)}}
 .t-poster .hero .wrap{display:flex;flex-direction:column;justify-content:flex-end;gap:22px}
 .t-poster .hero h1{font-family:var(--display);font-weight:900;text-transform:uppercase;line-height:.86}
 .t-poster .row{display:flex;justify-content:space-between;gap:16px;padding-top:14px;font-weight:600;border-top:4px solid currentColor}
@@ -194,22 +197,27 @@ section.blk{padding:var(--gap) 0 0}
 
 /* tanah */
 .t-tanah{--display:"Newsreader","Newsreader Fallback",Georgia,serif;--dw:500;--dt:-.02em}
-.t-tanah .hero{background:var(--field);color:var(--on);position:relative;overflow:hidden;min-height:min(86svh,760px);display:flex}
-.t-tanah .hero .map{position:absolute;right:-24%;bottom:-6%;width:112%;height:auto;max-width:none;pointer-events:none}
-@media (min-width:900px){.t-tanah .hero .map{right:-6%;bottom:-18%;width:60%}}
+.t-tanah .hero{background:var(--field);color:var(--on);position:relative;overflow:hidden;min-height:min(76svh,640px);display:flex}
+.t-tanah .hero .map{position:absolute;right:-10%;bottom:-4%;width:92%;max-height:46%;height:auto;max-width:none;pointer-events:none}
 .t-tanah .map .w{fill:color-mix(in oklab,var(--on) 14%,transparent)}
-.t-tanah .map .r{fill:var(--on)}
+.t-tanah .map .r{fill:color-mix(in oklab,var(--on) 88%,transparent)}
 .t-tanah .map .o{fill:none;stroke:color-mix(in oklab,var(--on) 40%,transparent);stroke-width:1.5;vector-effect:non-scaling-stroke}
-.t-tanah .hero .wrap{position:relative;display:flex;flex-direction:column;justify-content:flex-start;padding-top:48px;padding-bottom:40px;gap:16px}
+.t-tanah .hero .wrap{position:relative;z-index:2;display:flex;flex-direction:column;justify-content:flex-start;padding-top:40px;padding-bottom:40px;gap:16px}
 .t-tanah .hero h1{font-family:var(--display);font-weight:500;letter-spacing:-.025em;line-height:.98;max-width:12ch}
 .t-tanah .hero .kind{font-size:16.5px;font-weight:600;color:color-mix(in oklab,var(--on) 88%,transparent)}
-.t-tanah .hero .btn{margin-top:auto;align-self:flex-start}
+.t-tanah .hero .btn{margin-top:8px;align-self:flex-start;box-shadow:0 0 0 3px var(--field)}
+@media (min-width:900px){
+  .t-tanah .hero{min-height:min(86svh,760px)}
+  .t-tanah .hero .map{right:-6%;bottom:-18%;width:60%;max-height:none}
+  .t-tanah .hero .wrap{padding-top:48px}
+  .t-tanah .hero .btn{margin-top:auto}
+}
 
 /* pesisir */
 .t-pesisir{--display:"Schibsted Grotesk",var(--text);--dw:800;--dt:-.04em}
-.t-pesisir .hero{position:relative;overflow:hidden;min-height:min(84svh,740px);display:flex;background:var(--step)}
+.t-pesisir .hero{position:relative;overflow:hidden;min-height:min(76svh,680px);display:flex;background:var(--step)}
 .t-pesisir .hero .map{position:absolute;left:50%;top:4%;width:138%;transform:translateX(-50%);height:auto;max-width:none;pointer-events:none}
-@media (min-width:900px){.t-pesisir .hero .map{left:auto;right:-4%;top:-14%;width:68%;transform:none}}
+@media (min-width:900px){.t-pesisir .hero{min-height:min(80svh,700px)}.t-pesisir .hero .map{left:auto;right:-2%;top:-10%;width:72%;transform:none}}
 .t-pesisir .map .ring{fill:none;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .t-pesisir .map .r-gap{stroke:var(--step)}
 .t-pesisir .map .r-0{stroke:var(--ink);stroke-opacity:.18}
@@ -220,7 +228,7 @@ section.blk{padding:var(--gap) 0 0}
 .t-pesisir .map .r-5{stroke:var(--ink);stroke-opacity:.53}
 .t-pesisir .map .r-6{stroke:var(--ink);stroke-opacity:.60}
 .t-pesisir .map .r{fill:var(--field)}
-.t-pesisir .hero .wrap{position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:36px;gap:14px}
+.t-pesisir .hero .wrap{position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding-top:36px;padding-bottom:36px;gap:14px}
 .t-pesisir .hero h1{font-family:var(--display);font-weight:800;letter-spacing:-.045em;line-height:.92;color:var(--ink);max-width:11ch;background:var(--step);box-shadow:0 0 0 10px var(--step)}
 .t-pesisir .hero .kind{font-weight:600}
 
@@ -238,8 +246,8 @@ section.blk{padding:var(--gap) 0 0}
 
 /* kampus */
 .t-kampus{--display:"Schibsted Grotesk",var(--text);--dw:800;--dt:-.05em}
-.t-kampus .hero{background:var(--field);color:var(--on);min-height:min(74svh,720px);display:flex}
-.t-kampus .hero .wrap{display:flex;flex-direction:column;justify-content:space-between;padding-top:36px;padding-bottom:32px;gap:28px}
+.t-kampus .hero{background:var(--field);color:var(--on);min-height:min(70svh,660px);display:flex}
+.t-kampus .hero .wrap{display:flex;flex-direction:column;justify-content:flex-end;padding-top:36px;padding-bottom:36px;gap:18px}
 .t-kampus .hero h1{font-family:var(--display);font-weight:800;letter-spacing:-.06em;line-height:.84;margin-left:-.03em}
 .t-kampus .hero .full{color:var(--on);margin-top:.12em;font-size:clamp(22px,4.4vw,40px);font-weight:600;letter-spacing:-.02em;line-height:1.12;max-width:24ch}
 .t-kampus .hero .kind{font-size:16px;font-weight:600;color:color-mix(in oklab,var(--on) 88%,transparent)}

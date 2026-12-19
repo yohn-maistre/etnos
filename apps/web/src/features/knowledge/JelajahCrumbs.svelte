@@ -15,6 +15,7 @@
 <style>
   .jc { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin: 0; font-size: 13.5px; line-height: 1.3; color: var(--muted-foreground); }
   .jc a { display: inline-flex; align-items: center; min-height: 32px; color: inherit; text-decoration: none; }
+  @media (max-width: 767px) { .jc a { min-height: 44px; } }
   .jc a:hover { color: var(--foreground); text-decoration: underline; text-underline-offset: 3px; }
   .jc a:focus-visible { outline: 2px solid var(--ring, var(--foreground)); outline-offset: 2px; border-radius: 4px; }
   .jc-sep { color: color-mix(in oklab, var(--muted-foreground) 70%, transparent); }

@@ -4,6 +4,7 @@
   import {avatarTone} from '../../lib/avatar-tone'
   import {autosizeText} from '../../lib/autosize-text'
   import { currentOfflineActor, enqueueMutation } from '../../lib/offline-store.ts'
+  import { notify } from '../../lib/notifications.svelte.ts'
   import {
     ArrowUp,
     ArrowDown,
@@ -223,7 +224,7 @@
       await request(`/v1/posts/${post.id}/report`, { reason })
       reporting = false
       reason = ''
-      onError(m.post_report_sent())
+      notify(m.post_report_sent())
     } catch (e) {
       onError(e instanceof Error ? e.message : m.post_report_failed())
     } finally {
@@ -236,7 +237,7 @@
       if (navigator.share) await navigator.share({ title: 'etnos', url })
       else {
         await navigator.clipboard.writeText(url)
-        onError(m.post_link_copied())
+        notify(m.post_link_copied())
       }
     } catch (e) {
       if (!(e instanceof DOMException && e.name === 'AbortError'))
@@ -250,16 +251,6 @@
   class={'cx-post' + (detail ? ' detail' : '') + (reply ? ' reply' : '') + (post.author.kind === 'agent' && !post.parent_id && post.content?.title ? ' agent-piece' : '')}
   id={'post-' + post.id}
   data-post={post.id}
-  oncontextmenu={(event) => {
-    if (
-      event.target instanceof Element &&
-      !event.target.closest('input,textarea,a,button') &&
-      !window.getSelection()?.toString()
-    ) {
-      event.preventDefault()
-      menuOpen = true
-    }
-  }}
 >
   <a
     class="cx-post-avatar"
@@ -402,7 +393,7 @@
             rel="noreferrer"
           >
             {m.post_published_at()}
-          </a>{:else if post.publicationState === 'uncertain'}{m.post_publish_check()}{:else if post.publicationState === 'pending'}{m.post_publish_pending()}{:else}{post.publicationState}{/if}
+          </a>{:else if post.publicationState === 'uncertain'}{m.post_publish_check()}{:else}{m.post_publish_pending()}{/if}
       </div>{/if}
     <div class="cx-post-actions">
       <span class="cx-vote">
@@ -637,13 +628,17 @@
       <Dialog.Title>{m.post_delete_title()}</Dialog.Title><Dialog.Description>
         {m.post_delete_text()}
       </Dialog.Description>
-    </Dialog.Header><Button
-      variant="destructive"
-      disabled={busy}
-      onclick={() => mutate('delete', { revision: post.revision })}
-    >
-      {m.post_delete()}
-    </Button>
+    </Dialog.Header>
+    <Dialog.Footer>
+      <Button variant="ghost" disabled={busy} onclick={() => (removing = false)}>{m.common_cancel()}</Button>
+      <Button
+        variant="destructive"
+        disabled={busy}
+        onclick={() => mutate('delete', { revision: post.revision })}
+      >
+        {m.post_delete()}
+      </Button>
+    </Dialog.Footer>
   </Dialog.Content>
 </Dialog.Root>
 <Dialog.Root

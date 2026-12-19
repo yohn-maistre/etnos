@@ -85,9 +85,12 @@ export const DEFAULT_KNOWLEDGE_LENSES: readonly KnowledgeLens[] = [
   {
     id: 'lini-masa',
     labelKey: 'lens_lini_masa',
-    href: '/wiki/lini-masa',
+    href: '/lini-masa',
     packId: 'core.ensiklopedia',
-    match: (path) => cleanPath(path) === '/wiki/lini-masa',
+    match: (path) => {
+      const p = cleanPath(path)
+      return p === '/lini-masa' || p === '/wiki/lini-masa'
+    },
   },
   {
     id: 'data',

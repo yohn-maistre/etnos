@@ -101,12 +101,27 @@
 
 /* Shared Knowledge Lens switcher (LensHeader.svelte). Zero horizontal page overflow at 390px. */
 .lens-bar { margin: 2px calc(var(--gutter, 16px) * -1) 0; min-width: 0; max-width: calc(100% + var(--gutter, 16px) * 2); overflow: hidden; }
-.lens-list { display: flex; align-items: center; gap: 6px; margin: 0; padding: 2px var(--gutter, 16px) 4px; list-style: none; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; mask-image: linear-gradient(to right, transparent 0, #000 12px, #000 calc(100% - 16px), transparent 100%); }
+.lens-list { display: flex; align-items: center; gap: 6px; margin: 0; padding: 2px var(--gutter, 16px) 6px; list-style: none; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .lens-list::-webkit-scrollbar { display: none; }
 .lens-list li { flex: none; }
-.lens-pill { display: inline-flex; align-items: center; min-height: 34px; padding: 0 13px; border: 1px solid var(--border); border-radius: var(--r-pill, 999px); background: transparent; color: var(--muted-foreground); font-size: 13.5px; font-weight: 560; line-height: 1; text-decoration: none; white-space: nowrap; transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease; }
+.lens-pill { display: inline-flex; align-items: center; min-height: 36px; padding: 0 13px; border: 1px solid var(--border); border-radius: var(--r-pill, 999px); background: transparent; color: var(--muted-foreground); font-size: 13.5px; font-weight: 560; line-height: 1; text-decoration: none; white-space: nowrap; transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease; }
 .lens-pill:hover { background: color-mix(in oklab, var(--foreground) 4%, transparent); color: var(--foreground); }
 .lens-pill[aria-current='page'] { background: var(--foreground); color: var(--background); border-color: var(--foreground); }
 .lens-pill:focus-visible { outline: 2px solid var(--ring, var(--brand)); outline-offset: 2px; }
+@media (min-width: 768px) {
+  .lens-bar { margin-inline: 0; max-width: 100%; overflow: visible; }
+  .lens-list { flex-wrap: wrap; padding-inline: 0; overflow-x: visible; }
+}
+@media (max-width: 767px) {
+  .obs h1 { font-size: 26px; }
+  .obs h2 { font-size: 20px; }
+  .lens-pill,
+  .obs-pills button,
+  .obs-toggle,
+  .obs-legend button,
+  .obs-chips a,
+  .obs-chips button,
+  .kp-more { min-height: 44px; }
+}
 @media (prefers-reduced-motion: reduce) { .lens-pill { transition: none; } }
 

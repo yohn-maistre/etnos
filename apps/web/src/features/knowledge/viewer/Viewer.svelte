@@ -71,7 +71,8 @@
     confirmWithdraw = false
     withdrawError = ''
     void (async () => {
-      let found = all.find((o) => o.id === want) ?? null
+      let found = current ? (all.find((o) => o.id === want) ?? null) : (all[0] ?? null)
+      if (!current && found) current = found.id
       if (!found && want.startsWith('cap-')) {
         const cap = await fetch('/v1/captures/' + encodeURIComponent(want.slice(4)), { signal: abort.signal, credentials: 'include' }).then((r) => (r.ok ? r.json() : null)).catch(() => null) as { id: string; title: string; summary: string; format: string; size: number; fileUrl: string | null; entrySlug: string | null; created: number; canManage?: boolean } | null
         if (cap && cap.fileUrl) {
