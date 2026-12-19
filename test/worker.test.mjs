@@ -88,8 +88,8 @@ test('actual workerd SQLite: access, admission, transaction rollback, bytes, out
     const governance=ns.getByName('governance-node')
     assert.deepEqual(JSON.parse(await governance.governanceContract()),{hiddenOmitted:true,separateAdmission:true,state:'completed',privateProposalOmitted:true,rolledBack:true,hiddenDraft:true,activityRead:true,activityPrivate:true,agentAuthor:'agent'})
     const forum=JSON.parse(await ns.getByName('forum-node').forumContract())
-    // Canonical offering, place, voice-clip, and preview-reply projections add batched reads, not one per post (O(1) per page).
-    assert.equal(forum.voted,true);assert.equal(forum.lockDenied,true);assert.equal(forum.deleted,true);assert.equal(forum.roots,30);assert.equal(forum.queriesPerFeed,17);assert.equal(forum.queriesForSinglePost,forum.queriesPerFeed)
+    // Canonical offering, place, voice-clip, preview-reply, and balanced-ranking reply-stat projections add batched reads, not one per post (O(1) per page); a single-post page skips ranking.
+    assert.equal(forum.voted,true);assert.equal(forum.lockDenied,true);assert.equal(forum.deleted,true);assert.equal(forum.roots,30);assert.equal(forum.queriesPerFeed,18);assert.equal(forum.queriesForTwoPosts,forum.queriesPerFeed);assert.equal(forum.queriesForSinglePost,17)
     console.log('Synthetic local workerd feed benchmark:',JSON.stringify(forum))
     const oauth=ns.getByName('oauth-node')
     assert.deepEqual(JSON.parse(await oauth.authContract()),{start:200,callback:303,location:'/',hasCookie:true})
