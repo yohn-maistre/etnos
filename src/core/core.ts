@@ -317,6 +317,7 @@ export class EtnosCore {
   }
   private insertPost(actorId: string, communityId: string, text: string, parentId?: string, mandateId?: string, releaseId?: string,options:{content?:unknown;mediaIds?:string[];voiceIds?:string[]}={}) {
     this.checkWrite(actorId, communityId, mandateId)
+    if(this.get('SELECT 1 FROM community_quarantine WHERE community_id=? AND actor_id=?',communityId,actorId))throw new Fault(403,'Akun Anda sedang dibatasi sementara di komunitas ini.')
     const c = this.community(communityId),content=contentInput(options.content,this.clock())
     const parent = parentId ? this.get<Post>(`SELECT * FROM posts WHERE id=? AND ${postState('shown','')}`, parentId) : undefined
     if (parentId && (!parent || parent.community_id !== communityId || parent.deleted)) missing()
@@ -478,8 +479,12 @@ export class EtnosCore {
     // matching index (root, community, author) instead of walking every post.
     // Who may see a post is src/posts/visibility.ts; a feed keeps placeholders of deleted replies.
     const seen=visiblePosts(readerOf(actorId),{state:'thread'})
-    const where:string[]=[seen.sql],args:Binding[]=[...seen.args]
+    const where:string[]=[seen.sql,'NOT EXISTS(SELECT 1 FROM community_quarantine cq WHERE cq.community_id=p.community_id AND cq.actor_id=p.author_id)'],args:Binding[]=[...seen.args]
     const add=(clause:string,...values:Binding[])=>{where.push(clause);args.push(...values)}
+    if(actorId){
+      add('NOT EXISTS(SELECT 1 FROM dm_blocks mb WHERE (mb.actor_id=? AND mb.peer_id=p.author_id) OR (mb.peer_id=? AND mb.actor_id=p.author_id))',actorId,actorId)
+      add('NOT EXISTS(SELECT 1 FROM actor_mutes am WHERE am.actor_id=? AND am.target_id=p.author_id)',actorId)
+    }
     if(options.query)add("instr(lower(p.text||' '||COALESCE(json_extract(p.content,'$.title'),'')),lower(?))>0",options.query.slice(0,200))
     if(options.followingId!=null)add('EXISTS(SELECT 1 FROM follows f WHERE f.actor_id=? AND f.target_id=p.author_id)',options.followingId)
     if(options.authorId!=null)add('p.author_id=?',options.authorId)

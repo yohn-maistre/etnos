@@ -218,6 +218,8 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
         else if (parts.length===4 && parts[1]==='posts' && parts[3]==='related-public') result=await topicClassifier.relatedPublic(parts[2],url.searchParams.has('limit')?Number(url.searchParams.get('limit')):undefined)
         else if (path === '/v1/people') result=social.people(authenticated(),url.searchParams.get('q')??'')
         else if (path === '/v1/following') result=social.following(authenticated())
+        else if (path === '/v1/blocks') result=social.blocksAndMutes(authenticated())
+        else if (parts.length===4&&parts[1]==='communities'&&parts[3]==='quarantine') result={items:social.listQuarantined(authenticated(),parts[2])}
         else if (path === '/v1/me') result = store.actor(authenticated())
         else if(parts.length===4&&parts[1]==='communities'&&parts[3]==='moderation')result=forum.moderation(authenticated(),parts[2])
         else if (path === '/v1/memberships') result=store.all<{community_id:string;role:string}>('SELECT community_id,role FROM memberships WHERE actor_id=? AND active=1',authenticated())
@@ -512,6 +514,9 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
         result=groups.recognize(caller,parts[2],b.enabled)
       }
       else if(parts.length===4&&parts[1]==='actors'&&parts[3]==='follow'){if(typeof b.following!=='boolean')throw new Fault(400,'Boolean required');result=social.follow(caller,parts[2],b.following)}
+      else if(parts.length===4&&parts[1]==='actors'&&parts[3]==='block'){if(typeof b.blocked!=='boolean')throw new Fault(400,'Boolean required');result=social.setBlock(caller,parts[2],b.blocked)}
+      else if(parts.length===4&&parts[1]==='actors'&&parts[3]==='mute'){if(typeof b.muted!=='boolean')throw new Fault(400,'Boolean required');result=social.setMute(caller,parts[2],b.muted)}
+      else if(parts.length===4&&parts[1]==='communities'&&parts[3]==='quarantine'){if(typeof b.quarantined!=='boolean')throw new Fault(400,'Boolean required');result=social.setQuarantine(caller,parts[2],string(b.actorId),b.quarantined,typeof b.reason==='string'?b.reason:'')}
       else if(path==='/v1/contexts')result=groups.createContext(caller,{slug:string(b.slug),title:string(b.title),kind:string(b.kind) as Context['kind'],description:string(b.description),language:string(b.language),aliases:strings(b.aliases??[],20),facet:b.facet===undefined?undefined:string(b.facet)})
       else if(parts.length===4&&parts[1]==='contexts'&&parts[3]==='retire'){if(typeof b.retired!=='boolean')throw new Fault(400,'Boolean required');result=groups.retireContext(caller,parts[2],b.retired)}
       else if(parts.length===4&&parts[1]==='contexts'&&parts[3]==='aliases')result=groups.setContextAliases(caller,parts[2],b.aliases)

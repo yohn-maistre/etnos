@@ -23,9 +23,13 @@ import {vapidKeys} from './accounts/web-push.ts'
 import {BACKUP_EVERY_MS,BACKUP_KEEP_DAYS,backupFileName,backupId,backupKey,backupRows,decodeBackup,encodeBackup,exportNode,importNode,nodeIsEmpty,moveTokenMatches} from './ops/node-backup.ts'
 import {cloudflareSaas} from './situs/situs-domains.ts'
 import {DomainEvents,type DomainEventVisibility} from './core/domain-events.ts'
+import {ModelBudget,budgetLimitsFromEnv} from './aksara/budget.ts'
+import {PostTranslations,type PreparedTranslation} from './posts/post-translation.ts'
+import {Saluran,type PlantNetSpecies} from './knowledge/saluran.ts'
 
 /** Settings by their ETNOS_ names (env.ts), plus the optional ones the generated Env type does not list. */
-type Settings=EtnosEnv<Cloudflare.Env>&{ETNOS_VAPID_PUBLIC_KEY?:string;ETNOS_VAPID_PRIVATE_KEY?:string;ETNOS_VAPID_SUBJECT?:string;ETNOS_ACCOUNT_HOST?:string;ETNOS_RESIDENT_DAILY_CALLS?:string;ETNOS_MODEL_KEY?:string;ETNOS_GIF_KEY?:string;ETNOS_RESTORE_TOKEN?:string;ETNOS_MOVE_TOKEN_SHA256?:string;ETNOS_CF_ZONE_ID?:string;ETNOS_CF_CUSTOM_HOSTNAMES_TOKEN?:string;ETNOS_SITUS_CNAME_TARGET?:string;NODE_BACKUPS?:R2Bucket}
+type Settings=EtnosEnv<Cloudflare.Env>&{ETNOS_VAPID_PUBLIC_KEY?:string;ETNOS_VAPID_PRIVATE_KEY?:string;ETNOS_VAPID_SUBJECT?:string;ETNOS_ACCOUNT_HOST?:string;ETNOS_RESIDENT_DAILY_CALLS?:string;ETNOS_DAILY_TOKEN_CAP?:string;ETNOS_USER_TOKEN_CAP?:string;ETNOS_DAILY_USD_CAP_CENTS?:string;ETNOS_MODEL_KEY?:string;ETNOS_GIF_KEY?:string;ETNOS_RESTORE_TOKEN?:string;ETNOS_MOVE_TOKEN_SHA256?:string;ETNOS_CF_ZONE_ID?:string;ETNOS_CF_CUSTOM_HOSTNAMES_TOKEN?:string;ETNOS_SITUS_CNAME_TARGET?:string;NODE_BACKUPS?:R2Bucket}
+export type RpcAuthMeta={url:string;method:string;cookie?:string;authorization?:string;origin?:string;secFetchSite?:string}
 type BackupInfo={id:string;size:number;created:number;rows:number}
 
 export class StrataNode extends DurableObject<Cloudflare.Env> {
@@ -39,6 +43,7 @@ export class StrataNode extends DurableObject<Cloudflare.Env> {
   /** Shared by both resident instances, so a key added in Studio raises the ceiling without a restart. */
   private budget={modelCalls:10,toolCalls:60}
   private meter:Meter
+  private llmBudget:ModelBudget
   protected database:CloudflareDatabase
   private nodeCore?:EtnosCore
   private push?:PushCenter
@@ -55,6 +60,7 @@ export class StrataNode extends DurableObject<Cloudflare.Env> {
     const env=this.config=etnosEnv(rawEnv) as Settings
     const database=this.database=new CloudflareDatabase(ctx.storage)
     this.meter=new Meter(database.usage,ctx.storage.kv,()=>Date.now())
+    this.llmBudget=new ModelBudget(ctx.storage.kv,()=>Date.now(),budgetLimitsFromEnv(env))
     ctx.blockConcurrencyWhile(async()=>{
       const core=this.nodeCore=new EtnosCore(database,env.ETNOS_ORIGIN,()=>Date.now(),{collection:env.ETNOS_COLLECTION})
       this.push=new PushCenter(core,()=>vapidKeys(env))
@@ -257,13 +263,16 @@ export class StrataNode extends DurableObject<Cloudflare.Env> {
   }
   /** "Something broke": a push to every operator, at most once a day per kind (src/accounts/push.ts). Never breaks the caller. */
   private broke(kind:BrokeKind){try{this.push?.queueBroke(this.operatorIds(),kind)}catch{/* A failed alert must not fail what it reports on. */}}
-  /** Counts model calls and notices a model key that the provider refuses (401 or 403). */
+  /** Counts model calls, enforces daily token/spend breakers, and notices refused keys (401/403). */
   private watchModels(models:Models|undefined):Models|undefined{
     if(!models)return undefined
     return {chat:async request=>{
+      this.llmBudget.check()
+      const t0=Date.now()
       try{this.angka?.countModelCall()}catch{/* counting never blocks a call */}
       try{
         const reply=await models.chat(request)
+        try{this.llmBudget.record({route:reply.route,model:reply.model,inputTokens:reply.inputTokens,outputTokens:reply.outputTokens,ms:Date.now()-t0})}catch{/* accounting never fails a reply */}
         if(reply.route==='key'&&this.ctx.storage.kv.get('model-key-failing'))this.ctx.storage.kv.delete('model-key-failing')
         return reply
       }catch(error){
@@ -310,13 +319,27 @@ export class StrataNode extends DurableObject<Cloudflare.Env> {
   }
   async request(request: Request): Promise<Response> {
     const url=new URL(request.url)
+    const rawTrace=request.headers.get('x-etnos-trace')??''
+    const traceId=/^[A-Za-z0-9_-]{8,32}$/.test(rawTrace)?rawTrace:crypto.randomUUID().replace(/-/g,'').slice(0,12)
+    const withTrace=(res:Response)=>{const h=new Headers(res.headers);h.set('x-etnos-trace',traceId);return new Response(res.body,{status:res.status,headers:h})}
+    if(url.pathname==='/v1/ops/rum'&&request.method==='POST'){
+      try{
+        const raw=await request.text()
+        if(new TextEncoder().encode(raw).byteLength>512)return withTrace(json(413,{error:'Payload too large'}))
+        const d=JSON.parse(raw) as {route?:unknown;lcpMs?:unknown;inpMs?:unknown;bootMs?:unknown}
+        if(!d||typeof d!=='object'||Array.isArray(d))return withTrace(json(400,{error:'Invalid JSON'}))
+        const num=(v:unknown)=>typeof v==='number'&&Number.isFinite(v)&&v>=0?v:undefined
+        this.meter.recordRum({route:typeof d.route==='string'?d.route:'/',lcpMs:num(d.lcpMs),inpMs:num(d.inpMs),bootMs:num(d.bootMs)})
+        return new Response(null,{status:204,headers:{'cache-control':'no-store','x-etnos-trace':traceId}})
+      }catch{return withTrace(json(400,{error:'Invalid JSON'}))}
+    }
     const backupResponse=await this.backupRoute(request,url)
-    if(backupResponse)return backupResponse
+    if(backupResponse)return withTrace(backupResponse)
     const pushResponse=await this.push?.route(request,url,r=>this.principalOf(r),r=>this.writeGuard(r))
-    if(pushResponse)return pushResponse
-    if(url.pathname==='/v1/ops/usage'&&request.method==='GET')return this.operatorOf(request)?json(200,{...this.meter.report(),models:modelRoute((await this.modelState()).env)}):json(404,{error:'Not found'})
+    if(pushResponse)return withTrace(pushResponse)
+    if(url.pathname==='/v1/ops/usage'&&request.method==='GET')return withTrace(this.operatorOf(request)?json(200,{...this.meter.report(),llmBudget:this.llmBudget.report(),models:modelRoute((await this.modelState()).env)}):json(404,{error:'Not found'}))
     if(url.pathname==='/v1/ops/events'&&request.method==='GET'){
-      if(!this.operatorOf(request)||!this.nodeCore)return json(404,{error:'Not found'})
+      if(!this.operatorOf(request)||!this.nodeCore)return withTrace(json(404,{error:'Not found'}))
       const vis=url.searchParams.get('visibility')
       const events=new DomainEvents(this.nodeCore).list({
         afterSeq:url.searchParams.has('afterSeq')?Number(url.searchParams.get('afterSeq')):0,
@@ -325,66 +348,66 @@ export class StrataNode extends DurableObject<Cloudflare.Env> {
         communityId:url.searchParams.get('communityId')??undefined,
         visibility:vis==='public'||vis==='private'||vis==='node'?vis as DomainEventVisibility:undefined,
       })
-      return json(200,events)
+      return withTrace(json(200,events))
     }
     // The operator picks the keyed provider's model from its own list. Stored in this node's storage, not in a deploy.
     if(url.pathname==='/v1/ops/models'&&request.method==='GET'){
-      if(!this.operatorOf(request))return json(404,{error:'Not found'})
+      if(!this.operatorOf(request))return withTrace(json(404,{error:'Not found'}))
       const {stored,choice,env}=await this.modelState()
       const key=stored?{source:'studio',last4:stored.key.slice(-4),added:stored.added}:(this.config as unknown as ModelEnv).ETNOS_MODEL_KEY?{source:'github',last4:null,added:null}:null
-      return json(200,{route:modelRoute(env),choice,key,available:key?await providerModels(listingEnv(env)):null})
+      return withTrace(json(200,{route:modelRoute(env),choice,key,available:key?await providerModels(listingEnv(env)):null}))
     }
     if(url.pathname==='/v1/ops/model'&&request.method==='POST'){
-      if(!this.operatorOf(request))return json(404,{error:'Not found'})
-      try{this.writeGuard(request)}catch(error){return json(error instanceof Fault?error.status:403,{error:error instanceof Fault?error.message:'Not allowed'})}
+      if(!this.operatorOf(request))return withTrace(json(404,{error:'Not found'}))
+      try{this.writeGuard(request)}catch(error){return withTrace(json(error instanceof Fault?error.status:403,{error:error instanceof Fault?error.message:'Not allowed'}))}
       const {env}=await this.modelState()
-      if(!env.ETNOS_MODEL_KEY)return json(409,{error:'Belum ada kunci model. Tambahkan kunci lebih dulu.'})
-      let body:unknown;try{body=await request.json()}catch{return json(400,{error:'Invalid JSON'})}
-      if((body as {reset?:unknown})?.reset===true){await this.ctx.storage.delete('model-choice');return json(200,{choice:null})}
-      const choice=validModelChoice(body);if(!choice)return json(400,{error:'Nama model tidak valid'})
+      if(!env.ETNOS_MODEL_KEY)return withTrace(json(409,{error:'Belum ada kunci model. Tambahkan kunci lebih dulu.'}))
+      let body:unknown;try{body=await request.json()}catch{return withTrace(json(400,{error:'Invalid JSON'}))}
+      if((body as {reset?:unknown})?.reset===true){await this.ctx.storage.delete('model-choice');return withTrace(json(200,{choice:null}))}
+      const choice=validModelChoice(body);if(!choice)return withTrace(json(400,{error:'Nama model tidak valid'}))
       const available=await providerModels(listingEnv(env))
-      if(available&&(!available.includes(choice.fast)||(choice.synthesis&&!available.includes(choice.synthesis))))return json(400,{error:'Model ini tidak ada di daftar penyedia'})
+      if(available&&(!available.includes(choice.fast)||(choice.synthesis&&!available.includes(choice.synthesis))))return withTrace(json(400,{error:'Model ini tidak ada di daftar penyedia'}))
       await this.ctx.storage.put('model-choice',choice)
-      return json(200,{choice})
+      return withTrace(json(200,{choice}))
     }
     // The operator adds the provider key here instead of in a deploy. It is checked against the provider first,
     // kept in this node's storage, and never returned; the browser sees only its last four characters.
     if(url.pathname==='/v1/ops/model-key'&&request.method==='POST'){
-      if(!this.operatorOf(request))return json(404,{error:'Not found'})
-      try{this.writeGuard(request)}catch(error){return json(error instanceof Fault?error.status:403,{error:error instanceof Fault?error.message:'Not allowed'})}
-      let body:unknown;try{body=await request.json()}catch{return json(400,{error:'Invalid JSON'})}
+      if(!this.operatorOf(request))return withTrace(json(404,{error:'Not found'}))
+      try{this.writeGuard(request)}catch(error){return withTrace(json(error instanceof Fault?error.status:403,{error:error instanceof Fault?error.message:'Not allowed'}))}
+      let body:unknown;try{body=await request.json()}catch{return withTrace(json(400,{error:'Invalid JSON'}))}
       if((body as {remove?:unknown})?.remove===true){
         await this.ctx.storage.delete('model-key')
         Object.assign(this.budget,residentBudget(this.config as {ETNOS_RESIDENT_DAILY_CALLS?:string},!!(this.config as unknown as ModelEnv).ETNOS_MODEL_KEY))
-        return json(200,{removed:true})
+        return withTrace(json(200,{removed:true}))
       }
-      const input=validKeyInput(body);if(!input)return json(400,{error:'Kunci atau alamat penyedia tidak valid'})
+      const input=validKeyInput(body);if(!input)return withTrace(json(400,{error:'Kunci atau alamat penyedia tidak valid'}))
       const stored:StoredKey={...input,added:Date.now()}
       const available=await providerModels(listingEnv(effectiveEnv(this.config as unknown as ModelEnv,stored,null)))
-      if(!available)return json(400,{error:'Penyedia menolak kunci ini atau tidak dapat dihubungi. Periksa kuncinya dan coba lagi.'})
+      if(!available)return withTrace(json(400,{error:'Penyedia menolak kunci ini atau tidak dapat dihubungi. Periksa kuncinya dan coba lagi.'}))
       await this.ctx.storage.put('model-key',stored)
       let choice=await this.modelChoice()
       if(!choice||!available.includes(choice.fast)){const first=defaultModel(available);choice=first?{fast:first}:null;if(choice)await this.ctx.storage.put('model-choice',choice);else await this.ctx.storage.delete('model-choice')}
       Object.assign(this.budget,residentBudget(this.config as {ETNOS_RESIDENT_DAILY_CALLS?:string},true))
-      return json(200,{last4:stored.key.slice(-4),choice,available:available.length})
+      return withTrace(json(200,{last4:stored.key.slice(-4),choice,available:available.length}))
     }
     // Keys for other outside services, same rules as the model key.
     if(url.pathname==='/v1/ops/service-keys'){
-      if(!this.operatorOf(request))return json(404,{error:'Not found'})
+      if(!this.operatorOf(request))return withTrace(json(404,{error:'Not found'}))
       const env=this.config as unknown as Record<string,unknown>
       if(request.method==='GET'){
         const rows=[];for(const s of SERVICES)rows.push(serviceStatus(s,await this.ctx.storage.get<ServiceKey>(storageName(s.id)),env))
-        return json(200,{services:rows})
+        return withTrace(json(200,{services:rows}))
       }
-      if(request.method!=='POST')return json(405,{error:'Method not allowed'})
-      try{this.writeGuard(request)}catch(error){return json(error instanceof Fault?error.status:403,{error:error instanceof Fault?error.message:'Not allowed'})}
-      let body:{service?:unknown;key?:unknown;remove?:unknown};try{body=await request.json()}catch{return json(400,{error:'Invalid JSON'})}
-      const s=service(body?.service);if(!s)return json(400,{error:'Layanan tidak dikenal'})
-      if(body.remove===true){await this.ctx.storage.delete(storageName(s.id));return json(200,serviceStatus(s,null,env))}
-      const key=validServiceKey(body.key);if(!key)return json(400,{error:'Kunci tidak valid'})
-      if(!await s.check(key,fetch))return json(400,{error:s.label+' menolak kunci ini atau tidak dapat dihubungi. Periksa kuncinya dan coba lagi.'})
+      if(request.method!=='POST')return withTrace(json(405,{error:'Method not allowed'}))
+      try{this.writeGuard(request)}catch(error){return withTrace(json(error instanceof Fault?error.status:403,{error:error instanceof Fault?error.message:'Not allowed'}))}
+      let body:{service?:unknown;key?:unknown;remove?:unknown};try{body=await request.json()}catch{return withTrace(json(400,{error:'Invalid JSON'}))}
+      const s=service(body?.service);if(!s)return withTrace(json(400,{error:'Layanan tidak dikenal'}))
+      if(body.remove===true){await this.ctx.storage.delete(storageName(s.id));return withTrace(json(200,serviceStatus(s,null,env)))}
+      const key=validServiceKey(body.key);if(!key)return withTrace(json(400,{error:'Kunci tidak valid'}))
+      if(!await s.check(key,fetch))return withTrace(json(400,{error:s.label+' menolak kunci ini atau tidak dapat dihubungi. Periksa kuncinya dan coba lagi.'}))
       const stored:ServiceKey={key,added:Date.now()};await this.ctx.storage.put(storageName(s.id),stored)
-      return json(200,serviceStatus(s,stored,env))
+      return withTrace(json(200,serviceStatus(s,stored,env)))
     }
     const mark=this.meter.start()
     let status=500
@@ -393,9 +416,66 @@ export class StrataNode extends DurableObject<Cloudflare.Env> {
       // The first-visit bundles answer through this.handle, route by route, with the caller's headers (src/core/bootstrap.ts).
       const response=dasbor??(url.pathname===BOOTSTRAP_PATH?await bootstrap(request,r=>this.handle(r)):url.pathname===EXPLORE_BOOTSTRAP_PATH?await exploreBootstrap(request,r=>this.handle(r)):await this.handle(request));status=response.status
       try{await this.countActive(request,url,response)}catch{/* counting never fails a request */}
-      await this.arm();return response
+      await this.arm();return withTrace(response)
     }
-    finally{this.meter.finish(mark,request.method,routeShape(url.pathname),status);this.watchUsage()}
+    finally{this.meter.finish(mark,request.method,routeShape(url.pathname),status,traceId);this.watchUsage()}
+  }
+  private authFromMeta(meta:RpcAuthMeta):string{
+    const headers=new Headers()
+    if(meta.cookie)headers.set('cookie',meta.cookie)
+    if(meta.authorization)headers.set('authorization',meta.authorization)
+    if(meta.origin)headers.set('origin',meta.origin)
+    if(meta.secFetchSite)headers.set('sec-fetch-site',meta.secFetchSite)
+    const req=new Request(meta.url,{method:meta.method,headers})
+    this.writeGuard(req)
+    const actor=this.principalOf(req)
+    if(!actor)throw new Fault(401,'Authentication required')
+    return actor.id
+  }
+  /** Binding-only DO phase 1 for translation offload (stateless Worker runs the LLM call). */
+  async prepareTranslationRpc(meta:RpcAuthMeta,postId:string,target:unknown){
+    try{
+      if(!this.nodeCore)return {ok:false as const,status:503,error:'Node unavailable'}
+      const actorId=this.authFromMeta(meta)
+      const tr=new PostTranslations(this.nodeCore)
+      const prep=tr.prepare(actorId,postId,target)
+      if('hit' in prep)return {ok:true as const,hit:prep.hit}
+      this.llmBudget.check(actorId)
+      const settings=await this.modelSettings()
+      return {ok:true as const,pending:prep.pending,chatRequest:tr.messagesFor(prep.pending),modelSettings:settings}
+    }catch(e){return {ok:false as const,status:e instanceof Fault?e.status:500,error:e instanceof Fault?e.message:'Translation prepare failed'}}
+  }
+  /** Binding-only DO phase 2 for translation offload. */
+  async commitTranslationRpc(meta:RpcAuthMeta,pending:PreparedTranslation,reply:{text:string;model:string;route:'key'|'keyless';inputTokens:number;outputTokens:number},ms:number,traceId?:string){
+    try{
+      if(!this.nodeCore)return {ok:false as const,status:503,error:'Node unavailable'}
+      const actorId=this.authFromMeta(meta)
+      try{this.angka?.countModelCall()}catch{/* counting never blocks */}
+      try{this.llmBudget.record({actorId,route:reply.route,model:reply.model,inputTokens:reply.inputTokens,outputTokens:reply.outputTokens,ms,traceId})}catch{/* accounting never blocks */}
+      const out=new PostTranslations(this.nodeCore).commit(actorId,pending,reply)
+      return {ok:true as const,...out}
+    }catch(e){return {ok:false as const,status:e instanceof Fault?e.status:500,error:e instanceof Fault?e.message:'Translation commit failed'}}
+  }
+  /** Binding-only DO phase 1 for Pl@ntNet offload (stateless Worker runs the HTTP call). */
+  async preparePlantIdRpc(meta:RpcAuthMeta,communityId:string,input:{mediaId?:unknown;organ?:unknown}){
+    try{
+      if(!this.nodeCore)return {ok:false as const,status:503,error:'Node unavailable'}
+      const actorId=this.authFromMeta(meta)
+      const key=await this.serviceKey('plantnet')
+      if(!key)return {ok:false as const,status:503,error:'Kunci API Pl@ntNet belum diatur di Studio'}
+      const prepared=new Saluran(this.nodeCore,{origin:this.nodeCore.base}).preparePlantId(actorId,communityId,input)
+      let bin='';for(let i=0;i<prepared.bytes.length;i+=0x8000)bin+=String.fromCharCode(...prepared.bytes.subarray(i,i+0x8000))
+      return {ok:true as const,prepared:{mediaId:prepared.mediaId,postId:prepared.postId,organ:prepared.organ},bytesB64:btoa(bin),key}
+    }catch(e){return {ok:false as const,status:e instanceof Fault?e.status:500,error:e instanceof Fault?e.message:'Plant ID prepare failed'}}
+  }
+  /** Binding-only DO phase 2 for Pl@ntNet offload. */
+  async commitPlantIdRpc(meta:RpcAuthMeta,communityId:string,prepared:{mediaId:string;postId:string|null},species:PlantNetSpecies[]){
+    try{
+      if(!this.nodeCore)return {ok:false as const,status:503,error:'Node unavailable'}
+      const actorId=this.authFromMeta(meta)
+      const out=new Saluran(this.nodeCore,{origin:this.nodeCore.base}).commitPlantId(actorId,communityId,prepared,species)
+      return {ok:true as const,...out}
+    }catch(e){return {ok:false as const,status:e instanceof Fault?e.status:500,error:e instanceof Fault?e.message:'Plant ID commit failed'}}
   }
   /** The free plan past 80% of any daily limit: one push a day to the operator. */
   private watchUsage(){

@@ -50,5 +50,5 @@
   // The relay re-announce (src/host/relay-crawl.ts). It returns at once while ETNOS_RELAY_CRAWL is unset.
   "triggers": { "crons": ["41 */6 * * *"] },
   // Invocation logs stay off: they would record full URLs.
-  "observability": { "enabled": true, "head_sampling_rate": 1, "logs": { "enabled": true, "invocation_logs": false } }
+  "observability": { "enabled": true, "head_sampling_rate": 0.1, "logs": { "enabled": true, "invocation_logs": false } }
 }

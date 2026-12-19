@@ -103,4 +103,72 @@ export class Social {
     })
   }
   topics() { return this.store.all<{id:string;title:string}>('SELECT id,title FROM topics ORDER BY normalized LIMIT 100') }
+  setBlock(actorId:string,targetId:string,blocked:boolean) {
+    const s=this.store
+    return s.tx(()=>{
+      if(s.actor(actorId).kind!=='human')throw new Fault(403,'Human participant required')
+      if(actorId===targetId)throw new Fault(400,'Tidak dapat memblokir akun sendiri.')
+      const target=s.actor(targetId)
+      if(blocked&&target.kind!=='human')throw new Fault(400,'Hanya akun manusia yang dapat diblokir.')
+      if(blocked){
+        s.run('INSERT OR IGNORE INTO dm_blocks(actor_id,peer_id) VALUES(?,?)',actorId,targetId)
+        s.run('DELETE FROM follows WHERE (actor_id=? AND target_id=?) OR (actor_id=? AND target_id=?)',actorId,targetId,targetId,actorId)
+        s.audit(actorId,'actor.block',targetId)
+      }else{
+        s.run('DELETE FROM dm_blocks WHERE actor_id=? AND peer_id=?',actorId,targetId)
+        s.audit(actorId,'actor.unblock',targetId)
+      }
+      return {blocked,targetId}
+    })
+  }
+  setMute(actorId:string,targetId:string,muted:boolean) {
+    const s=this.store
+    return s.tx(()=>{
+      if(s.actor(actorId).kind!=='human')throw new Fault(403,'Human participant required')
+      if(actorId===targetId)throw new Fault(400,'Tidak dapat membisukan akun sendiri.')
+      s.actor(targetId)
+      if(muted){
+        s.run('INSERT OR IGNORE INTO actor_mutes(actor_id,target_id,created) VALUES(?,?,?)',actorId,targetId,s.clock())
+        s.audit(actorId,'actor.mute',targetId)
+      }else{
+        s.run('DELETE FROM actor_mutes WHERE actor_id=? AND target_id=?',actorId,targetId)
+        s.audit(actorId,'actor.unmute',targetId)
+      }
+      return {muted,targetId}
+    })
+  }
+  blocksAndMutes(actorId:string) {
+    const s=this.store;s.actor(actorId)
+    const blocked=s.all<{id:string;name:string;did:string;kind:string}>('SELECT a.id,a.name,a.did,a.kind FROM dm_blocks b JOIN actors a ON a.id=b.peer_id WHERE b.actor_id=? ORDER BY a.name,a.id LIMIT 200',actorId)
+    const muted=s.all<{id:string;name:string;did:string;kind:string;created:number}>('SELECT a.id,a.name,a.did,a.kind,m.created FROM actor_mutes m JOIN actors a ON a.id=m.target_id WHERE m.actor_id=? ORDER BY m.created DESC,a.id LIMIT 200',actorId)
+    return {blocked,muted}
+  }
+  setQuarantine(stewardId:string,communityId:string,targetActorId:string,quarantined:boolean,reason='') {
+    const s=this.store
+    return s.tx(()=>{
+      s.requireSteward(stewardId,communityId)
+      if(s.actor(stewardId).kind!=='human')throw new Fault(403,'Human steward required')
+      if(stewardId===targetActorId)throw new Fault(400,'Tidak dapat membatasi akun sendiri.')
+      s.actor(targetActorId)
+      const targetRole=s.get<{role:string}>('SELECT role FROM memberships WHERE community_id=? AND actor_id=? AND active=1',communityId,targetActorId)?.role
+      if(quarantined&&(targetRole==='owner'||targetRole==='moderator'))throw new Fault(409,'Pengurus tidak dapat dibatasi langsung. Ubah perannya lebih dulu.')
+      if(quarantined){
+        const why=typeof reason==='string'?reason.trim().slice(0,500):''
+        s.run('INSERT INTO community_quarantine(community_id,actor_id,reason,by_actor_id,created) VALUES(?,?,?,?,?) ON CONFLICT(community_id,actor_id) DO UPDATE SET reason=excluded.reason,by_actor_id=excluded.by_actor_id,created=excluded.created',communityId,targetActorId,why,stewardId,s.clock())
+        s.audit(stewardId,'community.quarantine',communityId+':'+targetActorId)
+      }else{
+        s.run('DELETE FROM community_quarantine WHERE community_id=? AND actor_id=?',communityId,targetActorId)
+        s.audit(stewardId,'community.unquarantine',communityId+':'+targetActorId)
+      }
+      return {communityId,actorId:targetActorId,quarantined}
+    })
+  }
+  listQuarantined(stewardId:string,communityId:string) {
+    const s=this.store
+    s.requireSteward(stewardId,communityId)
+    return s.all<{actorId:string;name:string;did:string;reason:string;byActorId:string;created:number}>(
+      'SELECT q.actor_id actorId,a.name,a.did,q.reason,q.by_actor_id byActorId,q.created FROM community_quarantine q JOIN actors a ON a.id=q.actor_id WHERE q.community_id=? ORDER BY q.created DESC LIMIT 200',
+      communityId,
+    )
+  }
 }

@@ -8,7 +8,7 @@ export const capabilities = {
   groups:{local:true,forumSpaces:true,protectedMembership:true,externalATGroups:false,publicContexts:true,institutionalSponsorship:true},
   messaging:{local:true,experimental:true,encryptedClient:true,independentSecurityReview:false,multiDevice:false,attachments:false,interop:false},
   activity:{localInbox:true,readState:true,permissionFiltered:true,email:false,webPush:false,liveUpdates:false},
-  moderation:{hide:true,reports:true,locks:true,pins:true,restrictedLog:true,appeals:false,blocks:false},
+  moderation:{hide:true,reports:true,locks:true,pins:true,restrictedLog:true,appeals:false,blocks:true},
   knowledge:{publicWiki:true,restrictedProposals:true,reviewedRevisions:true,privateInitialDrafts:true,editorialGroupPolicies:true,privateLibrary:false,publicWork:true,agentProposals:true,agentAcceptance:false},
   publication:{local:true,atIntent:true,liveAT:false,ingestion:false,activityPub:false},
   interop:{aksara:false,a2a:false,iroh:false,hardware:false,offlineSync:false},

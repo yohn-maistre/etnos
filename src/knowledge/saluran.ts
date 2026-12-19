@@ -160,8 +160,8 @@ export class Saluran{
   },null,'source')
  }
 
- /** Opt-in Pl@ntNet plant identification on a public community photo. Strictly refuses private communities. */
- async identifyPlant(actor:string,communityId:string,b:{mediaId?:unknown;organ?:unknown}):Promise<{species:Array<{scientificName:string;commonNames:string[];score:number}>;claim:Claim|null}>{
+ /** Synchronous DO phase 1: check member, public room, saluran toggle, and load media bytes. */
+ preparePlantId(actor:string,communityId:string,b:{mediaId?:unknown;organ?:unknown}):{mediaId:string;postId:string|null;organ:string;bytes:Uint8Array}{
   const s=this.store
   s.requireMember(actor,communityId)
   if(s.actor(actor).kind!=='human')throw new Fault(403,'Human member required')
@@ -173,30 +173,16 @@ export class Saluran{
   const mediaId=clean(b.mediaId,80,'mediaId')
   const row=s.get<{id:string;community_id:string;post_id:string|null;bytes:Uint8Array}>('SELECT id,community_id,post_id,bytes FROM media WHERE id=? AND community_id=?',mediaId,communityId)
   if(!row)throw new Fault(404,'Media not found in this community')
-
-  const key=await this.opts.plantNetKey?.()
-  if(!key)throw new Fault(503,'Kunci API Pl@ntNet belum diatur di Studio')
-
   const organ=typeof b.organ==='string'&&['leaf','flower','fruit','bark','auto'].includes(b.organ)?b.organ:'auto'
-  const form=new FormData()
-  form.append('organs',organ)
-  const copy=new Uint8Array(row.bytes)
-  form.append('images',new Blob([copy],{type:'image/webp'}),'photo.webp')
+  return {mediaId:row.id,postId:row.post_id,organ,bytes:new Uint8Array(row.bytes)}
+ }
 
-  const fetcher=this.opts.fetcher??fetch
-  const resp=await fetcher(`https://my-api.plantnet.org/v2/identify/all?api-key=${encodeURIComponent(key)}`,{
-   method:'POST',
-   body:form,
-   signal:AbortSignal.timeout(15000),
-  })
-  if(!resp.ok)throw new Fault(502,`Pl@ntNet gagal (${resp.status})`)
-  const data=await resp.json() as {results?:Array<{score?:number;species?:{scientificNameWithoutAuthor?:string;scientificName?:string;commonNames?:string[]}}>}
-  const species=(data.results??[]).slice(0,3).map(r=>({
-   scientificName:String(r.species?.scientificNameWithoutAuthor||r.species?.scientificName||'').trim(),
-   commonNames:Array.isArray(r.species?.commonNames)?r.species!.commonNames.slice(0,3).map(x=>String(x)):[],
-   score:Math.round((Number(r.score)||0)*1000)/1000,
-  })).filter(x=>x.scientificName)
-
+ /** Synchronous DO phase 2: recheck member and public room, then record the top Pl@ntNet suggestion in Periksa. */
+ commitPlantId(actor:string,communityId:string,prepared:{mediaId:string;postId:string|null},species:Array<{scientificName:string;commonNames:string[];score:number}>):{species:Array<{scientificName:string;commonNames:string[];score:number}>;claim:Claim|null}{
+  const s=this.store
+  s.requireMember(actor,communityId)
+  if(s.actor(actor).kind!=='human')throw new Fault(403,'Human member required')
+  if(s.community(communityId).visibility!=='public')throw new Fault(403,'Foto dari komunitas privat tidak dikirim ke layanan luar')
   if(!species.length)return {species:[],claim:null}
   const top=species[0]
   const pct=Math.round(top.score*100)
@@ -205,9 +191,18 @@ export class Saluran{
    kind:'name',
    subject:top.scientificName.slice(0,120),
    statement:`Usulan Pl@ntNet (${pct}%): ${top.scientificName}${common}. Apakah benar tumbuhan ini, dan apa nama daerahnya di sini?`,
-   evidence:[{text:`Identifikasi otomatis Pl@ntNet untuk foto ${row.id} (keyakinan ${pct}%). Belum diverifikasi.`,source:'Pl@ntNet',...(row.post_id?{postId:row.post_id}:{})}],
+   evidence:[{text:`Identifikasi otomatis Pl@ntNet untuk foto ${prepared.mediaId} (keyakinan ${pct}%). Belum diverifikasi.`,source:'Pl@ntNet',...(prepared.postId?{postId:prepared.postId}:{})}],
   },null,'source')
   return {species,claim}
+ }
+
+ /** Opt-in Pl@ntNet plant identification on a public community photo. Strictly refuses private communities. */
+ async identifyPlant(actor:string,communityId:string,b:{mediaId?:unknown;organ?:unknown}):Promise<{species:Array<{scientificName:string;commonNames:string[];score:number}>;claim:Claim|null}>{
+  const prepared=this.preparePlantId(actor,communityId,b)
+  const key=await this.opts.plantNetKey?.()
+  if(!key)throw new Fault(503,'Kunci API Pl@ntNet belum diatur di Studio')
+  const species=await callPlantNet(key,prepared.bytes,prepared.organ,this.opts.fetcher??fetch)
+  return this.commitPlantId(actor,communityId,prepared,species)
  }
 
  /** Inspect a public IIIF Presentation v2/v3 manifest for Kurasi Balik. */
@@ -343,3 +338,26 @@ export class Saluran{
   }
  }
 }
+
+export type PlantNetSpecies={scientificName:string;commonNames:string[];score:number}
+
+/** Stateless HTTP call to Pl@ntNet API (public community photos only; called outside the DO in Workers). */
+export async function callPlantNet(key:string,bytes:Uint8Array,organ:string,fetcher:typeof fetch=fetch):Promise<PlantNetSpecies[]>{
+ const safeOrgan=['leaf','flower','fruit','bark','auto'].includes(organ)?organ:'auto'
+ const form=new FormData()
+ form.append('organs',safeOrgan)
+ form.append('images',new Blob([new Uint8Array(bytes)],{type:'image/webp'}),'photo.webp')
+ const resp=await fetcher(`https://my-api.plantnet.org/v2/identify/all?api-key=${encodeURIComponent(key)}`,{
+  method:'POST',
+  body:form,
+  signal:AbortSignal.timeout(15000),
+ })
+ if(!resp.ok)throw new Fault(502,`Pl@ntNet gagal (${resp.status})`)
+ const data=await resp.json() as {results?:Array<{score?:number;species?:{scientificNameWithoutAuthor?:string;scientificName?:string;commonNames?:string[]}}>}
+ return (data.results??[]).slice(0,3).map(r=>({
+  scientificName:String(r.species?.scientificNameWithoutAuthor||r.species?.scientificName||'').trim(),
+  commonNames:Array.isArray(r.species?.commonNames)?r.species!.commonNames.slice(0,3).map(x=>String(x)):[],
+  score:Math.round((Number(r.score)||0)*1000)/1000,
+ })).filter(x=>x.scientificName)
+}
+

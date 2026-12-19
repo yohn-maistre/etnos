@@ -304,7 +304,7 @@ async function signupForm(host: Host, request: Request): Promise<Response> {
 	const flow = await signupFlow(host, get("client_id"), get("request_uri"));
 	if (get("password") !== get("password2")) return signupPage(name, domain, { ...values, error: "Kedua kata sandi tidak sama." }, 400, flow);
 	if (get("age") !== String(values.minAge)) return signupPage(name, domain, { ...values, error: `Akun hanya untuk orang berusia ${values.minAge} tahun atau lebih.` }, 400, flow);
-	if (!(await host.spend(request, "signup", 10)))
+	if (!(await host.spend(request, "signup", 25)))
 		return signupPage(name, domain, { ...values, error: "Terlalu banyak percobaan dari jaringan ini. Coba lagi dalam 10 menit." }, 429, flow);
 	const result = await host.createAccount({ code: values.code, handle: values.label, password: get("password") });
 	if (!result.ok) return signupPage(name, domain, { ...values, error: result.message }, result.status, flow);
@@ -557,7 +557,7 @@ async function service(host: Host, request: Request, ctx: ExecutionContext): Pro
 	}
 
 	if (path === "/xrpc/com.atproto.server.createAccount" && method === "POST") {
-		if (!(await host.spend(request, "signup", 10))) return xerr(429, "RateLimitExceeded", "Try again later");
+		if (!(await host.spend(request, "signup", 25))) return xerr(429, "RateLimitExceeded", "Try again later");
 		const body = await bodyJson(request);
 		const result = await host.createAccount({ code: body.inviteCode, handle: body.handle, password: body.password });
 		if (!result.ok) return xerr(result.status, result.error, result.message);

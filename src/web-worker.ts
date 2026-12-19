@@ -12,7 +12,21 @@ import {dispatchSubdomain} from './situs/situs-dispatch.ts'
 import {SITUS_CSS,SITUS_STYLE_VERSION} from './situs/situs-style.ts'
 import {SITUS_STYLE_PATH} from './situs/situs-render.ts'
 import {cachedPublicApi,purgeAfterWrite} from './core/edge-cache.ts'
+import {effectiveEnv,nodeModels,type ModelEnv} from './aksara/models.ts'
+import {callPlantNet} from './knowledge/saluran.ts'
+import {Fault} from './core/core.ts'
+import type {RpcAuthMeta} from './worker.ts'
 export {StrataNode,ResidentAuthority,ModelGateway}
+function rpcMeta(request:Request):RpcAuthMeta{
+  return {
+    url:request.url,
+    method:request.method,
+    ...(request.headers.has('cookie')?{cookie:request.headers.get('cookie')!}:{}),
+    ...(request.headers.has('authorization')?{authorization:request.headers.get('authorization')!}:{}),
+    ...(request.headers.has('origin')?{origin:request.headers.get('origin')!}:{}),
+    ...(request.headers.has('sec-fetch-site')?{secFetchSite:request.headers.get('sec-fetch-site')!}:{}),
+  }
+}
 type WebEnv=Cloudflare.Env & {ASSETS:Fetcher;WATCH_NEWS?:Fetcher;IDENTITY_HOST?:Fetcher;ETNOS_SITUS_SUBDOMAINS?:string;STRATA_SITUS_SUBDOMAINS?:string}
 const legacyOrigin='https://strata-preview.giyaibo.workers.dev'
 const edgeCache=()=> (caches as unknown as {default:Cache}).default
@@ -159,6 +173,41 @@ export default {
     }
     if(url.pathname==='/auth/me')return cachedPublicApi(request,edgeCache(),r=>backend.fetch(r,env))
     if(url.pathname==='/health'||/^\/(auth|oauth)(\/|$)/.test(url.pathname))return backend.fetch(request,env)
+    const translateMatch=request.method==='POST'?url.pathname.match(/^\/v1\/posts\/([a-f0-9-]{36})\/translation$/):null
+    if(translateMatch){
+      const rawTrace=request.headers.get('x-etnos-trace')??''
+      const traceId=/^[A-Za-z0-9_-]{8,32}$/.test(rawTrace)?rawTrace:crypto.randomUUID().replace(/-/g,'').slice(0,12)
+      const withTrace=(res:Response)=>{const h=new Headers(res.headers);h.set('x-etnos-trace',traceId);return new Response(res.body,{status:res.status,headers:h})}
+      let payload:{to?:unknown};try{payload=await request.json() as {to?:unknown}}catch{return withTrace(json(400,{error:'Invalid JSON'}))}
+      const stub=env.STRATA.getByName(config.ETNOS_NODE)
+      const meta=rpcMeta(request)
+      const prep=await stub.prepareTranslationRpc(meta,translateMatch[1],payload?.to)
+      if(!prep.ok)return withTrace(json(prep.status,{error:prep.error}))
+      if('hit' in prep)return withTrace(json(200,{translation:prep.hit,fresh:false}))
+      const models=nodeModels(effectiveEnv(env as unknown as ModelEnv,prep.modelSettings.stored,prep.modelSettings.choice))
+      if(!models)return withTrace(json(503,{error:'No model is available'}))
+      const t0=Date.now()
+      let reply;try{reply=await models.chat(prep.chatRequest)}catch{return withTrace(json(503,{error:'The model did not answer'}))}
+      const done=await stub.commitTranslationRpc(meta,prep.pending,reply,Date.now()-t0,traceId)
+      if(!done.ok)return withTrace(json(done.status,{error:done.error}))
+      return withTrace(json(200,{translation:done.translation,fresh:done.fresh}))
+    }
+    const plantMatch=request.method==='POST'?url.pathname.match(/^\/v1\/communities\/([a-f0-9-]{36})\/saluran\/plant-id$/):null
+    if(plantMatch){
+      const rawTrace=request.headers.get('x-etnos-trace')??''
+      const traceId=/^[A-Za-z0-9_-]{8,32}$/.test(rawTrace)?rawTrace:crypto.randomUUID().replace(/-/g,'').slice(0,12)
+      const withTrace=(res:Response)=>{const h=new Headers(res.headers);h.set('x-etnos-trace',traceId);return new Response(res.body,{status:res.status,headers:h})}
+      let payload:{mediaId?:unknown;organ?:unknown};try{payload=await request.json() as {mediaId?:unknown;organ?:unknown}}catch{return withTrace(json(400,{error:'Invalid JSON'}))}
+      const stub=env.STRATA.getByName(config.ETNOS_NODE)
+      const meta=rpcMeta(request)
+      const prep=await stub.preparePlantIdRpc(meta,plantMatch[1],payload)
+      if(!prep.ok)return withTrace(json(prep.status,{error:prep.error}))
+      const bytes=Uint8Array.from(atob(prep.bytesB64),c=>c.charCodeAt(0))
+      let species;try{species=await callPlantNet(prep.key,bytes,prep.prepared.organ,fetch)}catch(e){return withTrace(json(e instanceof Fault?e.status:502,{error:e instanceof Fault?e.message:'Pl@ntNet gagal'}))}
+      const done=await stub.commitPlantIdRpc(meta,plantMatch[1],{mediaId:prep.prepared.mediaId,postId:prep.prepared.postId},species)
+      if(!done.ok)return withTrace(json(done.status,{error:done.error}))
+      return withTrace(json(200,{species:done.species,claim:done.claim}))
+    }
     if(/^\/v1(\/|$)/.test(url.pathname)){const response=await cachedPublicApi(request,edgeCache(),r=>backend.fetch(r,env));await purgeAfterWrite(request,response,edgeCache());return response}
     if(request.method!=='GET'&&request.method!=='HEAD')return json(405,{error:'Method not allowed'})
     const response=await env.ASSETS.fetch(request),headers=new Headers(response.headers)

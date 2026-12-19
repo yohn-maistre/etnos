@@ -33,6 +33,7 @@ export const TRANSLATION_LIMITS={perPerson:100,perNode:2000}
 const MAX_TEXT=6000
 
 export type Translation={postId:string;target:PostLanguage;source:PostLanguage;title:string|null;text:string;model:string;created:number}
+export type PreparedTranslation={postId:string;to:PostLanguage;source:PostLanguage;title:string;text:string;hash:string;logId:number}
 
 export const textHash=(title:string,text:string)=>createHash('sha256').update(title+'\u0000'+text).digest('hex')
 
@@ -94,34 +95,57 @@ export class PostTranslations{
   return {mine,node}
  }
 
- /** The kept translation, or a new one from the model for a signed-in person within the day's limits. */
- async translate(actorId:string,postId:string,target:unknown,models:(()=>Promise<Models|undefined>)|undefined):Promise<{translation:Translation;fresh:boolean}>{
+ /** Synchronous DO phase 1: validate public eligibility, return cache hit or reserve daily quota and log row. */
+ prepare(actorId:string,postId:string,target:unknown):{hit:Translation}|{pending:PreparedTranslation}{
   if(this.s.actor(actorId).kind!=='human')throw new Fault(403,'Human participant required')
   const first=this.check(postId,target),to=target as PostLanguage
   const kept=this.kept(postId,to,first.hash)
-  if(kept)return {translation:kept,fresh:false}
+  if(kept)return {hit:kept}
   const used=this.used(actorId)
   if(used.mine>=this.limits.perPerson)throw new Fault(429,'Daily translation limit reached')
   if(used.node>=this.limits.perNode)throw new Fault(429,'This node has reached its translations for today')
-  const model=await models?.()
-  if(!model)throw new Fault(503,'No model is available')
   // Counted before the call, so a failed call still uses one of the day's translations.
   this.s.run('INSERT INTO post_translation_log(actor_id,post_id,target,day,created,input_tokens,output_tokens) VALUES(?,?,?,?,?,0,0)',actorId,postId,to,dayOf(this.s.clock()),this.s.clock())
   const logId=this.s.get<{id:number}>('SELECT last_insert_rowid() id')!.id
-  const input=(first.title?`<title>${first.title}</title>\n`:'')+`<text>${first.text}</text>`
-  const reply=await model.chat({purpose:'fast',temperature:0.1,maxTokens:Math.min(2400,Math.ceil(first.text.length/2)+200),messages:[
-   {role:'system',content:TRANSLATE_INSTRUCTION},
-   {role:'user',content:`Translate this post from ${NAMES[first.source]} into ${NAMES[to]}.\n\n${input}`},
-  ]}).catch(()=>{throw new Fault(503,'The model did not answer')})
-  this.s.run('UPDATE post_translation_log SET input_tokens=?,output_tokens=? WHERE id=?',reply.inputTokens,reply.outputTokens,logId)
-  const parsed=parseTranslation(reply.text,!!first.title)
+  return {pending:{postId,to,source:first.source,title:first.title,text:first.text,hash:first.hash,logId}}
+ }
+
+ /** Build bounded model messages for a prepared translation (safe to run outside DO). */
+ messagesFor(pending:Pick<PreparedTranslation,'source'|'to'|'title'|'text'>){
+  const input=(pending.title?`<title>${pending.title}</title>\n`:'')+`<text>${pending.text}</text>`
+  return {
+   purpose:'fast' as const,
+   temperature:0.1,
+   maxTokens:Math.min(2400,Math.ceil(pending.text.length/2)+200),
+   messages:[
+    {role:'system' as const,content:TRANSLATE_INSTRUCTION},
+    {role:'user' as const,content:`Translate this post from ${NAMES[pending.source]} into ${NAMES[pending.to]}.\n\n${input}`},
+   ],
+  }
+ }
+
+ /** Synchronous DO phase 2: record tokens, recheck public eligibility and hash, and store shared translation. */
+ commit(actorId:string,pending:PreparedTranslation,reply:{text:string;model:string;inputTokens:number;outputTokens:number}):{translation:Translation;fresh:boolean}{
+  if(this.s.actor(actorId).kind!=='human')throw new Fault(403,'Human participant required')
+  this.s.run('UPDATE post_translation_log SET input_tokens=?,output_tokens=? WHERE id=? AND actor_id=?',reply.inputTokens,reply.outputTokens,pending.logId,actorId)
+  const parsed=parseTranslation(reply.text,!!pending.title)
   if(!parsed)throw new Fault(502,'The model gave no translation')
   // Check again: the post may have been edited, hidden or made private while the model worked.
-  const now=this.check(postId,to)
-  if(now.hash!==first.hash)throw new Fault(409,'Post changed; translate it again')
-  const row:Translation={postId,target:to,source:first.source,title:parsed.title,text:parsed.text,model:reply.model,created:this.s.clock()}
-  this.s.run('INSERT OR REPLACE INTO post_translations(post_id,target,source,text_hash,title,text,model,created) VALUES(?,?,?,?,?,?,?,?)',postId,to,first.source,first.hash,row.title,row.text,row.model,row.created)
+  const now=this.check(pending.postId,pending.to)
+  if(now.hash!==pending.hash)throw new Fault(409,'Post changed; translate it again')
+  const row:Translation={postId:pending.postId,target:pending.to,source:pending.source,title:parsed.title,text:parsed.text,model:reply.model,created:this.s.clock()}
+  this.s.run('INSERT OR REPLACE INTO post_translations(post_id,target,source,text_hash,title,text,model,created) VALUES(?,?,?,?,?,?,?,?)',pending.postId,pending.to,pending.source,pending.hash,row.title,row.text,row.model,row.created)
   return {translation:row,fresh:true}
+ }
+
+ /** The kept translation, or a new one from the model for a signed-in person within the day's limits. */
+ async translate(actorId:string,postId:string,target:unknown,models:(()=>Promise<Models|undefined>)|undefined):Promise<{translation:Translation;fresh:boolean}>{
+  const prep=this.prepare(actorId,postId,target)
+  if('hit' in prep)return {translation:prep.hit,fresh:false}
+  const model=await models?.()
+  if(!model)throw new Fault(503,'No model is available')
+  const reply=await model.chat(this.messagesFor(prep.pending)).catch(()=>{throw new Fault(503,'The model did not answer')})
+  return this.commit(actorId,prep.pending,reply)
  }
 
  /** Whether the node can translate now, and how many the person has left today. */
