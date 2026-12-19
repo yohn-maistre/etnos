@@ -16,6 +16,7 @@ export type NewsItem = {
   image?: string | null
   imageCredit?: string
   places?: NewsPlace[]
+  outlets?: string[]
 }
 export type NewsStory = NewsItem & {
   keyPoints: string[]
@@ -40,10 +41,14 @@ export const news = $state<{ feed: NewsFeed | null; pending: boolean; error: boo
   error: false,
 })
 let inflight: Promise<void> | undefined,
-  loadedAt = 0
+  loadedAt = 0,
+  lastFailedAt = 0,
+  lastGoodFeed: NewsFeed | null = null
+
 export function loadNews(force = false) {
   if (inflight) return inflight
   if (!force && loadedAt > 0 && Date.now() - loadedAt < 300000) return Promise.resolve()
+  if (!force && news.error && Date.now() - lastFailedAt < 15000) return Promise.resolve()
   news.pending = true
   news.error = false
   inflight = (async () => {
@@ -61,21 +66,29 @@ export function loadNews(force = false) {
         return data
       }
       let feed = await fetchFeed()
-      // The desk recovers quickly; one quiet retry avoids a false "unavailable".
-      if (!feed) {
-        await new Promise((resolve) => setTimeout(resolve, 1200))
+      // Backoff retries avoid getting stuck on transient upstream hiccups.
+      for (const delay of [1000, 2400]) {
+        if (feed) break
+        await new Promise((resolve) => setTimeout(resolve, delay))
         feed = await fetchFeed()
       }
       if (!feed) throw Error('unavailable')
       news.feed = feed
+      lastGoodFeed = feed.items.length > 0 ? feed : lastGoodFeed
       news.error = false
       if (feed.available && feed.items.length > 0) loadedAt = Date.now()
     } catch {
-      news.error = true
-      news.feed = {
-        source: { name: 'etnos', url: '/news' },
-        items: [],
-        available: false,
+      lastFailedAt = Date.now()
+      if (lastGoodFeed) {
+        news.feed = lastGoodFeed
+        news.error = false
+      } else {
+        news.error = true
+        news.feed = {
+          source: { name: 'etnos', url: '/news' },
+          items: [],
+          available: false,
+        }
       }
     } finally {
       news.pending = false

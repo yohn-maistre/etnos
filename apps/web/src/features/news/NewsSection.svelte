@@ -1,7 +1,7 @@
 <script lang="ts">
   import { m } from '../../paraglide/messages.js'
   import { onMount } from 'svelte'
-  import { ArrowUpRight, Newspaper } from '@lucide/svelte'
+  import { ArrowUpRight } from '@lucide/svelte'
   import { news, loadNews, newsDate } from './news.svelte'
   import ContentSkeleton from '../../components/ContentSkeleton.svelte'
   let { compact = false }: { compact?: boolean } = $props()
@@ -9,18 +9,30 @@
   let failedPhotos = $state<string[]>([])
   const items = $derived(news.feed?.items.slice(0, compact ? 4 : 3) ?? [])
   onMount(() => {
+    const recover = () => {
+      if (news.error && document.visibilityState === 'visible') void loadNews(false)
+    }
+    window.addEventListener('online', recover)
+    window.addEventListener('focus', recover)
+    document.addEventListener('visibilitychange', recover)
+    let io: IntersectionObserver | undefined
     if (!compact || !('IntersectionObserver' in window) || !root || root.getClientRects().length > 0) {
       void loadNews()
-      return
+    } else {
+      io = new IntersectionObserver((entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          void loadNews()
+          io?.disconnect()
+        }
+      })
+      io.observe(root)
     }
-    const io = new IntersectionObserver((entries) => {
-      if (entries.some((e) => e.isIntersecting)) {
-        void loadNews()
-        io.disconnect()
-      }
-    })
-    io.observe(root)
-    return () => io.disconnect()
+    return () => {
+      io?.disconnect()
+      window.removeEventListener('online', recover)
+      window.removeEventListener('focus', recover)
+      document.removeEventListener('visibilitychange', recover)
+    }
   })
 </script>
 
@@ -45,6 +57,7 @@
           class:news-lead={!compact && i === 0}
           class:news-photo={!compact && photo}
           class:news-text-only={!compact && !photo}
+          class:no-thumb={compact && !photo}
           href={'/news/' + item.id}
           title={item.title}
         >
@@ -57,18 +70,24 @@
               onerror={() => {
                 failedPhotos = [...failedPhotos, item.id]
               }}
-            />{:else if compact}<span class="news-compact-fallback" aria-hidden="true"><Newspaper size={20} /></span>{/if}
+            />{/if}
           <div class="news-tile-copy">
-            {#if !compact && i === 0}<Newspaper
-                size={19}
-                class="news-mark"
-              />{/if}
             <strong>{item.title}</strong>
             {#if !compact && !photo && item.summary}<p
                 class="news-fallback-summary"
               >
                 {item.summary}
               </p>{/if}
+            {#if item.outlets?.length}
+              <div class="news-outlets">
+                {#each item.outlets.slice(0, compact ? 2 : 3) as outlet (outlet)}
+                  <span class="news-outlet-pill">{outlet}</span>
+                {/each}
+                {#if item.outlets.length > (compact ? 2 : 3)}
+                  <span class="news-outlet-pill">+{item.outlets.length - (compact ? 2 : 3)}</span>
+                {/if}
+              </div>
+            {/if}
             <span>
               {newsDate(item.publishedAt)}{item.sourceCount
                 ? ' · ' + m.news_sources({ count: item.sourceCount })

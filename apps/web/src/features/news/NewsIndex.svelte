@@ -150,6 +150,16 @@
                 : ''}
             </span>
             <h2>{item.title}</h2>
+            {#if item.outlets?.length}
+              <div class="news-outlets">
+                {#each item.outlets.slice(0, 3) as outlet (outlet)}
+                  <span class="news-outlet-pill">{outlet}</span>
+                {/each}
+                {#if item.outlets.length > 3}
+                  <span class="news-outlet-pill">+{item.outlets.length - 3}</span>
+                {/if}
+              </div>
+            {/if}
             {#if item.summary && i === 0 && page === 1}<p>
                 {item.summary}
               </p>{/if}

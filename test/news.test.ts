@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {publicNews,publicStory,publicNewsImage,newsQuery} from '../src/news/news.ts'
+import {publicNews,publicStory,publicNewsImage,newsQuery,isRegionRelevant,clusterNewsItems} from '../src/news/news.ts'
 test('news projects only bounded published fields with same-origin image references',async()=>{
  let calls=0
  const fetcher:typeof fetch=async(url,options)=>{calls++;assert.equal(url,'https://westpapua.watch/api/current?limit=12');assert.equal(options?.redirect,'manual');assert.deepEqual(options?.headers,{accept:'application/json'});assert.ok(options?.signal);return Response.json({items:[{id:42,title:{id:'Kabar publik'},source_count:2,latest_report_at:'2026-11-01T10:00:00Z',image:{url:'https://tracking.example'},private_debug:'Never project'},{id:'../admin',title:{id:'Invalid'}},{id:42,title:{id:'Duplicate'}},{id:43,title:{en:'Public second'},image:{url:'https://img.antaranews.com/image.jpg',rights_status:'attributed_external',credit:'ANTARA'}}]})}
@@ -48,4 +48,30 @@ test('news retries one upstream failure and never retries a definite miss',async
  calls=0
  const down:typeof fetch=async()=>{calls++;return new Response('busy',{status:503})}
  const failed=await publicNews(down);assert.equal(failed.status,503);assert.equal(calls,2)
+})
+
+test('news filters out off-region articles (Flores/Lembata/NTT) while keeping Papua and cross-tagged stories',async()=>{
+ assert.equal(isRegionRelevant({title:'Banjir bandang melanda Kabupaten Lembata, Flores Timur, NTT',summary:'Warga mengungsi di lereng Ile Lewotolok.',places:[{name:'Lembata',slug:'lembata',latitude:-8.38,longitude:123.51}]}),false)
+ assert.equal(isRegionRelevant({title:'Erupsi gunung membuat warga mengungsi',summary:'Tim penyelamat turun ke lokasi.',places:[{name:'Flores Timur',slug:'flores-timur',latitude:-8.35,longitude:122.97}]}),false)
+ assert.equal(isRegionRelevant({title:'Pemprov Papua Tengah siapkan perbaikan jalan Nabire menuju Dogiyai',summary:'Akses darat diperbaiki bulan ini.',places:[{name:'Nabire',slug:'nabire',latitude:-3.36,longitude:135.49}]}),true)
+ assert.equal(isRegionRelevant({title:'Mahasiswa Papua di Jayapura galang solidaritas untuk penyintas Flores',summary:'Aksi solidaritas berlangsung di Waena.',places:[{name:'Jayapura',slug:'jayapura',latitude:-2.53,longitude:140.71}]}),true)
+
+ const fetcher:typeof fetch=async()=>Response.json({
+  items:[
+   {id:101,title:{id:'Banjir melanda Lembata dan Flores Timur di NTT'},latest_report_at:'2026-12-10T01:00:00Z',places:[{name:'Lembata',slug:'lembata',latitude:-8.38,longitude:123.51}]},
+   {id:102,title:{id:'Pemkab Nabire buka perbaikan jalur trans Papua Tengah'},latest_report_at:'2026-12-10T02:00:00Z',source_count:1,outlets:['Jubi'],places:[{name:'Nabire',slug:'nabire',latitude:-3.36,longitude:135.49}]},
+   {id:103,title:{id:'Pemkab Nabire mulai perbaikan jalur trans Papua Tengah minggu ini'},latest_report_at:'2026-12-10T03:00:00Z',source_count:1,outlets:['ANTARA'],image:{url:'https://img.antaranews.com/nabire.jpg',rights_status:'attributed_external',credit:'ANTARA'},places:[{name:'Nabire',slug:'nabire',latitude:-3.36,longitude:135.49}]},
+  ],
+  place_options:[{slug:'nabire',name:'Nabire'},{slug:'lembata',name:'Lembata'},{slug:'flores-timur',name:'Flores Timur'}],
+ })
+ const res=await publicNews(fetcher),feed=await res.json()
+ assert.equal(res.status,200)
+ assert.equal(feed.items.length,1,'off-region dropped and duplicate Nabire stories collapsed into one cluster')
+ assert.equal(feed.items[0].id,'102')
+ assert.ok(feed.items[0].image,'merged cluster preserves photo from duplicate article')
+ assert.equal(feed.items[0].sourceCount,2)
+ assert.deepEqual(feed.items[0].outlets,['Jubi','ANTARA'])
+ assert.deepEqual(feed.placeOptions,[{slug:'nabire',name:'Nabire'}])
+ const single=clusterNewsItems([{id:'1',title:'Festival Danau Sentani dibuka',url:'https://x.test/1',publishedAt:'2026-12-10T01:00:00Z',sourceCount:1,summary:'A',image:null,imageCredit:'',places:[],outlets:['Jubi']},{id:'2',title:'Harga sagu di pasar Merauke stabil',url:'https://x.test/2',publishedAt:'2026-12-10T02:00:00Z',sourceCount:1,summary:'B',image:null,imageCredit:'',places:[],outlets:['Suara Papua']}])
+ assert.equal(single.length,2,'distinct stories stay separate')
 })
