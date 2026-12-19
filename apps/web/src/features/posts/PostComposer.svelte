@@ -137,6 +137,14 @@
     kind = $state(untrack(() => initialKind)),
     pollOptions = $state(['', '']),
     pollDays = $state('3'),
+    pollMode = $state<'standard' | 'pilih-satu' | 'tebak-dulu'>('standard'),
+    pollCategory = $state<'' | 'bahasa' | 'budaya' | 'layanan-publik' | 'riset'>(''),
+    pollEntrySlug = $state(''),
+    pollRevealStat = $state(''),
+    pollRevealSource = $state(''),
+    pollRevealUrl = $state(''),
+    pollRevealAnswer = $state(''),
+    kiosRulesList = $state<{ key: string; label: string }[]>([]),
     offerKind = $state('offer'),
     offerPrice = $state(''),
     offerUnit = $state(''),
@@ -172,6 +180,18 @@
     field = $state<HTMLTextAreaElement | null>(null),
     picker = $state<HTMLInputElement | null>(null),
     form = $state<HTMLFormElement | null>(null)
+  let kiosRulesLoaded = false
+  $effect(() => {
+    if (kind !== 'offering' || kiosRulesLoaded) return
+    kiosRulesLoaded = true
+    request<{ key: string; label: string }[]>('/v1/kios/rules', undefined, undefined, true)
+      .then((rules) => {
+        if (Array.isArray(rules)) kiosRulesList = rules
+      })
+      .catch(() => {
+        kiosRulesLoaded = false
+      })
+  })
 
   const continuationFields = new Map<string, HTMLTextAreaElement>()
   const pending = $derived(!!pendingThread)
@@ -486,11 +506,29 @@
           ...(longTextDraft?.body.trim() ? { longText: longTextDraft } : {}),
           ...(season && kind !== 'offering' ? { season } : {}),
         }
-        if (kind === 'poll')
+        if (kind === 'poll') {
+          const opts = pollMode === 'pilih-satu' ? pollOptions.slice(0, 2) : pollOptions
+          const entrySlug = pollEntrySlug.trim().toLowerCase()
+          const answerIdx = pollRevealAnswer !== '' && Number.isInteger(Number(pollRevealAnswer)) ? Number(pollRevealAnswer) : undefined
           content.poll = {
-            options: pollOptions,
+            options: opts,
             closesAt: Date.now() + Number(pollDays) * 86400000,
+            ...(pollMode !== 'standard' ? { mode: pollMode } : {}),
+            consent: 'totals-only',
+            ...(entrySlug ? { entrySlug } : {}),
+            ...(pollCategory ? { category: pollCategory } : {}),
+            ...(pollMode === 'tebak-dulu'
+              ? {
+                  reveal: {
+                    stat: pollRevealStat.trim(),
+                    source: pollRevealSource.trim(),
+                    ...(pollRevealUrl.trim() ? { sourceUrl: pollRevealUrl.trim() } : {}),
+                    ...(answerIdx !== undefined ? { answerIndex: answerIdx } : {}),
+                  },
+                }
+              : {}),
           }
+        }
         if (kind === 'event') {
           if (!eventTime) throw Error(m.composer_event_time_needed())
           content.event = {
@@ -641,6 +679,13 @@
       bagasiDate = ''
       bagasiCap = ''
       pollOptions = ['', '']
+      pollMode = 'standard'
+      pollCategory = ''
+      pollEntrySlug = ''
+      pollRevealStat = ''
+      pollRevealSource = ''
+      pollRevealUrl = ''
+      pollRevealAnswer = ''
       format = destination?.publication === 'local'
       showFormatting = false
       preview = false
@@ -1005,11 +1050,49 @@
               ]}
             />
             <p class="cx-hint">{m.composer_offer_hint()}</p>
+            {#if kiosRulesList.length}
+              <div class="composer-kios-rules">
+                <strong>{m.composer_kios_rules_title()}</strong>
+                <ul>
+                  {#each kiosRulesList as rule (rule.key)}
+                    <li>{rule.label}</li>
+                  {/each}
+                </ul>
+              </div>
+            {/if}
             <Button variant="ghost" size="sm" onclick={() => (kind = '')}>{m.composer_offer_remove()}</Button>
           </fieldset>{/if}
 
         {#if kind === 'poll'}<fieldset class="composer-extras composer-poll-card" disabled={busy || pending}>
             <legend>{m.composer_poll()}</legend>
+            <div class="offering-form-pair">
+              <Choice
+                compact
+                aria-label={m.poll_mode_label()}
+                value={pollMode}
+                items={[
+                  { value: 'standard', label: m.poll_mode_standard() },
+                  { value: 'pilih-satu', label: m.poll_mode_pairwise() },
+                  { value: 'tebak-dulu', label: m.poll_mode_guess() },
+                ]}
+                onchange={(v) => {
+                  pollMode = v as 'standard' | 'pilih-satu' | 'tebak-dulu'
+                  if (pollMode === 'pilih-satu' && pollOptions.length > 2) pollOptions = pollOptions.slice(0, 2)
+                }}
+              />
+              <Choice
+                compact
+                aria-label={m.poll_cat_label()}
+                bind:value={pollCategory}
+                items={[
+                  { value: '', label: m.poll_cat_none() },
+                  { value: 'bahasa', label: m.poll_cat_bahasa() },
+                  { value: 'budaya', label: m.poll_cat_budaya() },
+                  { value: 'layanan-publik', label: m.poll_cat_layanan() },
+                  { value: 'riset', label: m.poll_cat_riset() },
+                ]}
+              />
+            </div>
             <div class="poll-choice-list">
               {#each pollOptions.keys() as i}<div class="poll-choice-row">
                   <span>{i + 1}</span>
@@ -1029,15 +1112,56 @@
                     </Button>{/if}
                 </div>{/each}
             </div>
+            {#if pollMode === 'tebak-dulu'}
+              <Input
+                aria-label={m.poll_reveal_stat()}
+                placeholder={m.poll_reveal_stat()}
+                bind:value={pollRevealStat}
+                maxlength={300}
+                required
+              />
+              <div class="offering-form-pair">
+                <Input
+                  aria-label={m.poll_reveal_source()}
+                  placeholder={m.poll_reveal_source()}
+                  bind:value={pollRevealSource}
+                  maxlength={200}
+                  required
+                />
+                <Input
+                  aria-label={m.poll_reveal_url()}
+                  placeholder={m.poll_reveal_url()}
+                  type="url"
+                  bind:value={pollRevealUrl}
+                  maxlength={2048}
+                />
+              </div>
+              <Choice
+                compact
+                aria-label={m.poll_reveal_answer()}
+                bind:value={pollRevealAnswer}
+                items={[
+                  { value: '', label: m.poll_reveal_none() },
+                  ...pollOptions.map((opt, idx) => ({ value: String(idx), label: `${idx + 1}. ${opt.trim() || m.composer_poll_option({ n: idx + 1 })}` })),
+                ]}
+              />
+            {/if}
+            <Input
+              aria-label={m.poll_entry_placeholder()}
+              placeholder={m.poll_entry_placeholder()}
+              bind:value={pollEntrySlug}
+              maxlength={120}
+            />
+            <p class="cx-hint">{m.poll_consent_note()}</p>
             <div class="poll-choice-controls">
-              <Button
+              {#if pollMode !== 'pilih-satu'}<Button
                 variant="ghost"
                 size="sm"
                 disabled={pollOptions.length >= 6}
                 onclick={() => (pollOptions = [...pollOptions, ''])}
               >
                 <Plus size={14} />{m.composer_poll_add()}
-              </Button><Choice
+              </Button>{/if}<Choice
                 compact
                 aria-label={m.composer_poll_duration()}
                 bind:value={pollDays}

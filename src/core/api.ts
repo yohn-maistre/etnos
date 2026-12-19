@@ -283,6 +283,7 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
         // Percakapan (the internal note "one page system" §4, src/knowledge/tentang.ts): names for the composer, an entry's tab, the prompt after posting.
         else if(path==='/v1/tentang/names')result={entries:entryNames(await entryCat())}
         else if(parts.length===4&&parts[1]==='entri'&&parts[3]==='percakapan')result=tentang.percakapan(actor?.id,await entryCat(),decodeURIComponent(parts[2]),{inside:url.searchParams.get('inside')==='1',cursor:url.searchParams.get('cursor')??undefined,limit:url.searchParams.has('limit')?Number(url.searchParams.get('limit')):undefined})
+        else if(parts.length===4&&parts[1]==='entri'&&parts[3]==='polls')result=store.entryPolls(decodeURIComponent(parts[2]),actor?.id)
         else if(parts.length===4&&parts[1]==='posts'&&parts[3]==='tandai')result=tentang.suggest(authenticated(),parts[2],await entryCat())
         else if(parts.length===3&&parts[1]==='entri'){result=await readEntry(entrySource(),decodeURIComponent(parts[2]));if(!result)throw new Fault(404,'Not found')}
         else if(path==='/v1/knowledge-model')result=model.summary(actor?.id)

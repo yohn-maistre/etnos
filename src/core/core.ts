@@ -36,10 +36,31 @@ const input = (s: string, max = 6000) => {
 /** Poll results stay withheld until this many people have answered, so tiny polls cannot expose one person's choice. */
 export const POLL_MIN_RESPONDENTS = 10
 type PollVoteRow = { choice: number; n: number; mine: number }
-function pollView(poll: { options: string[]; closesAt: number }, votes: PollVoteRow[], closed: boolean) {
+type PollDiversity = { communities: number; places: number }
+function pollView(
+  poll: NonNullable<ReturnType<typeof contentOf>['poll']>,
+  votes: PollVoteRow[],
+  closed: boolean,
+  diversity?: PollDiversity,
+) {
   const respondents = votes.reduce((n, v) => n + v.n, 0), shown = respondents >= POLL_MIN_RESPONDENTS
-  return { options: poll.options.map((label, i) => ({ label, votes: shown ? votes.find(v => v.choice === i)?.n ?? 0 : null })), closesAt: poll.closesAt, closed,
-    results: shown ? 'shown' as const : 'withheld' as const, total: shown ? respondents : null, myVote: votes.find(v => v.mine)?.choice ?? null }
+  const myVote = votes.find(v => v.mine)?.choice ?? null
+  const revealOpen = !!poll.reveal && (myVote !== null || closed)
+  return {
+    options: poll.options.map((label, i) => ({ label, votes: shown ? votes.find(v => v.choice === i)?.n ?? 0 : null })),
+    closesAt: poll.closesAt,
+    closed,
+    results: shown ? 'shown' as const : 'withheld' as const,
+    total: shown ? respondents : null,
+    myVote,
+    mode: poll.mode ?? ('standard' as const),
+    consent: poll.consent ?? ('totals-only' as const),
+    entrySlug: poll.entrySlug ?? null,
+    category: poll.category ?? null,
+    hasReveal: !!poll.reveal,
+    reveal: revealOpen ? poll.reveal! : null,
+    diversity: shown && diversity ? diversity : null,
+  }
 }
 function missing(): never { throw new Fault(404, 'Not found') }
 
@@ -340,6 +361,20 @@ export class EtnosCore {
     const voices=new Voice(this).forPosts(viewer,posts.filter(p=>!p.deleted).map(p=>p.id),new Set(roles.keys()))
     const jobs=new Map(this.all<{post_id:string;state:string}>("SELECT post_id,state FROM outbox WHERE operation='put' AND post_id IN(SELECT value FROM json_each(?))",ids).map(j=>[j.post_id,j.state]))
     const pollVotes=this.all<{post_id:string;choice:number;n:number;mine:number}>('SELECT post_id,choice,COUNT(*) n,MAX(CASE WHEN actor_id=? THEN 1 ELSE 0 END) mine FROM poll_votes WHERE post_id IN(SELECT value FROM json_each(?)) GROUP BY post_id,choice',viewer??null,ids)
+    const pollIds=JSON.stringify([...new Set(pollVotes.map(v=>v.post_id))])
+    const pollDiversity=new Map(pollIds==='[]'?[]:this.all<{post_id:string;communities:number;places:number}>(
+      `SELECT pv.post_id,
+        COUNT(DISTINCT mc.id) communities,
+        COUNT(DISTINCT CASE WHEN cx.kind IN('place','region') THEN cx.id END) places
+       FROM poll_votes pv
+       LEFT JOIN memberships m ON m.actor_id=pv.actor_id AND m.active=1
+       LEFT JOIN communities mc ON mc.id=m.community_id AND mc.visibility='public'
+       LEFT JOIN record_contexts rc ON rc.record_kind='community' AND rc.record_id=mc.id
+       LEFT JOIN contexts cx ON cx.id=rc.context_id AND cx.active=1
+       WHERE pv.post_id IN(SELECT value FROM json_each(?))
+       GROUP BY pv.post_id`,
+      pollIds,
+    ).map(r=>[r.post_id,{communities:r.communities,places:r.places}]))
     const offerings=new Map(this.all<OfferingRow>('SELECT * FROM offerings WHERE post_id IN(SELECT value FROM json_each(?))',ids).map(o=>[o.post_id,o]))
     const places=new Map(this.all<{id:string;title:string}>("SELECT id,title FROM contexts WHERE active=1 AND id IN(SELECT place_context_id FROM offerings WHERE post_id IN(SELECT value FROM json_each(?)))",ids).map(c=>[c.id,c]))
     // Answers to sourced posts: confirmations are their own rows; "wrong" and "more" are visible replies.
@@ -363,10 +398,55 @@ export class EtnosCore {
         voice:p.deleted?[]:voices.get(p.id)??[],
         publicationState:p.uri?jobs.get(p.id)??'unknown':policy.get(p.community_id)?.visibility==='public'?'local':'private',
         score:p.deleted?0:scores.get(p.id)?.score??0,myVote:p.deleted?0:scores.get(p.id)?.mine??0,bookmarked:!p.deleted&&bookmarks.has(p.id),
-        poll:content.poll?pollView(content.poll,votes,this.clock()>=content.poll.closesAt||!!p.locked):null,
+        poll:content.poll?pollView(content.poll,votes,this.clock()>=content.poll.closesAt||!!p.locked,pollDiversity.get(p.id)):null,
         answers:author.kind==='agent'&&!p.deleted?{right:confirmations.get(p.id)?.n??0,wrong:answers.find(a=>a.parent_id===p.id&&a.answer==='wrong')?.n??0,more:answers.find(a=>a.parent_id===p.id&&a.answer==='more')?.n??0,mine:!!confirmations.get(p.id)?.mine}:null,
         event:content.event?{...content.event,going:rsvp.find(v=>v.response==='going')?.n??0,interested:rsvp.find(v=>v.response==='interested')?.n??0,myResponse:rsvp.find(v=>v.mine)?.response??null}:null}
     })
+  }
+  /** Live and closed public polls linked to an Ensiklopedia entry (by poll.entrySlug, context or entry tag).
+   * Strictly public-only: private community polls never appear. */
+  entryPolls(slug: string, viewer?: string) {
+    const clean = slug.trim().toLowerCase()
+    if (!clean || !/^[a-z0-9-]{1,120}$/.test(clean)) return { slug: clean, items: [] }
+    const vis = visiblePosts(readerOf(undefined), { state: 'live' })
+    const rows = this.all<Post>(
+      `SELECT p.* FROM posts p
+       JOIN communities c ON c.id=p.community_id
+       WHERE ${vis.sql}
+         AND p.parent_id IS NULL
+         AND json_type(p.content,'$.poll')='object'
+         AND (
+           lower(COALESCE(json_extract(p.content,'$.poll.entrySlug'),''))=?
+           OR EXISTS(SELECT 1 FROM record_contexts rc JOIN contexts cx ON cx.id=rc.context_id WHERE rc.record_kind='post' AND rc.record_id=p.id AND cx.slug=? AND cx.active=1)
+           OR EXISTS(SELECT 1 FROM post_entries pe WHERE pe.post_id=p.id AND pe.slug=?)
+         )
+       ORDER BY p.created DESC,p.id DESC LIMIT 20`,
+      ...vis.args,
+      clean,
+      clean,
+      clean,
+    )
+    if (!rows.length) return { slug: clean, items: [] }
+    const views = this.views(rows, viewer)
+    const commNames = new Map(
+      this.all<{ id: string; title: string }>(
+        'SELECT id,title FROM communities WHERE id IN(SELECT value FROM json_each(?))',
+        JSON.stringify([...new Set(rows.map((r) => r.community_id))]),
+      ).map((c) => [c.id, c.title]),
+    )
+    return {
+      slug: clean,
+      items: views
+        .filter((v) => !!v.poll)
+        .map((v) => ({
+          postId: v.id,
+          path: '/square/' + v.id,
+          question: v.content.title || v.text,
+          communityTitle: commNames.get(v.community_id) ?? '',
+          created: v.created,
+          poll: v.poll!,
+        })),
+    }
   }
   getPost(actorId: string | undefined, postId: string) {
     // One post by its address: a deleted one answers as its placeholder (src/posts/visibility.ts).

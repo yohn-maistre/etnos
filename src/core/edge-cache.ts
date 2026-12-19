@@ -11,9 +11,9 @@ export type CacheRule = {
 }
 
 const PUBLIC_GET_PATTERNS: Array<{ match: (path: string) => boolean; ttl: number }> = [
-  { match: (p) => p === '/v1/entri' || /^\/v1\/entri\/[-a-z0-9]{1,120}$/.test(p), ttl: 90 },
+  { match: (p) => p === '/v1/entri' || /^\/v1\/entri\/[-a-z0-9]{1,120}(\/polls)?$/.test(p), ttl: 90 },
   { match: (p) => p === '/v1/contexts' || p === '/v1/contexts/catalogue' || /^\/v1\/contexts\/[-a-z0-9]{1,120}$/.test(p), ttl: 120 },
-  { match: (p) => p === '/v1/wiki/discover', ttl: 60 },
+  { match: (p) => p === '/v1/wiki/discover' || p === '/v1/wiki/growing' || p === '/v1/wiki/gaps' || p === '/v1/kios/rules', ttl: 60 },
   { match: (p) => p === '/v1/aksara/jadwal' || p === '/v1/aksara/desk', ttl: 60 },
   { match: (p) => p === '/v1/peta-kata' || p === '/v1/peta-kata/concepts' || /^\/v1\/peta-kata\/bahasa\/[a-z0-9]{8}(\/sumber)?$/.test(p) || p === '/v1/local-contexts', ttl: 90 },
   { match: (p) => p === '/v1/peta-kata/semantic', ttl: 120 },

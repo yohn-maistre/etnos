@@ -4,13 +4,19 @@ export type PostPeluang={category:'beasiswa'|'hibah'|'kerja'|'pelatihan';organiz
 export type PostBagasi={kind:'bawa'|'titip';from:string;to:string;departAt?:number;capacity:string}
 export type PostGif={url:string;previewUrl?:string;alt?:string;width?:number;height?:number}
 export type PostLongText={title?:string;body:string}
-export type PostContent={title?:string;url?:string;format?:'plain'|'markdown';warning?:string;inlineMedia?:{version:1;ids:string[]};gif?:PostGif;longText?:PostLongText;poll?:{options:string[];closesAt:number};event?:{startsAt:number;endsAt?:number;location:string};peluang?:PostPeluang;bagasi?:PostBagasi;answer?:PostAnswer;sources?:PostSource[];season?:string}
+export type PollMode='standard'|'pilih-satu'|'tebak-dulu'
+export type PollCategory='bahasa'|'budaya'|'layanan-publik'|'riset'
+export type PostPollReveal={answerIndex?:number;stat:string;source:string;sourceUrl?:string}
+export type PostPoll={options:string[];closesAt:number;mode?:PollMode;consent?:'totals-only';entrySlug?:string;category?:PollCategory;reveal?:PostPollReveal}
+export type PostContent={title?:string;url?:string;format?:'plain'|'markdown';warning?:string;inlineMedia?:{version:1;ids:string[]};gif?:PostGif;longText?:PostLongText;poll?:PostPoll;event?:{startsAt:number;endsAt?:number;location:string};peluang?:PostPeluang;bagasi?:PostBagasi;answer?:PostAnswer;sources?:PostSource[];season?:string}
 /** A reply that answers a sourced post: something is wrong, or the writer knows more. */
 export type PostAnswer='wrong'|'more'
 /** A source the author names for the post. Shown as written; ETNOS does not claim to have checked it. */
 export type PostSource={title:string;url?:string;quote?:string}
 const short=(value:unknown,max:number)=>{if(typeof value!=='string'||value.length>max)throw new Fault(400,'Invalid post field');return value.trim()}
 const PELUANG_CATS=new Set(['beasiswa','hibah','kerja','pelatihan'])
+const POLL_MODES=new Set(['standard','pilih-satu','tebak-dulu'])
+const POLL_CATS=new Set(['bahasa','budaya','layanan-publik','riset'])
 function gifDim(value:unknown){if(typeof value!=='number'||!Number.isFinite(value)||value<=0||value>4096)throw new Fault(400,'Invalid GIF dimensions');return Math.round(value)}
 export function contentInput(value:unknown,now:number):PostContent{
  if(value===undefined)return{}
@@ -41,7 +47,36 @@ export function contentInput(value:unknown,now:number):PostContent{
   c.longText={...(ltTitle?{title:ltTitle}:{}),body:lt.body.trim()}
  }
  if(v.url!==undefined){const raw=short(v.url,2048);if(raw){let u:URL;try{u=new URL(raw)}catch{throw new Fault(400,'A complete http or https link is required')};if(!['http:','https:'].includes(u.protocol)||u.username||u.password)throw new Fault(400,'A complete http or https link is required');c.url=u.href}}
- if(v.poll!==undefined){const p=v.poll as {options?:unknown;closesAt?:unknown};if(!p||!Array.isArray(p.options)||p.options.length<2||p.options.length>6)throw new Fault(400,'A poll needs two to six options');const options=p.options.map(x=>short(x,100));if(options.some(x=>!x)||new Set(options.map(x=>x.normalize('NFKC').toLocaleLowerCase('en'))).size!==options.length)throw new Fault(400,'Poll options must be different');if(!Number.isSafeInteger(p.closesAt)||Number(p.closesAt)<=now||Number(p.closesAt)>now+30*86400000)throw new Fault(400,'Poll closing time must be within 30 days');c.poll={options,closesAt:Number(p.closesAt)}}
+ if(v.poll!==undefined){
+  const p=v.poll as Record<string,unknown>
+  if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).some(k=>!['options','closesAt','mode','consent','entrySlug','category','reveal'].includes(k)))throw new Fault(400,'Invalid poll')
+  if(!Array.isArray(p.options)||p.options.length<2||p.options.length>6)throw new Fault(400,'A poll needs two to six options')
+  const options=p.options.map(x=>short(x,100))
+  if(options.some(x=>!x)||new Set(options.map(x=>x.normalize('NFKC').toLocaleLowerCase('en'))).size!==options.length)throw new Fault(400,'Poll options must be different')
+  if(!Number.isSafeInteger(p.closesAt)||Number(p.closesAt)<=now||Number(p.closesAt)>now+30*86400000)throw new Fault(400,'Poll closing time must be within 30 days')
+  const mode=p.mode===undefined?undefined:String(p.mode)
+  if(mode!==undefined&&!POLL_MODES.has(mode))throw new Fault(400,'Invalid poll mode')
+  if(mode==='pilih-satu'&&options.length!==2)throw new Fault(400,'Pairwise comparison needs exactly two options')
+  if(p.consent!==undefined&&p.consent!=='totals-only')throw new Fault(400,'Invalid poll consent')
+  const entrySlugRaw=p.entrySlug===undefined||p.entrySlug===null?'':short(p.entrySlug,120).toLowerCase()
+  if(entrySlugRaw&&!/^[a-z0-9-]{1,120}$/.test(entrySlugRaw))throw new Fault(400,'Invalid poll entry link')
+  const category=p.category===undefined||p.category===null||p.category===''?undefined:String(p.category)
+  if(category!==undefined&&!POLL_CATS.has(category))throw new Fault(400,'Invalid poll category')
+  let reveal:PostPollReveal|undefined
+  if(p.reveal!==undefined&&p.reveal!==null){
+   const r=p.reveal as Record<string,unknown>
+   if(!r||typeof r!=='object'||Array.isArray(r)||Object.keys(r).some(k=>!['answerIndex','stat','source','sourceUrl'].includes(k)))throw new Fault(400,'Invalid poll reveal')
+   const stat=short(r.stat??'',300),source=short(r.source??'',200)
+   if(!stat||!source)throw new Fault(400,'Poll reveal requires a cited stat and source')
+   let answerIndex:number|undefined
+   if(r.answerIndex!==undefined&&r.answerIndex!==null){if(!Number.isInteger(r.answerIndex)||Number(r.answerIndex)<0||Number(r.answerIndex)>=options.length)throw new Fault(400,'Invalid poll reveal answer index');answerIndex=Number(r.answerIndex)}
+   const sourceUrlRaw=r.sourceUrl===undefined||r.sourceUrl===null?'':short(r.sourceUrl,2048)
+   reveal={...(answerIndex!==undefined?{answerIndex}:{}),stat,source,...(sourceUrlRaw?{sourceUrl:link(sourceUrlRaw)}:{})}
+  }
+  if(mode==='tebak-dulu'&&!reveal)throw new Fault(400,'Guess-then-reveal poll requires a cited stat and source')
+  const consent=p.consent==='totals-only'||mode==='pilih-satu'||mode==='tebak-dulu'||!!entrySlugRaw?'totals-only':undefined
+  c.poll={options,closesAt:Number(p.closesAt),...(mode&&mode!=='standard'?{mode:mode as PollMode}:{}),...(consent?{consent}:{}),...(entrySlugRaw?{entrySlug:entrySlugRaw}:{}),...(category?{category:category as PollCategory}:{}),...(reveal?{reveal}:{})}
+ }
  if(v.event!==undefined){const e=v.event as {startsAt?:unknown;endsAt?:unknown;location?:unknown};if(!e||!Number.isSafeInteger(e.startsAt)||Number(e.startsAt)<0||Number(e.startsAt)>now+5*366*86400000)throw new Fault(400,'Invalid event time');if(e.endsAt!==undefined&&(!Number.isSafeInteger(e.endsAt)||Number(e.endsAt)<=Number(e.startsAt)))throw new Fault(400,'Event end must be after its start');c.event={startsAt:Number(e.startsAt),...(e.endsAt!==undefined?{endsAt:Number(e.endsAt)}:{}),location:short(e.location??'',200)}}
  if(v.peluang!==undefined){
   const p=v.peluang as Record<string,unknown>

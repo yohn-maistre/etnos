@@ -24,12 +24,17 @@
   import type { TalkedItem } from './ExploreTalked.svelte'
 
   let { auth }: { auth: Auth } = $props()
+  type GrowingNote = { id: string; title: string; excerpt: string; updated: number; citationCount: number; author?: { name: string } }
+  type GapItem = { id: string; slug: string; title: string; kind: string }
+  type UncitedItem = { id: string; title: string; community_id: string }
   let contexts = $state<Ctx[]>([]),
     communities = $state<Community[]>([]),
     langs = $state<AtlasLang[]>([]),
     atlas = $state<Atlas | null>(null),
     events = $state<EventItem[]>([]),
     talked = $state<{ days: number; items: TalkedItem[] } | null>(null),
+    growing = $state<GrowingNote[]>([]),
+    gaps = $state<{ contexts: GapItem[]; uncited: UncitedItem[] }>({ contexts: [], uncited: [] }),
     loaded = $state(false),
     failed = $state(false)
 
@@ -71,6 +76,10 @@
       loadData(),
       settle(loadAtlasLangs().then((l) => (langs = l))),
       settle(loadAtlas().then((a) => (atlas = a))),
+      settle(request<GrowingNote[]>('/v1/wiki/growing', undefined, abort.signal, true).then((r) => { if (!abort.signal.aborted && Array.isArray(r)) growing = r.slice(0, 6) })),
+      settle(request<{ contexts?: GapItem[]; uncited?: UncitedItem[] }>('/v1/wiki/gaps', undefined, abort.signal, true).then((r) => {
+        if (!abort.signal.aborted) gaps = { contexts: (r.contexts ?? []).slice(0, 10), uncited: (r.uncited ?? []).slice(0, 5) }
+      })),
     ]).then(done)
     return () => {
       abort.abort()
@@ -254,6 +263,54 @@
       <li><a class="pill ghost" href="/work">{m.page_public_work()}</a></li>
     </ul>
   </section>
+
+  {#if growing.length}
+    <section id="sedang-tumbuh" class="jelajah-section" aria-labelledby="tumbuh-title">
+      <div class="jelajah-head">
+        <h2 id="tumbuh-title">{m.explore_growing_title()}</h2>
+        <a href="/wiki/notes">{m.eng_see_all()}</a>
+      </div>
+      <p class="jelajah-lede">{m.explore_growing_note()}</p>
+      <ul class="open-list">
+        {#each growing as note (note.id)}
+          <ExploreRow
+            title={note.title}
+            text={note.excerpt}
+            meta={[note.author?.name, note.citationCount ? m.news_sources({ count: note.citationCount }) : ''].filter(Boolean).join(' · ')}
+            href={'/knowledge/' + encodeURIComponent(note.id)}
+          />
+        {/each}
+      </ul>
+    </section>
+  {/if}
+
+  {#if gaps.contexts.length || gaps.uncited.length}
+    <section id="bantu-lengkapi" class="jelajah-section" aria-labelledby="lengkapi-title">
+      <div class="jelajah-head">
+        <h2 id="lengkapi-title">{m.explore_gaps_title()}</h2>
+        <a href="/wiki">{m.eng_see_all()}</a>
+      </div>
+      <p class="jelajah-lede">{m.explore_gaps_note()}</p>
+      {#if gaps.contexts.length}
+        <ul class="pill-set" aria-label={m.explore_gaps_title()}>
+          {#each gaps.contexts as gap (gap.id)}
+            <li><a class="pill ghost" href={'/wiki/' + encodeURIComponent(gap.slug)}>{gap.title}</a></li>
+          {/each}
+        </ul>
+      {/if}
+      {#if gaps.uncited.length}
+        <ul class="open-list">
+          {#each gaps.uncited as page (page.id)}
+            <ExploreRow
+              title={page.title}
+              meta={m.explore_gaps_uncited()}
+              href={'/wiki/' + encodeURIComponent(page.id)}
+            />
+          {/each}
+        </ul>
+      {/if}
+    </section>
+  {/if}
 
   <JelajahEnsiklopedia {regionLayers} {atlas} {topics} {loaded} ready={loaded && news !== null} {failed} />
 </div>

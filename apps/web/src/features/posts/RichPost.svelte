@@ -238,37 +238,79 @@
         </div>{/if}
       <!-- The source panel sits under the card, so a post reads text, card, then where it came from. -->
       {#if post.content?.sources?.length || folded || post.answers}<SourcesPanel {post} tail={folded?.tail ?? ''} open={detail} {loggedIn} canAnswer={canVote} {onError} {onAnswered} />{/if}
-      {#if post.poll}<div class="post-poll" aria-label={m.rich_poll()}>
-          {#each post.poll.options as option, i}<button
-              class:chosen={post.poll.myVote === i}
-              disabled={busy || post.poll.closed || !canVote}
-              onclick={() =>
-                act('poll', { choice: post.poll?.myVote === i ? null : i })}
-            >
-              <span
-                class="poll-fill"
-                style={'width:' +
-                  (post.poll.total && option.votes !== null
-                    ? option.votes / post.poll.total
-                    : 0) *
-                    100 +
-                  '%'}
-              ></span>
-              <span>
-                {option.label}{#if post.poll.myVote === i}<Check
-                    size={14}
-                  />{/if}
-              </span>
-              {#if option.votes !== null}<small>{option.votes}</small>{/if}
-            </button>{/each}
+      {#if post.poll}{@const poll = post.poll}<div
+          class="post-poll"
+          class:poll-pairwise={poll.mode === 'pilih-satu'}
+          class:poll-guess={poll.mode === 'tebak-dulu'}
+          aria-label={m.rich_poll()}
+        >
+          {#if (poll.mode && poll.mode !== 'standard') || poll.category || poll.entrySlug}
+            <div class="poll-head-tags">
+              {#if poll.mode === 'pilih-satu'}<span class="poll-tag">{m.poll_mode_pairwise()}</span>
+              {:else if poll.mode === 'tebak-dulu'}<span class="poll-tag">{m.poll_mode_guess()}</span>{/if}
+              {#if poll.category}
+                <span class="poll-tag quiet">
+                  {poll.category === 'bahasa' ? m.poll_cat_bahasa() : poll.category === 'budaya' ? m.poll_cat_budaya() : poll.category === 'layanan-publik' ? m.poll_cat_layanan() : m.poll_cat_riset()}
+                </span>
+              {/if}
+              {#if poll.entrySlug}
+                <a class="poll-entry-link" href={'/wiki/' + encodeURIComponent(poll.entrySlug)}>{m.poll_linked_entry({ slug: poll.entrySlug })}</a>
+              {/if}
+            </div>
+          {/if}
+          <div class="poll-options" class:pairwise={poll.mode === 'pilih-satu'}>
+            {#each poll.options as option, i}<button
+                class:chosen={poll.myVote === i}
+                class:answer-match={poll.reveal?.answerIndex === i}
+                disabled={busy || poll.closed || !canVote}
+                onclick={() =>
+                  act('poll', { choice: poll.myVote === i ? null : i })}
+              >
+                <span
+                  class="poll-fill"
+                  style={'width:' +
+                    (poll.total && option.votes !== null
+                      ? option.votes / poll.total
+                      : 0) *
+                      100 +
+                    '%'}
+                ></span>
+                <span>
+                  {option.label}{#if poll.myVote === i}<Check
+                      size={14}
+                    />{/if}
+                </span>
+                {#if option.votes !== null}<small>{option.votes}</small>{/if}
+              </button>{/each}
+          </div>
+          {#if poll.mode === 'tebak-dulu'}
+            {#if poll.reveal}
+              <div class="poll-reveal" role="status">
+                <strong>{m.poll_reveal_heading()}</strong>
+                <p>{poll.reveal.stat}</p>
+                <small>
+                  {#if poll.reveal.sourceUrl}
+                    <a href={poll.reveal.sourceUrl} target="_blank" rel="noreferrer">{poll.reveal.source}</a>
+                  {:else}
+                    {poll.reveal.source}
+                  {/if}
+                </small>
+              </div>
+            {:else if poll.hasReveal}
+              <p class="poll-guess-hint">{m.poll_guess_locked()}</p>
+            {/if}
+          {/if}
           <small>
-            {#if post.poll.results === 'shown'}{m.rich_poll_results({ count: post.poll.total ?? 0 })}{:else}{m.rich_poll_hidden()}{/if}
-            · {post.poll.closed
+            {#if poll.results === 'shown'}{m.rich_poll_results({ count: poll.total ?? 0 })}{:else}{m.rich_poll_hidden()}{/if}
+            {#if poll.diversity && (poll.diversity.communities > 1 || poll.diversity.places > 1)}
+              · {m.poll_diversity({ communities: poll.diversity.communities, places: Math.max(1, poll.diversity.places) })}
+            {/if}
+            · {poll.closed
               ? m.rich_poll_closed()
-              : new Date(post.poll.closesAt).toLocaleString(intlLocale())}{#if !canVote && !post.poll.closed}
+              : new Date(poll.closesAt).toLocaleString(intlLocale())}{#if !canVote && !poll.closed}
               · {m.rich_poll_join()}{/if}
           </small>
-          <small>{m.rich_poll_private()}</small>
+          <small>{poll.consent === 'totals-only' ? m.poll_consent_note() : m.rich_poll_private()}</small>
         </div>{/if}
       {#if post.event}<div class="post-event">
           <CalendarDays size={20} />

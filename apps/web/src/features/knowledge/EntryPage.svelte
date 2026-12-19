@@ -351,8 +351,38 @@
             <div class="ep-rows">{#each news as n (n.id)}<a class="ep-row" href={'/news/' + n.id}><span class="ep-row-title">{n.title}</span><span class="ep-row-meta">{[newsDate(n.publishedAt), n.sourceCount ? m.news_sources({ count: n.sourceCount }) : ''].filter(Boolean).join(' · ')}</span></a>{/each}</div>
           </section>{/if}
 
-        {#if entry.kios?.length}<div class="ep-section ep-kios"><KiosPlace items={entry.kios} place={entry.title} /></div>{/if}
-        {#if entry.events?.length || entry.eventNotes?.length}<div class="ep-section ep-events"><PlaceEvents events={entry.events ?? []} notes={entry.eventNotes ?? []} place={entry.title} /></div>{/if}
+        {#if isPlaceCtx && ((entry.events?.length ?? 0) > 0 || (entry.kios?.length ?? 0) > 0 || total > 0)}
+          <section class="ep-section ep-pulse" aria-labelledby={uid + '-pulse'}>
+            <h2 id={uid + '-pulse'}>{m.ep_pulse_heading({ title: entry.title })}</h2>
+            <div class="ep-pulse-pills">
+              {#if entry.events?.length}
+                <a class="ep-pulse-pill" href={'#' + uid + '-events'}>{m.ep_pulse_events({ count: entry.events.length })}</a>
+              {/if}
+              {#if entry.kios?.length}
+                <a class="ep-pulse-pill" href={'#' + uid + '-kios'}>{m.ep_pulse_kios({ count: entry.kios.length })}</a>
+              {/if}
+              {#if total > 0}
+                <button type="button" class="ep-pulse-pill" onclick={() => choose('percakapan')}>{m.ep_pulse_convo({ count: total })}</button>
+              {/if}
+            </div>
+            {#if items.length}
+              <div class="ep-rows">
+                {#each items.slice(0, 2) as p (p.id)}
+                  <a class="ep-row" href={'/square/' + p.id}>
+                    <span class="ep-row-title">{p.content?.title || p.text}</span>
+                    <span class="ep-row-meta">{p.author.name} · {relativeDate(p.created)}</span>
+                  </a>
+                {/each}
+              </div>
+              <p class="ep-article-foot">
+                <button type="button" class="ep-inline" onclick={() => choose('percakapan')}>{m.ep_pulse_see_convo()}</button>
+              </p>
+            {/if}
+          </section>
+        {/if}
+
+        {#if entry.kios?.length}<div id={uid + '-kios'} class="ep-section ep-kios"><KiosPlace items={entry.kios} place={entry.title} /></div>{/if}
+        {#if entry.events?.length || entry.eventNotes?.length}<div id={uid + '-events'} class="ep-section ep-events"><PlaceEvents events={entry.events ?? []} notes={entry.eventNotes ?? []} place={entry.title} /></div>{/if}
 
         {#if (basic && basic.count) || kamusBooks.length}<section class="ep-section" aria-labelledby={uid + '-basic'}>
             <div class="ep-section-head"><h2 id={uid + '-basic'}>{m.bi_kamus()}</h2><button type="button" class="ep-more" onclick={() => { choose('kamus'); document.getElementById(uid + '-tab-kamus')?.scrollIntoView({ block: 'nearest' }) }}>{m.ep_open_kamus()}</button></div>
@@ -492,6 +522,15 @@
   .ep-row:hover { background: color-mix(in oklab, var(--foreground) 4%, transparent); }
   .ep-row-title { font-size: 15.5px; font-weight: 700; line-height: 1.3; }
   .ep-row-meta { font-size: 13.5px; color: var(--muted-foreground); }
+  .ep-pulse-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ep-pulse-pill {
+    all: unset; box-sizing: border-box; display: inline-flex; align-items: center; min-height: 36px;
+    padding: 0 14px; border: 1px solid var(--border); border-radius: var(--r-pill, 999px);
+    font-size: 13.5px; font-weight: 600; color: var(--foreground); cursor: pointer;
+    font-variant-numeric: tabular-nums;
+  }
+  .ep-pulse-pill:hover { background: color-mix(in oklab, var(--foreground) 4%, transparent); }
+  .ep-pulse-pill:focus-visible { outline: 2px solid var(--ring, var(--brand)); outline-offset: 2px; }
   .ep-words { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 0; }
   .ep-words div { padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; }
   .ep-words dt { font-size: 15px; font-weight: 700; }

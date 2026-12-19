@@ -1243,10 +1243,52 @@
 }
 .post-poll {
   display: grid;
-  gap: 6px;
+  gap: 8px;
   margin-top: 12px;
 }
-.post-poll > button {
+.poll-head-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.poll-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: var(--r-pill, 999px);
+  border: 1px solid var(--border);
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--foreground);
+  background: color-mix(in oklab, var(--foreground) 4%, transparent);
+}
+.poll-tag.quiet {
+  font-weight: 550;
+  color: var(--muted-foreground);
+  background: transparent;
+}
+.poll-entry-link {
+  font-size: 12px;
+  color: var(--brand, var(--foreground));
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.poll-options {
+  display: grid;
+  gap: 6px;
+}
+.poll-options.pairwise {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (max-width: 479px) {
+  .poll-options.pairwise {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.post-poll > button,
+.post-poll .poll-options > button {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -1254,20 +1296,26 @@
   position: relative;
   overflow: hidden;
   border: 1px solid var(--border);
-  border-radius: 9px;
+  border-radius: 12px;
   min-height: 42px;
   padding: 8px 12px;
   text-align: left;
   cursor: pointer;
+  background: transparent;
+  color: var(--foreground);
+  font-size: 14px;
 }
-.post-poll > button > span:not(.poll-fill) {
+.post-poll > button > span:not(.poll-fill),
+.post-poll .poll-options > button > span:not(.poll-fill) {
   display: flex;
   gap: 6px;
   align-items: center;
   position: relative;
 }
-.post-poll > button small {
+.post-poll > button small,
+.post-poll .poll-options > button small {
   position: relative;
+  font-variant-numeric: tabular-nums;
 }
 .poll-fill {
   position: absolute;
@@ -1275,13 +1323,71 @@
   background: var(--secondary);
   pointer-events: none;
 }
-.post-poll > button.chosen {
+.post-poll > button.chosen,
+.post-poll .poll-options > button.chosen {
   border-color: var(--brand);
+}
+.post-poll .poll-options > button.answer-match {
+  border-color: var(--cx-success, #336c4d);
+}
+.poll-reveal {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-field, 12px);
+  background: color-mix(in oklab, var(--foreground) 3.5%, transparent);
+}
+.poll-reveal strong {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--foreground);
+}
+.poll-reveal p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--foreground);
+}
+.poll-reveal small {
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.poll-reveal a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.poll-guess-hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted-foreground);
 }
 .post-poll > small,
 .post-event small {
   font-size: 12px;
   color: var(--muted-foreground);
+}
+.composer-kios-rules {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: var(--r-field, 12px);
+  background: color-mix(in oklab, var(--foreground) 3.5%, transparent);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted-foreground);
+}
+.composer-kios-rules strong {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--foreground);
+}
+.composer-kios-rules ul {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 3px;
 }
 .post-event {
   display: flex;

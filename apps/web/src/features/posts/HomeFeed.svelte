@@ -91,7 +91,7 @@
       </Button>
     </div>{/if}{/if}
   {#if loading && !displayPosts.length}<ContentSkeleton />{/if}
-  {#each displayPosts as p (p.id)}
+  {#each displayPosts as p, idx (p.id)}
     {@const room = communities.find((c) => c.id === p.community_id)}
     {#if path !== '/saved' && p.previewReply}
       <div class="feed-thread-pair">
@@ -132,6 +132,11 @@
           if (path === '/saved') saved = saved.filter((x) => x.bookmarked)
         }}
       />
+    {/if}
+    {#if path === '/' && idx === 2 && auth.actor && memberships.length}
+      {#await import('./InlineKnowledgeCard.svelte') then card}
+        <card.default {communities} {memberships} />
+      {/await}
     {/if}
   {/each}
   {#if !displayPosts.length && !loading}<div class="etnos-nodata">

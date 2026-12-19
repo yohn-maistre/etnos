@@ -116,7 +116,15 @@ export type PostContent = {
   inlineMedia?: { version: 1; ids: string[] }
   gif?: PostGif
   longText?: PostLongText
-  poll?: { options: string[]; closesAt: number }
+  poll?: {
+    options: string[]
+    closesAt: number
+    mode?: 'standard' | 'pilih-satu' | 'tebak-dulu'
+    consent?: 'totals-only'
+    entrySlug?: string
+    category?: 'bahasa' | 'budaya' | 'layanan-publik' | 'riset'
+    reveal?: { answerIndex?: number; stat: string; source: string; sourceUrl?: string }
+  }
   event?: { startsAt: number; endsAt?: number; location: string }
   peluang?: PostPeluang
   bagasi?: PostBagasi
@@ -137,6 +145,21 @@ export type WorkLabel = {
   requestedOf: { id: string; title: string } | null
   requestState: 'pending' | 'approved' | 'declined' | 'withdrawn' | null
 }
+export type PollView = {
+  options: { label: string; votes: number | null }[]
+  results: 'shown' | 'withheld'
+  total: number | null
+  myVote: number | null
+  closesAt: number
+  closed: boolean
+  mode?: 'standard' | 'pilih-satu' | 'tebak-dulu'
+  consent?: 'totals-only'
+  entrySlug?: string | null
+  category?: 'bahasa' | 'budaya' | 'layanan-publik' | 'riset' | null
+  hasReveal?: boolean
+  reveal?: { answerIndex?: number; stat: string; source: string; sourceUrl?: string } | null
+  diversity?: { communities: number; places: number } | null
+}
 export type Post = {
   work?: WorkLabel
   offering?: OfferingView|null
@@ -147,14 +170,7 @@ export type Post = {
   locked?: boolean
   pinned?: boolean
   permissions?: { edit: boolean; moderate: boolean }
-  poll?: {
-    options: { label: string; votes: number | null }[]
-    results: 'shown' | 'withheld'
-    total: number | null
-    myVote: number | null
-    closesAt: number
-    closed: boolean
-  } | null
+  poll?: PollView | null
   event?: {
     startsAt: number
     endsAt?: number
