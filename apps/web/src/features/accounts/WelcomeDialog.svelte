@@ -11,15 +11,16 @@
   import { chooseWelcomeArtwork, type WelcomeArtwork } from '../../lib/site-branding'
   import { m } from '../../paraglide/messages.js'
   let {
-    mode = 'welcome', intro = false, ready = true, exiting = false, handle = $bindable(''),
+    mode = 'welcome', intro = false, ready = true, exiting = false, animateWordmark = true, handle = $bindable(''),
     publishing = $bindable(false), livePublishing = false,
-    busy = false, failed = false, submitError = '', onsubmit, onclose,
+    busy = false, failed = false, submitError = '', onsubmit, onclose, onmounted,
     artwork = chooseWelcomeArtwork(),
   }: {
     mode?: 'welcome' | 'login' | 'signup'
     intro?: boolean
     ready?: boolean
     exiting?: boolean
+    animateWordmark?: boolean
     handle?: string
     publishing?: boolean
     livePublishing?: boolean
@@ -28,6 +29,7 @@
     submitError?: string
     onsubmit: (mode: 'login' | 'signup', invitation: string, provider?: 'host' | 'bluesky', ageConfirmed?: boolean) => void
     onclose: () => void
+    onmounted?: () => void
     artwork?: WelcomeArtwork | null
   } = $props()
   let stage = $state(untrack(() => mode))
@@ -41,6 +43,7 @@
   let alive = true
   onMount(() => {
     mounted = true
+    onmounted?.()
     const reduced = matchMedia('(prefers-reduced-motion: reduce)')
     const stopMotion = () => {
       if (reduced.matches && ready) {
@@ -91,7 +94,7 @@
   >
     <Dialog.Title class="sr-only">{stage === 'welcome' ? m.welcome_title() : m.welcome_title_join()}</Dialog.Title>
     <Dialog.Description class="sr-only">{m.welcome_description()}</Dialog.Description>
-    <div class="welcome-wordmark" aria-hidden="true"><BrandWordmark animate={intro}/></div>
+    <div class="welcome-wordmark" aria-hidden="true"><BrandWordmark animate={intro && animateWordmark}/></div>
     <Button class="welcome-close" variant="ghost" size="icon" aria-label={m.welcome_close()} disabled={busy} onclick={onclose}><X size={20}/></Button>
     <div class="welcome-form-pane" inert={arriving && morph.current < .85}>
       {#if stage === 'welcome'}

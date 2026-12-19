@@ -15,10 +15,118 @@
     <link rel="icon" type="image/svg+xml" href="/branding/favicon.svg" />
     <link rel="apple-touch-icon" href="/branding/icon-180.png" />
     <script src="/assets/appearance-init.js"></script>
+    <style>
+      html[data-boot='skip'] #etnos-boot { display: none; }
+      #etnos-boot {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: grid;
+        place-items: center;
+        background: var(--reading-surface, var(--page-ground, #fafafa));
+        color: var(--foreground, #171717);
+        opacity: 1;
+        transition: opacity 220ms ease-out;
+      }
+      #etnos-boot.leaving {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #etnos-boot .etnos-boot-bar {
+        position: fixed;
+        inset: env(safe-area-inset-top, 0px) 0 auto;
+        height: 3px;
+        overflow: hidden;
+        pointer-events: none;
+      }
+      #etnos-boot .etnos-boot-bar i {
+        display: block;
+        height: 100%;
+        width: 100%;
+        transform-origin: left center;
+        background: linear-gradient(100deg, var(--brand, #6b2550), #6b2550, #3d6a3f, #bc945e, #6c9bab);
+        background-size: 240% 100%;
+        animation: etnos-boot-bar 1.1s cubic-bezier(.22, 1, .36, 1) forwards;
+      }
+      #etnos-boot .etnos-boot-mark {
+        display: block;
+        font-size: 68px;
+        width: 2.85em;
+        height: 1em;
+        overflow: visible;
+      }
+      #etnos-boot .bs {
+        fill: none;
+        stroke: #fff;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-dasharray: 1.04;
+        stroke-dashoffset: 1.04;
+        animation: etnos-stroke var(--d, 150ms) cubic-bezier(.38, .05, .25, 1) var(--t, 0ms) forwards;
+      }
+      #etnos-boot .etnos-boot-dot {
+        transform-box: fill-box;
+        transform-origin: center;
+        opacity: 0;
+        transform: scale(.25);
+        animation: etnos-dot-pop 125ms cubic-bezier(.22, 1.4, .36, 1) 455ms forwards;
+      }
+      @keyframes etnos-stroke {
+        to { stroke-dashoffset: 0; }
+      }
+      @keyframes etnos-dot-pop {
+        0% { opacity: 0; transform: scale(.25); }
+        70% { opacity: 1; transform: scale(1.14); }
+        100% { opacity: 1; transform: scale(1); }
+      }
+      @keyframes etnos-boot-bar {
+        0% { transform: scaleX(.06); }
+        45% { transform: scaleX(.62); }
+        100% { transform: scaleX(.88); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #etnos-boot { transition: none; }
+        #etnos-boot .bs { stroke-dashoffset: 0; animation: none; }
+        #etnos-boot .etnos-boot-dot { opacity: 1; transform: none; animation: none; }
+        #etnos-boot .etnos-boot-bar i { transform: scaleX(.72); animation: none; }
+      }
+    </style>
     <link rel="preload" href="./node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <title>etnos</title>
   </head>
   <body>
+    <div id="etnos-boot" role="presentation" aria-hidden="true">
+      <div class="etnos-boot-bar"><i></i></div>
+      <svg class="etnos-boot-mark" viewBox="0 0 2885 1000" focusable="false">
+        <defs>
+          <mask id="bm-e" maskUnits="userSpaceOnUse" x="-40" y="-60" width="660" height="680">
+            <path class="bs" pathLength="1" stroke-width="215" style="--t:0ms;--d:165ms" d="M 115 286 L 512 286 C 516 426 432 500 308 500 C 175 500 105 405 105 274 C 105 135 186 52 320 52 C 415 52 478 82 528 148" />
+          </mask>
+          <mask id="bm-t" maskUnits="userSpaceOnUse" x="-40" y="-60" width="480" height="780">
+            <path class="bs" pathLength="1" stroke-width="215" style="--t:105ms;--d:110ms" d="M 185 688 L 185 190 C 185 95 245 58 398 62" />
+            <path class="bs" pathLength="1" stroke-width="195" style="--t:170ms;--d:70ms" d="M 8 481 L 402 481" />
+          </mask>
+          <mask id="bm-n" maskUnits="userSpaceOnUse" x="-20" y="-60" width="640" height="680">
+            <path class="bs" pathLength="1" stroke-width="210" style="--t:190ms;--d:75ms" d="M 130 562 L 130 -12" />
+            <path class="bs" pathLength="1" stroke-width="215" style="--t:235ms;--d:110ms" d="M 145 340 C 185 460 250 492 340 492 C 440 492 480 430 480 330 L 480 -12" />
+          </mask>
+          <mask id="bm-o" maskUnits="userSpaceOnUse" x="-20" y="-60" width="690" height="680">
+            <path class="bs" pathLength="1" stroke-width="220" style="--t:290ms;--d:125ms" d="M 340 492 C 190 492 110 398 110 273 C 110 148 195 55 326 55 C 458 55 542 148 542 273 C 542 398 460 492 310 492" />
+          </mask>
+          <mask id="bm-s" maskUnits="userSpaceOnUse" x="-20" y="-60" width="560" height="680">
+            <path class="bs" pathLength="1" stroke-width="215" style="--t:360ms;--d:135ms" d="M 445 395 C 415 475 345 500 256 500 C 165 500 120 450 120 390 C 120 325 170 295 268 272 C 365 248 410 212 410 155 C 410 85 350 44 268 44 C 175 44 110 88 62 182" />
+          </mask>
+        </defs>
+        <g transform="translate(0 800) scale(1 -1)">
+          <g transform="translate(0.00 0)" mask="url(#bm-e)"><path d="M318 -12Q231 -12 167.0 26.5Q103 65 68.0 130.0Q33 195 33 274Q33 356 69.5 420.0Q106 484 168.0 521.0Q230 558 308 558Q373 558 423.0 537.5Q473 517 507.5 480.0Q542 443 560.0 394.5Q578 346 578 289Q578 273 576.5 257.5Q575 242 571 231H162V341H486L415 289Q425 332 414.0 365.5Q403 399 375.5 418.5Q348 438 308 438Q269 438 241.0 419.0Q213 400 199.0 363.0Q185 326 188 273Q184 227 199.0 192.0Q214 157 245.0 137.5Q276 118 320 118Q360 118 388.5 134.0Q417 150 433 178L553 121Q537 81 502.5 51.0Q468 21 421.0 4.5Q374 -12 318 -12Z" fill="currentColor" /></g>
+          <g transform="translate(546.00 0)" mask="url(#bm-t)"><path d="M318 -6Q219 -6 164.5 47.5Q110 101 110 197V416H18V546H23Q65 546 87.5 567.0Q110 588 110 630V670H260V546H388V416H260V207Q260 179 270.0 160.5Q280 142 301.0 133.0Q322 124 353 124Q360 124 369.0 125.0Q378 126 388 127V0Q373 -2 354.0 -4.0Q335 -6 318 -6Z" fill="currentColor" /></g>
+          <g transform="translate(902.00 0)" mask="url(#bm-n)"><path d="M55 0V546H195V438L187 462Q206 511 248.5 534.5Q291 558 348 558Q410 558 456.5 532.0Q503 506 529.0 459.5Q555 413 555 350.69767441860466V0H405V319Q405 351 392.5 374.0Q380 397 357.4068965517241 410.0Q334.8137931034483 423 305.4068965517241 423Q276 423 253.0 410.0Q230 397 217.5 374.0Q205 351 205 319V0Z" fill="currentColor" /></g>
+          <g transform="translate(1436.00 0)" mask="url(#bm-o)"><path d="M326 -12Q245 -12 178.5 25.0Q112 62 72.5 126.5Q33 191 33 273Q33 356 72.5 420.0Q112 484 178.5 521.0Q245 558 326 558Q407 558 473.0 521.0Q539 484 578.5 420.0Q618 356 618 273Q618 191 578.5 126.5Q539 62 473.0 25.0Q407 -12 326 -12ZM326 123Q367 123 397.5 142.0Q428 161 445.5 195.0Q463 229 463 273Q463 317 445.5 350.5Q428 384 397.5 403.5Q367 423 326 423Q285 423 254.0 403.5Q223 384 205.5 350.5Q188 317 188 273Q188 229 205.5 195.0Q223 161 254.0 142.0Q285 123 326 123Z" fill="currentColor" /></g>
+          <g transform="translate(2022.00 0)" mask="url(#bm-s)"><path d="M269 -12Q179 -12 112.5 30.5Q46 73 22 145L132 197Q153 153 189.0 128.0Q225 103 269 103Q301 103 318.0 116.0Q335 129 335 152Q335 164 329.0 172.5Q323 181 311.0 188.0Q299 195 281 200L188 226Q121 245 85.0 287.5Q49 330 49 388Q49 439 75.0 477.0Q101 515 148.0 536.5Q195 558 256 558Q336 558 396.5 520.5Q457 483 482 415L371 363Q359 397 327.5 417.5Q296 438 256 438Q227 438 210.5 426.0Q194 414 194 393Q194 382 200.0 373.0Q206 364 219.5 357.0Q233 350 253 344L340 318Q408 298 444.0 257.5Q480 217 480 158Q480 107 453.5 69.0Q427 31 380.0 9.5Q333 -12 269 -12Z" fill="currentColor" /></g>
+          <g transform="translate(2472.00 0)"><path class="etnos-boot-dot" d="M129 0V150H279V0Z" fill="var(--brand, #6b2550)" /></g>
+        </g>
+      </svg>
+    </div>
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

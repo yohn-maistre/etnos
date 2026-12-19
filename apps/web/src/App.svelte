@@ -66,15 +66,62 @@
   let authSettled = $state(false)
   const firstWelcome = location.pathname === '/' && !hasSeenWelcome() && !initialSharedVoice
   const initialBoot = location.pathname === '/' && !initialSharedVoice && (firstWelcome || !hasBootedThisSession())
-  // The welcome screen opens at the first paint; its code loads alongside the first requests.
-  if (initialBoot || location.pathname === '/login') void screens.welcome().catch(() => {})
+  const bootActive = typeof document !== 'undefined' && document.documentElement.dataset.boot === 'on'
+  let welcomeMounted = $state(false)
+  let welcomeFailed = $state(false)
+  let bootCleared = $state(!bootActive)
+  // Preload WelcomeDialog only when first-visit welcome or /login actually needs it.
+  if (firstWelcome || location.pathname === '/login') {
+    void screens.welcome().catch(() => { welcomeFailed = true })
+  }
   let bootExitTimer: ReturnType<typeof setTimeout> | undefined
-  let authDialogOpen = $state(location.pathname === '/login' || initialBoot),
-    authDialogMode = $state<'welcome' | 'login' | 'signup'>(initialBoot ? 'welcome' : new URLSearchParams(location.search).get('mode') === 'signup' ? 'signup' : 'login'),
+  let authDialogOpen = $state(location.pathname === '/login' || firstWelcome),
+    authDialogMode = $state<'welcome' | 'login' | 'signup'>(firstWelcome ? 'welcome' : new URLSearchParams(location.search).get('mode') === 'signup' ? 'signup' : 'login'),
     authSearch = $state(location.pathname === '/login' ? location.search : ''),
     authDialogError = $state(''),
-    welcomeIntro = $state(initialBoot),
+    welcomeIntro = $state(firstWelcome),
     authDialogLeaving = $state(false)
+  let bootOverlayDismissed = !bootActive
+  function dismissBootOverlay(handoffToWelcome: boolean) {
+    if (bootOverlayDismissed) return
+    bootOverlayDismissed = true
+    const el = document.getElementById('etnos-boot')
+    const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
+    const startedAt = (window as { __etnosBootAt?: number }).__etnosBootAt ?? Date.now()
+    const minDrawMs = reduced ? 0 : initialBoot ? 580 : 120
+    const waitMs = Math.max(0, minDrawMs - (Date.now() - startedAt))
+    const finish = () => {
+      bootCleared = true
+      if (!el) {
+        document.documentElement.dataset.boot = 'skip'
+        return
+      }
+      if (reduced || handoffToWelcome) {
+        el.classList.add('leaving')
+        bootExitTimer = setTimeout(() => {
+          document.documentElement.dataset.boot = 'skip'
+          el.remove()
+        }, reduced ? 0 : 140)
+        return
+      }
+      el.classList.add('leaving')
+      bootExitTimer = setTimeout(() => {
+        document.documentElement.dataset.boot = 'skip'
+        el.remove()
+      }, 220)
+    }
+    if (waitMs > 0) bootExitTimer = setTimeout(finish, waitMs)
+    else finish()
+  }
+  $effect(() => {
+    if (bootOverlayDismissed || loading) return
+    const needsWelcome = authDialogOpen && authDialogMode === 'welcome' && !auth.actor
+    if (needsWelcome && !welcomeMounted && !welcomeFailed) return
+    if (authDialogOpen && authDialogMode === 'welcome' && auth.actor) {
+      authDialogOpen = false
+    }
+    dismissBootOverlay(needsWelcome && welcomeMounted)
+  })
   // An old place, language or topic address opens the same entry under /wiki (the internal note "one-page-system" §3).
   {
     const moved = contextRedirect(location.pathname, location.search)
@@ -124,9 +171,11 @@
     prevUnreadActor = actorId
     prevUnreadCount = unread
   })
-  // Light incoming-DM sound check only when signed in, message sound is on, and away from /messages.
+  // Incoming-DM cue on window focus or tab return, with cooldown and error backoff (no background interval).
   let prevDmActor = ''
   let prevDmVersions: Map<string, number> | null = null
+  let nextDmCheckAt = 0
+  let dmErrorStreak = 0
   $effect(() => {
     const actorId = auth.actor?.id ?? ''
     const onMessages = path.startsWith('/messages')
@@ -134,16 +183,25 @@
     if (!actorId) {
       prevDmActor = ''
       prevDmVersions = null
+      nextDmCheckAt = 0
+      dmErrorStreak = 0
       return
     }
     if (prevDmActor !== actorId) {
       prevDmActor = actorId
       prevDmVersions = null
+      nextDmCheckAt = 0
+      dmErrorStreak = 0
     }
     if (!soundOn || onMessages) return
-    const abort = new AbortController()
+    let abort: AbortController | null = null
+    let inFlight = false
     const check = async () => {
-      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
+      if (inFlight || (typeof document !== 'undefined' && document.visibilityState === 'hidden')) return
+      const now = Date.now()
+      if (now < nextDmCheckAt) return
+      inFlight = true
+      abort = new AbortController()
       try {
         const list = await request<{ id: string; state: string; version: number; readVersion: number; incoming: boolean }[]>(
           '/v1/dm/threads',
@@ -152,6 +210,8 @@
           true,
         )
         if (abort.signal.aborted || auth.actor?.id !== actorId) return
+        dmErrorStreak = 0
+        nextDmCheckAt = Date.now() + 60_000
         if (prevDmVersions === null) {
           prevDmVersions = new Map(list.map((t) => [t.id, t.version]))
           return
@@ -165,14 +225,21 @@
         }
         if (incoming) playCue('message')
       } catch {
-        /* Silent check: never interrupt reading on transient failure. */
+        dmErrorStreak = Math.min(dmErrorStreak + 1, 4)
+        nextDmCheckAt = Date.now() + 60_000 * 2 ** dmErrorStreak
+      } finally {
+        inFlight = false
       }
     }
-    void check()
-    const timer = setInterval(() => void check(), 45_000)
+    const onWake = () => {
+      if (document.visibilityState === 'visible') void check()
+    }
+    window.addEventListener('focus', onWake)
+    document.addEventListener('visibilitychange', onWake)
     return () => {
-      clearInterval(timer)
-      abort.abort()
+      window.removeEventListener('focus', onWake)
+      document.removeEventListener('visibilitychange', onWake)
+      abort?.abort()
     }
   })
   let generation = 0
@@ -847,7 +914,7 @@
 {#if tandai.items.length}{#await screens.tandai() then panel}<panel.default />{/await}{/if}
 {#if kamusWords.card}{#await import('./features/kamus/KamusCard.svelte') then module}<module.default />{/await}{/if}
 {#if authDialogOpen}
-  {#await screens.welcome() then panel}<panel.default exiting={authDialogLeaving} ready={(authDialogMode !== 'welcome' || !loading) && !authDialogLeaving} mode={authDialogMode} intro={welcomeIntro} bind:handle bind:publishing={publishingConsent} livePublishing={!!cap?.publication.liveAT} busy={work.busy} failed={new URLSearchParams(authSearch).has('error')} submitError={authDialogError} onsubmit={login} onclose={closeAuth}/>{/await}
+  {#await screens.welcome() then panel}<panel.default exiting={authDialogLeaving} ready={(authDialogMode !== 'welcome' || (!loading && bootCleared)) && !authDialogLeaving} animateWordmark={!bootActive} onmounted={() => (welcomeMounted = true)} mode={authDialogMode} intro={welcomeIntro} bind:handle bind:publishing={publishingConsent} livePublishing={!!cap?.publication.liveAT} busy={work.busy} failed={new URLSearchParams(authSearch).has('error')} submitError={authDialogError} onsubmit={login} onclose={closeAuth}/>{/await}
 {/if}
 <AppDialogs
   bind:this={dialogs}
