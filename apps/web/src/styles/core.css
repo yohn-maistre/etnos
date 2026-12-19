@@ -5590,14 +5590,62 @@ html { scroll-padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px)); }
   }
 }
 
+/* Tactile Grafit surface depth (A9): crisp dark top rim, subtle paper elevation, spring press. */
+.dark .cx-post.agent-piece,
+.dark .sl-suku-card,
+.dark .obs-card,
+.dark .dialog-content,
+.dark [data-slot='popover-content'],
+.dark [data-slot='dropdown-menu-content'] {
+  box-shadow: inset 0 1px 0 color-mix(in oklab, #ffffff 7%, transparent), 0 8px 24px rgb(0 0 0 / 0.24);
+}
+[data-slot='popover-content'],
+[data-slot='dropdown-menu-content'] {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 10px 28px rgb(26 22 32 / 0.12), 0 1px 2px rgb(26 22 32 / 0.06);
+}
+.cx-post.agent-piece,
+.sl-suku-card {
+  box-shadow: 0 1px 2px rgb(26 22 32 / 0.04), 0 6px 18px rgb(26 22 32 / 0.03);
+}
+.cx-post button,
+.lens-pill,
+.ef-pill-action,
+.sl-pill,
+.obs-chips a,
+.obs-chips button {
+  transition-timing-function: var(--ease-spring, cubic-bezier(0.22, 1, 0.36, 1));
+}
+.cx-post button:active:not(:disabled),
+.lens-pill:active,
+.ef-pill-action:active,
+.sl-pill:active,
+.obs-chips button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .context-links [data-slot='badge'],
   .rail-door-link,
   .account-trigger,
   .cx-composer-bar.visitor-bar .cx-composer-prompt,
   .gallery-nav,
-  .post-link-card > a.external-preview {
+  .post-link-card > a.external-preview,
+  .cx-post button,
+  .lens-pill,
+  .ef-pill-action,
+  .sl-pill,
+  .obs-chips a,
+  .obs-chips button {
     transition: none;
+  }
+  .cx-post button:active:not(:disabled),
+  .lens-pill:active,
+  .ef-pill-action:active,
+  .sl-pill:active,
+  .obs-chips button:active:not(:disabled) {
+    transform: none;
   }
   .post-gallery.post-gallery-strip {
     scroll-behavior: auto;

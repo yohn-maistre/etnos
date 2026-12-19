@@ -3,6 +3,7 @@
   import { intlLocale } from '../../lib/i18n.ts'
   import {avatarTone} from '../../lib/avatar-tone'
   import {autosizeText} from '../../lib/autosize-text'
+  import { currentOfflineActor, enqueueMutation } from '../../lib/offline-store.ts'
   import {
     ArrowUp,
     ArrowDown,
@@ -156,6 +157,8 @@
       busy = false
     }
   }
+  let voteSeq = 0
+  let saveSeq = 0
   async function vote(value: number) {
     if (!canVote) {
       onError(
@@ -165,17 +168,28 @@
       )
       return
     }
-    if (busy) return
-    busy = true
+    const prevVote = post.myVote
+    const prevScore = post.score
+    const nextVote = prevVote === value ? 0 : value
+    const path = `/v1/posts/${post.id}/vote`
+    const seq = ++voteSeq
+    post.myVote = nextVote
+    post.score = prevScore + (nextVote - prevVote)
     try {
-      const saved = await request<Post>(`/v1/posts/${post.id}/vote`, {
-        value: post.myVote === value ? 0 : value,
-      })
-      Object.assign(post, saved)
+      const saved = await request<Post>(path, { value: nextVote })
+      if (seq === voteSeq) Object.assign(post, saved)
     } catch (e) {
+      const status = typeof (e as { status?: unknown })?.status === 'number' ? (e as { status: number }).status : -1
+      const actorId = currentOfflineActor()
+      if (status === 0 && actorId) {
+        await enqueueMutation(actorId, path, { value: nextVote })
+        return
+      }
+      if (seq === voteSeq) {
+        post.myVote = prevVote
+        post.score = prevScore
+      }
       onError(e instanceof Error ? e.message : m.post_vote_failed())
-    } finally {
-      busy = false
     }
   }
   async function save() {
@@ -183,16 +197,23 @@
       onError(m.post_save_login())
       return
     }
-    if (busy) return
-    busy = true
+    const prevBookmarked = post.bookmarked
+    const nextBookmarked = !prevBookmarked
+    const path = `/v1/posts/${post.id}/bookmark`
+    const seq = ++saveSeq
+    post.bookmarked = nextBookmarked
     try {
-      await request(`/v1/posts/${post.id}/bookmark`, { save: !post.bookmarked })
-      post.bookmarked = !post.bookmarked
-      onSaved?.()
+      await request(path, { save: nextBookmarked })
+      if (seq === saveSeq) onSaved?.()
     } catch (e) {
+      const status = typeof (e as { status?: unknown })?.status === 'number' ? (e as { status: number }).status : -1
+      const actorId = currentOfflineActor()
+      if (status === 0 && actorId) {
+        await enqueueMutation(actorId, path, { save: nextBookmarked })
+        return
+      }
+      if (seq === saveSeq) post.bookmarked = prevBookmarked
       onError(e instanceof Error ? e.message : m.common_not_saved())
-    } finally {
-      busy = false
     }
   }
   async function report() {

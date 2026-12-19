@@ -23,6 +23,7 @@
   import { contextRedirect, entryTab, isEntrySegment, isPageId } from './features/knowledge/entry-routes.ts'
   import { clearWikiDrafts } from './features/knowledge/wiki/wiki-drafts'
   import { kamus as kamusWords, setKamusViewer } from './features/kamus/kamus-posts.svelte.ts'
+  import { clearOfflineSession, flushOutbox, setOfflineActor } from './lib/offline-store.ts'
   import { notifyError, dismissNotifications, playCue, notificationPreferences } from './lib/notifications.svelte'
   import { pulse } from './lib/network.svelte'
   import { screens, preloadLink } from './lib/lazy-screens'
@@ -249,6 +250,7 @@
   const heading = $derived(pageHeading(path, community?.title))
   // Kamus in posts: the reader's own settings (Mode belajar) follow who is signed in.
   $effect(() => setKamusViewer(auth.actor?.id ?? ''))
+  $effect(() => setOfflineActor(auth.actor?.id ?? null))
   function fail(value: unknown) {
     notifyError(value)
   }
@@ -637,6 +639,7 @@
   }
   async function logout() {
     if (auth.actor) clearWikiDrafts(auth.actor.id)
+    void clearOfflineSession()
     await mutate(async () => {
       generation++
       posts = []
@@ -709,8 +712,14 @@
     const stopClock = startAppearanceClock()
     window.history.scrollRestoration = 'manual'
     window.history.replaceState({ etnosDepth: 0, ...window.history.state }, '')
+    const onOnline = () => {
+      const actorId = auth.actor?.id ?? null
+      if (actorId) void flushOutbox(actorId, (p, b) => request(p, b, undefined, true))
+    }
+    window.addEventListener('online', onOnline)
     void load()
     return () => {
+      window.removeEventListener('online', onOnline)
       dismissNotifications()
       clearTimeout(bootExitTimer)
       stopClock()

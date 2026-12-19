@@ -1,4 +1,5 @@
 import { beginRequest } from './network.svelte'
+import { isPublicCacheablePath, readPublicCache, writePublicCache } from './offline-store.ts'
 import { m } from '../paraglide/messages.js'
 import { intlLocale } from './i18n.ts'
 export type Actor = {
@@ -335,6 +336,7 @@ export async function request<T>(
     if (!response.ok)
       throw new ApiError(response.status, apiErrorMessage(response.status))
     if (body !== undefined) writes++
+    else if (isPublicCacheablePath(path)) void writePublicCache(path, data)
     return data as T
   } catch (e) {
     if (
@@ -342,6 +344,10 @@ export async function request<T>(
       (e instanceof DOMException && e.name === 'AbortError')
     )
       throw e
+    if (body === undefined && isPublicCacheablePath(path)) {
+      const cached = await readPublicCache<T>(path)
+      if (cached !== null) return cached
+    }
     throw new ApiError(
       0,
       m.error_offline(),

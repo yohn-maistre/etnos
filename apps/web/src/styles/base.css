@@ -42,6 +42,7 @@
   --r-field: 12px;
   --r-card: 16px;
   --r-sheet: 22px;
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
   --background: #faf9f6;
   --foreground: #262329;
   --card: #ffffff;
@@ -82,8 +83,15 @@
   --cx-success: #a3cfb1;
 }
 @layer base {
+  html {
+    scrollbar-color: color-mix(in oklab, var(--muted-foreground) 38%, transparent) transparent;
+  }
   * {
     @apply border-border;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--brand) 24%, transparent);
+    color: var(--foreground);
   }
   body {
     @apply bg-background text-foreground font-sans;
@@ -91,12 +99,16 @@
     min-width: 320px;
     font-size: 15px;
     line-height: 1.5;
+    caret-color: var(--brand);
   }
   button,
   input,
   textarea,
   select {
     font: inherit;
+  }
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
   }
   button,
   a,

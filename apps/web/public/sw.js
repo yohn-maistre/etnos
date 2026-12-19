@@ -1,7 +1,7 @@
 // ETNOS Service Worker: handles Android PWA Share Target ("Titip Suara" from WhatsApp)
 // and offline shell/public-read caching ("Paket Kampung").
 const SHARE_CACHE = 'etnos-share-intake'
-const OFFLINE_CACHE = 'etnos-paket-v1'
+const OFFLINE_CACHE = 'etnos-paket-v2'
 const SHELL_URLS = ['/', '/manifest.webmanifest', '/branding/icon.svg']
 
 self.addEventListener('install', (event) => {
@@ -65,14 +65,28 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  // Only cache safe, anonymous-readable static assets and public Ensiklopedia JSON reads.
-  // Never cache private community endpoints, auth routes, or authenticated API responses.
+  // Only cache safe, anonymous-readable static assets and anonymous-identical public JSON reads.
+  // Never cache private community endpoints, auth routes, or requests carrying Authorization.
   if (event.request.method !== 'GET' || url.origin !== self.location.origin) return
+  if (event.request.headers.has('authorization')) return
   const isStatic = /^\/(assets|branding|fonts|geo|img|observatory|textures)\//.test(url.pathname)
+  const noQuery = !url.search
   const isPublicWiki =
-    url.pathname === '/v1/entri' ||
-    url.pathname === '/v1/contexts' ||
-    /^\/v1\/entri\/[^/]+$/.test(url.pathname)
+    (noQuery && (
+      url.pathname === '/v1/entri' ||
+      /^\/v1\/entri\/[^/]+$/.test(url.pathname) ||
+      url.pathname === '/v1/contexts' ||
+      url.pathname === '/v1/tentang/names' ||
+      url.pathname === '/v1/wiki/timeline' ||
+      url.pathname === '/v1/wiki/discover' ||
+      url.pathname === '/v1/wiki/growing' ||
+      url.pathname === '/v1/wiki/gaps' ||
+      url.pathname === '/v1/topics' ||
+      url.pathname === '/v1/silsilah' ||
+      /^\/v1\/silsilah\/nama\/[^/]+$/.test(url.pathname) ||
+      /^\/v1\/silsilah\/data\/[^/]+$/.test(url.pathname)
+    )) ||
+    url.pathname === '/v1/silsilah/jalur'
 
   if (isStatic) {
     event.respondWith(
