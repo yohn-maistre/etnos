@@ -19,11 +19,13 @@
   import { notify } from '../../lib/notifications.svelte'
 
   type Block = { id: string; type: string; title?: string; text?: string; image?: 'cover' | 'logo' | 'none'; limit?: number; images?: string[] }
-  type Config = { version: 1; name?: string; template: string; theme: { primary: string; accent: string; fonts: string }; navigation?: { block: string; label: string }[]; blocks: Block[] }
+  type Config = { version: 1; name?: string; shortName?: string; template: string; theme: { primary: string; accent?: string; fonts?: string }; navigation?: { block: string; label: string }[]; blocks: Block[] }
   type Picture = { id: string; alt: string; width: number; height: number; url: string; post_id: string }
   type CustomDomain = { hostname: string; status: 'pending' | 'active' | 'error'; sslStatus: string; txtName: string; txtValue: string; error: string; cnameTarget: string; updated: number }
-  type ReadinessItem = { key: 'logo' | 'about' | 'contacts' | 'photos' | 'event'; done: boolean; have?: number; need?: number }
+  type ReadinessItem = { key: 'logo' | 'about' | 'contacts' | 'photos' | 'event' | 'place' | 'shortName'; done: boolean; have?: number; need?: number }
   type Readiness = { done: number; total: number; ready: boolean; items: ReadinessItem[] }
+  type TemplateChoice = { id: string; family?: string; displayFont?: string; label: string; note: string }
+  type FamilyChoice = { id: string; label: string; note: string }
   type State = {
     group: { id: string; title: string }
     name: string | null
@@ -37,11 +39,21 @@
     customDomainConfigured?: boolean
     cnameTarget?: string
     readiness?: Readiness
+    family?: string
+    recommendedTemplate?: string
+    kamusWordCount?: number
     versions: { version: number; name: string; created: number; by: string }[]
     canManage: boolean
     canActivate: boolean
     sources: { pictures: Picture[]; communities: { id: string; title: string; description: string }[]; shownCommunities: string[] | null; cover: string | null; logo: boolean; posts: number; kios: boolean }
-    choices: { templates: { id: string; label: string; note: string }[]; palette: { id: string; label: string; light: string; dark: string }[]; fonts: { id: string; label: string }[]; blocks: { type: string; label: string }[] }
+    choices: {
+      families?: FamilyChoice[]
+      templates: TemplateChoice[]
+      defaultBlocksByTemplate?: Record<string, string[]>
+      palette: { id: string; label: string; light: string; dark: string }[]
+      fonts: { id: string; label: string }[]
+      blocks: { type: string; label: string }[]
+    }
   }
   let { groupId, auth }: { groupId: string; auth: Auth } = $props()
   const uid = $props.id()
@@ -51,19 +63,22 @@
     problem = $state(''),
     busy = $state(false),
     dirty = $state(false),
+    customOrder = $state(false),
+    keptOrderNote = $state(false),
     open = $state<string | null>(null),
     view = $state<'draft' | 'published'>('draft'),
     pane = $state<'edit' | 'preview'>('edit'),
     frameKey = $state(0)
   // The form, a copy of the server state until Simpan draf.
   let name = $state(''),
+    shortName = $state(''),
     renameValue = $state(''),
     domainInput = $state(''),
     nameCheck = $state<{ state: 'idle' | 'checking' | 'available' | 'taken' | 'error'; reason?: string }>({ state: 'idle' }),
-    template = $state('editorial'),
+    template = $state('sampul'),
     primary = $state('hutan'),
-    accent = $state('kunyit'),
-    fonts = $state('newsreader'),
+    accent = $state<string | undefined>(undefined),
+    fonts = $state<string | undefined>('geist'),
     blocks = $state<(Block & { nav: boolean; navLabel: string })[]>([]),
     cover = $state<string | null>(null),
     shown = $state<string[] | null>(null)
@@ -77,15 +92,25 @@
   const status = $derived(!st ? '' : st.published ? m.se_published({ n: st.published }) : st.active ? m.se_active() : st.saved ? m.se_draft() : m.se_none())
   const cleanName = $derived(name.trim().toLowerCase())
   const saveBlocked = $derived(busy || (!st?.active && (nameCheck.state === 'taken' || nameCheck.state === 'checking')))
+  const activeSwatch = $derived(st?.choices.palette.find((p) => p.id === primary) ?? st?.choices.palette[0])
+  const coverUrl = $derived(cover ? st?.sources.pictures.find((p) => p.id === cover)?.url ?? null : null)
+  const previewShort = $derived((shortName.trim() || st?.group.title.split(/\s+/)[0] || 'ETNOS').slice(0, 10))
+  const recommendedTemplates = $derived(
+    st ? st.choices.templates.filter((t) => (st!.family ? t.family === st!.family : t.id === st!.recommendedTemplate)) : [],
+  )
+  const otherTemplates = $derived(
+    st ? st.choices.templates.filter((t) => !recommendedTemplates.some((r) => r.id === t.id)) : [],
+  )
 
   function fill(s: State) {
     st = s
     const d = s.draft
     name = s.name ?? s.suggestedName
+    shortName = d.shortName ?? ''
     renameValue = s.name ?? s.suggestedName
     domainInput = s.customDomain?.hostname ?? ''
     nameCheck = { state: 'idle' }
-    template = d.template
+    template = d.template === 'editorial' ? 'sampul' : d.template === 'lembaga' ? (s.family === 'adat' ? 'tanah' : 'kampus') : d.template
     primary = d.theme.primary
     accent = d.theme.accent
     fonts = d.theme.fonts
@@ -93,9 +118,43 @@
       const n = d.navigation?.find((x) => x.block === b.id)
       return { ...b, images: b.images ? [...b.images] : undefined, nav: !!n, navLabel: n?.label ?? b.title ?? label(b.type) }
     })
+    const expected = s.choices.defaultBlocksByTemplate?.[template]
+    customOrder = expected ? blocks.map((b) => b.type).join(',') !== expected.join(',') : false
+    keptOrderNote = false
     cover = s.sources.cover
     shown = s.sources.shownCommunities ? [...s.sources.shownCommunities] : null
     dirty = false
+  }
+  function selectTemplate(nextId: string) {
+    template = nextId
+    const nextOrder = st?.choices.defaultBlocksByTemplate?.[nextId]
+    if (nextOrder && !customOrder) {
+      const byType = new Map(blocks.map((b) => [b.type, b]))
+      const rebuilt: (Block & { nav: boolean; navLabel: string })[] = []
+      for (const type of nextOrder) {
+        const existing = byType.get(type)
+        if (existing) {
+          rebuilt.push(existing)
+          byType.delete(type)
+        } else {
+          rebuilt.push({
+            id: type === 'hero' ? 'pembuka' : type,
+            type,
+            nav: ['wilayah', 'tentang', 'acara', 'kegiatan', 'kontak'].includes(type),
+            navLabel: label(type),
+            ...(type === 'galeri' ? { images: [] } : {}),
+            ...(type === 'kegiatan' || type === 'acara' ? { limit: 6 } : {}),
+            ...(type === 'hero' ? { image: 'cover' as const } : {}),
+          })
+        }
+      }
+      for (const leftover of byType.values()) rebuilt.push(leftover)
+      blocks = rebuilt
+      keptOrderNote = false
+    } else if (customOrder) {
+      keptOrderNote = true
+    }
+    touch()
   }
   async function load() {
     error = ''
@@ -151,14 +210,19 @@
         if (b.text?.trim()) out.text = b.text.trim()
         out.image = b.image ?? 'cover'
       }
-      if (b.type === 'kegiatan') out.limit = b.limit ?? 6
+      if (b.type === 'kegiatan' || b.type === 'acara') out.limit = b.limit ?? 6
       if (b.type === 'galeri') out.images = b.images ?? []
       return out
     })
     return {
       version: 1,
+      ...(shortName.trim() ? { shortName: shortName.trim().slice(0, 16) } : {}),
       template,
-      theme: { primary, accent, fonts },
+      theme: {
+        primary,
+        ...(accent ? { accent } : {}),
+        ...(fonts ? { fonts } : {}),
+      },
       navigation: blocks.filter((b) => b.nav && b.type !== 'hero').map((b) => ({ block: b.id, label: (b.navLabel || label(b.type)).trim().slice(0, 30) })),
       blocks: clean,
     }
@@ -248,11 +312,13 @@
     const next = [...blocks]
     ;[next[i], next[j]] = [next[j], next[i]]
     blocks = next
+    customOrder = true
     touch()
   }
   function add(type: string) {
-    blocks = [...blocks, { id: type, type, nav: false, navLabel: label(type), ...(type === 'galeri' ? { images: [] } : {}), ...(type === 'kegiatan' ? { limit: 6 } : {}), ...(type === 'hero' ? { image: 'cover' as const } : {}) }]
+    blocks = [...blocks, { id: type, type, nav: false, navLabel: label(type), ...(type === 'galeri' ? { images: [] } : {}), ...(type === 'kegiatan' || type === 'acara' ? { limit: 6 } : {}), ...(type === 'hero' ? { image: 'cover' as const } : {}) }]
     open = type
+    customOrder = true
     touch()
   }
   function toggleImage(b: Block, id: string) {
@@ -269,7 +335,9 @@
   }
   const hint: Record<string, string> = {
     hero: m.se_hint_hero(),
+    wilayah: m.se_hint_wilayah(),
     tentang: m.se_hint_about(),
+    acara: m.se_hint_acara(),
     kegiatan: m.se_hint_activity(),
     galeri: m.se_hint_gallery(),
     publikasi: m.se_hint_publications(),
@@ -281,6 +349,8 @@
     if (item.key === 'logo') return m.se_ready_logo()
     if (item.key === 'about') return m.se_ready_about()
     if (item.key === 'contacts') return m.se_ready_contacts()
+    if (item.key === 'place') return m.se_ready_place()
+    if (item.key === 'shortName') return m.se_ready_short_name()
     if (item.key === 'photos') return m.se_ready_photos({ have: Math.min(item.have ?? 0, item.need ?? 3), need: item.need ?? 3 })
     return m.se_ready_event({ have: Math.min(item.have ?? 0, item.need ?? 1), need: item.need ?? 1 })
   }
@@ -432,29 +502,71 @@
 
           <section class="se-sec" aria-labelledby={uid + '-look'}>
             <h2 id={uid + '-look'}>{m.se_look()}</h2>
-            <div class="se-templates" role="radiogroup" aria-label={m.se_template()}>
-              {#each st.choices.templates as t (t.id)}
-                <button type="button" role="radio" aria-checked={template === t.id} class="se-template" onclick={() => { template = t.id; touch() }}>
-                  <span class="se-mini" data-t={t.id} aria-hidden="true"><i></i><i></i><i></i></span>
-                  <span><strong>{t.label}</strong><small>{t.note}</small></span>
-                  {#if template === t.id}<Check size={16} aria-hidden="true" />{/if}
-                </button>
-              {/each}
-            </div>
-            {#each [{ key: 'primary', title: m.se_primary() }, { key: 'accent', title: m.se_accent() }] as row (row.key)}
+            {#snippet templateCard(t: TemplateChoice)}
+              <button type="button" role="radio" aria-checked={template === t.id} class="se-template" onclick={() => selectTemplate(t.id)}>
+                <span class="se-mini" data-t={t.id} style:--pv-bg={activeSwatch?.light ?? '#1f4e8c'} aria-hidden="true">
+                  {#if t.id === 'sampul'}
+                    <b>{st?.group.title.split(/\s+/)[0] ?? 'etnos'}</b>
+                    {#if coverUrl}<img src={coverUrl} alt="" />{:else}<i class="pv-strip"></i>{/if}
+                  {:else if t.id === 'poster'}
+                    <b class="pv-upper">{previewShort}</b>
+                  {:else if t.id === 'tanah'}
+                    <b>{previewShort}</b>
+                    <i class="pv-map"></i>
+                  {:else if t.id === 'pesisir'}
+                    <i class="pv-ring"></i>
+                    <b>{previewShort}</b>
+                  {:else if t.id === 'kampus'}
+                    <b class="pv-big">{previewShort}</b>
+                  {:else if t.id === 'gereja'}
+                    <i class="pv-arch"></i>
+                  {:else}
+                    <b class="pv-word">{m.se_pv_word()}</b>
+                  {/if}
+                </span>
+                <span><strong>{t.label}</strong><small>{t.note}</small></span>
+                {#if template === t.id}<Check size={16} aria-hidden="true" />{/if}
+              </button>
+            {/snippet}
+
+            {#if recommendedTemplates.length}
               <div class="se-field">
-                <span class="se-label" id={uid + '-' + row.key}>{row.title}</span>
-                <div class="se-swatches" role="radiogroup" aria-labelledby={uid + '-' + row.key}>
-                  {#each st.choices.palette as p (p.id)}
-                    {@const on = (row.key === 'primary' ? primary : accent) === p.id}
-                    <button type="button" role="radio" aria-checked={on} aria-label={p.label} title={p.label} class="se-swatch" style:--sw-l={p.light} style:--sw-d={p.dark} onclick={() => { if (row.key === 'primary') primary = p.id; else accent = p.id; touch() }}>{#if on}<Check size={14} aria-hidden="true" />{/if}</button>
-                  {/each}
+                <span class="se-label">{m.se_recommended_family()}</span>
+                <div class="se-templates" role="radiogroup" aria-label={m.se_recommended_family()}>
+                  {#each recommendedTemplates as t (t.id)}{@render templateCard(t)}{/each}
                 </div>
               </div>
-            {/each}
+            {/if}
+
+            {#if otherTemplates.length}
+              <div class="se-field">
+                <span class="se-label">{m.se_other_templates()}</span>
+                <div class="se-templates" role="radiogroup" aria-label={m.se_other_templates()}>
+                  {#each otherTemplates as t (t.id)}{@render templateCard(t)}{/each}
+                </div>
+              </div>
+            {/if}
+
+            {#if keptOrderNote}<p class="se-hint">{m.se_custom_order_kept()}</p>{/if}
+            {#if template === 'bahasa'}
+              <p class="se-hint">{st.kamusWordCount ? m.se_bahasa_count({ count: st.kamusWordCount }) : m.se_bahasa_empty()}</p>
+            {/if}
+
             <div class="se-field">
-              <Label for={uid + '-fonts'}>{m.se_fonts()}</Label>
-              <Choice id={uid + '-fonts'} bind:value={fonts} onchange={touch} items={st.choices.fonts.map((f) => ({ value: f.id, label: f.label }))} />
+              <Label for={uid + '-short'}>{m.se_short_name()}</Label>
+              <Input id={uid + '-short'} bind:value={shortName} oninput={touch} maxlength={16} placeholder={m.se_short_name_placeholder()} autocomplete="off" />
+              <p class="se-hint">{m.se_short_name_hint()}</p>
+            </div>
+
+            <div class="se-field">
+              <span class="se-label" id={uid + '-primary'}>{m.se_primary()}</span>
+              <div class="se-swatches" role="radiogroup" aria-labelledby={uid + '-primary'}>
+                {#each st.choices.palette as p (p.id)}
+                  {@const on = primary === p.id}
+                  <button type="button" role="radio" aria-checked={on} aria-label={p.label} title={p.label} class="se-swatch" style:--sw-l={p.light} style:--sw-d={p.dark} onclick={() => { primary = p.id; touch() }}>{#if on}<Check size={14} aria-hidden="true" />{/if}</button>
+                {/each}
+              </div>
+              <p class="se-hint">{m.se_color_hint()}</p>
             </div>
           </section>
 
@@ -471,7 +583,7 @@
                     <div class="se-block-tools">
                       <Button variant="ghost" size="icon" aria-label={m.se_up({ name: label(b.type) })} disabled={i === 0} onclick={() => move(i, -1)}><ArrowUp size={16} /></Button>
                       <Button variant="ghost" size="icon" aria-label={m.se_down({ name: label(b.type) })} disabled={i === blocks.length - 1} onclick={() => move(i, 1)}><ArrowDown size={16} /></Button>
-                      <Button variant="ghost" size="icon" aria-label={m.se_remove({ name: label(b.type) })} disabled={blocks.length === 1} onclick={() => { blocks = blocks.filter((x) => x.id !== b.id); touch() }}><X size={16} /></Button>
+                      <Button variant="ghost" size="icon" aria-label={m.se_remove({ name: label(b.type) })} disabled={blocks.length === 1} onclick={() => { blocks = blocks.filter((x) => x.id !== b.id); customOrder = true; touch() }}><X size={16} /></Button>
                     </div>
                   </div>
                   {#if open === b.id}
@@ -489,6 +601,12 @@
                               {#each st.sources.pictures as p (p.id)}<button type="button" role="radio" aria-checked={cover === p.id} class="se-pic" onclick={() => { cover = cover === p.id ? null : p.id; touch() }}><img src={p.url} alt={p.alt} loading="lazy" />{#if cover === p.id}<span class="se-tick"><Check size={14} /></span>{/if}</button>{/each}
                             </div>{:else}<p class="se-hint">{m.se_no_photos_cover()}</p>{/if}
                         {/if}
+                      {:else if b.type === 'wilayah'}
+                        <p class="se-hint">{m.se_wilayah_hint()}</p>
+                      {:else if b.type === 'acara'}
+                        <Label for={uid + b.id + '-n'}>{m.se_event_count()}</Label>
+                        <Choice id={uid + b.id + '-n'} value={String(b.limit ?? 6)} onchange={(v) => { b.limit = Number(v); touch() }} items={[3, 6, 9, 12].map((n) => ({ value: String(n), label: m.se_latest({ n }) }))} />
+                        <p class="se-hint">{m.se_events_hint()}</p>
                       {:else if b.type === 'kegiatan'}
                         <Label for={uid + b.id + '-n'}>{m.se_post_count()}</Label>
                         <Choice id={uid + b.id + '-n'} value={String(b.limit ?? 6)} onchange={(v) => { b.limit = Number(v); touch() }} items={[3, 6, 9, 12].map((n) => ({ value: String(n), label: m.se_latest({ n }) }))} />
@@ -623,12 +741,23 @@
   .se-template span:nth-child(2) { display: grid; gap: 2px; }
   .se-template strong { font-size: 15px; font-weight: 700; }
   .se-template small { font-size: 13px; line-height: 1.4; color: var(--muted-foreground); }
-  .se-mini { display: grid; gap: 3px; width: 56px; height: 44px; padding: 5px; border-radius: var(--r-field); background: color-mix(in oklab, var(--foreground) 6%, transparent); }
-  .se-mini i { display: block; border-radius: 2px; background: color-mix(in oklab, var(--foreground) 22%, transparent); }
-  .se-mini[data-t='editorial'] { grid-template-rows: 1.6fr 0.5fr 0.5fr; }
-  .se-mini[data-t='editorial'] i:nth-child(2) { width: 70%; background: color-mix(in oklab, var(--foreground) 45%, transparent); }
-  .se-mini[data-t='lembaga'] { grid-template-rows: 0.9fr 1fr; grid-template-columns: 1.4fr 1fr; }
-  .se-mini[data-t='lembaga'] i:first-child { grid-column: 1 / -1; background: color-mix(in oklab, var(--brand) 55%, transparent); }
+  .se-mini { position: relative; display: grid; place-items: center; gap: 2px; width: 64px; height: 48px; padding: 5px; border-radius: var(--r-field); overflow: hidden; background: color-mix(in oklab, var(--foreground) 6%, transparent); color: var(--foreground); }
+  .se-mini b { font-size: 9px; font-weight: 800; line-height: 1; letter-spacing: -0.02em; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; z-index: 1; }
+  .se-mini img { width: 100%; height: 14px; object-fit: cover; border-radius: 2px; }
+  .se-mini .pv-strip { display: block; width: 100%; height: 12px; border-radius: 2px; background: color-mix(in oklab, var(--pv-bg, var(--brand)) 50%, transparent); }
+  .se-mini .pv-upper { text-transform: uppercase; font-size: 10px; letter-spacing: 0.01em; }
+  .se-mini .pv-big { font-size: 12px; letter-spacing: -0.04em; }
+  .se-mini .pv-word { font-size: 14px; font-weight: 700; color: var(--pv-bg, var(--foreground)); }
+  .se-mini .pv-map { position: absolute; right: -4px; bottom: -4px; width: 28px; height: 24px; border-radius: 8px 0 0 0; background: color-mix(in oklab, #fff 36%, transparent); }
+  .se-mini .pv-ring { width: 20px; height: 20px; border-radius: 999px; border: 2px solid color-mix(in oklab, var(--pv-bg, var(--foreground)) 48%, transparent); box-shadow: inset 0 0 0 3px var(--pv-bg, var(--foreground)); }
+  .se-mini .pv-arch { width: 22px; height: 30px; border-radius: 999px 999px 0 0; background: var(--pv-bg, var(--brand)); position: relative; }
+  .se-mini .pv-arch::before, .se-mini .pv-arch::after { content: ''; position: absolute; background: var(--background); }
+  .se-mini .pv-arch::before { left: 50%; top: 0; bottom: 0; width: 2px; transform: translateX(-50%); }
+  .se-mini .pv-arch::after { left: 0; right: 0; top: 48%; height: 2px; }
+  .se-mini[data-t='sampul'] { grid-template-rows: auto auto; align-content: center; }
+  .se-mini[data-t='poster'], .se-mini[data-t='tanah'], .se-mini[data-t='kampus'] { background: var(--pv-bg, var(--brand)); color: #fff; }
+  .se-mini[data-t='tanah'] { align-content: start; justify-items: start; }
+  .se-mini[data-t='pesisir'] { grid-template-rows: auto auto; background: color-mix(in oklab, var(--pv-bg, var(--brand)) 12%, var(--background)); }
   .se-swatches { display: flex; flex-wrap: wrap; gap: 8px; }
   .se-swatch { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--r-pill); border: 0; background: var(--sw-l); color: #fff; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12); }
   :global(.dark) .se-swatch { background: var(--sw-d); color: #111; }

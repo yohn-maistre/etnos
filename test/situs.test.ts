@@ -12,7 +12,10 @@ import { Situs, validConfig, type SitusConfig } from '../src/situs/situs.ts'
 import { renderSitus } from '../src/situs/situs-render.ts'
 import { SITUS_CSS } from '../src/situs/situs-style.ts'
 import { dispatchSubdomain, type DispatchDeps } from '../src/situs/situs-dispatch.ts'
-import { FONTS, PALETTE, TEMPLATES } from '../src/situs/situs-theme.ts'
+import { statSync } from 'node:fs'
+import { ALL_TEMPLATE_IDS, BLOCK_TYPES, DISPLAY_FONT_META, FONTS, PALETTE, TEMPLATES } from '../src/situs/situs-theme.ts'
+import { fitName } from '../src/situs/situs-fit.ts'
+import { WILAYAH_CAVEAT, heroMapSvg, locatorSvg, ringMapSvg } from '../src/situs/situs-maps.ts'
 import { RESERVED_LABELS } from '../packages/pds/src/host/handles.ts'
 import { parse } from '../src/core/yaml.ts'
 import { check } from '../src/core/schema-check.ts'
@@ -77,9 +80,11 @@ const config = (images: string[] = []): SitusConfig => ({
 test('the theme lists and the situs.yaml schema name the same choices', () => {
   const defs = situsSchema.$defs as Record<string, { enum?: string[] }>
   assert.deepEqual(defs.colour.enum, PALETTE.map((p) => p.id))
-  assert.deepEqual(situsSchema.properties.template.enum, TEMPLATES.map((t) => t.id))
+  assert.deepEqual(situsSchema.properties.template.enum, [...ALL_TEMPLATE_IDS])
   assert.deepEqual(situsSchema.properties.theme.properties.fonts.enum, FONTS.map((f) => f.id))
-  for (const f of FONTS) assert.match(SITUS_CSS, new RegExp('\\.f-' + f.id + '\\{'))
+  const schemaBlocks = (situsSchema.$defs.block.oneOf as { properties: { type: { const: string } } }[]).map((b) => b.properties.type.const)
+  assert.deepEqual(schemaBlocks, [...BLOCK_TYPES])
+  for (const t of TEMPLATES) assert.match(SITUS_CSS, new RegExp('\\.t-' + t.id + '\\{'))
   for (const p of PALETTE) assert.match(SITUS_CSS, new RegExp('\\.p-' + p.id + '\\{'))
 })
 
@@ -164,12 +169,12 @@ test('publish makes a new version each time; unpublish takes the page down; an o
     assert.equal(w.situs.publish(w.steward.actor.id, w.g.id).published, 1)
     w.situs.save(w.steward.actor.id, w.g.id, { config: { ...config(), template: 'lembaga' } })
     const draftPage = await w.call(w.steward.token, '/v1/situs/sanggar-fixture/page?versi=draf')
-    assert.match(draftPage.text, /class="t-lembaga/)
-    assert.match((await w.call(null, '/v1/situs/sanggar-fixture/page')).text, /class="t-editorial/, 'readers see the published version, not the draft')
+    assert.match(draftPage.text, /class="t-kampus/)
+    assert.match((await w.call(null, '/v1/situs/sanggar-fixture/page')).text, /class="t-poster/, 'readers see the published version, not the draft')
     const second = w.situs.publish(w.steward.actor.id, w.g.id)
     assert.equal(second.published, 2)
     assert.deepEqual(second.versions.map((v: { version: number }) => v.version), [2, 1])
-    assert.match((await w.call(null, '/v1/situs/sanggar-fixture/page')).text, /class="t-lembaga/)
+    assert.match((await w.call(null, '/v1/situs/sanggar-fixture/page')).text, /class="t-kampus/)
     w.situs.restore(w.steward.actor.id, w.g.id, 1)
     assert.equal(w.situs.state(w.steward.actor.id, w.g.id).draft.template, 'editorial')
     assert.equal((await w.call(w.visitor.token, '/v1/groups/' + w.g.id + '/situs/unpublish', {})).status, 403)
@@ -723,3 +728,168 @@ test('Situs publikasi links public Cetak kamus and cerita books and drops privat
     w.s.close()
   }
 })
+
+function luminance(hex: string): number {
+  const n = parseInt(hex.slice(1), 16)
+  const channels = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => {
+    const v = c / 255
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)
+  })
+  return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
+}
+function contrast(a: string, b: string): number {
+  const l1 = luminance(a)
+  const l2 = luminance(b)
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)
+}
+
+test('all Situs palette colours pass WCAG AA contrast (>= 4.5:1) in light and dark themes', () => {
+  for (const p of PALETTE) {
+    for (const mode of ['light', 'dark'] as const) {
+      const t = p[mode]
+      assert.ok(contrast(t.on, t.field) >= 4.5, `${p.id}.${mode} on/field ${contrast(t.on, t.field).toFixed(2)}`)
+      assert.ok(contrast(t.ink, t.tint) >= 4.5, `${p.id}.${mode} ink/tint ${contrast(t.ink, t.tint).toFixed(2)}`)
+      assert.ok(contrast(t.ink, t.step) >= 4.5, `${p.id}.${mode} ink/step ${contrast(t.ink, t.step).toFixed(2)}`)
+    }
+  }
+})
+
+test('Situs whole-word name fitter never splits a word and keeps <= 3 lines across long names', () => {
+  const names = [
+    'IPMADU Jayapura',
+    'Sinode Gereja Kemah Injil Kingmi di Tanah Papua',
+    'Yayasan Pusaka Bentala Rakyat',
+    'Universitas Cenderawasih',
+    'Dewan Adat Wilayah Meepago',
+    'Sanggar Tifa Pagi',
+    'Kombai',
+  ]
+  for (const t of TEMPLATES) {
+    for (const name of names) {
+      const fitted = fitName(name, t.displayFont, { maxLines: 3, upper: t.id === 'poster' })
+      assert.ok(fitted.lines.length >= 1 && fitted.lines.length <= 3, `${t.id}: ${name} -> ${fitted.lines.length} lines`)
+      const expectedWords = (t.id === 'poster' ? name.toUpperCase() : name).split(/\s+/)
+      assert.deepEqual(fitted.lines.join(' ').split(/\s+/), expectedWords, `${t.id}: words preserved for ${name}`)
+      assert.match(fitted.className, /^em-\d+ cap-\d+ fill-\d+$/)
+    }
+  }
+})
+
+test('Situs Wilayah SVGs draw Paniai, Biak Numfor, both wilayah for contested Nabire, stay < 12 KB, and omit unknown places', () => {
+  const paniaiHero = heroMapSvg(['paniai'])
+  const paniaiLoc = locatorSvg(['paniai'])
+  assert.ok(paniaiHero.includes('<svg') && Buffer.byteLength(paniaiHero, 'utf8') < 12288, 'paniai hero < 12 KB')
+  assert.ok(paniaiLoc.includes('<svg') && Buffer.byteLength(paniaiLoc, 'utf8') < 12288, 'paniai locator < 12 KB')
+
+  const biakRing = ringMapSvg(['biak-numfor'])
+  assert.ok(biakRing.includes('r-6') && Buffer.byteLength(biakRing, 'utf8') < 12288, 'biak ring < 12 KB')
+
+  const nabireLoc = locatorSvg(['nabire'])
+  assert.match(nabireLoc, /Mee Pago.*Saireri/)
+  assert.ok((nabireLoc.match(/class="w"/g) ?? []).length === 2, 'contested Nabire highlights both Mee Pago and Saireri')
+  assert.ok(Buffer.byteLength(nabireLoc, 'utf8') < 12288, 'nabire locator < 12 KB')
+
+  assert.equal(heroMapSvg(['tempat-tidak-dikenal']), '')
+  assert.equal(ringMapSvg([]), '')
+  assert.equal(locatorSvg(['tempat-tidak-dikenal']), '')
+})
+
+test('all 7 Situs v1 templates + legacy editorial/lembaga render with zero script/style and <= 2 preloaded fonts (<= 40 KB)', () => {
+  const w = world()
+  try {
+    const pub = w.post(w.member.actor.id, w.open.id, 'Foto sampul uji (fixture).', { photo: true })
+    const nabire = w.groups.createContext(w.admin.actor.id, { slug: 'nabire', title: 'Nabire', kind: 'place', description: 'Kabupaten Nabire (fixture).', language: 'id', aliases: [] })
+    w.groups.attach(w.steward.actor.id, 'group', w.g.id, nabire.id)
+    const geistSize = statSync('apps/web/public/fonts/situs/geist.woff2').size
+    for (const t of TEMPLATES) {
+      const cfg: SitusConfig = {
+        version: 1,
+        shortName: 'UNUJI',
+        template: t.id,
+        theme: { primary: t.id === 'poster' ? 'kunyit' : 'tanah' },
+        blocks: [
+          { id: 'pembuka', type: 'hero', image: 'cover' },
+          { id: 'wilayah', type: 'wilayah' },
+          { id: 'tentang', type: 'tentang' },
+          { id: 'kontak', type: 'kontak' },
+        ],
+      }
+      w.situs.save(w.steward.actor.id, w.g.id, { name: 'sanggar-fixture', config: cfg, cover: pub.photo })
+      const page = w.situs.page('sanggar-fixture', { draft: true, actorId: w.steward.actor.id })
+      const html = renderSitus(page, { origin: 'https://situs.example', canonical: 'https://sanggar-fixture.situs.example/', siteName: 'etnos', styleVersion: 'v1' })
+      assert.ok(!/<script/i.test(html), t.id + ' no script')
+      assert.ok(!/ style=/i.test(html), t.id + ' no inline style')
+      assert.ok(!html.includes('—'), t.id + ' no em dash')
+      const preloads = [...html.matchAll(/<link rel="preload" as="font" type="font\/woff2" href="\/fonts\/situs\/([^"]+)" crossorigin>/g)].map((m) => m[1])
+      assert.equal(preloads.length, 2, `${t.id} preloads 2 fonts`)
+      const displaySize = statSync(`apps/web/public/fonts/situs/${DISPLAY_FONT_META[t.displayFont].file}`).size
+      assert.ok(geistSize + displaySize <= 40 * 1024, `${t.id} fonts <= 40 KB (${geistSize + displaySize})`)
+      if (t.id === 'tanah' || t.id === 'pesisir') assert.ok(html.includes(WILAYAH_CAVEAT), t.id + ' includes caveat once')
+      if (t.id === 'kampus') assert.ok(html.includes('UNUJI'), 'kampus renders shortName')
+    }
+    // Legacy template configs remain valid and render through mapped v1 templates.
+    for (const legacy of ['editorial', 'lembaga'] as const) {
+      const cfg: SitusConfig = { version: 1, template: legacy, theme: { primary: 'biru' }, blocks: [{ id: 'pembuka', type: 'hero' }, { id: 'tentang', type: 'tentang' }] }
+      w.situs.save(w.steward.actor.id, w.g.id, { name: 'sanggar-fixture', config: cfg })
+      const html = renderSitus(w.situs.page('sanggar-fixture', { draft: true, actorId: w.steward.actor.id }), { origin: 'https://situs.example', canonical: 'https://sanggar-fixture.situs.example/', siteName: 'etnos', styleVersion: 'v1' })
+      assert.ok(!/<script/i.test(html) && !/ style=/i.test(html))
+      assert.match(html, legacy === 'editorial' ? /class="t-sampul / : /class="t-kampus /)
+    }
+  } finally {
+    w.s.close()
+  }
+})
+
+test('Situs Acara drops past, hidden and private events at view time; Bahasa rotates checked licence-safe words by date', () => {
+  const w = world()
+  try {
+    const now = w.s.clock()
+    // Public upcoming event, public past event, private upcoming event.
+    const upcoming = w.s.createPost(w.member.actor.id, w.open.id, 'Pertemuan mendatang (fixture).', undefined, undefined, {
+      content: { title: 'Pertemuan Mendatang', event: { startsAt: now + 86400_000 * 5, location: 'Waghete' } },
+    })
+    w.s.createPost(w.member.actor.id, w.open.id, 'Pertemuan lewat (fixture).', undefined, undefined, {
+      content: { title: 'Pertemuan Sudah Lewat', event: { startsAt: now - 86400_000 * 5, location: 'Waghete' } },
+    })
+    w.s.createPost(w.steward.actor.id, w.hidden.id, 'Rapat privat (fixture).', undefined, undefined, {
+      content: { title: 'Rapat Rahasia', event: { startsAt: now + 86400_000 * 3, location: 'Privat' } },
+    })
+
+    const addWord = (id: string, lemma: string, gloss: string, licence: string, sensitive = 0) => {
+      const cid = 'cl-' + id
+      w.s.run('INSERT INTO claims(id,community_id,kind,subject,statement,evidence,proposer_id,state,created,settled) VALUES(?,?,?,?,?,?,?,?,?,?)',
+        cid, w.open.id, 'word', lemma, `${lemma} = ${gloss}`, '[]', w.steward.actor.id, 'checked', now, now)
+      w.s.run('INSERT INTO kamus_entries(id,community_id,lemma,norm,gloss,pos,context,source,licence,page,state,claim_id,uses,speakers,examples,created,updated,sensitive) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+        id, w.open.id, lemma, lemma, gloss, 'kata benda', 'Umum', 'room', licence, null, 'proposed', cid, 1, 1, '[]', now, now, sensitive)
+    }
+    addWord('kb-1', 'ekowai', 'bekerja bersama', 'CC BY 4.0', 0)
+    addWord('kb-2', 'paniya', 'tepi danau', 'CC BY 4.0', 0)
+    addWord('kb-nc', 'ncrahasia', 'sumber non-komersial', 'CC BY-NC 4.0', 0)
+    addWord('kb-sens', 'sensrahasia', 'kata sensitif', 'CC BY 4.0', 1)
+
+    const cfg: SitusConfig = {
+      version: 1,
+      template: 'bahasa',
+      theme: { primary: 'kunyit' },
+      blocks: [{ id: 'pembuka', type: 'hero' }, { id: 'acara', type: 'acara', limit: 6 }, { id: 'kontak', type: 'kontak' }],
+    }
+    w.situs.save(w.steward.actor.id, w.g.id, { name: 'sanggar-fixture', config: cfg })
+    w.situs.setActive(w.admin.actor.id, w.g.id, true)
+    w.situs.publish(w.steward.actor.id, w.g.id)
+
+    const page = w.situs.page('sanggar-fixture')
+    const day1 = renderSitus(page, { origin: 'https://situs.example', canonical: 'https://sanggar-fixture.situs.example/', siteName: 'etnos', styleVersion: 'v1', now: Date.parse('2026-12-19T06:00:00Z') })
+    const day2 = renderSitus(page, { origin: 'https://situs.example', canonical: 'https://sanggar-fixture.situs.example/', siteName: 'etnos', styleVersion: 'v1', now: Date.parse('2026-12-20T06:00:00Z') })
+    assert.ok(day1.includes('Pertemuan Mendatang') && !day1.includes('Pertemuan Sudah Lewat') && !day1.includes('Rapat Rahasia'))
+    assert.ok(!day1.includes('ncrahasia') && !day1.includes('sensrahasia'), 'paid Situs omits NC and sensitive Kamus words')
+    assert.notEqual(day1, day2, 'Bahasa word of the day rotates by Jayapura date')
+
+    // Hide the upcoming event and verify it drops immediately at view time.
+    w.s.hidePost(w.steward.actor.id, upcoming.id)
+    const afterHide = renderSitus(w.situs.page('sanggar-fixture'), { origin: 'https://situs.example', canonical: 'https://sanggar-fixture.situs.example/', siteName: 'etnos', styleVersion: 'v1' })
+    assert.ok(!afterHide.includes('Pertemuan Mendatang'), 'hidden event drops at view time')
+  } finally {
+    w.s.close()
+  }
+})
+

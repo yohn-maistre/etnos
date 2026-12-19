@@ -9,10 +9,11 @@
   "properties": {
     "version": { "const": 1 },
     "name": { "$ref": "#/$defs/name" },
-    "template": { "enum": ["editorial", "lembaga"] },
+    "shortName": { "type": "string", "minLength": 1, "maxLength": 16 },
+    "template": { "enum": ["sampul", "poster", "tanah", "pesisir", "kampus", "gereja", "bahasa", "editorial", "lembaga"] },
     "theme": {
       "type": "object",
-      "required": ["primary", "accent", "fonts"],
+      "required": ["primary"],
       "additionalProperties": false,
       "properties": {
         "primary": { "$ref": "#/$defs/colour" },
@@ -37,14 +38,16 @@
   },
   "$defs": {
     "name": { "type": "string", "pattern": "^[a-z0-9](?:[a-z0-9-]{1,18})[a-z0-9]$", "description": "3 to 20 lowercase letters, digits or hyphens, the name in etnos.space/situs/<name>" },
-    "colour": { "enum": ["grafit", "biru", "hutan", "tanah", "merah", "laut", "ungu", "kunyit"] },
+    "colour": { "enum": ["biru", "hutan", "tanah", "merah", "laut", "kunyit", "grafit", "ungu"] },
     "blockId": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,30}$", "description": "lowercase letters, digits and hyphens, starting with a letter" },
     "title": { "type": "string", "minLength": 1, "maxLength": 80 },
     "mediaRef": { "type": "string", "pattern": "^media:[0-9a-f-]{36}$", "description": "media:<id> of a photo in a public post of the lembaga" },
     "block": {
       "oneOf": [
         { "type": "object", "required": ["id", "type"], "additionalProperties": false, "properties": { "id": { "$ref": "#/$defs/blockId" }, "type": { "const": "hero" }, "title": { "$ref": "#/$defs/title" }, "text": { "type": "string", "maxLength": 300 }, "image": { "enum": ["cover", "logo", "none"] } } },
+        { "type": "object", "required": ["id", "type"], "additionalProperties": false, "properties": { "id": { "$ref": "#/$defs/blockId" }, "type": { "const": "wilayah" }, "title": { "$ref": "#/$defs/title" } } },
         { "type": "object", "required": ["id", "type"], "additionalProperties": false, "properties": { "id": { "$ref": "#/$defs/blockId" }, "type": { "const": "tentang" }, "title": { "$ref": "#/$defs/title" } } },
+        { "type": "object", "required": ["id", "type"], "additionalProperties": false, "properties": { "id": { "$ref": "#/$defs/blockId" }, "type": { "const": "acara" }, "title": { "$ref": "#/$defs/title" }, "limit": { "type": "integer", "minimum": 1, "maximum": 12 } } },
         { "type": "object", "required": ["id", "type"], "additionalProperties": false, "properties": { "id": { "$ref": "#/$defs/blockId" }, "type": { "const": "kegiatan" }, "title": { "$ref": "#/$defs/title" }, "limit": { "type": "integer", "minimum": 1, "maximum": 12 } } },
         { "type": "object", "required": ["id", "type", "images"], "additionalProperties": false, "properties": { "id": { "$ref": "#/$defs/blockId" }, "type": { "const": "galeri" }, "title": { "$ref": "#/$defs/title" }, "images": { "type": "array", "maxItems": 24, "uniqueItems": true, "items": { "$ref": "#/$defs/mediaRef" } } } },
         { "type": "object", "required": ["id", "type"], "additionalProperties": false, "properties": { "id": { "$ref": "#/$defs/blockId" }, "type": { "const": "publikasi" }, "title": { "$ref": "#/$defs/title" } } },

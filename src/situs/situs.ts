@@ -25,20 +25,38 @@ import { stringify } from '../core/yaml.ts'
 import { checkHandle } from '../../packages/pds/src/host/handles.ts'
 import situsSchema from '../../schemas/situs.schema.json' with { type: 'json' }
 import lembagaSchema from '../../schemas/lembaga.schema.json' with { type: 'json' }
-import { BLOCK_LABELS, BLOCK_TYPES, FONTS, PALETTE, TEMPLATES, type BlockType, type FontId, type TemplateId } from './situs-theme.ts'
+import {
+  BLOCK_LABELS,
+  BLOCK_TYPES,
+  DEFAULT_BLOCKS_BY_TEMPLATE,
+  FONTS,
+  PALETTE,
+  TEMPLATES,
+  TEMPLATE_FAMILIES,
+  familyForJenis,
+  recommendedTemplateFor,
+  type BlockType,
+  type FontId,
+  type TemplateFamily,
+  type TemplateId,
+} from './situs-theme.ts'
+import { resolveWilayah } from './situs-maps.ts'
+import { paidSafe } from '../knowledge/licence.ts'
 import { checkCustomHostname, type CfCustomHostname, type CfSaasClient, type CustomDomainStatus } from './situs-domains.ts'
 
 // situs.yaml and lembaga.yaml as types (the JSON Schemas in schemas/ are the rule; these follow them).
 export type SitusBlock =
   | { id: string; type: 'hero'; title?: string; text?: string; image?: 'cover' | 'logo' | 'none' }
-  | { id: string; type: 'tentang' | 'publikasi' | 'komunitas' | 'kios' | 'kontak'; title?: string }
+  | { id: string; type: 'wilayah' | 'tentang' | 'publikasi' | 'komunitas' | 'kios' | 'kontak'; title?: string }
   | { id: string; type: 'kegiatan'; title?: string; limit?: number }
+  | { id: string; type: 'acara'; title?: string; limit?: number }
   | { id: string; type: 'galeri'; title?: string; images: string[] }
 export type SitusConfig = {
   version: 1
   name?: string
+  shortName?: string
   template: TemplateId
-  theme: { primary: string; accent: string; fonts: FontId }
+  theme: { primary: string; accent?: string; fonts?: FontId }
   navigation?: { block: string; label: string }[]
   blocks: SitusBlock[]
 }
@@ -60,6 +78,22 @@ export type LembagaFile = {
   communities?: string[] | null
 }
 
+export type SnapshotEvent = {
+  id: string
+  revision: number
+  title: string
+  startsAt: number
+  endsAt: number | null
+  location: string
+  community: { id: string; title: string }
+}
+export type SnapshotKamusHero = {
+  communityId: string
+  words: { lemma: string; gloss: string }[]
+  alphabet: string[]
+  total: number
+}
+
 /** What a page shows, copied at publish time. Every list is filtered again when the page is viewed. */
 export type Snapshot = {
   lembaga: {
@@ -67,6 +101,7 @@ export type Snapshot = {
     title: string
     kind: string
     jenis: string | null
+    jenisSlug?: string | null
     description: string
     about: string
     logo: boolean
@@ -74,15 +109,18 @@ export type Snapshot = {
     places: { slug: string; title: string }[]
     languages: { slug: string; title: string }[]
     contacts: Contact[]
+    recognition?: { by: string; source: string }[]
     website: string
     whatsapp: string
   }
   posts: { id: string; revision: number; title: string; excerpt: string; created: number; community: { id: string; title: string }; image: Picture | null }[]
+  events?: SnapshotEvent[]
   gallery: Picture[]
   communities: { id: string; title: string; description: string }[]
   entry: { slug: string; title: string } | null
   pages: { id: string; title: string }[]
   books?: SnapshotBook[]
+  kamusHero?: SnapshotKamusHero | null
   kios: { whatsapp: string; items: { id: string; title: string; price: number | null; unit: string; place: string | null }[] } | null
 }
 export type SnapshotBook = { kind: 'kamus' | 'cerita'; communityId: string; title: string; subtitle: string }
@@ -93,7 +131,7 @@ type Row = { group_id: string; name: string; draft: string; active: number; acti
 type VersionRow = { group_id: string; version: number; name: string; situs: string; lembaga: string; snapshot: string; created: number; created_by: string }
 type DomainRow = { group_id: string; hostname: string; cf_id: string | null; status: CustomDomainStatus; ssl_status: string; txt_name: string; txt_value: string; error: string; created: number; updated: number; updated_by: string }
 export type CustomDomainView = { hostname: string; status: CustomDomainStatus; sslStatus: string; txtName: string; txtValue: string; error: string; cnameTarget: string; updated: number }
-export type SitusReadinessItem = { key: 'logo' | 'about' | 'contacts' | 'photos' | 'event'; done: boolean; have?: number; need?: number }
+export type SitusReadinessItem = { key: 'logo' | 'about' | 'contacts' | 'photos' | 'event' | 'place' | 'shortName'; done: boolean; have?: number; need?: number }
 export type SitusReadiness = { done: number; total: number; ready: boolean; items: SitusReadinessItem[] }
 type EntryTitle = (slug: string) => string | null
 
@@ -290,28 +328,48 @@ export class Situs {
     if (!r) return typeof name === 'string' ? name : this.freeName(this.groups.group(groupId).title)
     return null
   }
-  /** A first draft from the lembaga's jenis: offices, schools, churches and adat councils get the Lembaga template. */
+  /** A first draft from the lembaga's jenis and linked place wilayah. */
   defaultConfig(groupId: string): SitusConfig {
+    const g = this.groups.group(groupId)
     const jenis = this.lembaga.jenis(groupId)?.slug ?? ''
-    const office = ['dewan-adat', 'pemerintah', 'gereja', 'sekolah-universitas', 'layanan-kesehatan'].includes(jenis)
+    const extra = this.profileExtra(groupId)
+    const places = (this.groups.contextLinks('group', groupId) as { slug: string; kind: string }[])
+      .filter((c) => c.kind === 'place' || c.kind === 'region')
+      .map((c) => c.slug)
+    const wilayah = resolveWilayah(places)
+    const tpl = recommendedTemplateFor({
+      jenisSlug: jenis,
+      kind: g.kind,
+      hasCover: Boolean(extra?.cover),
+      wilayahSlugs: wilayah?.wilayahSlugs ?? [],
+    })
+    const primary =
+      jenis === 'dewan-adat'
+        ? tpl === 'pesisir' ? 'laut' : 'tanah'
+        : jenis === 'gereja'
+          ? 'merah'
+          : ['sekolah-universitas', 'pemerintah', 'layanan-kesehatan'].includes(jenis)
+            ? 'biru'
+            : 'hutan'
+    const order = DEFAULT_BLOCKS_BY_TEMPLATE[tpl]
+    const blocks: SitusBlock[] = order.map((type) => {
+      if (type === 'hero') return { id: 'pembuka', type: 'hero', image: 'cover' }
+      if (type === 'kegiatan') return { id: 'kegiatan', type: 'kegiatan', limit: 6 }
+      if (type === 'acara') return { id: 'acara', type: 'acara', limit: 6 }
+      if (type === 'galeri') return { id: 'galeri', type: 'galeri', images: [] }
+      return { id: type, type } as SitusBlock
+    })
+    const navOrder: BlockType[] = ['wilayah', 'tentang', 'acara', 'kegiatan', 'kontak']
+    const navigation = navOrder
+      .filter((t) => order.includes(t))
+      .slice(0, 4)
+      .map((t) => ({ block: t, label: BLOCK_LABELS[t] }))
     return {
       version: 1,
-      template: office ? 'lembaga' : 'editorial',
-      theme: { primary: office ? 'biru' : 'hutan', accent: 'kunyit', fonts: office ? 'geist' : 'newsreader' },
-      navigation: [
-        { block: 'tentang', label: 'Tentang' },
-        { block: 'kegiatan', label: 'Kegiatan' },
-        { block: 'kontak', label: 'Kontak' },
-      ],
-      blocks: [
-        { id: 'pembuka', type: 'hero', image: 'cover' },
-        { id: 'tentang', type: 'tentang' },
-        { id: 'kegiatan', type: 'kegiatan', limit: 6 },
-        { id: 'galeri', type: 'galeri', images: [] },
-        { id: 'komunitas', type: 'komunitas' },
-        { id: 'kios', type: 'kios' },
-        { id: 'kontak', type: 'kontak' },
-      ],
+      template: tpl,
+      theme: { primary, fonts: tpl === 'tanah' ? 'newsreader' : 'geist' },
+      navigation,
+      blocks,
     }
   }
 
@@ -343,6 +401,73 @@ export class Situs {
        ORDER BY p.created DESC,p.id DESC LIMIT ?`,
       groupId, ids, limit,
     )
+  }
+  /** Upcoming public events extracted from posts in shown public communities. */
+  private events(groupId: string, limit = 12): SnapshotEvent[] {
+    const cutoff = this.s.clock() - 86400_000
+    const rows = this.posts(groupId, 400)
+    const out: SnapshotEvent[] = []
+    for (const p of rows) {
+      const c = contentOf(p.content) as { title?: string; event?: { startsAt?: unknown; endsAt?: unknown; location?: unknown } }
+      if (!c.event || typeof c.event !== 'object') continue
+      const startsAt = Number(c.event.startsAt)
+      if (!Number.isFinite(startsAt) || startsAt <= 0) continue
+      const endsRaw = c.event.endsAt === undefined || c.event.endsAt === null ? null : Number(c.event.endsAt)
+      const endsAt = endsRaw !== null && Number.isFinite(endsRaw) && endsRaw >= startsAt ? endsRaw : null
+      if ((endsAt ?? startsAt) < cutoff) continue
+      const title = clip(c.title?.trim() || plain(p.text).split(/(?<=[.!?])\s/)[0] || 'Acara', 120)
+      const location = typeof c.event.location === 'string' ? c.event.location.trim().slice(0, 120) : ''
+      out.push({ id: p.id, revision: p.revision, title, startsAt, endsAt, location, community: { id: p.community_id, title: p.community_title } })
+    }
+    return out.sort((a, b) => a.startsAt - b.startsAt || a.id.localeCompare(b.id)).slice(0, limit)
+  }
+  /** Checked, non-sensitive public Kamus words for the Bahasa template hero (paidSafe enforced when Situs is active). */
+  private kamusHero(groupId: string, paid: boolean): SnapshotKamusHero | null {
+    const shown = this.shown(groupId)
+    if (!shown.length) return null
+    const ids = JSON.stringify(shown.map((c) => c.id))
+    const rows = this.s.all<{ community_id: string; lemma: string; gloss: string; licence: string }>(
+      `SELECT e.community_id, e.lemma, e.gloss, COALESCE(e.licence,'') licence
+       FROM kamus_entries e
+       LEFT JOIN claims cl ON cl.id=e.claim_id
+       WHERE e.community_id IN (SELECT value FROM json_each(?))
+         AND COALESCE(e.sensitive,0)=0
+         AND (cl.state='checked' OR (e.claim_id IS NULL AND e.state='checked'))
+       ORDER BY e.lemma ASC LIMIT 500`,
+      ids,
+    )
+    const usable = paid ? rows.filter((r) => paidSafe(r.licence)) : rows
+    if (!usable.length) return null
+    const byComm = new Map<string, { lemma: string; gloss: string }[]>()
+    for (const r of usable) {
+      const lemma = r.lemma.trim()
+      const gloss = r.gloss.trim()
+      if (!lemma || !gloss) continue
+      const list = byComm.get(r.community_id) ?? []
+      list.push({ lemma, gloss })
+      byComm.set(r.community_id, list)
+    }
+    let bestId = ''
+    let bestWords: { lemma: string; gloss: string }[] = []
+    for (const [cid, list] of byComm.entries()) {
+      if (list.length > bestWords.length) {
+        bestId = cid
+        bestWords = list
+      }
+    }
+    if (!bestId || !bestWords.length) return null
+    const letters = new Set<string>()
+    for (const w of bestWords) {
+      for (const ch of w.lemma.toLowerCase()) {
+        if (/^[a-zà-ÿ]$/.test(ch)) letters.add(ch)
+      }
+    }
+    return {
+      communityId: bestId,
+      words: bestWords.slice(0, 60),
+      alphabet: [...letters].sort((a, b) => a.localeCompare(b, 'id')),
+      total: bestWords.length,
+    }
   }
   /** Photos a Situs may show: images of the posts above. The steward picks which ones go in a gallery. */
   pictures(groupId: string, limit = 120): (Picture & { post_id: string })[] {
@@ -411,7 +536,9 @@ export class Situs {
     const pictures = this.pictures(groupId, 400),
       byId = new Map(pictures.map((p) => [p.id, p]))
     const kegiatan = config.blocks.find((b) => b.type === 'kegiatan') as { limit?: number } | undefined
+    const acara = config.blocks.find((b) => b.type === 'acara') as { limit?: number } | undefined
     const posts = kegiatan ? this.posts(groupId, kegiatan.limit ?? 6) : []
+    const events = acara ? this.events(groupId, acara.limit ?? 6) : this.events(groupId, 6)
     const firstImage = new Map<string, Picture>()
     for (const p of [...pictures].reverse()) firstImage.set(p.post_id, { id: p.id, alt: p.alt, width: p.width, height: p.height })
     const wanted = config.blocks.flatMap((b) => (b.type === 'galeri' ? b.images : [])).map((r) => r.slice(6))
@@ -419,12 +546,15 @@ export class Situs {
     const cover = extra?.cover && byId.get(extra.cover) ? pic(byId.get(extra.cover)!) : null
     const claimed = this.lembaga.claimedEntry(groupId)
     const kios = this.kios.view({ kind: 'group', id: groupId })
+    const isPaid = Boolean(this.row(groupId)?.active)
+    const kamusHero = config.template === 'bahasa' ? this.kamusHero(groupId, isPaid) : null
     return {
       lembaga: {
         id: g.id,
         title: g.title,
         kind: g.kind,
         jenis: jenis?.title ?? null,
+        jenisSlug: jenis?.slug ?? null,
         description: g.description,
         about: profile.about,
         logo: !!extra?.logo,
@@ -432,6 +562,7 @@ export class Situs {
         places: contexts.filter((c) => c.kind === 'place' || c.kind === 'region').map(({ slug, title }) => ({ slug, title })),
         languages: contexts.filter((c) => c.kind === 'language').map(({ slug, title }) => ({ slug, title })),
         contacts: profile.contacts,
+        recognition: profile.recognition,
         website: profile.website,
         whatsapp: kios?.open ? kios.whatsapp : '',
       },
@@ -440,11 +571,13 @@ export class Situs {
           text = plain(p.text)
         return { id: p.id, revision: p.revision, title: clip(c.title?.trim() || text.split(/(?<=[.!?])\s/)[0] || 'Kabar', 120), excerpt: c.title ? clip(text, 280) : clip(text.slice(text.split(/(?<=[.!?])\s/)[0].length).trim(), 280), created: p.created, community: { id: p.community_id, title: p.community_title }, image: firstImage.get(p.id) ?? null }
       }),
+      events,
       gallery: wanted.filter((id) => byId.has(id)).map((id) => pic(byId.get(id)!)),
       communities: this.shown(groupId).map((c) => ({ id: c.id, title: c.title, description: clip(c.description, 240) })),
       entry: claimed ? { slug: claimed, title: entryTitle(claimed) ?? claimed } : null,
       pages: this.pages(groupId),
       books: this.books(groupId),
+      kamusHero,
       kios: kios?.open
         ? {
             whatsapp: kios.whatsapp,
@@ -458,7 +591,7 @@ export class Situs {
   }
   /**
    * The snapshot as it may be shown now. Each list keeps only what is still public: a lembaga that turned private
-   * shows nothing, and a post that was hidden, deleted, warned, moved out or edited since publishing drops out.
+   * shows nothing, and a post/event that was hidden, deleted, warned, moved out, past or edited drops out.
    */
   private live(groupId: string, snap: Snapshot): Snapshot {
     const g = this.groups.group(groupId)
@@ -472,14 +605,23 @@ export class Situs {
     const kios = this.kios.view({ kind: 'group', id: groupId })
     const offers = new Set(kios?.open ? kios.items.map((i) => i.id) : [])
     const okPicture = (p: Picture | null) => (p && pictures.has(p.id) ? p : null)
+    const cutoff = this.s.clock() - 86400_000
+    const liveEvents = (snap.events ?? []).filter(
+      (e) => posts.get(e.id) === e.revision && (e.endsAt ?? e.startsAt) >= cutoff,
+    )
+    const liveKamusHero = snap.kamusHero && communities.has(snap.kamusHero.communityId)
+      ? this.kamusHero(groupId, Boolean(this.row(groupId)?.active))
+      : null
     return {
       lembaga: { ...snap.lembaga, logo: snap.lembaga.logo && !!extra?.logo, cover: okPicture(snap.lembaga.cover), whatsapp: kios?.open ? snap.lembaga.whatsapp : '' },
       posts: snap.posts.filter((p) => posts.get(p.id) === p.revision).map((p) => ({ ...p, image: okPicture(p.image) })),
+      events: liveEvents,
       gallery: snap.gallery.filter((p) => pictures.has(p.id)),
       communities: snap.communities.filter((c) => communities.has(c.id)),
       entry: snap.entry && this.lembaga.claimedEntry(groupId) === snap.entry.slug ? snap.entry : null,
       pages: snap.pages.filter((p) => pages.has(p.id)),
       books: (snap.books ?? []).filter((b) => currentBooks.has(`${b.kind}:${b.communityId}`)),
+      kamusHero: liveKamusHero,
       kios: snap.kios && kios?.open ? { ...snap.kios, items: snap.kios.items.filter((i) => offers.has(i.id)) } : null,
     }
   }
@@ -509,22 +651,57 @@ export class Situs {
       const c = contentOf(p.content) as { event?: unknown }
       return !!c.event && typeof c.event === 'object'
     }).length
-    const items: SitusReadinessItem[] = [
-      { key: 'logo', done: !!extra?.logo },
-      { key: 'about', done: profile.about.trim().length > 0 },
-      { key: 'contacts', done: profile.contacts.length > 0 || !!profile.website.trim() || !!(kios?.open && kios.whatsapp) },
-      { key: 'photos', done: pictures.length >= 3, have: pictures.length, need: 3 },
-      { key: 'event', done: eventCount >= 1, have: eventCount, need: 1 },
-    ]
+    const draft = r ? (JSON.parse(r.draft) as SitusConfig) : this.defaultConfig(groupId)
+    const jenisSlug = this.lembaga.jenis(groupId)?.slug ?? null
+    const placeLinks = (this.groups.contextLinks('group', groupId) as { slug: string; title: string; kind: string }[])
+      .filter((c) => c.kind === 'place' || c.kind === 'region')
+    const wilayah = resolveWilayah(placeLinks.map((p) => p.slug))
+    const family: TemplateFamily = familyForJenis(jenisSlug, g.kind)
+    const recommendedTemplate = recommendedTemplateFor({
+      jenisSlug,
+      kind: g.kind,
+      hasCover: Boolean(extra?.cover),
+      wilayahSlugs: wilayah?.wilayahSlugs ?? [],
+    })
+    const kamusInfo = this.kamusHero(groupId, Boolean(r?.active))
+    const hasContact = profile.contacts.length > 0 || !!profile.website.trim() || !!(kios?.open && kios.whatsapp)
+    const items: SitusReadinessItem[] =
+      family === 'adat'
+        ? [
+            { key: 'about', done: profile.about.trim().length > 0 },
+            { key: 'contacts', done: hasContact },
+            { key: 'place', done: placeLinks.length > 0 },
+          ]
+        : family === 'institusi'
+          ? [
+              { key: 'logo', done: !!extra?.logo },
+              { key: 'about', done: profile.about.trim().length > 0 },
+              { key: 'contacts', done: hasContact },
+              { key: 'shortName', done: Boolean(draft.shortName?.trim()) },
+            ]
+          : [
+              { key: 'logo', done: !!extra?.logo },
+              { key: 'about', done: profile.about.trim().length > 0 },
+              { key: 'contacts', done: hasContact },
+              { key: 'photos', done: pictures.length >= 3, have: pictures.length, need: 3 },
+              { key: 'event', done: eventCount >= 1, have: eventCount, need: 1 },
+            ]
     const readinessDone = items.filter((i) => i.done).length
     const readiness: SitusReadiness = { done: readinessDone, total: items.length, ready: readinessDone === items.length, items }
     const suggestions = this.freeNames(g.title, groupId)
+    const activeColour = draft.theme.primary
+    const paletteChoices = PALETTE.filter((p) => !p.retired || p.id === activeColour).map((p) => ({
+      id: p.id,
+      label: p.label,
+      light: p.light.field,
+      dark: p.dark.field,
+    }))
     return {
       group: { id: g.id, title: g.title },
       name: r?.name ?? null,
       suggestedName: r ? r.name : (suggestions[0] ?? this.freeName(g.title, groupId)),
       suggestedNames: suggestions,
-      draft: r ? (JSON.parse(r.draft) as SitusConfig) : this.defaultConfig(groupId),
+      draft,
       saved: !!r,
       active: !!r?.active,
       published: r?.published ?? null,
@@ -532,13 +709,18 @@ export class Situs {
       customDomainConfigured: !!this.saas,
       cnameTarget: this.cnameTarget,
       readiness,
+      family,
+      recommendedTemplate,
+      kamusWordCount: kamusInfo?.total ?? 0,
       versions: versions.map((v) => ({ ...v, by: this.s.get<{ name: string }>('SELECT name FROM actors WHERE id=?', v.created_by)?.name ?? '' })),
       canManage: this.canManage(actorId, groupId),
       canActivate: operator,
       // The fixed lists the editor offers, from src/situs/situs-theme.ts, so the web app keeps no copy of them.
       choices: {
+        families: TEMPLATE_FAMILIES,
         templates: TEMPLATES,
-        palette: PALETTE.map((p) => ({ id: p.id, label: p.label, light: p.light.fill, dark: p.dark.fill })),
+        defaultBlocksByTemplate: DEFAULT_BLOCKS_BY_TEMPLATE,
+        palette: paletteChoices,
         fonts: FONTS.map((f) => ({ id: f.id, label: f.label })),
         blocks: BLOCK_TYPES.map((t) => ({ type: t, label: BLOCK_LABELS[t] })),
       },

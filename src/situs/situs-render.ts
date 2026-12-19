@@ -1,37 +1,55 @@
 /**
- * Renders a Situs page (src/situs/situs.ts) to HTML on the server: no JavaScript, no inline styles, one stylesheet
- * (src/situs/situs-style.ts). Every word a lembaga wrote is escaped, and every link is built here from data the lembaga
- * or ETNOS already checked (an https address, an email, a phone number, an ETNOS path), so a block can never carry
- * HTML, CSS or script of its own. Two templates share the blocks and differ in layout and voice of the type.
+ * Renders a Situs page (src/situs/situs.ts) to static HTML on the server:
+ * - zero JavaScript, zero inline styles, zero event attributes
+ * - 7 templates across 3 families (Komunitas, Lembaga adat, Institusi) plus Bahasa
+ * - at most 2 preloaded subset OFL font files per page (Geist + 1 display face, <= 40 KB)
+ * - compact BIG/RPJMN inline SVG maps (< 12 KB) for Tanah, Pesisir, and Wilayah blocks
  */
 import type { Contact } from '../community/lembaga.ts'
 import type { Picture, SitusBlock, SitusPage, Snapshot } from './situs.ts'
-import { BLOCK_LABELS } from './situs-theme.ts'
+import { fitName } from './situs-fit.ts'
+import { WILAYAH_CAVEAT, heroMapSvg, locatorSvg, resolveWilayah, ringMapSvg } from './situs-maps.ts'
+import {
+  BLOCK_LABELS,
+  DISPLAY_FONT_META,
+  resolveTemplateId,
+  templateMeta,
+  type ActiveTemplateId,
+} from './situs-theme.ts'
 
 export type RenderOptions = {
   /** The ETNOS origin, for links back into ETNOS and for share-card image addresses. */
   origin: string
   /** Where this page is served, for the canonical link. */
   canonical: string
-  /** The deployment name for "Bagian dari …". */
+  /** The deployment name for "Bagian dari ...". */
   siteName: string
   /** Version of the stylesheet, so a new deploy is fetched. */
   styleVersion: string
+  /** Optional deterministic clock override for gallery/tests (epoch ms). */
+  now?: number
 }
 export const SITUS_STYLE_PATH = '/situs/_/situs.css'
 
-const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
-const date = (t: number) => new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jayapura' }).format(new Date(t))
+const esc = (s: string) =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
+const date = (t: number) =>
+  new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jayapura' }).format(new Date(t))
 const shortDate = (t: number) => {
   const parts = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Jayapura' }).formatToParts(new Date(t))
   const get = (k: string) => parts.find((p) => p.type === k)?.value ?? ''
   return { day: get('day'), month: get('month').replace('.', ''), year: get('year') }
 }
+const jayapuraDayIndex = (ms: number) => {
+  const iso = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Asia/Jayapura' }).format(new Date(ms))
+  const [y, m, d] = iso.split('-').map(Number)
+  return Math.floor(Date.UTC(y, (m || 1) - 1, d || 1) / 86400_000)
+}
 const rupiah = (n: number) => 'Rp' + new Intl.NumberFormat('id-ID').format(n)
 const initials = (t: string) =>
   t.split(/\s+/).filter((w) => /^[A-Za-zÀ-ÿ0-9]/.test(w)).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || 'L'
 
-/** Where a contact value leads, or '' when it is plain text. The same rules as the lembaga page. */
+/** Where a contact value leads, or '' when it is plain text. */
 export function contactHref(v: string) {
   if (/^https:\/\/[^\s"'<>]+$/.test(v)) return v
   if (/^[^@\s"'<>]+@[^@\s"'<>]+\.[a-z]{2,}$/i.test(v)) return 'mailto:' + v
@@ -40,158 +58,270 @@ export function contactHref(v: string) {
 }
 const domain = (u: string) => u.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '')
 
-const icons = {
-  arrow: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>',
-  phone: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>',
-  mail: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>',
-  chat: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/></svg>',
-  pin: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-5.5 10.2-7.4 11.8a1 1 0 0 1-1.2 0C9.5 20.2 4 15 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>',
-  globe: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"/></svg>',
-  people: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>',
-  book: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2zM22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>',
-  bag: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"/></svg>',
+const ARROW = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>'
+
+type Ctx = {
+  page: SitusPage
+  snap: Snapshot
+  o: RenderOptions
+  lembagaHref: string
+  template: ActiveTemplateId
+  wilayah: ReturnType<typeof resolveWilayah>
+  now: number
 }
 
-type Ctx = { page: SitusPage; snap: Snapshot; o: RenderOptions; lembagaHref: string; editorial: boolean }
 const etnos = (c: Ctx, path: string) => c.o.origin + path
 const img = (p: Picture, cls: string, eager = false) =>
   `<img class="${cls}" src="/v1/media/${esc(p.id)}" alt="${esc(p.alt)}" width="${p.width}" height="${p.height}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`
 const logo = (c: Ctx, cls: string) =>
   c.snap.lembaga.logo
-    ? `<img class="${cls}" src="/v1/groups/${esc(c.snap.lembaga.id)}/logo" alt="" width="64" height="64">`
-    : `<span class="${cls} mono" aria-hidden="true">${esc(initials(c.snap.lembaga.title))}</span>`
+    ? `<img class="${cls}" src="/v1/groups/${esc(c.snap.lembaga.id)}/logo" alt="" width="28" height="28">`
+    : `<span class="mono-logo" aria-hidden="true">${esc(initials(c.snap.lembaga.title))}</span>`
 const paragraphs = (t: string) =>
   t.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean).map((p, i) => `<p${i === 0 ? ' class="lead"' : ''}>${esc(p).replace(/\n/g, '<br>')}</p>`).join('')
-const heading = (c: Ctx, b: SitusBlock) => `<h2 class="block-title">${esc(b.title?.trim() || BLOCK_LABELS[b.type])}</h2>`
-
-/** Quick ways to reach the lembaga: the first phone, email and WhatsApp it gives. */
-function quick(c: Ctx) {
-  const l = c.snap.lembaga,
-    out: string[] = []
-  const phone = l.contacts.find((x) => contactHref(x.value).startsWith('tel:')),
-    mail = l.contacts.find((x) => contactHref(x.value).startsWith('mailto:'))
+const heading = (b: SitusBlock) => `<h2 class="h2">${esc(b.title?.trim() || BLOCK_LABELS[b.type])}</h2>`
+const kindPlace = (c: Ctx) => {
+  const l = c.snap.lembaga
+  const kind = l.jenis ?? (l.kind === 'institution' ? 'Lembaga' : 'Kelompok')
+  const parts = [kind, ...l.places.slice(0, 1).map((p) => p.title)]
+  if ((c.template === 'tanah' || c.template === 'pesisir') && c.wilayah) {
+    parts.push(c.wilayah.wilayahNames.join(' / '))
+  }
+  return parts.join(' · ')
+}
+const primaryCta = (c: Ctx, cls = 'btn') => {
+  const l = c.snap.lembaga
   const wa = l.whatsapp || c.snap.kios?.whatsapp || ''
-  if (wa) out.push(`<a class="pill solid" href="https://wa.me/${esc(wa)}" rel="noreferrer">${icons.chat}WhatsApp</a>`)
-  if (phone) out.push(`<a class="pill" href="${esc(contactHref(phone.value))}">${icons.phone}Telepon</a>`)
-  if (mail) out.push(`<a class="pill" href="${esc(contactHref(mail.value))}">${icons.mail}Surel</a>`)
-  if (l.website) out.push(`<a class="pill" href="${esc(l.website)}" rel="noreferrer">${icons.globe}${esc(domain(l.website))}</a>`)
-  return out.length ? `<div class="quick">${out.join('')}</div>` : ''
+  if (wa && (c.template === 'sampul' || c.template === 'poster')) {
+    return `<a class="${cls}" href="https://wa.me/${esc(wa)}" rel="noreferrer">WhatsApp</a>`
+  }
+  if (c.template === 'bahasa' && (c.snap.books?.length || c.snap.pages.length || c.snap.entry)) {
+    return `<a class="${cls}" href="#publikasi">Kamus komunitas ${ARROW}</a>`
+  }
+  if (c.template === 'tanah' || c.template === 'pesisir') {
+    return `<a class="${cls}" href="#kontak">Hubungi sekretariat</a>`
+  }
+  return `<a class="${cls}" href="#kontak">Kontak</a>`
 }
 
-/** Each block returns '' when it has nothing to show, and then it and its navigation link are left out. */
+function fitSpans(lines: string[]) {
+  return lines.map((l) => `<span>${esc(l)}</span>`).join('')
+}
+
+function renderHero(c: Ctx, b: Extract<SitusBlock, { type: 'hero' }>): string {
+  const l = c.snap.lembaga
+  const title = b.title?.trim() || l.title
+  const cover = (b.image ?? 'cover') === 'cover' ? l.cover : null
+  const placeSlugs = l.places.map((p) => p.slug)
+  const kindLabel = l.jenis ?? (l.kind === 'institution' ? 'Lembaga' : 'Kelompok')
+  const placeLabel = l.places[0]?.title ?? ''
+
+  if (c.template === 'sampul' && cover) {
+    const words = title.split(/\s+/).filter(Boolean)
+    const a = words.slice(0, 1).join(' ')
+    const rest = words.slice(1).join(' ')
+    const longest = rest.length > a.length ? rest : a
+    const f = fitName(longest, 'schibsted', { track: -0.05, maxLines: 1, cap: 150, fill: 100 })
+    const inner = rest
+      ? `<span>${esc(a)}</span>${img(cover, 'strip', true)}<span>${esc(rest)}</span>`
+      : `<span>${esc(a)}</span>${img(cover, 'strip', true)}`
+    return `<section class="hero"><div class="wrap"><h1 class="fit ${f.className}">${inner}</h1><div class="sub"><p>${esc(kindPlace(c))}</p>${primaryCta(c)}</div></div></section>`
+  }
+
+  if (c.template === 'poster' || c.template === 'sampul') {
+    const f = fitName(title, 'bigshoulders', { upper: true, maxLines: 3, cap: 230, minPhone: 54 })
+    return `<section class="hero on-field"><div class="wrap"><h1 class="fit ${f.className}">${fitSpans(f.lines)}</h1><div class="row"><span>${esc(kindLabel)}</span><span>${esc(placeLabel)}</span></div>${primaryCta(c, 'btn btn-start')}</div></section>`
+  }
+
+  if (c.template === 'tanah') {
+    const f = fitName(title, 'newsreader', { track: -0.025, maxLines: 3, cap: 128 })
+    const svg = heroMapSvg(placeSlugs)
+    return `<section class="hero on-field">${svg}<div class="wrap"><h1 class="fit ${f.className}">${fitSpans(f.lines)}</h1><p class="kind">${esc(kindPlace(c))}</p>${primaryCta(c)}</div></section>`
+  }
+
+  if (c.template === 'pesisir') {
+    const f = fitName(title, 'schibsted', { track: -0.045, maxLines: 3, cap: 116, fill: 92 })
+    const svg = ringMapSvg(placeSlugs)
+    return `<section class="hero">${svg}<div class="wrap"><h1 class="fit ${f.className}">${fitSpans(f.lines)}</h1><p class="kind">${esc(kindPlace(c))}</p>${primaryCta(c, 'btn btn-start')}</div></section>`
+  }
+
+  if (c.template === 'kampus') {
+    const short = c.page.config.shortName?.trim() || title.split(/\s+/)[0] || title
+    const f = fitName(short, 'schibsted', { track: -0.06, maxLines: 1, cap: 420 })
+    return `<section class="hero on-field"><div class="wrap"><span class="kind">${esc(kindPlace(c))}</span><div><h1 class="fit ${f.className}" aria-label="${esc(title)}"><span aria-hidden="true">${esc(f.lines[0])}</span></h1><p class="full">${esc(title)}</p>${primaryCta(c, 'btn btn-gap')}</div></div></section>`
+  }
+
+  if (c.template === 'gereja') {
+    const f = fitName(title, 'cormorant', { track: -0.01, maxLines: 3, cap: 96, fill: 90 })
+    const archContent = cover ? img(cover, '', true) : ''
+    return `<section class="hero"><div class="wrap"><div class="arch" aria-hidden="true">${archContent}</div><h1 class="fit ${f.className}">${fitSpans(f.lines)}</h1><p class="kind">${esc(kindPlace(c))}</p>${primaryCta(c)}</div></section>`
+  }
+
+  // bahasa
+  const heroWords = c.snap.kamusHero?.words ?? []
+  if (heroWords.length) {
+    const pick = heroWords[Math.abs(jayapuraDayIndex(c.now)) % heroWords.length]
+    const alpha = (c.snap.kamusHero?.alphabet ?? []).slice(0, 32).join(' ')
+    return `<section class="hero"><div class="wrap"><div class="spec"><span class="w">${esc(pick.lemma)}</span><span class="m">Kata hari ini dari Kamus komunitas. Artinya: ${esc(pick.gloss)}.</span>${alpha ? `<span class="abc">${esc(alpha)}</span>` : ''}</div><h1>${esc(title)}</h1><p class="kind">${esc(kindPlace(c))}</p>${primaryCta(c)}</div></section>`
+  }
+  const f = fitName(title, 'literata', { track: -0.02, maxLines: 3, cap: 116 })
+  return `<section class="hero"><div class="wrap"><h1 class="fit ${f.className}">${fitSpans(f.lines)}</h1><p class="kind">${esc(kindPlace(c))}</p>${primaryCta(c)}</div></section>`
+}
+
 const blocks: Record<SitusBlock['type'], (c: Ctx, b: SitusBlock) => string> = {
   hero(c, b) {
-    const l = c.snap.lembaga,
-      h = b as Extract<SitusBlock, { type: 'hero' }>
-    const title = h.title?.trim() || l.title,
-      text = (h.text ?? '').trim() || l.description
-    const cover = (h.image ?? 'cover') === 'cover' ? l.cover : null
-    const kind = [l.jenis ?? (l.kind === 'institution' ? 'Lembaga' : 'Kelompok'), ...l.places.slice(0, 2).map((p) => p.title)].join(' · ')
-    if (c.editorial && cover)
-      return `<section class="hero has-cover"><figure class="hero-media">${img(cover, 'hero-img', true)}<div class="hero-over wrap"><h1>${esc(title)}</h1>${text ? `<p class="hero-text">${esc(text)}</p>` : ''}</div></figure>
-        <div class="hero-foot wrap"><p class="hero-kind">${esc(kind)}</p>${quick(c)}</div></section>`
-    if (c.editorial)
-      return `<section class="hero no-cover"><div class="wrap hero-copy">${(h.image ?? 'cover') === 'none' ? '' : logo(c, 'hero-logo')}<h1>${esc(title)}</h1>${text ? `<p class="hero-text">${esc(text)}</p>` : ''}<p class="hero-kind">${esc(kind)}</p>${quick(c)}</div></section>`
-    return `<section class="hero band"><div class="wrap hero-grid"><div class="hero-id">${(h.image ?? 'cover') === 'none' ? '' : logo(c, 'hero-logo')}<div><h1>${esc(title)}</h1><p class="hero-kind">${esc(kind)}</p></div></div>
-      ${text ? `<p class="hero-text">${esc(text)}</p>` : ''}${quick(c)}</div>${cover ? `<figure class="hero-strip wrap">${img(cover, 'hero-img', true)}</figure>` : ''}</section>`
+    return renderHero(c, b as Extract<SitusBlock, { type: 'hero' }>)
+  },
+  wilayah(c, b) {
+    if (!c.wilayah) return ''
+    const svg = locatorSvg(c.snap.lembaga.places.map((p) => p.slug))
+    if (!svg) return ''
+    const wTitle = c.wilayah.wilayahNames.join(' dan ')
+    const sub = c.wilayah.regencyTitle ?? ''
+    const contestedNote = c.wilayah.contested
+      ? ' Kabupaten ini berada di pertemuan dua wilayah acuan pemerintah.'
+      : ''
+    return `${heading(b)}<div class="wil"><div><p class="wname">${esc(wTitle)}</p>${sub ? `<p class="mt-16 fw-600">${esc(sub)}</p>` : ''}<p class="note mt-12">${esc(WILAYAH_CAVEAT + contestedNote)}</p></div>${svg}</div>`
   },
   tentang(c, b) {
     const l = c.snap.lembaga
-    if (!l.about.trim() && !l.places.length && !l.languages.length) return ''
+    const hasFacts = Boolean(l.jenis || l.places.length || l.languages.length || c.wilayah || l.recognition?.length)
+    if (!l.about.trim() && !hasFacts) return ''
+    const paras = l.about.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean)
+    const lead = paras[0] ? `<p class="lead">${esc(paras[0]).replace(/\n/g, '<br>')}</p>` : ''
+    const rest = paras.slice(1).map((p) => `<p>${esc(p).replace(/\n/g, '<br>')}</p>`).join('')
+    const cols = l.about.trim() ? `<div class="cols">${lead}${rest ? `<div class="prose">${rest}</div>` : '<div></div>'}</div>` : ''
+    const recog = (l.recognition ?? []).slice(0, 2).map((r) => {
+      const safe = contactHref(r.source)
+      return `<div><dt>Diakui oleh</dt><dd>${esc(r.by)}<span class="src">${safe ? `<a href="${esc(safe)}" rel="noreferrer">Sumber</a>` : esc(r.source)}</span></dd></div>`
+    }).join('')
     const facts = [
       l.jenis ? `<div><dt>Jenis</dt><dd>${esc(l.jenis)}</dd></div>` : '',
       l.places.length ? `<div><dt>Tempat</dt><dd>${l.places.map((p) => `<a href="${esc(etnos(c, '/wiki/' + encodeURIComponent(p.slug)))}">${esc(p.title)}</a>`).join(', ')}</dd></div>` : '',
+      c.wilayah ? `<div><dt>Wilayah adat</dt><dd>${esc(c.wilayah.wilayahNames.join(' / '))}</dd></div>` : '',
       l.languages.length ? `<div><dt>Bahasa</dt><dd>${l.languages.map((p) => `<a href="${esc(etnos(c, '/wiki/' + encodeURIComponent(p.slug)))}">${esc(p.title)}</a>`).join(', ')}</dd></div>` : '',
+      recog,
     ].join('')
-    return `${heading(c, b)}<div class="tentang">${l.about.trim() ? `<div class="prose">${paragraphs(l.about)}</div>` : ''}${facts ? `<dl class="facts">${facts}</dl>` : ''}</div>`
+    return `${heading(b)}<div class="tentang">${cols}${facts ? `<dl class="facts">${facts}</dl>` : ''}</div>`
+  },
+  acara(c, b) {
+    const events = c.snap.events ?? []
+    if (!events.length) return ''
+    const limit = (b as Extract<SitusBlock, { type: 'acara' }>).limit ?? 6
+    const rows = events.slice(0, limit).map((e) => {
+      const d = shortDate(e.startsAt)
+      return `<li><a href="${esc(etnos(c, '/square/' + encodeURIComponent(e.id)))}"><span class="d">${esc(d.day)}<small>${esc(d.month)} ${esc(d.year)}</small></span><span><strong>${esc(e.title)}</strong>${e.location ? `<span class="muted">${esc(e.location)}</span>` : ''}</span></a></li>`
+    })
+    return `${heading(b)}<ul class="acara">${rows.join('')}</ul>`
   },
   kegiatan(c, b) {
     if (!c.snap.posts.length) return ''
-    if (c.editorial) {
-      const cards = c.snap.posts.map((p) => `<li><a class="card${p.image ? '' : ' text-only'}" href="${esc(etnos(c, '/square/' + encodeURIComponent(p.id)))}">${p.image ? img(p.image, 'card-img') : ''}
-        <span class="card-body"><span class="meta"><time datetime="${new Date(p.created).toISOString().slice(0, 10)}">${esc(date(p.created))}</time> · ${esc(p.community.title)}</span><strong>${esc(p.title)}</strong>${p.excerpt ? `<span class="excerpt">${esc(p.excerpt)}</span>` : ''}</span></a></li>`)
-      return `${heading(c, b)}<ul class="cards">${cards.join('')}</ul><p class="more"><a href="${esc(c.lembagaHref)}">Kegiatan lain di etnos${icons.arrow}</a></p>`
-    }
-    const rows = c.snap.posts.map((p) => {
-      const d = shortDate(p.created)
-      return `<li><a class="post" href="${esc(etnos(c, '/square/' + encodeURIComponent(p.id)))}">
-        <time datetime="${new Date(p.created).toISOString().slice(0, 10)}"><span class="d">${esc(d.day)}</span><span class="m">${esc(d.month)} ${esc(d.year)}</span></time>
-        <span class="post-body"><strong>${esc(p.title)}</strong>${p.excerpt ? `<span class="excerpt">${esc(p.excerpt)}</span>` : ''}<span class="meta">${esc(p.community.title)}</span></span>
-        ${p.image ? img(p.image, 'thumb') : ''}</a></li>`
-    })
-    return `${heading(c, b)}<ol class="posts">${rows.join('')}</ol><p class="more"><a href="${esc(c.lembagaHref)}">Kegiatan lain di etnos${icons.arrow}</a></p>`
+    const useFeature = c.template === 'sampul' && !!c.snap.posts[0].image
+    const lead = useFeature ? c.snap.posts[0] : null
+    const rest = useFeature ? c.snap.posts.slice(1) : c.snap.posts
+    const featHtml = lead
+      ? `<a class="feature" href="${esc(etnos(c, '/square/' + encodeURIComponent(lead.id)))}">${img(lead.image!, '', false)}<span><strong>${esc(lead.title)}</strong><span class="meta muted block-meta">${esc(date(lead.created))} · ${esc(lead.community.title)}</span></span></a>`
+      : ''
+    const rows = rest.map((p) => `<li><a href="${esc(etnos(c, '/square/' + encodeURIComponent(p.id)))}"><span><strong>${esc(p.title)}</strong><span class="meta">${esc(date(p.created))} · ${esc(p.community.title)}</span></span>${p.image ? img(p.image, '') : ''}</a></li>`)
+    return `${heading(b)}${featHtml}${rows.length ? `<ol class="rows">${rows.join('')}</ol>` : ''}<p class="mt-12"><a class="link" href="${esc(c.lembagaHref)}">Kegiatan lain di etnos ${ARROW}</a></p>`
   },
   galeri(c, b) {
     if (!c.snap.gallery.length) return ''
-    return `${heading(c, b)}<ul class="gallery">${c.snap.gallery.map((p) => `<li>${img(p, 'g-img')}${p.alt ? `<span class="caption">${esc(p.alt)}</span>` : ''}</li>`).join('')}</ul>`
+    return `${heading(b)}<ul class="gal">${c.snap.gallery.map((p) => `<li>${img(p, '')}</li>`).join('')}</ul>`
   },
   publikasi(c, b) {
     const items = [
-      ...(c.snap.entry ? [{ href: '/wiki/' + encodeURIComponent(c.snap.entry.slug), title: c.snap.entry.title, note: 'Entri ensiklopedia yang dikelola lembaga ini' }] : []),
+      ...(c.snap.entry ? [{ href: '/wiki/' + encodeURIComponent(c.snap.entry.slug), title: c.snap.entry.title, note: 'Entri ensiklopedia etnos' }] : []),
       ...(c.snap.books ?? []).map((bk) => ({
         href: `/cetak/${bk.kind}/${encodeURIComponent(bk.communityId)}`,
         title: bk.title,
         note: bk.subtitle,
       })),
-      ...c.snap.pages.map((p) => ({ href: '/wiki/' + encodeURIComponent(p.id), title: p.title, note: 'Halaman ensiklopedia dari komunitas lembaga ini' })),
+      ...c.snap.pages.map((p) => ({ href: '/wiki/' + encodeURIComponent(p.id), title: p.title, note: 'Halaman ensiklopedia komunitas' })),
     ]
     if (!items.length) return ''
-    return `${heading(c, b)}<ul class="rows">${items.map((i) => `<li><a href="${esc(etnos(c, i.href))}">${icons.book}<span><strong>${esc(i.title)}</strong><span class="meta">${esc(i.note)}</span></span>${icons.arrow}</a></li>`).join('')}</ul>`
+    return `<div class="pubwrap">${heading(b)}<ul class="pub">${items.map((i) => `<li><a href="${esc(etnos(c, i.href))}"><strong>${esc(i.title)}</strong>${ARROW}<span class="k">${esc(i.note)}</span></a></li>`).join('')}</ul></div>`
   },
   komunitas(c, b) {
     if (!c.snap.communities.length) return ''
-    return `${heading(c, b)}<ul class="rows">${c.snap.communities.map((m) => `<li><a href="${esc(etnos(c, '/communities/' + encodeURIComponent(m.id)))}"><span class="mono small" aria-hidden="true">${esc(initials(m.title))}</span><span><strong>${esc(m.title)}</strong>${m.description ? `<span class="meta">${esc(m.description)}</span>` : ''}</span>${icons.arrow}</a></li>`).join('')}</ul><p class="note">${icons.people}Komunitas ini terbuka di etnos. Siapa saja bisa membaca, dan anggota bisa ikut menulis.</p>`
+    const names = c.snap.communities
+      .map((m) => `<a href="${esc(etnos(c, '/communities/' + encodeURIComponent(m.id)))}">${esc(m.title)}</a>`)
+      .join('<span class="sep">, </span>')
+    return `${heading(b)}<p class="names">${names}</p><p class="muted mt-18">Komunitas ini terbuka di etnos. Siapa saja bisa membaca, dan anggota bisa ikut menulis.</p>`
   },
   kios(c, b) {
     const k = c.snap.kios
     if (!k || !k.items.length) return ''
-    return `${heading(c, b)}<ul class="rows kios">${k.items.map((i) => `<li><a href="${esc(etnos(c, '/square/' + encodeURIComponent(i.id)))}"><span><strong>${esc(i.title)}</strong><span class="meta">${i.place ? esc(i.place) : 'Tanpa tempat'}</span></span><span class="price">${i.price === null ? 'Tanya harga' : esc(rupiah(i.price)) + (i.unit ? ` <span>per ${esc(i.unit)}</span>` : '')}</span></a></li>`).join('')}</ul>
-      <p class="note">${icons.bag}${k.whatsapp ? `Pesan lewat <a href="https://wa.me/${esc(k.whatsapp)}" rel="noreferrer">WhatsApp</a> atau Kirim pesan di etnos.` : 'Pesan lewat Kirim pesan di etnos.'} Pembayaran tidak lewat etnos.</p>`
+    const items = k.items.map(
+      (i) => `<li><a href="${esc(etnos(c, '/square/' + encodeURIComponent(i.id)))}"><strong>${esc(i.title)}</strong><span class="p">${i.price === null ? 'Tanya harga' : esc(rupiah(i.price)) + (i.unit ? ` per ${esc(i.unit)}` : '')}</span></a></li>`,
+    )
+    const contactNote = k.whatsapp
+      ? `Pesan lewat <a href="https://wa.me/${esc(k.whatsapp)}" rel="noreferrer">WhatsApp</a> atau Kirim pesan di etnos.`
+      : 'Pesan lewat Kirim pesan di etnos.'
+    return `${heading(b)}<ul class="menu">${items.join('')}</ul><p class="muted mt-12">${contactNote} Pembayaran tidak lewat etnos.</p>`
   },
   kontak(c, b) {
     const l = c.snap.lembaga
     if (!l.contacts.length && !l.website && !l.whatsapp) return ''
-    const row = (label: string, value: string, href: string) => `<div><dt>${esc(label)}</dt><dd>${href ? `<a href="${esc(href)}"${href.startsWith('https:') ? ' rel="noreferrer"' : ''}>${esc(value)}</a>` : esc(value)}</dd></div>`
-    const list = [
-      ...l.contacts.map((x: Contact) => row(x.label, x.value, contactHref(x.value))),
-      l.whatsapp ? row('WhatsApp', '+' + l.whatsapp, 'https://wa.me/' + l.whatsapp) : '',
-      l.website ? row('Situs web', domain(l.website), l.website) : '',
-    ].join('')
-    if (!c.editorial) {
-      const icon = (v: string, label: string) => (contactHref(v).startsWith('tel:') ? icons.phone : contactHref(v).startsWith('mailto:') ? icons.mail : contactHref(v).startsWith('https:') ? icons.globe : /alamat|kantor|sekretariat|lokasi/i.test(label) ? icons.pin : icons.book)
-      const card = (ic: string, label: string, value: string, href: string) => `<li>${ic}<span><span class="meta">${esc(label)}</span>${href ? `<a href="${esc(href)}"${href.startsWith('https:') ? ' rel="noreferrer"' : ''}>${esc(value)}</a>` : `<span>${esc(value)}</span>`}</span></li>`
-      const items = [
-        ...l.contacts.map((x: Contact) => card(icon(x.value, x.label), x.label, x.value, contactHref(x.value))),
-        l.whatsapp ? card(icons.chat, 'WhatsApp', '+' + l.whatsapp, 'https://wa.me/' + l.whatsapp) : '',
-        l.website ? card(icons.globe, 'Situs web', domain(l.website), l.website) : '',
-      ].join('')
-      return `${heading(c, b)}<ul class="contact-cards">${items}</ul>`
+    const phone = l.contacts.find((x: Contact) => contactHref(x.value).startsWith('tel:'))
+    const mainLabel = l.whatsapp ? '+' + l.whatsapp : phone?.value || l.website.replace(/^https:\/\/(www\.)?/, '') || l.contacts[0]?.value || ''
+    const mainHref = l.whatsapp ? 'https://wa.me/' + l.whatsapp : phone ? contactHref(phone.value) : l.website || contactHref(l.contacts[0]?.value ?? '')
+    const rest: string[] = []
+    for (const x of l.contacts) {
+      if (phone && x === phone && !l.whatsapp) continue
+      const href = contactHref(x.value)
+      rest.push(`<div><dt>${esc(x.label)}</dt><dd>${href ? `<a href="${esc(href)}"${href.startsWith('https:') ? ' rel="noreferrer"' : ''}>${esc(x.value)}</a>` : esc(x.value)}</dd></div>`)
     }
-    return `${heading(c, b)}<dl class="facts contact">${list}</dl>`
+    if (l.website && mainHref !== l.website) {
+      rest.push(`<div><dt>Situs web</dt><dd><a href="${esc(l.website)}" rel="noreferrer">${esc(domain(l.website))}</a></dd></div>`)
+    }
+    const bigHtml = mainHref
+      ? `<a class="big" href="${esc(mainHref)}"${mainHref.startsWith('https:') ? ' rel="noreferrer"' : ''}>${esc(mainLabel)}</a>`
+      : `<p class="big">${esc(mainLabel)}</p>`
+    return `${heading(b)}${bigHtml}${rest.length ? `<dl>${rest.join('')}</dl>` : ''}`
   },
 }
 
 export function renderSitus(page: SitusPage, o: RenderOptions) {
-  const snap = page.snapshot,
-    l = snap.lembaga,
-    config = page.config
-  const c: Ctx = { page, snap, o, lembagaHref: o.origin + '/groups/' + encodeURIComponent(l.id), editorial: config.template === 'editorial' }
+  const snap = page.snapshot
+  const l = snap.lembaga
+  const config = page.config
+  const now = o.now ?? Date.now()
+  const wilayah = resolveWilayah(l.places.map((p) => p.slug))
+  const template = resolveTemplateId(config.template, {
+    jenisSlug: l.jenisSlug,
+    hasCover: Boolean(l.cover),
+    wilayahSlugs: wilayah?.wilayahSlugs ?? [],
+  })
+  const meta = templateMeta(template)
+  const displayFont = DISPLAY_FONT_META[meta.displayFont]
+  const c: Ctx = { page, snap, o, lembagaHref: o.origin + '/groups/' + encodeURIComponent(l.id), template, wilayah, now }
+
   const rendered = config.blocks.map((b) => ({ b, html: blocks[b.type](c, b) })).filter((x) => x.html)
   const shown = new Set(rendered.map((x) => x.b.id))
-  const nav = (config.navigation ?? []).filter((n) => shown.has(n.block) && rendered.find((x) => x.b.id === n.block)?.b.type !== 'hero')
-  const content = rendered.filter((x) => x.b.type !== 'hero').length
-  if (content < 2)
-    rendered.push({
-      b: { id: 'etnos', type: 'kontak' },
-      html: `<div class="sparse"><h2 class="block-title">${content ? 'Lebih banyak di ' + esc(o.siteName) : esc(l.title) + ' di ' + esc(o.siteName)}</h2><p>Kegiatan, komunitas dan kabar terbaru ${esc(l.title)} ada di halaman lembaga di ${esc(o.siteName)}. Siapa saja bisa membacanya tanpa akun.</p><a class="pill solid" href="${esc(c.lembagaHref)}">Buka halaman lembaga${icons.arrow}</a></div>`,
-    })
+  const nav = (config.navigation ?? [])
+    .filter((n) => shown.has(n.block) && rendered.find((x) => x.b.id === n.block)?.b.type !== 'hero')
+    .slice(0, 4)
+
   const body = rendered
-    .map(({ b, html }) => (b.type === 'hero' ? html : `<section class="block b-${b.id === 'etnos' ? 'etnos' : b.type}" id="${esc(b.id)}"><div class="wrap">${html}</div></section>`))
+    .map(({ b, html }) => (b.type === 'hero' ? html : `<section class="blk b-${b.type}" id="${esc(b.id)}"><div class="wrap">${html}</div></section>`))
     .join('\n')
+
+  const lebih = `<section class="lebih"><div class="wrap"><div><h2>Lebih banyak di ${esc(o.siteName)}</h2><p class="mt-14">Kegiatan, komunitas dan kabar terbaru ${esc(l.title)} ada di halaman lembaga di ${esc(o.siteName)}. Siapa saja bisa membacanya tanpa akun.</p></div><a class="btn" href="${esc(c.lembagaHref)}">Buka halaman lembaga ${ARROW}</a></div></section>`
+  const footFit = fitName(l.title, meta.displayFont, {
+    track: template === 'poster' ? 0 : -0.025,
+    upper: template === 'poster',
+    maxLines: 2,
+    cap: 150,
+  })
+  const footNameHtml = `<p class="fn fit ${footFit.className}">${fitSpans(footFit.lines)}</p>`
+
   const description = (l.description || l.about).replace(/\s+/g, ' ').trim().slice(0, 200)
   const shareImage = l.cover ? o.origin + '/v1/media/' + l.cover.id : l.logo ? o.origin + '/v1/groups/' + l.id + '/logo' : ''
-  const classes = ['t-' + config.template, 'p-' + config.theme.primary, 'a-' + config.theme.accent, 'f-' + config.theme.fonts].join(' ')
+  const classes = ['t-' + template, 'c-' + config.theme.primary].join(' ')
   const hasHero = rendered.some((x) => x.b.type === 'hero')
+  const updatedText = page.published ? `Diperbarui ${esc(date(page.published))}. ` : ''
+
   return `<!doctype html>
 <html lang="id" class="${esc(classes)}">
 <head>
@@ -201,6 +331,8 @@ export function renderSitus(page: SitusPage, o: RenderOptions) {
 <title>${esc(l.title)}</title>
 ${description ? `<meta name="description" content="${esc(description)}">` : ''}
 <link rel="canonical" href="${esc(o.canonical)}">
+<link rel="preload" as="font" type="font/woff2" href="/fonts/situs/geist.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="/fonts/situs/${esc(displayFont.file)}" crossorigin>
 <meta property="og:type" content="website">
 <meta property="og:title" content="${esc(l.title)}">
 ${description ? `<meta property="og:description" content="${esc(description)}">` : ''}
@@ -211,19 +343,17 @@ ${shareImage ? `<meta property="og:image" content="${esc(shareImage)}">` : ''}
 ${page.draft ? '<meta name="robots" content="noindex, nofollow">' : ''}
 <link rel="stylesheet" href="${SITUS_STYLE_PATH}?v=${esc(o.styleVersion)}">
 </head>
-<body>
+<body class="${esc(classes)}">
 <a class="skip" href="#isi">Langsung ke isi</a>
-<div class="etnos-bar"><div class="wrap"><a href="${esc(c.lembagaHref)}">Bagian dari ${esc(o.siteName)}</a><a href="${esc(c.lembagaHref)}" class="etnos-bar-page">Halaman lembaga di ${esc(o.siteName)}${icons.arrow}</a></div></div>
+<div class="bar"><div class="wrap"><a href="${esc(c.lembagaHref)}">Bagian dari&nbsp;<b>${esc(o.siteName)}</b></a>${page.draft ? '<span class="uji">Pratinjau draf</span>' : ''}<a class="bar-right" href="${esc(c.lembagaHref)}">Halaman lembaga ${ARROW}</a></div></div>
 ${page.draft ? '<p class="draft-note" role="status"><span class="wrap">Pratinjau draf. Halaman ini belum diterbitkan dan hanya terlihat oleh pengelola lembaga.</span></p>' : ''}
-<header class="site-head"><div class="wrap head-row"><a class="brand" href="#isi">${logo(c, 'brand-logo')}<span>${esc(l.title)}</span></a>${nav.length ? `<nav aria-label="Bagian situs"><ul>${nav.map((n) => `<li><a href="#${esc(n.block)}">${esc(n.label)}</a></li>`).join('')}</ul></nav>` : ''}</div></header>
+<header class="head"><div class="wrap"><a class="nm" href="#isi">${logo(c, 'brand-logo')}<span>${esc(l.title)}</span></a>${nav.length ? `<nav aria-label="Bagian situs">${nav.map((n) => `<a href="#${esc(n.block)}">${esc(n.label)}</a>`).join('')}</nav>` : ''}</div></header>
 <main id="isi">
 ${hasHero ? '' : `<div class="wrap plain-title"><h1>${esc(l.title)}</h1></div>`}
 ${body}
+${lebih}
 </main>
-<footer class="site-foot"><div class="wrap foot-grid">
-<div><p class="foot-name">${esc(l.title)}</p>${page.published ? `<p class="meta">Diperbarui ${esc(date(page.published))}</p>` : ''}</div>
-<p class="meta">Isi situs ini diambil dari data publik ${esc(l.title)} di ${esc(o.siteName)}. <a href="${esc(c.lembagaHref)}">Bagian dari ${esc(o.siteName)}</a></p>
-</div></footer>
+<footer class="foot"><div class="wrap">${footNameHtml}<p>${updatedText}Isi situs ini diambil dari data publik ${esc(l.title)} di ${esc(o.siteName)}. <a href="${esc(c.lembagaHref)}">Bagian dari ${esc(o.siteName)}</a></p></div></footer>
 </body>
 </html>
 `
