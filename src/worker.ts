@@ -461,9 +461,9 @@ export class StrataNode extends DurableObject<Cloudflare.Env> {
     try{
       if(!this.nodeCore)return {ok:false as const,status:503,error:'Node unavailable'}
       const actorId=this.authFromMeta(meta)
+      const prepared=new Saluran(this.nodeCore,{origin:this.nodeCore.base}).preparePlantId(actorId,communityId,input)
       const key=await this.serviceKey('plantnet')
       if(!key)return {ok:false as const,status:503,error:'Kunci API Pl@ntNet belum diatur di Studio'}
-      const prepared=new Saluran(this.nodeCore,{origin:this.nodeCore.base}).preparePlantId(actorId,communityId,input)
       let bin='';for(let i=0;i<prepared.bytes.length;i+=0x8000)bin+=String.fromCharCode(...prepared.bytes.subarray(i,i+0x8000))
       return {ok:true as const,prepared:{mediaId:prepared.mediaId,postId:prepared.postId,organ:prepared.organ},bytesB64:btoa(bin),key}
     }catch(e){return {ok:false as const,status:e instanceof Fault?e.status:500,error:e instanceof Fault?e.message:'Plant ID prepare failed'}}
