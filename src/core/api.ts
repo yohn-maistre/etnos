@@ -38,6 +38,7 @@ import { Voice, type VoiceBucket } from '../posts/voice.ts'
 import { AtSpaces } from '../community/spaces.ts'
 import { Captures3d } from '../knowledge/captures.ts'
 import { Saluran } from '../knowledge/saluran.ts'
+import { PrereqDag } from '../knowledge/prereqs.ts'
 import type { CfSaasClient } from '../situs/situs-domains.ts'
 import { PetaKata, seedSource } from '../kamus/peta-kata.ts'
 import { withSuku } from '../knowledge/suku.ts'
@@ -109,6 +110,7 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
   const media=new Media(store),voice=new Voice(store,options.voiceBucket),spaces=new AtSpaces(store)
   const captures=new Captures3d(store,{bucket:options.voiceBucket,workerUrl:options.splatWorkerUrl,workerSecret:options.splatSecret})
   const saluran=new Saluran(store,{plantNetKey:options.plantNetKey,fetcher:options.saluranFetcher??options.researchFetcher,origin:store.base})
+  const prereqs=new PrereqDag(store)
   const petaKata=new PetaKata(store,kamusLexicon())
   const semanticMap=new SemanticMap(store,kamusLexicon(),options.embedTexts)
   const topicClassifier=new TopicClassifier(store,options.embedTexts)
@@ -206,6 +208,7 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
         else if(parts.length===5&&parts[1]==='peta-kata'&&parts[2]==='bahasa'&&parts[4]==='sumber'){const r=seedSource(kamusLexicon(),decodeURIComponent(parts[3]),{q:url.searchParams.get('q')??undefined,offset:Number(url.searchParams.get('offset')??0),limit:Number(url.searchParams.get('limit')??50)});if(!r)throw new Fault(404,'Not found');result=r}
         else if(parts.length===4&&parts[1]==='peta-kata'&&parts[2]==='bahasa'){const r=petaKata.languageWords(decodeURIComponent(parts[3]));if(!r)throw new Fault(404,'Not found');result=r}
         else if(parts.length===4&&parts[1]==='communities'&&parts[3]==='saluran')result=saluran.settings(actor?.id,parts[2])
+        else if(parts.length===4&&parts[1]==='communities'&&parts[3]==='prereqs')result=prereqs.list(actor?.id,parts[2])
         else if(parts.length===4&&parts[1]==='communities'&&parts[3]==='kurasi')result={annotations:saluran.listAnnotations(actor?.id,parts[2])}
         else if(path==='/v1/kurasi/annotations.jsonld')return new Response(JSON.stringify(saluran.exportJsonLd(url.searchParams.get('target')??undefined)),{status:200,headers:{'content-type':'application/ld+json; charset=utf-8','cache-control':'public, max-age=60','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}})
         else if (path === '/health') result = { status:'ok', version:'0.1.0-alpha.0', auth:options.authMode==='atproto'?'atproto-oauth':'local-provisioned-credentials', enrollment:options.authMode==='atproto'?(options.enrollmentMode??'invite'):null, atproto:'draft-schema-and-sandbox-adapter', liveFederation:false, runtime:options.runtime ?? 'node', custodyFixture:options.custodyFixture === true }
@@ -443,6 +446,8 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
       else if(parts.length===4&&parts[1]==='viewer'&&parts[3]==='pins')result=captures.addPin(caller,decodeURIComponent(parts[2]),{x:b.x,y:b.y,z:b.z,label:b.label,note:b.note,kamusWord:b.kamusWord,voiceClipId:b.voiceClipId,communityId:b.communityId})
       else if(parts.length===5&&parts[1]==='viewer'&&parts[2]==='pins'&&parts[4]==='delete')result=captures.deletePin(caller,parts[3])
       else if(parts.length===4&&parts[1]==='communities'&&parts[3]==='saluran')result=saluran.setSettings(caller,parts[2],b)
+      else if(parts.length===4&&parts[1]==='communities'&&parts[3]==='prereqs')result=prereqs.add(caller,parts[2],b)
+      else if(parts.length===4&&parts[1]==='prereqs'&&parts[3]==='delete')result=prereqs.remove(caller,parts[2])
       else if(parts.length===5&&parts[1]==='communities'&&parts[3]==='saluran'&&parts[4]==='usulan')result=saluran.proposeUsulan(caller,parts[2],{jenis:string(b.jenis) as 'kata'|'tentang'|'entri-baru'|'nilai',subject:string(b.subject),statement:string(b.statement),source:string(b.source),postId:typeof b.postId==='string'?b.postId:undefined})
       else if(parts.length===5&&parts[1]==='communities'&&parts[3]==='saluran'&&parts[4]==='plant-id')result=await saluran.identifyPlant(caller,parts[2],b)
       else if(path==='/v1/saluran/iiif-inspect')result=await saluran.inspectIiif(caller,b.manifestUrl)

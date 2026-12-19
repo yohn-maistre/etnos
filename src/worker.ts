@@ -22,6 +22,7 @@ import {Events} from './events/events.ts'
 import {vapidKeys} from './accounts/web-push.ts'
 import {BACKUP_EVERY_MS,BACKUP_KEEP_DAYS,backupFileName,backupId,backupKey,backupRows,decodeBackup,encodeBackup,exportNode,importNode,nodeIsEmpty,moveTokenMatches} from './ops/node-backup.ts'
 import {cloudflareSaas} from './situs/situs-domains.ts'
+import {DomainEvents,type DomainEventVisibility} from './core/domain-events.ts'
 
 /** Settings by their ETNOS_ names (env.ts), plus the optional ones the generated Env type does not list. */
 type Settings=EtnosEnv<Cloudflare.Env>&{ETNOS_VAPID_PUBLIC_KEY?:string;ETNOS_VAPID_PRIVATE_KEY?:string;ETNOS_VAPID_SUBJECT?:string;ETNOS_ACCOUNT_HOST?:string;ETNOS_RESIDENT_DAILY_CALLS?:string;ETNOS_MODEL_KEY?:string;ETNOS_GIF_KEY?:string;ETNOS_RESTORE_TOKEN?:string;ETNOS_MOVE_TOKEN_SHA256?:string;ETNOS_CF_ZONE_ID?:string;ETNOS_CF_CUSTOM_HOSTNAMES_TOKEN?:string;ETNOS_SITUS_CNAME_TARGET?:string;NODE_BACKUPS?:R2Bucket}
@@ -314,6 +315,18 @@ export class StrataNode extends DurableObject<Cloudflare.Env> {
     const pushResponse=await this.push?.route(request,url,r=>this.principalOf(r),r=>this.writeGuard(r))
     if(pushResponse)return pushResponse
     if(url.pathname==='/v1/ops/usage'&&request.method==='GET')return this.operatorOf(request)?json(200,{...this.meter.report(),models:modelRoute((await this.modelState()).env)}):json(404,{error:'Not found'})
+    if(url.pathname==='/v1/ops/events'&&request.method==='GET'){
+      if(!this.operatorOf(request)||!this.nodeCore)return json(404,{error:'Not found'})
+      const vis=url.searchParams.get('visibility')
+      const events=new DomainEvents(this.nodeCore).list({
+        afterSeq:url.searchParams.has('afterSeq')?Number(url.searchParams.get('afterSeq')):0,
+        limit:url.searchParams.has('limit')?Number(url.searchParams.get('limit')):50,
+        entityKind:url.searchParams.get('entityKind')??undefined,
+        communityId:url.searchParams.get('communityId')??undefined,
+        visibility:vis==='public'||vis==='private'||vis==='node'?vis as DomainEventVisibility:undefined,
+      })
+      return json(200,events)
+    }
     // The operator picks the keyed provider's model from its own list. Stored in this node's storage, not in a deploy.
     if(url.pathname==='/v1/ops/models'&&request.method==='GET'){
       if(!this.operatorOf(request))return json(404,{error:'Not found'})

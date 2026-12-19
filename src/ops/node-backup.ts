@@ -96,11 +96,12 @@ export function importNode(store:Store,backup:NodeBackup){
     // Sign-in state goes too: the restored people sign in again on this deployment.
     for(const name of local)store.run('DELETE FROM '+quote(name))
     let rows=0
-    // Daily counts (metric_days) are kept by triggers on the tables above them, which fire again while rows go back.
-    // They are cleared and restored last, so the counts are the backup's own.
-    const order=Object.entries(backup.tables).sort(([a],[b])=>Number(a==='metric_days')-Number(b==='metric_days'))
+    // Daily counts (metric_days) and CDC rows (domain_events) are kept by triggers on the tables above them, which
+    // fire again while rows go back. Clear and restore both last so the backup's own rows survive without duplicates.
+    const DERIVED=new Set(['metric_days','domain_events'])
+    const order=Object.entries(backup.tables).sort(([a],[b])=>Number(DERIVED.has(a))-Number(DERIVED.has(b)))
     for(const [name,table] of order){
-      if(name==='metric_days')store.run('DELETE FROM metric_days')
+      if(DERIVED.has(name))store.run('DELETE FROM '+quote(name))
       if(!table.rows.length)continue
       const sql='INSERT INTO '+quote(name)+'('+table.columns.map(quote).join(',')+') VALUES('+table.columns.map(()=>'?').join(',')+')'
       for(const row of table.rows){

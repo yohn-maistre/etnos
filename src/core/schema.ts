@@ -915,7 +915,188 @@ CREATE INDEX IF NOT EXISTS problem_reports_state ON problem_reports(state, creat
 ALTER TABLE enrollment_invitations ADD COLUMN label TEXT;
 CREATE INDEX IF NOT EXISTS enrollment_invitations_issuer ON enrollment_invitations(issuer_id, created);
 CREATE INDEX IF NOT EXISTS invite_requests_claim ON invite_requests(claim_hash);
-`]
+`, `
+-- Append-only structural CDC log (domain_events), curriculum DAG edges (prereq_edges),
+-- nightly public community memory (aksara_memory), and alpha safety tables (actor_mutes, community_quarantine).
+CREATE TABLE IF NOT EXISTS domain_events(
+ seq INTEGER PRIMARY KEY AUTOINCREMENT,
+ entity_kind TEXT NOT NULL,
+ entity_id TEXT NOT NULL,
+ action TEXT NOT NULL,
+ community_id TEXT,
+ visibility TEXT NOT NULL CHECK(visibility IN ('public','private','node')),
+ actor_id TEXT,
+ payload TEXT NOT NULL DEFAULT '{}',
+ created INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS domain_events_kind_seq ON domain_events(entity_kind, seq);
+CREATE INDEX IF NOT EXISTS domain_events_vis_seq ON domain_events(visibility, seq);
+CREATE INDEX IF NOT EXISTS domain_events_comm_seq ON domain_events(community_id, seq);
+
+CREATE TRIGGER IF NOT EXISTS cdc_post_insert AFTER INSERT ON posts BEGIN
+ INSERT INTO domain_events(entity_kind,entity_id,action,community_id,visibility,actor_id,payload,created)
+ SELECT 'post',NEW.id,'post.created',NEW.community_id,
+  CASE WHEN c.visibility='public' THEN 'public' ELSE 'private' END,
+  NEW.author_id,
+  json_object('isReply',CASE WHEN NEW.parent_id IS NOT NULL THEN 1 ELSE 0 END),
+  NEW.created
+ FROM communities c WHERE c.id=NEW.community_id;
+END;
+CREATE TRIGGER IF NOT EXISTS cdc_post_hidden AFTER UPDATE OF hidden ON posts WHEN NEW.hidden=1 AND OLD.hidden=0 BEGIN
+ INSERT INTO domain_events(entity_kind,entity_id,action,community_id,visibility,actor_id,payload,created)
+ SELECT 'post',NEW.id,'post.hidden',NEW.community_id,
+  CASE WHEN c.visibility='public' THEN 'public' ELSE 'private' END,
+  NEW.author_id,'{}',COALESCE(NEW.updated,NEW.created)
+ FROM communities c WHERE c.id=NEW.community_id;
+END;
+CREATE TRIGGER IF NOT EXISTS cdc_post_deleted AFTER UPDATE OF deleted ON posts WHEN NEW.deleted=1 AND OLD.deleted=0 BEGIN
+ INSERT INTO domain_events(entity_kind,entity_id,action,community_id,visibility,actor_id,payload,created)
+ SELECT 'post',NEW.id,'post.deleted',NEW.community_id,
+  CASE WHEN c.visibility='public' THEN 'public' ELSE 'private' END,
+  NEW.author_id,'{}',COALESCE(NEW.updated,NEW.created)
+ FROM communities c WHERE c.id=NEW.community_id;
+END;
+
+CREATE TRIGGER IF NOT EXISTS cdc_wiki_revision AFTER INSERT ON wiki_revisions BEGIN
+ INSERT INTO domain_events(entity_kind,entity_id,action,community_id,visibility,actor_id,payload,created)
+ SELECT 'wiki',NEW.page_id,'wiki.revision',wp.community_id,
+  CASE WHEN c.visibility='public' THEN 'public' ELSE 'private' END,
+  NEW.author_id,
+  json_object('revisionId',NEW.id),
+  NEW.created
+ FROM wiki_pages wp JOIN communities c ON c.id=wp.community_id WHERE wp.id=NEW.page_id;
+END;
+
+CREATE TRIGGER IF NOT EXISTS cdc_claim_insert AFTER INSERT ON claims BEGIN
+ INSERT INTO domain_events(entity_kind,entity_id,action,community_id,visibility,actor_id,payload,created)
+ SELECT 'periksa',NEW.id,'periksa.proposed',NEW.community_id,
+  CASE WHEN c.visibility='public' THEN 'public' ELSE 'private' END,
+  NEW.proposer_id,
+  json_object('kind',NEW.kind,'state',NEW.state),
+  NEW.created
+ FROM communities c WHERE c.id=NEW.community_id;
+END;
+CREATE TRIGGER IF NOT EXISTS cdc_claim_state AFTER UPDATE OF state ON claims WHEN NEW.state<>OLD.state BEGIN
+ INSERT INTO domain_events(entity_kind,entity_id,action,community_id,visibility,actor_id,payload,created)
+ SELECT 'periksa',NEW.id,'periksa.decided',NEW.community_id,
+  CASE WHEN c.visibility='public' THEN 'public' ELSE 'private' END,
+  NEW.proposer_id,
+  json_object('from',OLD.state,'to',NEW.state),
+  COALESCE(NEW.settled,NEW.created)
+ FROM communities c WHERE c.id=NEW.community_id;
+END;
+
+CREATE TRIGGER IF NOT EXISTS cdc_kamus_insert AFTER INSERT ON kamus_entries BEGIN
+ INSERT INTO domain_events(entity_kind,entity_id,action,community_id,visibility,actor_id,payload,created)
+ SELECT 'kamus',NEW.id,'kamus.entry',NEW.community_id,
+  CASE WHEN NEW.sensitive=1 OR c.visibility<>'public' THEN 'private' ELSE 'public' END,
+  NULL,
+  json_object('state',NEW.state,'sensitive',NEW.sensitive),
+  NEW.created
+ FROM communities c WHERE c.id=NEW.community_id;
+END;
+CREATE TRIGGER IF NOT EXISTS cdc_kamus_state AFTER UPDATE OF state ON kamus_entries WHEN NEW.state<>OLD.state BEGIN
+ INSERT INTO domain_events(entity_kind,entity_id,action,community_id,visibility,actor_id,payload,created)
+ SELECT 'kamus',NEW.id,'kamus.updated',NEW.community_id,
+  CASE WHEN NEW.sensitive=1 OR c.visibility<>'public' THEN 'private' ELSE 'public' END,
+  NULL,
+  json_object('from',OLD.state,'to',NEW.state,'sensitive',NEW.sensitive),
+  NEW.updated
+ FROM communities c WHERE c.id=NEW.community_id;
+END;
+
+CREATE TRIGGER IF NOT EXISTS cdc_silsilah_insert AFTER INSERT ON silsilah_claims BEGIN
+ INSERT INTO domain_events(entity_kind,entity_id,action,community_id,visibility,actor_id,payload,created)
+ VALUES('silsilah',NEW.id,'silsilah.claim',NULL,'public',NEW.proposer_id,json_object('relation',NEW.relation,'state',NEW.state),NEW.created);
+END;
+CREATE TRIGGER IF NOT EXISTS cdc_silsilah_withdrawn AFTER UPDATE OF withdrawn ON silsilah_claims WHEN NEW.withdrawn IS NOT NULL AND OLD.withdrawn IS NULL BEGIN
+ INSERT INTO domain_events(entity_kind,entity_id,action,community_id,visibility,actor_id,payload,created)
+ VALUES('silsilah',NEW.id,'silsilah.withdrawn',NULL,'public',NEW.proposer_id,'{}',NEW.withdrawn);
+END;
+
+CREATE TRIGGER IF NOT EXISTS cdc_media_insert AFTER INSERT ON media BEGIN
+ INSERT INTO domain_events(entity_kind,entity_id,action,community_id,visibility,actor_id,payload,created)
+ SELECT 'media',NEW.id,'media.uploaded',NEW.community_id,
+  CASE WHEN c.visibility='public' THEN 'public' ELSE 'private' END,
+  NEW.owner_id,
+  json_object('size',NEW.size),
+  NEW.created
+ FROM communities c WHERE c.id=NEW.community_id;
+END;
+CREATE TRIGGER IF NOT EXISTS cdc_voice_insert AFTER INSERT ON voice_clips BEGIN
+ INSERT INTO domain_events(entity_kind,entity_id,action,community_id,visibility,actor_id,payload,created)
+ SELECT 'voice',NEW.id,'voice.uploaded',NEW.community_id,
+  CASE WHEN NEW.protocol='public' AND c.visibility='public' THEN 'public' ELSE 'private' END,
+  NEW.owner_id,
+  json_object('protocol',NEW.protocol,'durationMs',NEW.duration_ms),
+  NEW.created
+ FROM communities c WHERE c.id=NEW.community_id;
+END;
+CREATE TRIGGER IF NOT EXISTS cdc_capture3d_insert AFTER INSERT ON captures_3d BEGIN
+ INSERT INTO domain_events(entity_kind,entity_id,action,community_id,visibility,actor_id,payload,created)
+ SELECT 'capture3d',NEW.id,'capture3d.created',NEW.community_id,
+  CASE WHEN c.visibility='public' THEN 'public' ELSE 'private' END,
+  NEW.owner_id,
+  json_object('format',NEW.format,'state',NEW.state),
+  NEW.created
+ FROM communities c WHERE c.id=NEW.community_id;
+END;
+CREATE TRIGGER IF NOT EXISTS cdc_capture3d_ready AFTER UPDATE OF state ON captures_3d WHEN NEW.state='ready' AND OLD.state<>'ready' BEGIN
+ INSERT INTO domain_events(entity_kind,entity_id,action,community_id,visibility,actor_id,payload,created)
+ SELECT 'capture3d',NEW.id,'capture3d.ready',NEW.community_id,
+  CASE WHEN c.visibility='public' THEN 'public' ELSE 'private' END,
+  NEW.owner_id,
+  json_object('format',NEW.format),
+  NEW.updated
+ FROM communities c WHERE c.id=NEW.community_id;
+END;
+
+CREATE TABLE IF NOT EXISTS prereq_edges(
+ id TEXT PRIMARY KEY,
+ community_id TEXT NOT NULL REFERENCES communities(id),
+ from_kind TEXT NOT NULL CHECK(from_kind IN ('entry','kamus','wiki','topic')),
+ from_id TEXT NOT NULL,
+ to_kind TEXT NOT NULL CHECK(to_kind IN ('entry','kamus','wiki','topic')),
+ to_id TEXT NOT NULL,
+ kind TEXT NOT NULL CHECK(kind IN ('hard','soft')) DEFAULT 'soft',
+ reason TEXT NOT NULL DEFAULT '',
+ created_by TEXT NOT NULL REFERENCES actors(id),
+ created INTEGER NOT NULL,
+ UNIQUE(community_id, from_kind, from_id, to_kind, to_id)
+);
+CREATE INDEX IF NOT EXISTS prereq_edges_to ON prereq_edges(community_id, to_kind, to_id);
+
+CREATE TABLE IF NOT EXISTS aksara_memory(
+ id TEXT PRIMARY KEY,
+ community_id TEXT NOT NULL REFERENCES communities(id),
+ day TEXT NOT NULL,
+ window_from_seq INTEGER NOT NULL DEFAULT 0,
+ window_to_seq INTEGER NOT NULL DEFAULT 0,
+ digest TEXT NOT NULL,
+ contested TEXT NOT NULL DEFAULT '[]',
+ citations TEXT NOT NULL DEFAULT '[]',
+ model TEXT NOT NULL,
+ created INTEGER NOT NULL,
+ UNIQUE(community_id, day)
+);
+CREATE INDEX IF NOT EXISTS aksara_memory_comm_day ON aksara_memory(community_id, day DESC);
+
+CREATE TABLE IF NOT EXISTS actor_mutes(
+ actor_id TEXT NOT NULL REFERENCES actors(id),
+ target_id TEXT NOT NULL REFERENCES actors(id),
+ created INTEGER NOT NULL,
+ PRIMARY KEY(actor_id, target_id)
+);
+
+CREATE TABLE IF NOT EXISTS community_quarantine(
+ community_id TEXT NOT NULL REFERENCES communities(id),
+ actor_id TEXT NOT NULL REFERENCES actors(id),
+ reason TEXT NOT NULL DEFAULT '',
+ by_actor_id TEXT NOT NULL REFERENCES actors(id),
+ created INTEGER NOT NULL,
+ PRIMARY KEY(community_id, actor_id)
+);
+` ]
 
 export const schemaVersion=migrations.length
 
