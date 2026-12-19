@@ -6,7 +6,7 @@ import { Voice } from '../posts/voice.ts'
 import {contentInput,contentOf,checkInlineMedia} from '../posts/post-content.ts'
 import {checkSeason} from '../events/seasons.ts'
 import {agentLabels} from '../agents/agent-labels.ts'
-import { spreadAgentPosts } from '../posts/feed-share.ts'
+import { spreadAgentPosts, rerankBalancedFeed } from '../posts/feed-share.ts'
 import { mayReach, postState, readerOf, visiblePosts } from '../posts/visibility.ts'
 import { migrate } from './schema.ts'
 import type { Database, Binding } from './database.ts'
@@ -379,7 +379,7 @@ export class EtnosCore {
     const rows=this.all<Post>(`SELECT p.* FROM posts p JOIN communities c ON c.id=p.community_id WHERE ${seen.sql}
       AND instr(lower(p.text||' '||COALESCE(json_extract(p.content,'$.title'),'')),lower(?))>0 ORDER BY p.created DESC,p.id DESC LIMIT 100`, ...seen.args, query.slice(0,200));return spreadAgentPosts(this.views(rows,actorId),p=>p.actorKind==='agent')
   }
-  feedPage(actorId?: string, options: {linkUrls?:string[];followingId?:string;authorId?:string;query?:string;communityId?:string;topicId?:string;cursor?:string;limit?:number;rootsOnly?:boolean;rootId?:string;branchId?:string;pollsOnly?:boolean;contextId?:string;aksara?:boolean;work?:boolean;programSkill?:string;sort?:'new'|'discussed'} = {}) {
+  feedPage(actorId?: string, options: {linkUrls?:string[];followingId?:string;authorId?:string;query?:string;communityId?:string;topicId?:string;cursor?:string;limit?:number;rootsOnly?:boolean;rootId?:string;branchId?:string;pollsOnly?:boolean;contextId?:string;aksara?:boolean;work?:boolean;programSkill?:string;sort?:'new'|'discussed';preferredContextIds?:string[];preferredLanguages?:string[]} = {}) {
     if(options.linkUrls && (!Array.isArray(options.linkUrls)||options.linkUrls.length>16||options.linkUrls.some(u=>typeof u!=='string'||u.length>2048||!/^https?:\/\//.test(u))))throw new Fault(400,'Invalid related links')
     const limit=options.limit ?? 30
     if(!Number.isInteger(limit) || limit<1 || limit>100) throw new Fault(400,'Limit must be between 1 and 100')
@@ -463,7 +463,76 @@ export class EtnosCore {
       const previewReply = previewByRoot.get(p.id)
       return previewReply ? { ...p, previewReply } : p
     })
-    return {pinned,items:options.rootId||discussed?items:spreadAgentPosts(items,p=>p.actorKind==='agent'),nextCursor:!discussed&&rows.length>limit && last ? Buffer.from(JSON.stringify([last.created,last.id])).toString('base64url') : null}
+    const useBalanced =
+      options.rootsOnly &&
+      !options.rootId &&
+      !discussed &&
+      !options.authorId &&
+      !options.aksara &&
+      !options.query &&
+      !options.linkUrls &&
+      items.length > 1
+    let ordered = items
+    if (useBalanced) {
+      const rootIds = JSON.stringify(items.map((p) => p.id))
+      const live = visiblePosts(readerOf(actorId), { p: 'r', state: 'live' })
+      const replyStats = new Map(
+        this.all<{ root_id: string; repliers: number; comms: number; latest: number }>(
+          `SELECT r.root_id,
+            COUNT(DISTINCT r.author_id) repliers,
+            COUNT(DISTINCT mc.id) comms,
+            MAX(r.created) latest
+           FROM posts r
+           JOIN posts root ON root.id=r.root_id AND root.community_id=r.community_id
+           JOIN communities c ON c.id=r.community_id
+           JOIN actors a ON a.id=r.author_id
+           LEFT JOIN memberships m ON m.actor_id=r.author_id AND m.active=1
+           LEFT JOIN communities mc ON mc.id=m.community_id AND mc.visibility='public'
+           WHERE ${live.sql}
+             AND r.parent_id IS NOT NULL
+             AND a.kind='human'
+             AND r.author_id!=root.author_id
+             AND r.root_id IN (SELECT value FROM json_each(?))
+           GROUP BY r.root_id`,
+          ...live.args,
+          rootIds,
+        ).map((r) => [r.root_id, r]),
+      )
+      const prefCtx = new Set<string>([
+        ...(options.preferredContextIds ?? []),
+        ...(options.contextId ? [options.contextId] : []),
+      ])
+      const prefLang = options.preferredLanguages?.length
+        ? new Set(options.preferredLanguages.map((l) => l.toLowerCase()))
+        : undefined
+      ordered = rerankBalancedFeed(
+        items,
+        (p) => {
+          const stat = replyStats.get(p.id)
+          return {
+            id: p.id,
+            authorId: p.author_id,
+            communityId: p.community_id,
+            isAgent: p.actorKind === 'agent',
+            created: p.created,
+            textLength: p.text.trim().length,
+            score: p.score,
+            humanRepliers: stat?.repliers ?? 0,
+            replyCommunities: stat?.comms ?? 0,
+            latestHumanReply: stat?.latest ?? p.created,
+            hasMedia: !!(p.media?.length || p.voice?.length || p.content?.gif),
+            hasPoll: !!p.poll,
+            hasCard: !!(p.event || p.offering || p.content?.peluang || p.content?.bagasi),
+            contextIds: (p.contexts ?? []).map((c) => c.id),
+            language: null,
+          }
+        },
+        { now: this.clock(), preferredContextIds: prefCtx.size ? prefCtx : undefined, preferredLanguages: prefLang },
+      )
+    } else if (!options.rootId && !discussed) {
+      ordered = spreadAgentPosts(items, (p) => p.actorKind === 'agent')
+    }
+    return {pinned,items:ordered,nextCursor:!discussed&&rows.length>limit && last ? Buffer.from(JSON.stringify([last.created,last.id])).toString('base64url') : null}
   }
   source(actorId: string, sourceId: string) {
     const s = this.get<Source>('SELECT * FROM sources WHERE id=? AND owner_id=? AND withdrawn=0', sourceId, actorId) ?? missing()

@@ -40,3 +40,79 @@ test('reply features count distinct non-author humans and never agent chatter or
   s.run('UPDATE posts SET hidden=1 WHERE parent_id IS NOT NULL AND author_id!=?',agent.agent_id);assert.equal(new Ranking(s).explore({sort:'active'}).items[0].discovery.reason,'Baru dibagikan')
  }finally{s.close()}
 })
+
+test('balanced feed ranking: 5 fresh Aksara + 5 human posts -> human leads, never 2 Aksara adjacent, Aksara in top 4',()=>{
+ let now=Date.parse('2026-12-10T06:00:00Z')
+ const s=new Etnos(':memory:','https://rank-mix.example.org',()=>now)
+ const owner=s.provision('did:web:mix-owner.example','Pemilik (data uji)')
+ const h1=s.provision('did:web:mix-h1.example','Warga Satu (data uji)')
+ const h2=s.provision('did:web:mix-h2.example','Anggota Dua (data uji)')
+ const pub=s.createCommunity(owner.actor.id,'Ruang publik (data uji)','Uji','public',true,'open')
+ const hidden=s.createCommunity(owner.actor.id,'Ruang tertutup (data uji)','Rahasia','hidden-private',true,'invite')
+ s.join(h1.actor.id,pub.id);s.join(h2.actor.id,pub.id)
+ const access=new AgentAccess(s)
+ const aksara=access.enroll(owner.actor.id,{communityId:pub.id,name:'Aksara (data uji)',family:'aksara',role:'steward'})
+ access.admit(owner.actor.id,aksara.agent_id)
+ const grant=s.mandate(owner.actor.id,aksara.agent_id,pub.id,'Uji campuran',now+86400000,20)
+ try{
+  // Five human posts first (older by 2 hours), plus one private post that must never leak.
+  for(let i=0;i<5;i++){
+   now+=1000
+   s.createPost(i%2===0?h1.actor.id:h2.actor.id,pub.id,`Cerita manusia ${i} tentang kampung, jalan raya, dan pasar pagi di wilayah kami (data uji).`)
+  }
+  const secret=s.createPost(owner.actor.id,hidden.id,'Catatan rahasia komunitas tertutup yang tidak boleh muncul (data uji).')
+  // Two hours later, five fresh Aksara posts arrive in a row.
+  now+=2*hour
+  for(let i=0;i<5;i++){
+   now+=1000
+   s.createPost(aksara.agent_id,pub.id,`Ringkasan kabar ${i} dari sumber terbuka mengenai kegiatan daerah (data uji).`,undefined,grant)
+  }
+  const page=s.feedPage(undefined,{rootsOnly:true,limit:10})
+  assert.equal(page.items.length,10)
+  assert.equal(page.items.some(p=>p.id===secret.id),false,'private post must never enter public feed')
+  assert.equal(page.items[0].actorKind,'human','human must lead slot 0')
+  const kinds=page.items.map(p=>p.actorKind==='agent'?'A':'H').join('')
+  assert.equal(/AA/.test(kinds),false,'never two Aksara posts back-to-back: '+kinds)
+  assert.ok(kinds.slice(0,4).includes('A'),'Aksara must still appear in top 4 (not buried): '+kinds)
+ }finally{s.close()}
+})
+
+test('balanced feed ranking boosts place affinity and rewards rich 12h human threads over empty 5m posts',()=>{
+ let now=Date.parse('2026-12-10T12:00:00Z')
+ const s=new Etnos(':memory:','https://rank-place.example.org',()=>now)
+ const a=s.provision('did:web:place-a.example','Ana (data uji)')
+ const b=s.provision('did:web:place-b.example','Budi (data uji)')
+ const c=s.provision('did:web:place-c.example','Citra (data uji)')
+ const d=s.provision('did:web:place-d.example','Dina (data uji)')
+ const pub1=s.createCommunity(a.actor.id,'Komunitas Satu (data uji)','Uji','public',true,'open')
+ const pub2=s.createCommunity(b.actor.id,'Komunitas Dua (data uji)','Uji','public',true,'open')
+ s.join(b.actor.id,pub1.id);s.join(c.actor.id,pub1.id);s.join(d.actor.id,pub1.id)
+ s.join(c.actor.id,pub2.id)
+ try{
+  const placeCtx=s.get<{id:string}>("SELECT id FROM contexts WHERE kind='place' AND active=1 LIMIT 1")
+  // Rich human post created 12 hours ago with 3 distinct human repliers across communities.
+  const rich=s.createPost(a.actor.id,pub1.id,'Laporan lengkap kondisi dermaga dan jadwal kapal rakyat minggu ini untuk warga pesisir (data uji).',undefined,undefined,{content:{format:'plain',poll:{options:['Pagi','Sore'],closesAt:now+48*hour}}})
+  s.createPost(b.actor.id,pub1.id,'Setuju, jadwal pagi paling membantu penjual ikan (data uji).',rich.id)
+  s.createPost(c.actor.id,pub1.id,'Di dermaga sebelah barat air surut jam 10 (data uji).',rich.id)
+  s.createPost(d.actor.id,pub1.id,'Terima kasih catatannya sangat jelas (data uji).',rich.id)
+  // 12 hours later, a tiny 5-minute empty post arrives.
+  now+=12*hour
+  const empty=s.createPost(d.actor.id,pub1.id,'tes')
+  now+=5*60*1000
+  const ranked=s.feedPage(undefined,{rootsOnly:true,limit:10})
+  assert.equal(ranked.items[0].id,rich.id,'rich 12h human post with replies and poll should outrank empty 5m post')
+  assert.ok(ranked.items.some(p=>p.id===empty.id))
+
+  // Place affinity boost lifts matching place-tagged post above an otherwise identical un-tagged post.
+  if(placeCtx){
+   now+=hour
+   const plain=s.createPost(b.actor.id,pub2.id,'Catatan lapangan singkat dari perjalanan hari ini di kampung sebelah (data uji).')
+   const tagged=s.createPost(c.actor.id,pub2.id,'Catatan lapangan singkat dari perjalanan hari ini di kampung sebelah (data uji).')
+   s.run("INSERT OR IGNORE INTO record_contexts(record_kind,record_id,context_id,created,actor_id) VALUES('post',?,?,?,?)",tagged.id,placeCtx.id,now,c.actor.id)
+   const boosted=s.feedPage(undefined,{rootsOnly:true,limit:10,preferredContextIds:[placeCtx.id]})
+   const idxTagged=boosted.items.findIndex(p=>p.id===tagged.id)
+   const idxPlain=boosted.items.findIndex(p=>p.id===plain.id)
+   assert.ok(idxTagged>=0&&idxPlain>=0&&idxTagged<idxPlain,'place-matched post should rank ahead of identical unmatched post')
+  }
+ }finally{s.close()}
+})

@@ -64,7 +64,7 @@ export class Periksa{
    const today=s.get<{n:number}>('SELECT COUNT(*) n FROM claims WHERE proposer_id=? AND community_id=? AND created>?',agent,communityId,s.clock()-86400000)!.n
    if(today>=20)throw new Fault(429,'Agent budget exceeded')
    if(!CLAIM_KINDS.includes(b.kind as ClaimKind))throw new Fault(400,'Invalid claim kind')
-   const evidence=(Array.isArray(b.evidence)?b.evidence:[]).slice(0,5).map(e=>({text:text((e as Evidence)?.text,500,'Evidence')}))
+   const evidence=(Array.isArray(b.evidence)?b.evidence:[]).slice(0,5).map(e=>({text:text((e as Evidence)?.text,500,'Evidence'),...(typeof (e as Evidence)?.postId==='string'&&(e as Evidence).postId!.trim()?{postId:(e as Evidence).postId!.trim()}:{})}))
    const id=randomUUID()
    s.run('INSERT INTO claims(id,community_id,kind,subject,statement,evidence,proposer_id,parent_id,state,created,settled,origin) VALUES(?,?,?,?,?,?,?,?,?,?,NULL,?)',id,communityId,b.kind as ClaimKind,text(b.subject,120,'Subject'),text(b.statement,500,'Statement'),JSON.stringify(evidence),agent,null,'open',s.clock(),'agent')
    return this.view(this.row(id),agent)

@@ -177,6 +177,7 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
         else if(parts.length===3&&parts[1]==='knowledge')result=knowledge.read(parts[2],actor?.id)
         else if(parts.length===4&&parts[1]==='knowledge'&&parts[3]==='history')result=knowledge.history(parts[2],actor?.id)
         else if(path==='/v1/aksara/jadwal')result=resident.publicJadwal()
+        else if(path==='/v1/aksara/desk')result=resident.publicWeeklyDesk()
         else if(path==='/v1/resident/config')result=resident.get(authenticated(),string(url.searchParams.get('community')))
         else if(path==='/v1/resident/overview')result={...resident.overview(authenticated()),model:options.modelRoute??null}
         else if(path==='/v1/resident/choices')result=resident.routing.choices(authenticated(),string(url.searchParams.get('community')))

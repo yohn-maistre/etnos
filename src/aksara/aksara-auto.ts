@@ -733,7 +733,7 @@ async function runUsulanPeriksa(
             kind: d.kind,
             subject: d.subject,
             statement: d.statement,
-            evidence: [{ text: d.evidenceText }],
+            evidence: [{ text: d.evidenceText, ...(d.thank ? { postId: d.thank } : {}) }],
           })
           added++
         } catch {

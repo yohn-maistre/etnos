@@ -166,3 +166,35 @@ test('a resident in a private community neither runs visibly nor appears in the 
   assert.equal(f.jobs().length,0)
  }finally{f.s.close()}
 })
+
+test('GET /v1/aksara/desk returns weekly public work with contributor credits and excludes private rooms',async()=>{
+ const f=fixture();try{
+  await f.ready()
+  const member=f.s.provision('did:web:desk-member.example','Yohanis (data uji)')
+  f.s.join(member.actor.id,f.room.id)
+  const secret=f.s.createCommunity(f.owner.actor.id,'Ruang rahasia meja','Synthetic','hidden-private',true,'invite')
+  f.s.setMember(f.owner.actor.id,secret.id,f.a.agent_id,true,'member')
+  const secretGrant=f.s.mandate(f.owner.actor.id,f.a.agent_id,secret.id,'Private work',f.s.clock()+86400000)
+  // Run a public news digest slot.
+  f.setNow(jayapura('2026-11-19','06:40'));await f.r.tick()
+  // Create a public human answer post and a harvested Periksa claim referencing it, plus a private claim that must stay hidden.
+  const ans=f.s.createPost(member.actor.id,f.room.id,'Danau ini biasa disebut Danau Tigi oleh penduduk sekitar (data uji).')
+  f.s.run("INSERT INTO claims(id,community_id,kind,subject,statement,evidence,proposer_id,parent_id,state,created,settled,origin) VALUES(?,?,?,?,?,?,?,?,?,?,NULL,'agent')",randomUUID(),f.room.id,'name','Danau Tigi','Penduduk sekitar menyebutnya Danau Tigi.',JSON.stringify([{text:'Jawaban Yohanis',postId:ans.id}]),f.a.agent_id,null,'open',f.s.clock())
+  f.s.run("INSERT INTO claims(id,community_id,kind,subject,statement,evidence,proposer_id,parent_id,state,created,settled,origin) VALUES(?,?,?,?,?,?,?,?,?,?,NULL,'agent')",randomUUID(),secret.id,'name','Klaim rahasia','Tidak boleh terlihat publik.',JSON.stringify([{text:'Rahasia'}]),f.a.agent_id,null,'open',f.s.clock())
+  f.s.createPost(f.a.agent_id,secret.id,'Posting rahasia meja kerja',undefined,secretGrant)
+
+  const res=await f.api(new Request(f.s.base+'/v1/aksara/desk'))
+  assert.equal(res.status,200)
+  const body=await res.json() as {windowDays:number;counts:{questions:number;harvested:number;wikiEntries:number;newsSummaries:number};harvested:{subject:string;contributor:{name:string;postPath:string}|null}[];newsSummaries:{path:string}[]}
+  assert.equal(body.windowDays,7)
+  assert.equal(body.counts.newsSummaries,1)
+  assert.equal(body.counts.harvested,1)
+  assert.equal(body.harvested[0].subject,'Danau Tigi')
+  assert.equal(body.harvested[0].contributor?.name,'Yohanis (data uji)')
+  assert.equal(body.harvested[0].contributor?.postPath,'/square/'+ans.id)
+  const raw=JSON.stringify(body)
+  assert.equal(raw.includes('Ruang rahasia meja'),false)
+  assert.equal(raw.includes('Klaim rahasia'),false)
+  assert.equal(raw.includes('Posting rahasia'),false)
+ }finally{f.s.close()}
+})

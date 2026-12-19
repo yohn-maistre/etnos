@@ -454,6 +454,112 @@ ${body}`:job.skill==='research-question'?`Dari kabar berikut, apa yang perlu kit
   const programs=this.slots.jadwal.slots.map(slot=>({id:slot.id,label:slot.label,at:slot.at,skill:slot.skill,days:slot.days??null,latest:s.get<{id:string;created:number}>(`SELECT p.id,p.created FROM posts p JOIN communities c ON c.id=p.community_id WHERE ${visiblePosts(VISITOR).sql} AND EXISTS(SELECT 1 FROM resident_jobs j WHERE COALESCE(j.program,j.skill)=? AND j.work_kind='editorial' AND j.state='succeeded' AND ((j.result_kind='post' AND j.result_id=p.id) OR (j.result_kind='knowledge' AND EXISTS(SELECT 1 FROM knowledge_announcements ka WHERE ka.note_id=j.result_id AND ka.post_id=p.id)))) ORDER BY p.created DESC,p.id DESC LIMIT 1`,slot.skill)}))
   return {timezone:this.slots.jadwal.timezone,date:t.date,asOf:now,programs:programs.map(p=>({...p,latest:p.latest?{id:p.latest.id,path:'/square/'+p.latest.id,created:p.latest.created}:null})),communities}
  }
+ /** Public 7-day rolling summary of Aksara's open desk work: questions asked, human answers carried to Periksa
+  * (credited by author and live public post link), Ensiklopedia entries drafted/improved, and news summarized.
+  * Strictly public-data-only: private communities, withdrawn claims, and deleted/hidden posts never appear. */
+ publicWeeklyDesk(){
+  const s=this.store,now=s.clock(),since=now-7*86400000
+  const questionRows=s.all<{id:string;text:string;created:number;communityTitle:string;replies:number}>(
+   `SELECT p.id,p.text,p.created,c.title communityTitle,
+     (SELECT COUNT(*) FROM posts r JOIN actors ra ON ra.id=r.author_id WHERE r.root_id=p.id AND r.id!=p.id AND ra.kind='human' AND r.hidden=0 AND r.deleted=0) replies
+    FROM posts p
+    JOIN communities c ON c.id=p.community_id
+    WHERE ${visiblePosts(VISITOR).sql}
+      AND p.created>=?
+      AND EXISTS(
+        SELECT 1 FROM resident_jobs j
+        WHERE j.state='succeeded' AND j.result_kind='post' AND j.result_id=p.id
+          AND COALESCE(j.program,j.skill) IN ('pertanyaan-harian','research-question')
+      )
+    ORDER BY p.created DESC,p.id DESC LIMIT 20`,
+   since,
+  )
+  const newsRows=s.all<{id:string;text:string;created:number;communityTitle:string}>(
+   `SELECT p.id,p.text,p.created,c.title communityTitle
+    FROM posts p
+    JOIN communities c ON c.id=p.community_id
+    WHERE ${visiblePosts(VISITOR).sql}
+      AND p.created>=?
+      AND EXISTS(
+        SELECT 1 FROM resident_jobs j
+        WHERE j.state='succeeded' AND j.result_kind='post' AND j.result_id=p.id
+          AND COALESCE(j.program,j.skill) IN ('kabar-harian','source-digest')
+      )
+    ORDER BY p.created DESC,p.id DESC LIMIT 20`,
+   since,
+  )
+  const claimRows=s.all<{id:string;community_id:string;communityTitle:string;subject:string;statement:string;state:string;evidence:string;created:number}>(
+   `SELECT cl.id,cl.community_id,c.title communityTitle,cl.subject,cl.statement,cl.state,cl.evidence,cl.created
+    FROM claims cl
+    JOIN communities c ON c.id=cl.community_id
+    WHERE c.visibility='public' AND cl.state<>'withdrawn' AND cl.origin='agent' AND cl.created>=?
+    ORDER BY cl.created DESC,cl.id DESC LIMIT 24`,
+   since,
+  )
+  const harvested=claimRows.map(cl=>{
+   let contributor:{id:string;name:string;postPath:string}|null=null
+   try{
+    const evs=JSON.parse(cl.evidence) as Array<{text?:string;postId?:string}>
+    for(const ev of evs){
+     const postId=typeof ev.postId==='string'&&/^[a-f0-9-]{36}$/.test(ev.postId)
+      ?ev.postId
+      :typeof ev.text==='string'?ev.text.match(/\/square\/([a-f0-9-]{36})/)?.[1]??null:null
+     if(!postId)continue
+     const row=s.get<{id:string;name:string}>(`SELECT a.id,a.name FROM posts p JOIN communities c ON c.id=p.community_id JOIN actors a ON a.id=p.author_id WHERE p.id=? AND p.community_id=? AND a.kind='human' AND ${visiblePosts(VISITOR).sql}`,postId,cl.community_id)
+     if(row){contributor={id:row.id,name:row.name,postPath:'/square/'+postId};break}
+    }
+   }catch{/* Malformed evidence JSON falls back cleanly without failing the desk. */}
+   return {
+    id:cl.id,
+    subject:cl.subject,
+    statement:cl.statement,
+    state:cl.state,
+    communityId:cl.community_id,
+    communityTitle:cl.communityTitle,
+    path:'/communities/'+cl.community_id+'?tab=periksa',
+    created:cl.created,
+    contributor,
+   }
+  })
+  const wikiRaw=s.all<{id:string;slug:string|null;title:string;created:number;revCount:number}>(
+   `SELECT wp.id,
+     (SELECT cx.slug FROM record_contexts rc JOIN contexts cx ON cx.id=rc.context_id WHERE rc.record_kind='wiki' AND rc.record_id=wp.id AND cx.active=1 LIMIT 1) slug,
+     wp.title,
+     MAX(wr.created) created,
+     (SELECT COUNT(*) FROM wiki_revisions allr WHERE allr.page_id=wp.id) revCount
+    FROM wiki_revisions wr
+    JOIN wiki_pages wp ON wp.id=wr.page_id
+    JOIN communities c ON c.id=wp.community_id
+    JOIN actors a ON a.id=wr.author_id
+    WHERE c.visibility='public' AND a.kind='agent' AND wr.created>=?
+    GROUP BY wp.id
+    ORDER BY created DESC,wp.id DESC LIMIT 20`,
+   since,
+  )
+  const wikiEntries=wikiRaw.map(w=>({
+   id:w.id,
+   slug:w.slug??w.id,
+   title:w.title,
+   path:'/wiki/'+(w.slug??w.id),
+   created:w.created,
+   action:(w.revCount<=1?'draft':'update') as 'draft'|'update',
+  }))
+  return {
+   windowDays:7,
+   since,
+   asOf:now,
+   counts:{
+    questions:questionRows.length,
+    harvested:harvested.length,
+    wikiEntries:wikiEntries.length,
+    newsSummaries:newsRows.length,
+   },
+   questions:questionRows.map(q=>({...q,path:'/square/'+q.id})),
+   harvested,
+   wikiEntries,
+   newsSummaries:newsRows.map(n=>({...n,path:'/square/'+n.id})),
+  }
+ }
  async tick(){
   const s=this.store;this.recover();this.renewDue();this.runSlots()
   for(const c of s.all<ResidentConfig>('SELECT * FROM resident_configs WHERE enabled=1 AND next_run<=? ORDER BY next_run LIMIT 3',s.clock())){
