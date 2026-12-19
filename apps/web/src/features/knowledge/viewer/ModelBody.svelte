@@ -7,6 +7,7 @@
   import { MapPin, Minus, Plus, RotateCcw, Trash2, X } from '@lucide/svelte'
   import { parseGlb, type Model } from './glb.ts'
   import { parsePly, parseSpz, type SplatCloud } from './splat.ts'
+  import type { SparkSplatHandle } from './spark-renderer.ts'
   import { pick3dPoint, type Vec3 } from './raycast.ts'
   import { sizeLabel, type ViewerObject } from './viewer-data.ts'
   import { request } from '../../../lib/api'
@@ -35,6 +36,7 @@
     light = $state<'kamera' | 'atas'>('kamera'),
     model = $state<Model | null>(null),
     splat = $state<SplatCloud | null>(null),
+    sparkCount = $state(0),
     pins = $state<SpatialPin[]>([]),
     projected = $state<(SpatialPin & { sx: number; sy: number; visible: boolean })[]>([]),
     activePin = $state<SpatialPin | null>(null),
@@ -49,6 +51,8 @@
     pinMsg = $state('')
 
   let gl: WebGLRenderingContext | WebGL2RenderingContext | null = null
+  let sparkHandle: SparkSplatHandle | null = null
+  let mounted = true
   let meshProg: WebGLProgram | null = null
   let splatProg: WebGLProgram | null = null
   let splatBuffers: { pos: WebGLBuffer; col: WebGLBuffer; rad: WebGLBuffer; count: number } | null = null
@@ -154,19 +158,69 @@
     }
   }
 
-  function detectFormat(bytes: Uint8Array, headerFmt: string | null): 'glb' | 'spz' | 'ply' {
-    if (headerFmt === 'spz' || headerFmt === 'ply' || headerFmt === 'glb') return headerFmt
+  function detectFormat(bytes: Uint8Array, headerFmt: string | null): 'glb' | 'spz' | 'rad' | 'ply' {
+    if (headerFmt === 'rad' || headerFmt === 'spz' || headerFmt === 'ply' || headerFmt === 'glb') return headerFmt
+    if (spec.format === 'rad' || spec.format === 'spz' || spec.format === 'ply' || spec.format === 'glb') return spec.format
     if (bytes.length >= 4 && bytes[0] === 0x67 && bytes[1] === 0x6c && bytes[2] === 0x54 && bytes[3] === 0x46) return 'glb'
     if (bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b) return 'spz'
+    if (bytes.length >= 4 && bytes[0] === 0x52 && bytes[1] === 0x41 && bytes[2] === 0x44 && bytes[3] === 0x30) return 'rad'
     if (bytes.length >= 4 && bytes[0] === 0x70 && bytes[1] === 0x6c && bytes[2] === 0x79) return 'ply'
-    if (spec.src.toLowerCase().endsWith('.spz')) return 'spz'
-    if (spec.src.toLowerCase().endsWith('.ply')) return 'ply'
+    const lower = spec.src.toLowerCase()
+    if (lower.endsWith('.rad')) return 'rad'
+    if (lower.endsWith('.spz')) return 'spz'
+    if (lower.endsWith('.ply')) return 'ply'
     return 'glb'
   }
 
-  async function load() {
-    phase = 'loading'; progress = 0; model = null; splat = null; splatBuffers = null; draws = []
+  function disposeSpark() {
+    if (sparkHandle) {
+      sparkHandle.dispose()
+      sparkHandle = null
+    }
+  }
+
+  async function trySpark(format: 'rad' | 'spz' | 'ply', bytes?: Uint8Array): Promise<boolean> {
+    if (!canvas) return false
     try {
+      const hasWebGl2 = typeof WebGL2RenderingContext !== 'undefined'
+      if (!hasWebGl2) return false
+      const { mountSparkSplat } = await import('./spark-renderer.ts')
+      const handle = await mountSparkSplat({
+        canvas,
+        url: spec.src,
+        format,
+        bytes,
+        onProgress: (fraction) => { progress = fraction },
+        onDirty: () => wake(),
+      })
+      if (!mounted) {
+        handle.dispose()
+        return true
+      }
+      sparkHandle = handle
+      const b = handle.getBounds()
+      center = b.center
+      radius = b.radius
+      sparkCount = b.splatCount
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  async function load() {
+    phase = 'loading'; progress = 0; model = null; splat = null; sparkCount = 0; splatBuffers = null; draws = []
+    disposeSpark()
+    try {
+      // Stream chunked .rad directly through Spark 2.x paged HTTP Range requests without pre-downloading.
+      if (spec.format === 'rad' || spec.src.toLowerCase().endsWith('.rad')) {
+        const ok = await trySpark('rad')
+        if (!mounted) return
+        if (!ok) throw new Error('nogl')
+        phase = 'ready'
+        wake()
+        return
+      }
       const res = await fetch(spec.src)
       if (!res.ok || !res.body) throw new Error(String(res.status))
       const total = Number(res.headers.get('content-length')) || spec.bytes || 1, reader = res.body.getReader(), parts: Uint8Array[] = []
@@ -178,9 +232,17 @@
       if (fmt === 'glb') {
         model = parseGlb(buf.buffer)
         await uploadMesh(model)
+      } else if (fmt === 'rad') {
+        const ok = await trySpark('rad')
+        if (!mounted) return
+        if (!ok) throw new Error('nogl')
       } else {
-        splat = fmt === 'spz' ? await parseSpz(buf.buffer) : parsePly(buf.buffer)
-        uploadSplat(splat)
+        const ok = await trySpark(fmt, buf)
+        if (!mounted) return
+        if (!ok) {
+          splat = fmt === 'spz' ? await parseSpz(buf.buffer) : parsePly(buf.buffer)
+          uploadSplat(splat)
+        }
       }
       phase = 'ready'
       wake()
@@ -261,14 +323,33 @@
   function wake() { if (!raf) raf = requestAnimationFrame(frame) }
   function frame() {
     raf = 0
+    if (!canvas) return
+    const rect = canvas.getBoundingClientRect()
+    const eye = currentEye()
+    if (sparkHandle) {
+      const cssW = Math.max(1, rect.width)
+      const cssH = Math.max(1, rect.height)
+      sparkHandle.resize(cssW, cssH)
+      sparkHandle.render(eye, center, 0.7, cssW / cssH, radius * dist * 0.05, radius * dist * 4)
+      if (pins.length) {
+        projected = pins.map((pin) => ({ ...pin, ...sparkHandle!.projectPoint(pin.x, pin.y, pin.z, cssW, cssH) }))
+      } else if (projected.length) {
+        projected = []
+      }
+      if (addingPin && draftPoint) {
+        draftProjected = sparkHandle.projectPoint(draftPoint[0], draftPoint[1], draftPoint[2], cssW, cssH)
+      } else if (draftProjected) {
+        draftProjected = null
+      }
+      return
+    }
     const g = gl
-    if (!g || !canvas) return
-    const rect = canvas.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1)
+    if (!g) return
+    const dpr = Math.min(2, devicePixelRatio || 1)
     const w = Math.max(1, Math.round(rect.width * dpr)), h = Math.max(1, Math.round(rect.height * dpr))
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h }
     g.viewport(0, 0, w, h)
     g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT)
-    const eye = currentEye()
     const vp = mul(perspective(0.7, w / h, radius * dist * 0.05, radius * dist * 4), lookAt(eye, center, [0, 1, 0]))
 
     if (splatBuffers && splatProg) {
@@ -393,7 +474,7 @@
     void loadPins()
     const ro = new ResizeObserver(() => wake())
     if (canvas) ro.observe(canvas)
-    return () => { ro.disconnect(); cancelAnimationFrame(raf); gl?.getExtension('WEBGL_lose_context')?.loseContext() }
+    return () => { mounted = false; ro.disconnect(); cancelAnimationFrame(raf); disposeSpark(); gl?.getExtension('WEBGL_lose_context')?.loseContext() }
   })
 </script>
 
@@ -471,7 +552,7 @@
     <p class="mb-scale">
       {spec.sizeCm ? spec.sizeCm.label + ' ' + spec.sizeCm.value.toLocaleString(intlLocale()) + ' cm' : m.vw_no_size()}
       {#if model} {m.vw_triangles({ count: model.triangles.toLocaleString(intlLocale()) })}{/if}
-      {#if splat} {m.vw_splat_points({ count: splat.count.toLocaleString(intlLocale()) })}{/if}
+      {#if splat || sparkCount} {m.vw_splat_points({ count: (splat?.count ?? sparkCount).toLocaleString(intlLocale()) })}{/if}
       {#if pins.length} {m.vw_pins({ count: pins.length })}{/if}
     </p>
   {/if}

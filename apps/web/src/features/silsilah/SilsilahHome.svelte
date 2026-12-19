@@ -6,6 +6,8 @@
   import { request } from '../../lib/api'
   import ContentSkeleton from '../../components/ContentSkeleton.svelte'
   import JelajahCrumbs from '../knowledge/JelajahCrumbs.svelte'
+  import LensHeader from '../knowledge/LensHeader.svelte'
+  import '../../styles/observatorium.css'
   import { kindLabel, type MessageLookup, type SilsilahIndex } from './silsilah.ts'
 
   let { navigate }: { navigate: (href: string) => void } = $props()
@@ -99,6 +101,7 @@
 <div class="sl">
   <header class="sl-head">
     <JelajahCrumbs trail={[{ title: m.silsilah_title() }]} />
+    <LensHeader active="silsilah" />
     <h1>{m.silsilah_title()}</h1>
     <p class="sl-lede">{m.silsilah_lede()}</p>
     <p class="sl-oap">
@@ -223,8 +226,9 @@
 </div>
 
 <style>
-  .sl { display: grid; gap: 28px; width: 100%; max-width: 860px; margin: 0 auto; padding: 20px 24px 36px; }
-  .sl-head { display: grid; gap: 10px; }
+  .sl { --gutter: 24px; display: grid; gap: 28px; width: 100%; max-width: 860px; margin: 0 auto; padding: 20px var(--gutter) 36px; }
+  @media (max-width: 767px) { .sl { --gutter: 16px; } }
+  .sl-head { display: grid; gap: 10px; min-width: 0; }
   h1 { margin: 0; font-size: clamp(28px, 5vw, 36px); font-weight: 800; letter-spacing: -0.025em; line-height: 1.1; }
   h2 { margin: 0; font-size: 19px; font-weight: 750; letter-spacing: -0.015em; }
   h3 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }

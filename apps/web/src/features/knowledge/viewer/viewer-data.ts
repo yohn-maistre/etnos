@@ -26,7 +26,7 @@ export type ViewerObject = {
   facts?: Fact[]
   sources: Source[]
   checked: string
-  model?: { src: string; bytes: number; sizeCm?: { label: string; value: number }; note?: string }
+  model?: { src: string; bytes: number; format?: string; sizeCm?: { label: string; value: number }; note?: string }
   species?: {
     gbif: number
     scientificName: string

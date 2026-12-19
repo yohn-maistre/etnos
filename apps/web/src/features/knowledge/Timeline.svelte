@@ -4,6 +4,8 @@
   // top, as one core sample. A band with nothing in it is drawn coarse and says so.
   import { request } from '../../lib/api'
   import JelajahCrumbs from './JelajahCrumbs.svelte'
+  import LensHeader from './LensHeader.svelte'
+  import '../../styles/observatorium.css'
   import { bands, bandOf, periodLabel, type Period } from './period'
   type Entry = Period & { id: string; title: string; excerpt: string }
   let entries = $state<Entry[] | null>(null)
@@ -23,6 +25,7 @@
 <article class="timeline">
   <header>
     <JelajahCrumbs />
+    <LensHeader active="lini-masa" />
     <h1>{m.page_timeline()}</h1>
     <p>{m.tl_lede()}</p>
   </header>
@@ -62,9 +65,9 @@
 </article>
 
 <style>
-  .timeline { --paper: #f4f0e5; --ink: var(--brand); --surface: #fbfbf8; --tl-text: #1a211e; --tl-muted: #5a635e; background: var(--paper); color: var(--tl-text); min-height: 100%; }
+  .timeline { --gutter: 16px; --paper: #f4f0e5; --ink: var(--brand); --surface: #fbfbf8; --tl-text: #1a211e; --tl-muted: #5a635e; background: var(--paper); color: var(--tl-text); min-height: 100%; }
   :global(.dark) .timeline { --paper: color-mix(in srgb, var(--brand) 10%, var(--background)); --surface: var(--card, var(--secondary)); --tl-text: var(--foreground); --tl-muted: var(--muted-foreground); }
-  header { display: grid; gap: 6px; padding: 18px 16px 16px; border-bottom: 1px solid color-mix(in srgb, var(--ink) 45%, transparent); }
+  header { display: grid; gap: 6px; min-width: 0; padding: 18px var(--gutter) 16px; border-bottom: 1px solid color-mix(in srgb, var(--ink) 45%, transparent); }
   h1 { margin: 0; font-family: var(--font-editorial); font-weight: 400; font-size: clamp(28px, 6vw, 38px); line-height: 1.15; letter-spacing: -.5px; }
   header p { margin: 0; max-width: 60ch; font-size: 14px; line-height: 1.55; color: var(--tl-muted); }
   .tl-band { display: grid; grid-template-columns: 56px minmax(0, 1fr); }
@@ -84,5 +87,5 @@
   .tl-state, .tl-foot { margin: 0; padding: 18px 16px 28px; font-size: 14px; line-height: 1.55; color: var(--tl-muted); max-width: 64ch; }
   .tl-foot { border-top: 1px solid color-mix(in srgb, var(--ink) 45%, transparent); }
   .tl-foot a, .tl-state a { color: inherit; text-decoration: underline; text-underline-offset: 3px; display: inline-flex; min-height: 44px; align-items: center; }
-  @media (min-width: 768px) { .tl-band { grid-template-columns: 72px minmax(0, 1fr); } header, .tl-content, .tl-state, .tl-foot { padding-inline: 24px; } }
+  @media (min-width: 768px) { .timeline { --gutter: 24px; } .tl-band { grid-template-columns: 72px minmax(0, 1fr); } header, .tl-content, .tl-state, .tl-foot { padding-inline: 24px; } }
 </style>

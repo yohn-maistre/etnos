@@ -80,11 +80,11 @@
             id: want,
             kind: 'model',
             title: cap.title,
-            subtitle: cap.format === 'spz' || cap.format === 'ply' ? m.vw_splat() : m.vw_model(),
+            subtitle: cap.format === 'spz' || cap.format === 'rad' || cap.format === 'ply' ? m.vw_splat() : m.vw_model(),
             summary: cap.summary || m.vw_scan_summary(),
             about: cap.entrySlug ? [cap.entrySlug] : [],
             checked: new Date(cap.created).toISOString().slice(0, 10),
-            model: { src: cap.fileUrl, bytes: cap.size },
+            model: { src: cap.fileUrl, bytes: cap.size, format: cap.format },
             sources: [{ title: cap.title, url: location.origin + '/wiki/lihat/' + want, publisher: m.vw_publisher() }],
           }
         }

@@ -196,7 +196,7 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
         else if(parts.length===3&&parts[1]==='voice')return await voice.response(actor?.id,parts[2],req.headers.get('range'))
         else if(path==='/v1/captures')result={captures:captures.list(actor?.id,{communityId:url.searchParams.get('community')??undefined,entrySlug:url.searchParams.get('entry')??undefined})}
         else if(parts.length===3&&parts[1]==='captures')result=captures.read(actor?.id,parts[2])
-        else if(parts.length===4&&parts[1]==='captures'&&parts[3]==='file')return await captures.fileResponse(actor?.id,parts[2])
+        else if(parts.length===4&&parts[1]==='captures'&&parts[3]==='file')return await captures.fileResponse(actor?.id,parts[2],req.headers.get('range'))
         else if(parts.length===4&&parts[1]==='viewer'&&parts[3]==='pins')result={pins:captures.pinsFor(actor?.id,decodeURIComponent(parts[2]))}
         else if(path==='/v1/local-contexts')result=localContexts.list()
         // Cetak (src/cetak/): public books and their takeout, always built as a visitor reads them.

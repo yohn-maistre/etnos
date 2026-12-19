@@ -17,6 +17,7 @@
   import atlas from '../maps/papua-atlas.json'
   import '../../styles/observatorium.css'
   import JelajahCrumbs from '../knowledge/JelajahCrumbs.svelte'
+  import LensHeader from '../knowledge/LensHeader.svelte'
 
   type Lang = { code: string; slug: string; name: string; family: string; concepts: number; community: { id: string; title: string } | null }
   let { index, failed = false, search = '', kamusFirst = false }: { index: EntryIndex | null; failed?: boolean; search?: string; kamusFirst?: boolean } = $props()
@@ -113,6 +114,7 @@
 <div class="obs kp bi">
   <header class="obs-section obs-top bi-top">
     <JelajahCrumbs trail={ada ? [{ title: m.bi_languages(), href: '/wiki/jenis/bahasa' }] : []} />
+    <LensHeader active="bahasa" />
     <h1>{ada ? m.bi_kamus() : m.bi_languages()}</h1>
     {#if index}<p class="obs-lede">{ada ? m.bi_lede_kamus({ count: fmt(withWords) }) : m.bi_lede({ count: fmt(ofKind.length), words: fmt(withWords) })}</p>{/if}
   </header>

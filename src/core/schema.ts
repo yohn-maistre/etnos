@@ -1096,6 +1096,51 @@ CREATE TABLE IF NOT EXISTS community_quarantine(
  created INTEGER NOT NULL,
  PRIMARY KEY(community_id, actor_id)
 );
+`, `
+CREATE TABLE captures_3d_v2(
+ id TEXT PRIMARY KEY,
+ owner_id TEXT NOT NULL REFERENCES actors(id),
+ community_id TEXT NOT NULL REFERENCES communities(id),
+ entry_slug TEXT,
+ title TEXT NOT NULL,
+ summary TEXT NOT NULL DEFAULT '',
+ format TEXT NOT NULL CHECK(format IN ('spz','rad','ply','glb','video-job')),
+ state TEXT NOT NULL CHECK(state IN ('queued','processing','ready','failed')),
+ splat_count INTEGER NOT NULL DEFAULT 0,
+ bytes BLOB,
+ r2_key TEXT,
+ size INTEGER NOT NULL DEFAULT 0,
+ source_video_url TEXT,
+ error TEXT,
+ created INTEGER NOT NULL,
+ updated INTEGER NOT NULL
+);
+INSERT INTO captures_3d_v2(id,owner_id,community_id,entry_slug,title,summary,format,state,splat_count,bytes,r2_key,size,source_video_url,error,created,updated)
+SELECT id,owner_id,community_id,entry_slug,title,summary,format,state,splat_count,bytes,r2_key,size,source_video_url,error,created,updated FROM captures_3d;
+DROP TRIGGER IF EXISTS cdc_capture3d_insert;
+DROP TRIGGER IF EXISTS cdc_capture3d_ready;
+DROP TABLE captures_3d;
+ALTER TABLE captures_3d_v2 RENAME TO captures_3d;
+CREATE INDEX captures_3d_community ON captures_3d(community_id,state,created DESC);
+CREATE INDEX captures_3d_entry ON captures_3d(entry_slug,state);
+CREATE TRIGGER IF NOT EXISTS cdc_capture3d_insert AFTER INSERT ON captures_3d BEGIN
+ INSERT INTO domain_events(entity_kind,entity_id,action,community_id,visibility,actor_id,payload,created)
+ SELECT 'capture3d',NEW.id,'capture3d.created',NEW.community_id,
+  CASE WHEN c.visibility='public' THEN 'public' ELSE 'private' END,
+  NEW.owner_id,
+  json_object('format',NEW.format,'state',NEW.state),
+  NEW.created
+ FROM communities c WHERE c.id=NEW.community_id;
+END;
+CREATE TRIGGER IF NOT EXISTS cdc_capture3d_ready AFTER UPDATE OF state ON captures_3d WHEN NEW.state='ready' AND OLD.state<>'ready' BEGIN
+ INSERT INTO domain_events(entity_kind,entity_id,action,community_id,visibility,actor_id,payload,created)
+ SELECT 'capture3d',NEW.id,'capture3d.ready',NEW.community_id,
+  CASE WHEN c.visibility='public' THEN 'public' ELSE 'private' END,
+  NEW.owner_id,
+  json_object('format',NEW.format),
+  NEW.updated
+ FROM communities c WHERE c.id=NEW.community_id;
+END;
 ` ]
 
 export const schemaVersion=migrations.length

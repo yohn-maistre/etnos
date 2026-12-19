@@ -18,6 +18,7 @@
   import { licenceLabel } from '../knowledge/licence.ts'
   import '../../styles/observatorium.css'
   import JelajahCrumbs from '../knowledge/JelajahCrumbs.svelte'
+  import LensHeader from '../knowledge/LensHeader.svelte'
 
   type Concept = { key: string; id: string; english: string; concepticon: number; leipzigJakarta: number | null; count: number }
   type Lang = { code: string; slug: string; name: string; glottologName: string; family: string; concepts: number; community: { id: string; title: string } | null }
@@ -296,6 +297,7 @@
 <div class="obs pk">
   <header class="obs-section obs-top pk-top">
     <JelajahCrumbs trail={[{ title: m.bi_languages(), href: '/wiki/jenis/bahasa' }]} />
+    <LensHeader active="peta-kata" />
     <h1>{m.page_word_map()}</h1>
     <p class="obs-lede">{m.pkp_lede()}</p>
     <div class="pk-toprow">

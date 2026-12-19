@@ -18,7 +18,7 @@ import type { VoiceBucket } from '../posts/voice.ts'
 export const CAPTURE_MAX_BYTES_SQLITE = 3 * 1024 * 1024
 export const CAPTURE_MAX_BYTES_R2 = 16 * 1024 * 1024
 
-export type CaptureFormat = 'spz' | 'ply' | 'glb' | 'video-job'
+export type CaptureFormat = 'spz' | 'rad' | 'ply' | 'glb' | 'video-job'
 export type CaptureState = 'queued' | 'processing' | 'ready' | 'failed'
 
 export type CaptureRow = {
@@ -92,8 +92,8 @@ type PinRow = {
 const clean = (raw: unknown, max: number) =>
   typeof raw === 'string' ? raw.replace(/\s+/g, ' ').trim().slice(0, max) : ''
 
-/** Magic-byte check for 3D capture formats: .glb (glTF binary), .spz (gzipped Niantic SPZ), .ply (Stanford PLY). */
-export function inspect3dCapture(bytes: Uint8Array, maxBytes = CAPTURE_MAX_BYTES_SQLITE): { format: 'glb' | 'spz' | 'ply'; mime: string } {
+/** Magic-byte check for 3D capture formats: .glb (glTF binary), .spz (gzipped Niantic SPZ), .rad (Spark chunked RAD0), .ply (Stanford PLY). */
+export function inspect3dCapture(bytes: Uint8Array, maxBytes = CAPTURE_MAX_BYTES_SQLITE): { format: 'glb' | 'spz' | 'rad' | 'ply'; mime: string } {
   if (bytes.length < 16 || bytes.length > maxBytes) {
     throw new Fault(400, `Berkas 3D maksimal ${Math.round(maxBytes / (1024 * 1024))} MB`)
   }
@@ -106,12 +106,16 @@ export function inspect3dCapture(bytes: Uint8Array, maxBytes = CAPTURE_MAX_BYTES
   if (b[0] === 0x1f && b[1] === 0x8b) {
     return { format: 'spz', mime: 'application/octet-stream' }
   }
+  // RAD: Spark chunked Gaussian splat format ("RAD0", 0x30444152 LE)
+  if (b[0] === 0x52 && b[1] === 0x41 && b[2] === 0x44 && b[3] === 0x30) {
+    return { format: 'rad', mime: 'application/octet-stream' }
+  }
   // PLY: starts with "ply\n" or "ply\r\n"
   const head = b.subarray(0, 6).toString('latin1')
   if (head.startsWith('ply\n') || head.startsWith('ply\r\n')) {
     return { format: 'ply', mime: 'application/octet-stream' }
   }
-  throw new Fault(400, 'Format 3D tidak didukung. Gunakan berkas .spz, .ply, atau .glb.')
+  throw new Fault(400, 'Format 3D tidak didukung. Gunakan berkas .spz, .rad, .ply, atau .glb.')
 }
 
 export function signSplatWebhook(secret: string, body: string): string {
@@ -371,7 +375,7 @@ export class Captures3d {
     return { ...this.toView(row, viewer), pins: this.pinsFor(viewer, 'cap-' + row.id) }
   }
 
-  async fileResponse(viewer: string | undefined, captureId: string): Promise<Response> {
+  async fileResponse(viewer: string | undefined, captureId: string, rangeHeader?: string | null): Promise<Response> {
     const row = this.s.get<CaptureRow>('SELECT * FROM captures_3d WHERE id=?', captureId)
     if (!row || row.state !== 'ready' || !this.s.canRead(viewer, this.s.community(row.community_id))) {
       throw new Fault(404, 'Not found')
@@ -382,17 +386,52 @@ export class Captures3d {
       if (obj) bytes = new Uint8Array(await obj.arrayBuffer())
     }
     if (!bytes) throw new Fault(404, 'Not found')
+    const total = bytes.byteLength
     const mime = row.format === 'glb' ? 'model/gltf-binary' : 'application/octet-stream'
+    const baseHeaders: Record<string, string> = {
+      'content-type': mime,
+      'accept-ranges': 'bytes',
+      'x-etnos-3d-format': row.format,
+      'cache-control': 'no-store',
+      'x-content-type-options': 'nosniff',
+      'content-security-policy': "default-src 'none'; sandbox",
+      'referrer-policy': 'no-referrer',
+    }
+    if (rangeHeader) {
+      const m = /^bytes=(\d*)-(\d*)$/.exec(rangeHeader.trim())
+      if (!m || (m[1] === '' && m[2] === '') || total === 0) {
+        return new Response(null, { status: 416, headers: { ...baseHeaders, 'content-range': `bytes */${total}` } })
+      }
+      let start = 0
+      let end = total - 1
+      if (m[1] === '') {
+        const suffix = Number(m[2])
+        if (!Number.isSafeInteger(suffix) || suffix <= 0) {
+          return new Response(null, { status: 416, headers: { ...baseHeaders, 'content-range': `bytes */${total}` } })
+        }
+        start = Math.max(0, total - suffix)
+      } else {
+        start = Number(m[1])
+        end = m[2] === '' ? total - 1 : Math.min(Number(m[2]), total - 1)
+      }
+      if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || start >= total || start > end) {
+        return new Response(null, { status: 416, headers: { ...baseHeaders, 'content-range': `bytes */${total}` } })
+      }
+      const slice = bytes.slice(start, end + 1)
+      return new Response(slice, {
+        status: 206,
+        headers: {
+          ...baseHeaders,
+          'content-length': String(slice.byteLength),
+          'content-range': `bytes ${start}-${end}/${total}`,
+        },
+      })
+    }
     return new Response(new Uint8Array(bytes), {
       status: 200,
       headers: {
-        'content-type': mime,
-        'content-length': String(bytes.byteLength),
-        'x-etnos-3d-format': row.format,
-        'cache-control': 'no-store',
-        'x-content-type-options': 'nosniff',
-        'content-security-policy': "default-src 'none'; sandbox",
-        'referrer-policy': 'no-referrer',
+        ...baseHeaders,
+        'content-length': String(total),
       },
     })
   }

@@ -21,14 +21,22 @@ function makePly(): Buffer {
   return Buffer.from('ply\nformat ascii 1.0\nelement vertex 1\nproperty float x\nproperty float y\nproperty float z\nend_header\n0 0 0\n', 'latin1')
 }
 
-test('inspect3dCapture validates .glb, .spz, .ply magic bytes and rejects non-3D files', () => {
+function makeRad(size = 128): Buffer {
+  const b = Buffer.alloc(size, 0x33)
+  b.write('RAD0', 0, 'ascii')
+  for (let i = 4; i < size; i++) b[i] = i & 0xff
+  return b
+}
+
+test('inspect3dCapture validates .glb, .spz, .rad, .ply magic bytes and rejects non-3D files', () => {
   assert.equal(inspect3dCapture(makeGlb()).format, 'glb')
   assert.equal(inspect3dCapture(makeSpz()).format, 'spz')
+  assert.equal(inspect3dCapture(makeRad()).format, 'rad')
   assert.equal(inspect3dCapture(makePly()).format, 'ply')
   assert.throws(() => inspect3dCapture(Buffer.from('<html><script>alert(1)</script></html>')), /Format 3D tidak didukung/)
 })
 
-test('3D captures upload, isolate private rooms, verify HMAC splat callbacks, and support clickable 3D spatial pins', async () => {
+test('3D captures upload, isolate private rooms, verify HMAC splat callbacks, stream HTTP Range slices, and support clickable 3D spatial pins', async () => {
   const s = new Etnos(':memory:', 'https://etnos.example.org')
   const secret = 'test-splat-webhook-secret-1234567890'
   try {
@@ -42,7 +50,7 @@ test('3D captures upload, isolate private rooms, verify HMAC splat callbacks, an
 
     const handler = api(s, { splatSecret: secret })
 
-    // 1. Direct .spz upload in private room stays invisible to outsiders.
+    // 1. Direct .spz upload in private room stays invisible to outsiders (including Range requests).
     const upPriv = await handler(new Request(s.base + '/v1/captures', {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: 'Bearer ' + owner.token },
@@ -57,6 +65,42 @@ test('3D captures upload, isolate private rooms, verify HMAC splat callbacks, an
       headers: { authorization: 'Bearer ' + outsider.token },
     }))
     assert.equal(outsiderFile.status, 404)
+
+    const outsiderRange = await handler(new Request(s.base + `/v1/captures/${privCap.id}/file`, {
+      headers: { authorization: 'Bearer ' + outsider.token, range: 'bytes=0-15' },
+    }))
+    assert.equal(outsiderRange.status, 404)
+
+    // 1b. Direct .rad upload on public room supports Accept-Ranges, 206 slices, suffix ranges, and 416 errors.
+    const radBuf = makeRad(128)
+    const upRad = await handler(new Request(s.base + '/v1/captures', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: 'Bearer ' + member.token },
+      body: JSON.stringify({ communityId: pub.id, title: 'Honai RAD (data uji)', bytes: radBuf.toString('base64') }),
+    }))
+    assert.equal(upRad.status, 200)
+    const radCap = (await upRad.json()) as { id: string; format: string; fileUrl: string }
+    assert.equal(radCap.format, 'rad')
+
+    const fullRad = await handler(new Request(s.base + radCap.fileUrl))
+    assert.equal(fullRad.status, 200)
+    assert.equal(fullRad.headers.get('accept-ranges'), 'bytes')
+    assert.equal(fullRad.headers.get('x-etnos-3d-format'), 'rad')
+
+    const sliceRes = await handler(new Request(s.base + radCap.fileUrl, { headers: { range: 'bytes=0-15' } }))
+    assert.equal(sliceRes.status, 206)
+    assert.equal(sliceRes.headers.get('content-range'), 'bytes 0-15/128')
+    assert.equal(sliceRes.headers.get('content-length'), '16')
+    assert.deepEqual(Buffer.from(await sliceRes.arrayBuffer()), radBuf.subarray(0, 16))
+
+    const suffixRes = await handler(new Request(s.base + radCap.fileUrl, { headers: { range: 'bytes=-10' } }))
+    assert.equal(suffixRes.status, 206)
+    assert.equal(suffixRes.headers.get('content-range'), 'bytes 118-127/128')
+    assert.deepEqual(Buffer.from(await suffixRes.arrayBuffer()), radBuf.subarray(118))
+
+    const badRange = await handler(new Request(s.base + radCap.fileUrl, { headers: { range: 'bytes=500-600' } }))
+    assert.equal(badRange.status, 416)
+    assert.equal(badRange.headers.get('content-range'), 'bytes */128')
 
     // 2. Async Video-to-Splat job on public room + HMAC callback delivery.
     const queued = await handler(new Request(s.base + '/v1/captures/video', {

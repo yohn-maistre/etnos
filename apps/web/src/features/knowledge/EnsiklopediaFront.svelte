@@ -17,6 +17,7 @@
   import * as Tabs from '$lib/components/ui/tabs'
   import { ShowcaseCarousel, type CarouselSlide } from '$lib/components/ui/carousel'
   import JelajahCrumbs from './JelajahCrumbs.svelte'
+  import LensHeader from './LensHeader.svelte'
   import EnsiklopediaKinds from './EnsiklopediaKinds.svelte'
   import KnowledgeMapCard from './KnowledgeMapCard.svelte'
   import { loadGlimpse } from './glimpse-data.ts'
@@ -131,6 +132,7 @@
 <div class="obs ef">
   <header class="obs-section obs-top ef-top">
     <JelajahCrumbs home />
+    <LensHeader active="ensiklopedia" />
     <div class="ef-header-row">
       <h1>{OBSERVATORY_NAME}</h1>
       <div class="ef-quick-actions">

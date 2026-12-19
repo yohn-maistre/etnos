@@ -16,6 +16,7 @@
   import BahasaIndex from '../kamus/BahasaIndex.svelte'
   import '../../styles/observatorium.css'
   import JelajahCrumbs from './JelajahCrumbs.svelte'
+  import LensHeader from './LensHeader.svelte'
 
   let { kind, search = '' }: { kind: string; search?: string } = $props()
   let index = $state<EntryIndex | null>(null),
@@ -74,6 +75,7 @@
 <div class="obs kp">
   <header class="obs-section obs-top kp-top">
     <JelajahCrumbs />
+    <LensHeader active="ensiklopedia" />
     <h1>{name}</h1>
     {#if index}<p class="obs-lede">{kind === 'lembaga' ? m.kind_orgs_count({ count: shortCount(index.lembaga.length) }) : m.kind_entries_count({ count: shortCount(ofKind.length) })}</p>{/if}
   </header>

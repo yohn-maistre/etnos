@@ -21,7 +21,7 @@
     entrySlug: string | null
     title: string
     summary: string
-    format: 'spz' | 'ply' | 'glb' | 'video-job'
+    format: 'spz' | 'rad' | 'ply' | 'glb' | 'video-job'
     state: 'queued' | 'processing' | 'ready' | 'failed'
     splatCount: number
     size: number
@@ -221,7 +221,7 @@
           {#if mode === 'file'}
             <div class="cp-field">
               <Label for={uid + '-file'}>{m.cap_file_label()}</Label>
-              <input id={uid + '-file'} class="cp-file" type="file" accept=".spz,.ply,.glb" onchange={onFileChange} required />
+              <input id={uid + '-file'} class="cp-file" type="file" accept=".spz,.rad,.ply,.glb" onchange={onFileChange} required />
               <small class="cp-hint">{m.cap_file_hint()}</small>
             </div>
           {:else}
