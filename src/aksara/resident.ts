@@ -1,7 +1,7 @@
 import {randomUUID,randomBytes,timingSafeEqual} from 'node:crypto'
 import {Buffer} from 'node:buffer'
 import {EtnosCore,Fault} from '../core/core.ts'
-import { visiblePosts, VISITOR } from '../posts/visibility.ts'
+import { postState, visiblePosts, VISITOR } from '../posts/visibility.ts'
 import {AgentAccess} from '../agents/agent-access.ts'
 import {Wiki} from '../knowledge/wiki.ts'
 import {Discovery} from '../news/discovery.ts'
@@ -461,7 +461,7 @@ ${body}`:job.skill==='research-question'?`Dari kabar berikut, apa yang perlu kit
   const s=this.store,now=s.clock(),since=now-7*86400000
   const questionRows=s.all<{id:string;text:string;created:number;communityTitle:string;replies:number}>(
    `SELECT p.id,p.text,p.created,c.title communityTitle,
-     (SELECT COUNT(*) FROM posts r JOIN actors ra ON ra.id=r.author_id WHERE r.root_id=p.id AND r.id!=p.id AND ra.kind='human' AND r.hidden=0 AND r.deleted=0) replies
+     (SELECT COUNT(*) FROM posts r JOIN actors ra ON ra.id=r.author_id WHERE r.root_id=p.id AND r.id!=p.id AND ra.kind='human' AND ${postState('live','r')}) replies
     FROM posts p
     JOIN communities c ON c.id=p.community_id
     WHERE ${visiblePosts(VISITOR).sql}

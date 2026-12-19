@@ -10,7 +10,7 @@ import {join, relative} from 'node:path'
  * note why the read needs none: a steward's or the operator's view, the author's own posts, or an internal read
  * that nothing shows. Files that show posts to a reader or a model must import the helper. */
 const READS: Record<string, {reads: number; helper: boolean; note: string}> = {
-  'src/core/core.ts': {reads: 25, helper: true, note: 'getPost, feed, feedPage (with previewReply) and views; the rest are posting limits, the outbox and moderation'},
+  'src/core/core.ts': {reads: 28, helper: true, note: 'getPost, feed, feedPage (with previewReply and balanced reply stats), entryPolls and views; the rest are posting limits, the outbox and moderation'},
   'src/events/events.ts': {reads: 17, helper: true, note: 'event lists and thread answers; reminders and follow-ups recheck the person before sending'},
   'src/core/schema.ts': {reads: 15, helper: false, note: 'migrations, counters and notification triggers; src/accounts/push.ts checks the reader before sending'},
   'src/kamus/kamus-ask.ts': {reads: 10, helper: true, note: 'Kamus in posts: one community at a time, after its access check'},
@@ -24,7 +24,7 @@ const READS: Record<string, {reads: number; helper: boolean; note: string}> = {
   'src/knowledge/topic-classifier.ts': {reads: 3, helper: true, note: 'embeddings and related posts: MODEL'},
   'src/community/kios.ts': {reads: 3, helper: true, note: 'Kios: public only'},
   'src/community/groups.ts': {reads: 3, helper: true, note: 'Dibicarakan: public only'},
-  'src/aksara/resident.ts': {reads: 3, helper: true, note: 'public Jadwal'},
+  'src/aksara/resident.ts': {reads: 7, helper: true, note: 'public Jadwal and public weekly desk (questions, news summaries, harvested contributor posts)'},
   'src/aksara/aksara-register.ts': {reads: 3, helper: false, note: "internal: chooses Aksara's register from a thread; nothing is shown"},
   'src/posts/visibility.ts': {reads: 1, helper: false, note: "the helper itself: the opening post's hidden flag, by primary key"},
   'src/posts/search.ts': {reads: 2, helper: true, note: 'people with a post this reader may see'},
