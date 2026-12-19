@@ -5315,9 +5315,9 @@ html { scroll-padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px)); }
 .feed-thread-root::after {
   content: '';
   position: absolute;
-  left: 41px;
-  top: 56px;
-  bottom: -12px;
+  left: 39px;
+  top: 62px;
+  bottom: -2px;
   width: 2px;
   border-radius: 999px;
   background: var(--reading-line, var(--border));
@@ -5349,9 +5349,9 @@ html { scroll-padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px)); }
 }
 @media (max-width: 767px) {
   .feed-thread-root::after {
-    left: 32px;
-    top: 50px;
-    bottom: -10px;
+    left: 33px;
+    top: 54px;
+    bottom: -2px;
   }
   .feed-thread-more {
     margin: 0 16px 6px 60px;

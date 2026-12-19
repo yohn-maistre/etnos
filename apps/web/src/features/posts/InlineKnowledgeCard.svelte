@@ -2,7 +2,7 @@
   // Capped (max 1 per feed), dismissible 10-second inline Periksa or Kata hari ini card for signed-in members.
   // Zero streak guilt: dismissing hides it for the rest of today. Lazy-loaded only for signed-in readers on /.
   import { onMount } from 'svelte'
-  import { Check, ListChecks, Send, X } from '@lucide/svelte'
+  import { BookOpen, Check, ListChecks, Send, X } from '@lucide/svelte'
   import { request, type Community, type Membership } from '../../lib/api'
   import { m } from '../../paraglide/messages.js'
 
@@ -101,82 +101,135 @@
 </script>
 
 {#if !dismissed && card}
-  <aside class="inline-check-card" aria-label={card.kind === 'periksa' ? m.ik_periksa_title() : m.ik_word_title()}>
-    <div class="ik-head">
-      <span class="ik-title">
-        <ListChecks size={16} aria-hidden="true" />
-        <strong>{card.kind === 'periksa' ? m.ik_periksa_title() : m.ik_word_title()}</strong>
+  <aside class="inline-check-band" aria-label={card.kind === 'periksa' ? m.ik_periksa_title() : m.ik_word_title()}>
+    <div class="ik-gutter" aria-hidden="true">
+      <span class="ik-badge">
+        {#if card.kind === 'periksa'}
+          <ListChecks size={17} aria-hidden="true" />
+        {:else}
+          <BookOpen size={17} aria-hidden="true" />
+        {/if}
       </span>
-      <button type="button" class="ik-close" aria-label={m.ik_dismiss()} onclick={dismissToday}>
-        <X size={16} aria-hidden="true" />
-      </button>
     </div>
-
-    {#if doneMessage}
-      <p class="ik-done"><Check size={15} aria-hidden="true" />{doneMessage}</p>
-    {:else if card.kind === 'periksa'}
-      <p class="ik-subject">{card.claim.subject}</p>
-      <p class="ik-statement">{card.claim.statement}</p>
-      <div class="ik-actions">
-        <button type="button" class="ik-btn primary" disabled={busy} onclick={() => answerPeriksa('yes')}>{m.ik_yes()}</button>
-        <button type="button" class="ik-btn" disabled={busy} onclick={() => answerPeriksa('no')}>{m.ik_no()}</button>
-        <a class="ik-link" href={'/communities/' + encodeURIComponent(card.communityId) + '?tab=periksa'}>{m.ik_open_room({ room: card.communityTitle })}</a>
-      </div>
-    {:else}
-      <p class="ik-statement">{m.kt_ask_word({ language: card.language || m.kt_local() })} <strong>{card.concept.prompt}</strong>?</p>
-      <form class="ik-word-form" onsubmit={(e) => { e.preventDefault(); void submitWord(wordInput) }}>
-        <input
-          type="text"
-          maxlength="40"
-          autocomplete="off"
-          bind:value={wordInput}
-          placeholder={m.kt_write_word()}
-          aria-label={m.kt_word_label({ language: card.language, prompt: card.concept.prompt })}
-        />
-        <button type="submit" class="ik-btn primary" disabled={busy || !wordInput.trim()} aria-label={m.common_send()}>
-          <Send size={15} aria-hidden="true" />
+    <div class="ik-body">
+      <div class="ik-head">
+        <span class="ik-meta">
+          {#if card.kind === 'periksa'}
+            <strong>{m.kt_check()}</strong>
+            <span class="ik-dot" aria-hidden="true">·</span>
+            <span>{card.communityTitle}</span>
+          {:else}
+            <strong>{m.ik_word_title()}</strong>
+            <span class="ik-dot" aria-hidden="true">·</span>
+            <span>{card.language || card.communityTitle}</span>
+          {/if}
+        </span>
+        <button type="button" class="ik-close" aria-label={m.ik_dismiss()} onclick={dismissToday}>
+          <X size={16} aria-hidden="true" />
         </button>
-      </form>
-      <a class="ik-link" href={'/communities/' + encodeURIComponent(card.communityId)}>{m.ik_open_room({ room: card.communityTitle })}</a>
-    {/if}
+      </div>
+
+      {#if doneMessage}
+        <p class="ik-done"><Check size={15} aria-hidden="true" />{doneMessage}</p>
+      {:else if card.kind === 'periksa'}
+        <p class="ik-subject">{card.claim.subject}</p>
+        <p class="ik-statement">{card.claim.statement}</p>
+        <div class="ik-actions">
+          <button type="button" class="ik-btn primary" disabled={busy} onclick={() => answerPeriksa('yes')}>{m.ik_yes()}</button>
+          <button type="button" class="ik-btn" disabled={busy} onclick={() => answerPeriksa('no')}>{m.ik_no()}</button>
+          <a class="ik-link" href={'/communities/' + encodeURIComponent(card.communityId) + '?tab=periksa'}>{m.ik_open_room({ room: card.communityTitle })}</a>
+        </div>
+      {:else}
+        <p class="ik-statement">{m.kt_ask_word({ language: card.language || m.kt_local() })} <strong>{card.concept.prompt}</strong>?</p>
+        <form class="ik-word-form" onsubmit={(e) => { e.preventDefault(); void submitWord(wordInput) }}>
+          <input
+            type="text"
+            maxlength="40"
+            autocomplete="off"
+            bind:value={wordInput}
+            placeholder={m.kt_write_word()}
+            aria-label={m.kt_word_label({ language: card.language, prompt: card.concept.prompt })}
+          />
+          <button type="submit" class="ik-btn primary" disabled={busy || !wordInput.trim()} aria-label={m.common_send()}>
+            <Send size={15} aria-hidden="true" />
+          </button>
+        </form>
+        <a class="ik-link" href={'/communities/' + encodeURIComponent(card.communityId)}>{m.ik_open_room({ room: card.communityTitle })}</a>
+      {/if}
+    </div>
   </aside>
 {/if}
 
 <style>
-  .inline-check-card {
+  .inline-check-band {
     display: grid;
-    gap: 10px;
-    margin: 12px 16px;
-    padding: 16px;
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 12px;
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--commons-hairline, var(--border));
+    background: color-mix(in oklab, var(--foreground) 3%, transparent);
+  }
+  @media (max-width: 767px) {
+    .inline-check-band {
+      grid-template-columns: 36px minmax(0, 1fr);
+      gap: 12px;
+      padding: 16px;
+    }
+  }
+  .ik-gutter {
+    display: flex;
+    justify-content: center;
+    padding-top: 2px;
+  }
+  .ik-badge {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
     border: 1px solid var(--border);
-    border-radius: var(--r-card, 16px);
-    background: color-mix(in oklab, var(--foreground) 2.5%, var(--reading-surface, var(--background)));
+    background: var(--background);
+    color: var(--muted-foreground);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
   }
-  @media (min-width: 768px) {
-    .inline-check-card { margin-inline: 24px; }
+  @media (max-width: 767px) {
+    .ik-badge {
+      width: 36px;
+      height: 36px;
+    }
   }
-  .ik-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .ik-title { display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; color: var(--muted-foreground); }
-  .ik-title strong { font-weight: 650; color: var(--foreground); }
+  .ik-body { display: grid; gap: 8px; min-width: 0; }
+  .ik-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 24px; }
+  .ik-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    font-size: 13.5px;
+    color: var(--muted-foreground);
+  }
+  .ik-meta strong { font-weight: 650; color: var(--foreground); white-space: nowrap; }
+  .ik-meta span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ik-dot { flex: none; opacity: 0.7; }
   .ik-close {
-    display: inline-grid; place-items: center; width: 32px; height: 32px;
+    display: inline-grid; place-items: center; width: 32px; height: 32px; margin: -4px -6px -4px 0;
     border: 0; border-radius: var(--r-pill, 999px); background: transparent;
-    color: var(--muted-foreground); cursor: pointer;
+    color: var(--muted-foreground); cursor: pointer; flex: none;
   }
-  .ik-close:hover { background: color-mix(in oklab, var(--foreground) 4%, transparent); color: var(--foreground); }
-  .ik-subject { margin: 0; font-size: 14px; font-weight: 700; color: var(--foreground); }
+  .ik-close:hover { background: color-mix(in oklab, var(--foreground) 5%, transparent); color: var(--foreground); }
+  .ik-subject { margin: 0; font-size: 15px; font-weight: 700; color: var(--foreground); }
   .ik-statement { margin: 0; font-size: 15px; line-height: 1.5; color: var(--foreground); }
-  .ik-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .ik-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 2px; }
   .ik-btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-    min-height: 38px; padding: 0 16px; border-radius: var(--r-pill, 999px);
+    min-height: 36px; padding: 0 16px; border-radius: var(--r-pill, 999px);
     border: 1px solid var(--border); background: var(--background); color: var(--foreground);
     font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
   }
   .ik-btn.primary { background: var(--foreground); color: var(--background); border-color: var(--foreground); }
   .ik-btn:hover:not(:disabled) { opacity: 0.9; }
   .ik-btn:disabled { opacity: 0.45; cursor: default; }
-  .ik-word-form { display: flex; gap: 8px; }
+  .ik-word-form { display: flex; gap: 8px; padding-top: 2px; }
   .ik-word-form input {
     flex: 1; min-width: 0; min-height: 40px; padding: 0 12px;
     border: 1px solid var(--border); border-radius: var(--r-field, 12px);
