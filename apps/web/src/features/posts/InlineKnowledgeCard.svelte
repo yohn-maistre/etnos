@@ -48,7 +48,7 @@
       for (const room of myRooms) {
         if (abort.signal.aborted) return
         try {
-          const q = await request<{ claims?: ClaimItem[] }>('/v1/communities/' + encodeURIComponent(room.id) + '/periksa/queue', undefined, abort.signal, true)
+          const q = await request<{ claims?: ClaimItem[] }>('/v1/communities/' + encodeURIComponent(room.id) + '/periksa', undefined, abort.signal, true)
           if (q.claims?.length) {
             card = { kind: 'periksa', communityId: room.id, communityTitle: room.title, claim: q.claims[0]! }
             return
@@ -73,7 +73,7 @@
     if (!card || card.kind !== 'periksa' || busy) return
     busy = true
     try {
-      await request('/v1/periksa/' + encodeURIComponent(card.claim.id) + '/answer', { answer: choice })
+      await request('/v1/claims/' + encodeURIComponent(card.claim.id) + '/answer', { answer: choice })
       doneMessage = m.ik_thanks()
     } catch {
       dismissToday()

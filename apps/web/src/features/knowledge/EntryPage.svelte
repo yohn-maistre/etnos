@@ -351,7 +351,7 @@
             <div class="ep-rows">{#each news as n (n.id)}<a class="ep-row" href={'/news/' + n.id}><span class="ep-row-title">{n.title}</span><span class="ep-row-meta">{[newsDate(n.publishedAt), n.sourceCount ? m.news_sources({ count: n.sourceCount }) : ''].filter(Boolean).join(' · ')}</span></a>{/each}</div>
           </section>{/if}
 
-        {#if isPlaceCtx && ((entry.events?.length ?? 0) > 0 || (entry.kios?.length ?? 0) > 0 || total > 0)}
+        {#if (isPlaceCtx || entry.kind === 'tempat') && ((entry.events?.length ?? 0) > 0 || (entry.kios?.length ?? 0) > 0 || total > 0)}
           <section class="ep-section ep-pulse" aria-labelledby={uid + '-pulse'}>
             <h2 id={uid + '-pulse'}>{m.ep_pulse_heading({ title: entry.title })}</h2>
             <div class="ep-pulse-pills">
@@ -432,8 +432,7 @@
           </div>{/if}
       {:else if shownTab === 'riset'}
         {#if entry.research.literature}<Literature slug={entry.research.literature} title={entry.title} />{/if}
-        {#if ctx || entry.source.things.length}<ThingData slug={ctx?.slug ?? ''} thing={ctx ? '' : entry.source.things[0]} title={entry.title} />
-        {:else}<p class="ep-note ep-pad">{m.ep_no_research({ title: entry.title })} <a href="/wiki/data">{m.ep_see_catalogue()}</a></p>{/if}
+        <ThingData slug={ctx?.slug ?? ''} entrySlug={entry.slug} thing={ctx ? '' : (entry.source.things[0] ?? '')} title={entry.title} />
       {:else}
         {#if entry.history}<section class="ep-section" aria-labelledby={uid + '-revs'}>
             <div class="ep-section-head"><h2 id={uid + '-revs'}>{m.ep_revisions()}</h2><a class="ep-more" href={'/wiki/' + entry.history.pageId + '?view=riwayat'}>{m.ep_reviews()}</a></div>
@@ -498,7 +497,7 @@
   @media (min-width: 640px) { .ep-facts > div { grid-template-columns: 150px minmax(0, 1fr); gap: 16px; } }
   .ep-facts dt { font-size: 13.5px; color: var(--muted-foreground); }
   .ep-facts dd { margin: 0; font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
-  .ep-facts a, .ep-basis a, .ep-note a { color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in oklab, currentColor 35%, transparent); }
+  .ep-facts a, .ep-basis a { color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in oklab, currentColor 35%, transparent); }
   .ep-facts a { display: inline-flex; align-items: center; gap: 3px; }
   .ep-section { display: grid; gap: 10px; padding: 24px var(--gutter) 4px; }
   .ep-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }

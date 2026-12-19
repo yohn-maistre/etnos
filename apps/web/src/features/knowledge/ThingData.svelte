@@ -15,7 +15,7 @@
     poll: PollView
   }
 
-  let { slug, title, thing = '' }: { slug: string; title: string; thing?: string } = $props()
+  let { slug = '', entrySlug = '', title, thing = '' }: { slug?: string; entrySlug?: string; title: string; thing?: string } = $props()
   let rows = $state<Dataset[] | null>(null),
     polls = $state<LinkedPoll[]>([]),
     failed = $state(false)
@@ -24,13 +24,34 @@
     rows = null
     polls = []
     failed = false
-    listDatasets(thing ? { thing } : { context: slug }, abort.signal)
-      .then((r) => { if (!abort.signal.aborted) rows = r })
-      .catch(() => { if (!abort.signal.aborted) failed = true })
-    if (slug) {
-      request<{ items?: LinkedPoll[] }>('/v1/entri/' + encodeURIComponent(slug) + '/polls', undefined, abort.signal, true)
-        .then((r) => { if (!abort.signal.aborted) polls = r.items ?? [] })
-        .catch(() => { if (!abort.signal.aborted) polls = [] })
+    if (thing || slug) {
+      listDatasets(thing ? { thing } : { context: slug }, abort.signal)
+        .then((r) => { if (!abort.signal.aborted) rows = r })
+        .catch(() => { if (!abort.signal.aborted) failed = true })
+    } else {
+      rows = []
+    }
+    const pollSlugs = [...new Set([entrySlug, slug].map((s) => s.trim()).filter(Boolean))]
+    if (pollSlugs.length) {
+      Promise.all(
+        pollSlugs.map((s) =>
+          request<{ items?: LinkedPoll[] }>('/v1/entri/' + encodeURIComponent(s) + '/polls', undefined, abort.signal, true)
+            .then((r) => r.items ?? [])
+            .catch(() => [] as LinkedPoll[]),
+        ),
+      ).then((lists) => {
+        if (abort.signal.aborted) return
+        const seen = new Set<string>()
+        const merged: LinkedPoll[] = []
+        for (const list of lists) {
+          for (const item of list) {
+            if (seen.has(item.postId)) continue
+            seen.add(item.postId)
+            merged.push(item)
+          }
+        }
+        polls = merged
+      })
     }
     return () => abort.abort()
   })
