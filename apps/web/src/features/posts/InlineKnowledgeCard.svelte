@@ -176,11 +176,10 @@
     align-items: center;
     padding: 2px 8px;
     border-radius: var(--r-pill);
-    border: 1px solid color-mix(in oklch, var(--brand) 28%, transparent);
-    background: var(--background);
-    color: var(--brand);
-    font-size: 12px;
-    font-weight: 650;
+    background: var(--secondary);
+    color: var(--muted-foreground);
+    font-size: 11.5px;
+    font-weight: 600;
   }
   @media (max-width: 767px) {
     .inline-check-band {

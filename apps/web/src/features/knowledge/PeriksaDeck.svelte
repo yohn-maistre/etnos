@@ -257,8 +257,8 @@
   .pk-reasons { display: grid; gap: 6px; padding-top: 4px; }
   .pk-reasons-label { font-size: 12px; color: var(--muted-foreground); }
   .pk-reason-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .pk-reason-chip { min-height: 32px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--r-pill); background: transparent; color: var(--foreground); font-size: 12px; font-weight: 550; cursor: pointer; }
-  .pk-reason-chip[aria-pressed='true'] { border-color: var(--brand); background: var(--brand-soft); color: var(--brand); }
+  .pk-reason-chip { min-height: 32px; padding: 0 11px; border: 1px solid var(--border); border-radius: var(--r-pill); background: transparent; color: var(--foreground); font-size: 12px; font-weight: 550; cursor: pointer; }
+  .pk-reason-chip[aria-pressed='true'] { border-color: var(--foreground); background: var(--foreground); color: var(--background); }
   .pk-help { margin: 0; font-size: 13.5px; line-height: 1.45; }
   .pk-error { margin: 0; font-size: 14px; color: var(--destructive, #b3261e); }
   .pk-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: auto; }

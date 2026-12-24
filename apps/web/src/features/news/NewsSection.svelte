@@ -11,17 +11,18 @@
   } from './news.svelte'
   import NewsOutletTile from './NewsOutletTile.svelte'
   import ContentSkeleton from '../../components/ContentSkeleton.svelte'
+  import { Skeleton } from '$lib/components/ui/skeleton/index.js'
   import { bootReady } from '../../lib/boot-ready.svelte'
   let { compact = false }: { compact?: boolean } = $props()
   let root = $state<HTMLElement>()
   let failedPhotos = $state<string[]>([])
-  const items = $derived(news.feed?.items.slice(0, compact ? 5 : 3) ?? [])
+  const items = $derived(news.feed?.items.slice(0, compact ? 4 : 3) ?? [])
   const staleNote = $derived(
     news.feed?.stale && news.feed.fetchedAt
       ? newsFreshness(news.feed.fetchedAt)
       : '',
   )
-  function compactMeta(item: { outlets?: string[]; publishedAt: string | null; sourceCount: number }): string {
+  function compactMeta(item: { outlets?: string[]; publishedAt: string | null; sourceCount: number; stateMedia?: boolean }): string {
     const parts: string[] = []
     if (item.outlets?.length) {
       const names = item.outlets.slice(0, 2).join(', ')
@@ -30,7 +31,8 @@
     }
     const date = newsDate(item.publishedAt)
     if (date) parts.push(date)
-    if (item.sourceCount > 1 && (item.outlets?.length ?? 0) < 2) {
+    if (item.stateMedia) parts.push(m.news_state_media())
+    else if (item.sourceCount > 1 && (item.outlets?.length ?? 0) < 2) {
       parts.push(m.news_sources({ count: item.sourceCount }))
     }
     return parts.join(' · ')
@@ -79,7 +81,23 @@
     </a>
   </div>
   {#if staleNote && items.length}<p class="news-stale-note">{staleNote}</p>{/if}
-  {#if news.pending || (!news.feed && !news.error)}<ContentSkeleton rows={2} />
+  {#if news.pending || (!news.feed && !news.error)}
+    {#if compact}
+      <div class="news-compact-skeleton" role="status" aria-label={m.loading_content()}>
+        {#each [0, 1, 2] as idx (idx)}
+          <div class="news-compact-skeleton-row">
+            <div class="news-compact-skeleton-copy">
+              <Skeleton class="h-3.5 w-full rounded-sm" />
+              <Skeleton class="h-3.5 w-4/5 rounded-sm" />
+              <Skeleton class="h-2.5 w-1/2 rounded-sm" />
+            </div>
+            <Skeleton class="h-12 w-12 shrink-0 rounded-xl" />
+          </div>
+        {/each}
+      </div>
+    {:else}
+      <ContentSkeleton rows={2} />
+    {/if}
   {:else if items.length}<div class="news-grid">
       {#each items as item, i}{@const photo =
           !!item.image && !failedPhotos.includes(item.id)}{@const outlet =
@@ -115,12 +133,7 @@
                 {item.summary}
               </p>{/if}
             {#if compact}
-              <div class="news-compact-meta">
-                <span>{compactMeta(item)}</span>
-                {#if item.stateMedia}
-                  <span class="news-outlet-pill news-state-pill">{m.news_state_media()}</span>
-                {/if}
-              </div>
+              <span>{compactMeta(item)}</span>
             {:else}
               {#if item.outlets?.length || item.stateMedia}
                 <div class="news-outlets">

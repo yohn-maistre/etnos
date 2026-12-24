@@ -10,6 +10,10 @@
   } from '@lucide/svelte'
   import { onMount } from 'svelte'
   import { Button } from '$lib/components/ui/button/index.js'
+  import * as Avatar from '$lib/components/ui/avatar/index.js'
+  import { Badge } from '$lib/components/ui/badge/index.js'
+  import { Input } from '$lib/components/ui/input/index.js'
+  import Choice from '../../components/Choice.svelte'
   import { avatarTone } from '../../lib/avatar-tone'
   import { bootReady } from '../../lib/boot-ready.svelte'
   import { notifyError } from '../../lib/notifications.svelte'
@@ -185,9 +189,11 @@
 
 <section class="inline-composer" aria-label={m.shell_new_post()}>
   <div class="inline-composer-top">
-    <span class="cx-avatar sage avatar-tinted" style={avatarTone(actor.id)} aria-hidden="true">
-      {initials(actor.name)}
-    </span>
+    <Avatar.Root class="size-9 shrink-0">
+      <Avatar.Fallback class="avatar-tinted" style={avatarTone(actor.id)}>
+        {initials(actor.name)}
+      </Avatar.Fallback>
+    </Avatar.Root>
     <div class="inline-composer-field">
       <textarea
         bind:this={textareaEl}
@@ -204,7 +210,7 @@
       {#if tags.length}
         <div class="inline-composer-tags">
           {#each tags as tag (tag.slug)}
-            <span class="inline-tag-chip">
+            <Badge variant="secondary" class="inline-tag-badge">
               <span>{tag.title}</span>
               <button
                 type="button"
@@ -214,7 +220,7 @@
               >
                 <X size={12} aria-hidden="true" />
               </button>
-            </span>
+            </Badge>
           {/each}
         </div>
       {/if}
@@ -222,9 +228,9 @@
       {#if tagPickerOpen || bracketActive}
         <div class="inline-tag-popover" role="listbox" aria-label={m.inline_composer_tag()}>
           {#if tagPickerOpen && !bracketActive}
-            <input
+            <Input
               type="search"
-              class="inline-tag-input"
+              class="h-9 text-sm"
               bind:value={tagQuery}
               placeholder={m.inline_composer_tag_search()}
               aria-label={m.inline_composer_tag_search()}
@@ -253,68 +259,74 @@
 
   <div class="inline-composer-foot">
     <div class="inline-composer-tools">
-      <button
+      <Button
         type="button"
+        variant="ghost"
+        size="icon"
         class="inline-tool-btn"
         title={m.inline_composer_photo()}
         aria-label={m.inline_composer_photo()}
         onclick={() => expandToModal()}
       >
         <ImagePlus size={16} strokeWidth={2} aria-hidden="true" />
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
+        variant="ghost"
+        size="icon"
         class="inline-tool-btn"
         title={m.inline_composer_voice()}
         aria-label={m.inline_composer_voice()}
         onclick={() => expandToModal()}
       >
         <Mic size={16} strokeWidth={2} aria-hidden="true" />
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
+        variant="ghost"
+        size="icon"
         class="inline-tool-btn"
         title={m.inline_composer_poll()}
         aria-label={m.inline_composer_poll()}
         onclick={() => expandToModal('poll')}
       >
         <Vote size={16} strokeWidth={2} aria-hidden="true" />
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
-        class="inline-tool-btn"
-        class:active={tagPickerOpen || bracketActive}
+        variant="ghost"
+        size="icon"
+        class={'inline-tool-btn' + (tagPickerOpen || bracketActive ? ' active' : '')}
         title={m.inline_composer_tag()}
         aria-label={m.inline_composer_tag()}
         aria-pressed={tagPickerOpen || bracketActive}
         onclick={toggleTagPicker}
       >
         <Hash size={16} strokeWidth={2} aria-hidden="true" />
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
+        variant="ghost"
+        size="icon"
         class="inline-tool-btn"
         title={m.inline_composer_expand()}
         aria-label={m.inline_composer_expand()}
         onclick={() => expandToModal()}
       >
         <Maximize2 size={15} strokeWidth={2} aria-hidden="true" />
-      </button>
+      </Button>
     </div>
 
     <div class="inline-composer-actions">
       {#if memberRooms.length}
-        <select
-          class="inline-room-select"
+        <Choice
+          compact
           aria-label={m.inline_composer_community()}
           value={communityId}
-          onchange={(e) => (selectedRoom = (e.currentTarget as HTMLSelectElement).value)}
+          onchange={(next) => (selectedRoom = next)}
           disabled={busy}
-        >
-          {#each memberRooms as room (room.id)}
-            <option value={room.id}>{room.title}</option>
-          {/each}
-        </select>
+          items={memberRooms.map((room) => ({ value: room.id, label: room.title }))}
+        />
       {/if}
       <Button
         type="button"
@@ -351,7 +363,7 @@
   }
   .inline-composer-textarea {
     width: 100%;
-    min-height: 52px;
+    min-height: 46px;
     max-height: 220px;
     resize: none;
     border: 0;
@@ -370,16 +382,8 @@
     flex-wrap: wrap;
     gap: 6px;
   }
-  .inline-tag-chip {
-    display: inline-flex;
-    align-items: center;
+  :global(.inline-tag-badge) {
     gap: 5px;
-    padding: 3px 9px;
-    border-radius: var(--r-pill);
-    background: var(--brand-soft);
-    color: var(--brand);
-    font-size: 12px;
-    font-weight: 600;
   }
   .inline-tag-remove {
     display: inline-flex;
@@ -388,6 +392,7 @@
     background: transparent;
     color: inherit;
     padding: 0;
+    cursor: pointer;
   }
   .inline-tag-popover {
     border: 1px solid var(--border);
@@ -397,16 +402,6 @@
     display: grid;
     gap: 6px;
     animation: vibe-enter 220ms var(--ease-swing, ease) both;
-  }
-  .inline-tag-input {
-    width: 100%;
-    min-height: 36px;
-    padding: 0 10px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    background: var(--background);
-    color: var(--foreground);
-    font-size: 13px;
   }
   .inline-tag-results {
     display: grid;
@@ -425,6 +420,7 @@
     background: transparent;
     color: var(--foreground);
     font-size: 13px;
+    cursor: pointer;
   }
   .inline-tag-option:hover {
     background: var(--secondary);
@@ -446,44 +442,21 @@
     align-items: center;
     gap: 2px;
   }
-  .inline-tool-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 34px;
-    height: 34px;
-    border: 0;
-    border-radius: var(--r-pill);
-    background: transparent;
-    color: var(--muted-foreground);
-    transition: background-color 140ms ease, color 140ms ease;
+  :global(.inline-tool-btn) {
+    width: 34px !important;
+    height: 34px !important;
+    border-radius: var(--r-pill) !important;
+    color: var(--muted-foreground) !important;
   }
-  .inline-tool-btn:hover,
-  .inline-tool-btn.active {
-    background: var(--secondary);
-    color: var(--foreground);
+  :global(.inline-tool-btn:hover),
+  :global(.inline-tool-btn.active) {
+    color: var(--foreground) !important;
   }
   .inline-composer-actions {
     display: inline-flex;
     align-items: center;
     gap: 8px;
     margin-left: auto;
-  }
-  .inline-room-select {
-    max-width: 164px;
-    min-height: 32px;
-    padding: 0 8px;
-    border: 0;
-    border-radius: var(--r-pill);
-    background: transparent;
-    color: var(--muted-foreground);
-    font-size: 12.5px;
-    font-weight: 550;
-  }
-  .inline-room-select:hover,
-  .inline-room-select:focus-visible {
-    background: var(--secondary);
-    color: var(--foreground);
   }
   :global(.inline-send-btn) {
     min-height: 34px !important;
@@ -497,9 +470,9 @@
     .inline-composer-foot {
       padding-left: 0;
     }
-    .inline-tool-btn {
-      width: 40px;
-      height: 40px;
+    :global(.inline-tool-btn) {
+      width: 40px !important;
+      height: 40px !important;
     }
   }
 </style>

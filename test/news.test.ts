@@ -290,6 +290,20 @@ test('pack-driven Kabar supports custom regional packs, live approved proposals,
  ],4,customPack)
  assert.equal(capped.filter(i=>i.stateMedia).length,1)
 
+ // Even when 6 state-media burst items are newer than local independent items, at most 1 sits in the leading 4 rail slots.
+ const burst=enforcePluralKabarCap([
+  {id:'s1',title:'S1',url:'https://papua.antaranews.com/1',publishedAt:'2026-12-24T11:30:00Z',sourceCount:1,summary:'',image:null,imageCredit:'',places:[],outlets:['ANTARA']},
+  {id:'s2',title:'S2',url:'https://papua.antaranews.com/2',publishedAt:'2026-12-24T11:25:00Z',sourceCount:1,summary:'',image:null,imageCredit:'',places:[],outlets:['ANTARA']},
+  {id:'s3',title:'S3',url:'https://papua.antaranews.com/3',publishedAt:'2026-12-24T11:20:00Z',sourceCount:1,summary:'',image:null,imageCredit:'',places:[],outlets:['ANTARA']},
+  {id:'s4',title:'S4',url:'https://papua.antaranews.com/4',publishedAt:'2026-12-24T11:15:00Z',sourceCount:1,summary:'',image:null,imageCredit:'',places:[],outlets:['ANTARA']},
+  {id:'i1',title:'I1',url:'https://jubi.id/1',publishedAt:'2026-12-24T09:00:00Z',sourceCount:1,summary:'',image:null,imageCredit:'',places:[],outlets:['Jubi']},
+  {id:'i2',title:'I2',url:'https://suarapapua.com/2',publishedAt:'2026-12-24T08:30:00Z',sourceCount:1,summary:'',image:null,imageCredit:'',places:[],outlets:['Suara Papua']},
+  {id:'i3',title:'I3',url:'https://wagadei.id/3',publishedAt:'2026-12-24T08:00:00Z',sourceCount:1,summary:'',image:null,imageCredit:'',places:[],outlets:['Wagadei']},
+  {id:'i4',title:'I4',url:'https://odiyaiwuu.com/4',publishedAt:'2026-12-24T07:30:00Z',sourceCount:1,summary:'',image:null,imageCredit:'',places:[],outlets:['Odiyaiwuu']},
+ ],12)
+ assert.equal(burst.slice(0,4).filter(i=>i.stateMedia).length,1,'at most 1 state-media item in the leading 4 rail slots')
+ assert.equal(burst.slice(0,4).filter(i=>!i.stateMedia).length,3,'at least 3 independent local items in the leading 4 rail slots')
+
  // Town aliases come straight from tanah-papua.json catalogue entries.
  const places=extractDirectPlaces({title:'Pelayaran dari Timika menuju Waghete dan Wamena lancar'})
  const slugs=places.map(p=>p.slug)

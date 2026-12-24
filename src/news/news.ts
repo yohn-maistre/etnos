@@ -79,13 +79,31 @@ export function enforcePluralKabarCap(items:readonly NewsItem[],limit:number,ext
  if(!independent.length)return stateOnly.slice(0,limit)
  const cap=Math.max(1,Math.floor(limit/4))
  const keptState=stateOnly.slice(0,cap)
+ const leadWindow=Math.min(4,limit)
+ const leadStateCap=1
  const picked:NewsItem[]=[]
+ const deferredState:NewsItem[]=[]
  const usedState=new Set<string>()
  const usedInd=new Set<string>()
  for(const item of annotated){
   if(picked.length>=limit)break
   if(!item.stateMedia){picked.push(item);usedInd.add(item.id)}
-  else if(usedState.size<cap&&keptState.some(s=>s.id===item.id)){picked.push(item);usedState.add(item.id)}
+  else if(usedState.size<cap&&keptState.some(s=>s.id===item.id)){
+   const stateInLead=picked.filter(x=>x.stateMedia).length
+   if(picked.length<leadWindow&&stateInLead>=leadStateCap){
+    deferredState.push(item)
+   }else{
+    picked.push(item)
+    usedState.add(item.id)
+   }
+  }
+ }
+ // Re-insert deferred state items after the leading independent window (within cap).
+ for(const item of deferredState){
+  if(picked.length>=limit||usedState.size>=cap)break
+  const insertAt=Math.min(picked.length,leadWindow)
+  picked.splice(insertAt,0,item)
+  usedState.add(item.id)
  }
  // Fill any remaining slots with remaining independent items first, then remaining state items only if exhausted.
  if(picked.length<limit){

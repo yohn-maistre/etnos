@@ -373,20 +373,15 @@
     />
     {#if post.work}<WorkLine work={post.work} />{/if}
     {#if post.offering}{#await import('../community/OfferingCard.svelte') then offering}<offering.default {post} {community} {loggedIn} onUpdated={value=>post=value} {onError}/>{/await}{/if}
-    {#if post.contexts?.length || post.entries?.length || post.season}{@const firstSubject = post.contexts?.[0] ?? post.entries?.[0]}{@const contextSlugs = new Set((post.contexts ?? []).map((c) => c.slug))}<div class="context-links mt-3">
-        {#if firstSubject}
-          <a class="post-recorded-pill" href={'/wiki/' + encodeURIComponent(firstSubject.slug)}>
-            {m.post_recorded_in()} · {firstSubject.title}
-          </a>
-        {/if}
+    {#if post.contexts?.length || post.entries?.length || post.season}{@const contextSlugs = new Set((post.contexts ?? []).map((c) => c.slug))}<div class="context-links mt-3">
         {#if post.season}<span class="post-season" title={m.post_season_title()}><Sprout size={13} aria-hidden="true" />{post.season.name}</span>{/if}
-        {#each (post.contexts ?? []).filter((c) => c.slug !== firstSubject?.slug) as context (context.slug)}<Badge
+        {#each post.contexts ?? [] as context (context.slug)}<Badge
             href={'/wiki/' + context.slug}
             variant="secondary"
             class={context.kind === 'place' || context.kind === 'region' ? 'context-pill-place' : ''}
           >
             {#if context.kind === 'place' || context.kind === 'region'}<MapPin size={12} aria-hidden="true" />{/if}{context.title}
-          </Badge>{/each}{#each (post.entries ?? []).filter((e) => e.slug !== firstSubject?.slug && !contextSlugs.has(e.slug)) as entry (entry.slug)}<Badge
+          </Badge>{/each}{#each (post.entries ?? []).filter((e) => !contextSlugs.has(e.slug)) as entry (entry.slug)}<Badge
             href={'/wiki/' + encodeURIComponent(entry.slug)}
             variant="secondary"
             class={isPlaceEntry(entry.label) ? 'context-pill-place' : ''}

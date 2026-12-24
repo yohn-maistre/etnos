@@ -1,7 +1,7 @@
 <script lang="ts">
-  // The side rail of the shell on wide screens: Global Search, Jejak Hari, Kios, entry rail or wiki contents,
-  // plural Kabar, active communities, and One Ensiklopedia door.
-  import { ArrowUpRight, BookOpen, LockKeyhole, Search, Sprout } from '@lucide/svelte'
+  // The side rail of the shell on wide screens: Kios, entry rail or wiki contents,
+  // plural Kabar, active communities, Jejak Hari, and One Ensiklopedia door.
+  import { ArrowUpRight, BookOpen, LockKeyhole, Sprout } from '@lucide/svelte'
   import NewsSection from '../features/news/NewsSection.svelte'
   import { entryRail } from '../features/knowledge/entry-rail.svelte'
   import { isEntrySegment } from '../features/knowledge/entry-routes.ts'
@@ -20,7 +20,6 @@
     selectedPage,
     selectedPost,
     onStartOffering,
-    onOpenSearch,
   }: {
     parts: string[]
     auth: Auth
@@ -30,7 +29,6 @@
     selectedPage: WikiPage | null
     selectedPost: Post | null
     onStartOffering: () => void
-    onOpenSearch: () => void
   } = $props()
 
   const chronicleScope = $derived<'node' | 'community' | 'group'>(
@@ -49,19 +47,6 @@
   )
   const isEntryView = $derived(parts[0] === 'wiki' && isEntrySegment(parts[1]) && !!entryRail.entry)
 </script>
-
-<div class="rail-search-wrap">
-  <button
-    type="button"
-    class="rail-search-btn"
-    aria-label={m.rail_search_placeholder()}
-    onclick={onOpenSearch}
-  >
-    <Search size={15} strokeWidth={2.1} aria-hidden="true" />
-    <span>{m.rail_search_placeholder()}</span>
-    <kbd aria-hidden="true">⌘K</kbd>
-  </button>
-</div>
 
 {#if parts[0] === 'people' && profile}<div class="cx-context-block">{#await screens.kios() then panel}<panel.default owner={{ kind: 'actor', id: profile.id }} onCreate={auth.actor?.id === profile.id ? () => onStartOffering() : undefined} />{/await}</div>
 {:else if parts[0] === 'groups' && parts[1]}<div class="cx-context-block">{#await screens.kios() then panel}<panel.default owner={{ kind: 'group', id: parts[1] }} />{/await}</div>{/if}

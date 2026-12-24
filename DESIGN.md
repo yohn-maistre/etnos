@@ -14,8 +14,8 @@ colors:
   border-dark: "#303030"
   ink-dark: "#f5f5f5"
   muted-dark: "#a1a1a1"
-  accent-light: "#6430ab"
-  accent-dark: "#e3ab6c"
+  accent-light: "#1f5ea8"
+  accent-dark: "#5c9ce6"
   wash-ink: "#ffffff"
   gap-mark: "#e0a83a"
   class-place: "#4f7a5e"
@@ -116,7 +116,7 @@ Grafit was named on 20 November 2026 after the Jelajah redesign, which is the re
 
 **Key Characteristics:**
 - Grafit neutral surfaces by default with 3-seed OKLCH derived tokens (`--surface-hairline` at 8% to 10% foreground mix, `--surface-tint` soft brand wash) and automatic dawn/dusk Warm Plum transition.
-- True 3-column responsive shell visible down to `1040px` (125% laptop zoom): `72px` compact left icon rail with the geometric brand square dot (`■`) and `2.1px` Lucide strokes at `1040px..1239px`, expanding to a full `228px` sidebar at `>= 1240px`, keeping the centered `580px..640px` reading measure and sticky right context rail (`Cari`, `Jejak Hari` 12-week tiles, plural `Kabar`, active `Komunitas`, One `Ensiklopedia`).
+- True 3-column responsive shell visible down to `1040px` (125% laptop zoom): `72px` compact left icon rail with the geometric brand square dot (`■`) and `2.1px` Lucide strokes at `1040px..1239px`, expanding to a full `228px` sidebar at `>= 1240px`, keeping global search in the top bar, the centered `580px..640px` reading measure, and the sticky right context rail (plural `Kabar`, active `Komunitas`, `Jejak Hari` 12-week tiles, One `Ensiklopedia`).
 - Heavy titles (700 to 800), 15 to 16px body, 13.5px meta (`tabular-nums`).
 - Restrained motion physics: gentle overshoot `swing(t)` (`--ease-swing: cubic-bezier(0.34, 1.32, 0.64, 1)`) and fast-alpha small-travel entrances (`vibe-enter`, `6px` travel, full opacity at 50%), zero animation on window resize or idle indicators, and strict `prefers-reduced-motion` clamping.
 - Physical degradation via `@media print` smart-paper rules (*Cetak*, *Lembar Ajar*, *Kartu Asal*, *Cetak Buletin*) that strip shell chrome into ink-saving high-contrast monochrome.
@@ -127,7 +127,7 @@ Grafit was named on 20 November 2026 after the Jelajah redesign, which is the re
 The palette derives from three perceptual seeds (`bg`, `fg`, `accent`) via CSS `color-mix(in oklch, ...)`. The default base is Grafit; Catatan lapangan is the warm editorial alternative.
 
 ### Primary
-- **Default accent** (`--brand`, `#6430ab` in Grafit light, paired with Warm Plum dawn/dusk transitions): used for the current tab bar, active links, focus rings, `Jejak Hari` intensity scale, and small selected states. Never for large fills.
+- **Default accent** (`--brand`, `#1f5ea8` calm dark-sky blue in Grafit, paired with Warm Plum dawn/dusk transitions): used for the current tab bar, active links, focus rings, `Jejak Hari` intensity scale, and small selected states. Never for large fills or decorative outline pills.
 - **Accent blue** (`#1f4e8c`): available as the *Tinta danau* choice.
 
 ### Grafit (default base)

@@ -943,7 +943,7 @@
       <Button href="/" class="cx-button" variant="outline">{m.shell_nav_home()}</Button>
     </div>{/if}
   {#snippet rail()}
-    <ShellRail {parts} {auth} {profile} {community} {communities} {selectedPage} {selectedPost} onStartOffering={() => startOffering()} onOpenSearch={() => (searchDialogOpen = true)} />
+    <ShellRail {parts} {auth} {profile} {community} {communities} {selectedPage} {selectedPost} onStartOffering={() => startOffering()} />
   {/snippet}
 </PlatformShell>
 <NotificationHost />
