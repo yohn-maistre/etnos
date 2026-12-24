@@ -1,6 +1,6 @@
 {
   "packId": "pack.kabar-tanah-papua",
-  "version": 1,
+  "version": 2,
   "region": "Tanah Papua",
   "sources": [
     {
@@ -12,6 +12,8 @@
       "stateMedia": false,
       "stateLabel": null,
       "defaultEnabled": true,
+      "domains": ["jubi.id", "jubi.co.id", "tabloidjubi.com"],
+      "aliases": ["Jubi", "Tabloid Jubi", "Jubi Papua", "Jubi TV"],
       "imageHosts": ["jubi.id"]
     },
     {
@@ -23,6 +25,8 @@
       "stateMedia": false,
       "stateLabel": null,
       "defaultEnabled": true,
+      "domains": ["suarapapua.com"],
+      "aliases": ["Suara Papua", "SuaraPapua"],
       "imageHosts": ["suarapapua.com"]
     },
     {
@@ -34,6 +38,8 @@
       "stateMedia": false,
       "stateLabel": null,
       "defaultEnabled": true,
+      "domains": ["ceposonline.com", "cenderawasihpos.jawapos.com", "cenderawasihpos.com"],
+      "aliases": ["Cenderawasih Pos", "Cepos", "Cepos Online", "CeposOnline"],
       "imageHosts": ["ceposonline.com"]
     },
     {
@@ -45,6 +51,8 @@
       "stateMedia": false,
       "stateLabel": null,
       "defaultEnabled": true,
+      "domains": ["papua60detik.com"],
+      "aliases": ["Papua60detik", "Papua 60 Detik"],
       "imageHosts": ["papua60detik.com"]
     },
     {
@@ -56,6 +64,8 @@
       "stateMedia": false,
       "stateLabel": null,
       "defaultEnabled": true,
+      "domains": ["kabarmapegaa.com", "kabarmapega.com"],
+      "aliases": ["Kabar Mapegaa", "Kabar Mapega"],
       "imageHosts": ["kabarmapegaa.com"]
     },
     {
@@ -67,6 +77,8 @@
       "stateMedia": false,
       "stateLabel": null,
       "defaultEnabled": true,
+      "domains": ["odiyaiwuu.com"],
+      "aliases": ["Odiyaiwuu"],
       "imageHosts": ["odiyaiwuu.com"]
     },
     {
@@ -78,6 +90,8 @@
       "stateMedia": false,
       "stateLabel": null,
       "defaultEnabled": true,
+      "domains": ["wagadei.id", "wagadei.com"],
+      "aliases": ["Wagadei"],
       "imageHosts": ["wagadei.id"]
     },
     {
@@ -89,7 +103,96 @@
       "stateMedia": true,
       "stateLabel": "Media negara",
       "defaultEnabled": true,
+      "domains": ["antaranews.com", "antarafoto.com"],
+      "aliases": [
+        "ANTARA",
+        "LKBN ANTARA",
+        "ANTARA News",
+        "ANTARA News Agency",
+        "ANTARA News Papua",
+        "ANTARA News Papua Tengah",
+        "ANTARA News Papua Barat",
+        "ANTARA News Papua Barat Daya",
+        "ANTARA News Papua Selatan",
+        "ANTARA News Papua Pegunungan",
+        "ANTARA Papua",
+        "ANTARA Papua Tengah",
+        "ANTARA Papua Barat",
+        "ANTARA Papua Barat Daya",
+        "ANTARA Papua Selatan",
+        "ANTARA Papua Pegunungan",
+        "ANTARA Foto",
+        "ANTARA TV",
+        "@antaranews",
+        "antaranews",
+        "antarafoto"
+      ],
+      "prefixes": ["antara ", "lkbn antara"],
       "imageHosts": ["img.antaranews.com", "cdn.antaranews.com", "video.antaranews.com"]
+    }
+  ],
+  "knownOutlets": [
+    {
+      "name": "Kompas",
+      "stateMedia": false,
+      "domains": ["kompas.com", "kompas.id", "kompas.tv"],
+      "aliases": ["Kompas", "Harian Kompas", "Kompas TV", "KompasTV"]
+    },
+    {
+      "name": "Tempo",
+      "stateMedia": false,
+      "domains": ["tempo.co"],
+      "aliases": ["Tempo", "Majalah Tempo", "Koran Tempo"]
+    },
+    {
+      "name": "CNN Indonesia",
+      "stateMedia": false,
+      "domains": ["cnnindonesia.com"],
+      "aliases": ["CNN Indonesia", "CNNIndonesia"]
+    },
+    {
+      "name": "RRI",
+      "stateMedia": true,
+      "stateLabel": "Media negara",
+      "domains": ["rri.co.id"],
+      "aliases": ["RRI", "Radio Republik Indonesia"],
+      "prefixes": ["rri "]
+    },
+    {
+      "name": "Kabar Papua",
+      "stateMedia": false,
+      "domains": ["kabarpapua.co", "kabarpapua.net", "kabarpapua.com"],
+      "aliases": ["Kabar Papua"]
+    },
+    {
+      "name": "Seputar Papua",
+      "stateMedia": false,
+      "domains": ["seputarpapua.com"],
+      "aliases": ["Seputar Papua"]
+    },
+    {
+      "name": "Papua Selatan Pos",
+      "stateMedia": false,
+      "domains": ["papuaselatanpos.com"],
+      "aliases": ["Papua Selatan Pos"]
+    },
+    {
+      "name": "Pasific Pos",
+      "stateMedia": false,
+      "domains": ["pasificpos.com"],
+      "aliases": ["Pasific Pos"]
+    },
+    {
+      "name": "Tribun Papua",
+      "stateMedia": false,
+      "domains": ["tribunpapua.com", "papua.tribunnews.com"],
+      "aliases": ["Tribun Papua"]
+    },
+    {
+      "name": "BBC Indonesia",
+      "stateMedia": false,
+      "domains": ["bbc.com"],
+      "aliases": ["BBC Indonesia", "BBC News Indonesia"]
     }
   ]
 }

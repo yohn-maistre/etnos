@@ -1,5 +1,6 @@
 /** Optional, bounded public-news port. Forum credentials and queries never cross it. */
 import tanahPapua from '../catalogues/tanah-papua.json' with {type:'json'}
+import kabarPack from '../catalogues/kabar-tanah-papua.json' with {type:'json'}
 import type {Binding} from '../core/database.ts'
 
 export type NewsPlace={name:string;slug:string;latitude:number|null;longitude:number|null}
@@ -17,9 +18,18 @@ export type NewsImageCacheStore={
  read(cacheKey:string):Promise<NewsImageCacheRecord|null>|NewsImageCacheRecord|null
  write(cacheKey:string,record:NewsImageCacheRecord):Promise<void>|void
 }
+export type PublisherEntry={
+ name:string
+ stateMedia?:boolean
+ domains?:readonly string[]
+ aliases?:readonly string[]
+ prefixes?:readonly string[]
+ imageHosts?:readonly string[]
+}
 export type PublicNewsOptions={
  directPack?:()=>Promise<NewsItem[]>
  standalone?:boolean
+ sources?:readonly PublisherEntry[]
 }
 type SqliteSnapshotTarget={
  get<T>(sql:string,...args:Binding[]):T|undefined
@@ -35,21 +45,35 @@ const text=(x:unknown,max=300)=>typeof x==='string'?x.trim().slice(0,max):''
 const date=(x:unknown)=>typeof x==='string'&&Number.isFinite(Date.parse(x))?new Date(x).toISOString():null
 const idOK=(id:string)=>/^\d{1,12}$/.test(id)
 function https(x:unknown){try{const u=new URL(String(x));return u.protocol==='https:'&&!u.username&&!u.password&&!u.port?u.href:null}catch{return null}}
-// Fixed publisher CDNs, not a general URL proxy. No cookies, redirects, SVG or HTML.
-const imageHosts=new Set([
- 'img.antaranews.com','cdn.antaranews.com','video.antaranews.com',
- 'jubi.id','suarapapua.com','ceposonline.com','papua60detik.com',
- 'kabarmapegaa.com','odiyaiwuu.com','wagadei.id','westpapua.watch',
-])
-const STATE_MEDIA_OUTLETS=new Set(['ANTARA'])
-function isStateMediaOnly(item:Pick<NewsItem,'outlets'|'stateMedia'>):boolean{
+const DEFAULT_PUBLISHERS:readonly PublisherEntry[]=[
+ ...((kabarPack.sources??[]) as readonly PublisherEntry[]),
+ ...((kabarPack.knownOutlets??[]) as readonly PublisherEntry[]),
+]
+// Allowed publisher CDNs derived dynamically from the active Kabar pack (no arbitrary URL proxy).
+const imageHosts=new Set<string>(['westpapua.watch'])
+for(const entry of DEFAULT_PUBLISHERS){
+ for(const host of entry.imageHosts??[])imageHosts.add(host.toLowerCase())
+ for(const domain of entry.domains??[])imageHosts.add(domain.toLowerCase())
+}
+function stateMediaNames(extraSources?:readonly PublisherEntry[]):Set<string>{
+ const set=new Set<string>()
+ for(const entry of DEFAULT_PUBLISHERS){
+  if(entry.stateMedia)set.add(entry.name.toLowerCase())
+ }
+ for(const entry of extraSources??[]){
+  if(entry.stateMedia)set.add(entry.name.toLowerCase())
+ }
+ return set
+}
+function isStateMediaOnly(item:Pick<NewsItem,'outlets'|'stateMedia'>,extraSources?:readonly PublisherEntry[]):boolean{
  if(item.stateMedia===true&&(!item.outlets||!item.outlets.length))return true
  if(!item.outlets||!item.outlets.length)return false
- return item.outlets.every(o=>STATE_MEDIA_OUTLETS.has(canonicalPublisher(o)||o))
+ const stateSet=stateMediaNames(extraSources)
+ return item.outlets.every(o=>stateSet.has((canonicalPublisher(o,extraSources)||o).toLowerCase()))
 }
 /** Marks state-media-only clusters and caps them at <= 1 in 4 slots whenever independent items exist. */
-export function enforcePluralKabarCap(items:readonly NewsItem[],limit:number):NewsItem[]{
- const annotated=items.map(item=>isStateMediaOnly(item)?{...item,stateMedia:true}:{...item,stateMedia:false})
+export function enforcePluralKabarCap(items:readonly NewsItem[],limit:number,extraSources?:readonly PublisherEntry[]):NewsItem[]{
+ const annotated=items.map(item=>isStateMediaOnly(item,extraSources)?{...item,stateMedia:true}:{...item,stateMedia:false})
  const independent=annotated.filter(x=>!x.stateMedia)
  const stateOnly=annotated.filter(x=>x.stateMedia)
  if(!independent.length)return stateOnly.slice(0,limit)
@@ -131,50 +155,59 @@ export function sqliteNewsSnapshotStore(db:SqliteSnapshotTarget):NewsSnapshotSto
  }
 }
 
-// Canonical publisher alias map collapsing regional bureau names, domains and photo credits into one pill.
-const PUBLISHER_RULES:Array<[RegExp,string]>=[
- [/^(?:lkbn\s+)?antara(?:\s+(?:news(?:\s+(?:agency|papua(?:\s+(?:tengah|barat(?:\s+daya)?|selatan|pegunungan))?))?|foto|tv|papua(?:\s+(?:tengah|barat(?:\s+daya)?|selatan|pegunungan))?))?$|^@?antaranews(?:\.com)?$|(?:^|\.)antaranews\.com$|(?:^|\.)antarafoto\.com$|^antarafoto(?:\.com)?$|^antara\s*[/|-]/i,'ANTARA'],
- [/^(?:tabloid\s+)?jubi(?:\s+papua|\s+tv)?$|(?:^|\.)jubi\.(?:id|co\.id)$|^tabloidjubi(?:\.com)?$/i,'Jubi'],
- [/^suara\s*papua$|(?:^|\.)suarapapua\.com$/i,'Suara Papua'],
- [/^(?:cenderawasih\s*pos|cepos(?:\s*online)?)$|(?:^|\.)(?:ceposonline|cenderawasihpos)(?:\.jawapos)?\.com$/i,'Cenderawasih Pos'],
- [/^papua\s*60\s*detik$|(?:^|\.)papua60detik\.com$/i,'Papua60detik'],
- [/^kabar\s*mapegaa?$|(?:^|\.)kabarmapegaa?\.com$/i,'Kabar Mapegaa'],
- [/^odiyaiwuu$|(?:^|\.)odiyaiwuu\.com$/i,'Odiyaiwuu'],
- [/^wagadei$|(?:^|\.)wagadei\.(?:id|com)$/i,'Wagadei'],
- [/^(?:harian\s+)?kompas(?:\s*tv)?$|(?:^|\.)kompas\.(?:com|id|tv)$/i,'Kompas'],
- [/^(?:majalah\s+|koran\s+)?tempo$|(?:^|\.)tempo\.co$/i,'Tempo'],
- [/^cnn\s*indonesia$|(?:^|\.)cnnindonesia\.com$/i,'CNN Indonesia'],
- [/^(?:rri(?:\s+.+)?|radio\s+republik\s+indonesia)$|(?:^|\.)rri\.co\.id$/i,'RRI'],
- [/^kabar\s*papua$|(?:^|\.)kabarpapua\.(?:co|net|com)$/i,'Kabar Papua'],
- [/^seputar\s*papua$|(?:^|\.)seputarpapua\.com$/i,'Seputar Papua'],
- [/^papua\s*selatan\s*pos$|(?:^|\.)papuaselatanpos\.com$/i,'Papua Selatan Pos'],
- [/^pasific\s*pos$|(?:^|\.)pasificpos\.com$/i,'Pasific Pos'],
- [/^tribun\s*papua$|(?:^|\.)tribunpapua\.com$|^papua\.tribunnews\.com$/i,'Tribun Papua'],
- [/^bbc(?:\s+news)?\s+indonesia$/i,'BBC Indonesia'],
-]
+function normalizeToken(raw:string):string{
+ return raw.toLowerCase().replace(/^@+/,'').replace(/\s+/g,' ').trim()
+}
+function matchPublisherRegistry(candidate:string,registry:readonly PublisherEntry[]):string{
+ if(!candidate)return ''
+ const lower=normalizeToken(candidate)
+ const host=lower.replace(/^www\./,'').replace(/^m\./,'')
+ for(const entry of registry){
+  for(const domain of entry.domains??[]){
+   const d=domain.toLowerCase()
+   if(host===d||host.endsWith('.'+d))return entry.name
+  }
+ }
+ for(const entry of registry){
+  if(normalizeToken(entry.name)===lower)return entry.name
+  for(const alias of entry.aliases??[]){
+   if(normalizeToken(alias)===lower)return entry.name
+  }
+ }
+ for(const entry of registry){
+  for(const prefix of entry.prefixes??[]){
+   const p=prefix.toLowerCase()
+   if(lower===p.trim()||lower.startsWith(p))return entry.name
+  }
+ }
+ return ''
+}
 
-/** Normalizes publisher names, photo credits and domains into a single canonical outlet label. */
-export function canonicalPublisher(raw:unknown):string{
+/** Normalizes publisher names, social handles, photo credits and domains using the active Kabar pack registry. */
+export function canonicalPublisher(raw:unknown,extraSources?:readonly PublisherEntry[]):string{
  let s=text(raw,120)
  if(!s)return ''
  s=s.replace(/^(?:foto|dok\.?|dokumentasi|sumber|ilustrasi|istimewa|ho)\s*[:/-]\s*/i,'').trim()
  if(!s)return ''
- // Extract host if a full URL or bare domain was supplied.
+ const registry=extraSources?.length?[...extraSources,...DEFAULT_PUBLISHERS]:DEFAULT_PUBLISHERS
+ // Extract host if a full URL was supplied.
  if(/^https?:\/\//i.test(s)){
   try{s=new URL(s).hostname.toLowerCase()}catch{return ''}
  }
- const strippedHost=s.toLowerCase().replace(/^www\./,'').replace(/^m\./,'')
- for(const [re,label] of PUBLISHER_RULES){
-  if(re.test(s)||re.test(strippedHost))return label
- }
- // Handle photo credit pattern "Outlet / Photographer Name" (e.g. "ANTARA/Evarukdijati" or "Jubi / Victor Mambor").
+ const direct=matchPublisherRegistry(s,registry)
+ if(direct)return direct
+ // Handle photo credit pattern "Outlet / Photographer Name" or "Outlet - Bureau".
  const slashHead=s.split(/\s*[/|]\s*/)[0]?.trim()??''
  if(slashHead&&slashHead!==s){
-  for(const [re,label] of PUBLISHER_RULES){
-   if(re.test(slashHead))return label
-  }
+  const headHit=matchPublisherRegistry(slashHead,registry)
+  if(headHit)return headHit
  }
- // Drop bare unknown domains/URLs that did not map to a known publisher.
+ const dashHead=s.split(/\s+-\s+/)[0]?.trim()??''
+ if(dashHead&&dashHead!==s){
+  const dashHit=matchPublisherRegistry(dashHead,registry)
+  if(dashHit)return dashHit
+ }
+ // Drop bare unknown URLs that did not map to a known publisher.
  if(/^https?:\/\//i.test(s))return ''
  const cleaned=s.replace(/\s+/g,' ').trim()
  return cleaned.length>=2?cleaned.slice(0,60):''
@@ -334,16 +367,6 @@ export function isRegionPlaceOption(option:{slug:string;name:string}):boolean{
  return !OFF_REGION_RE.test(hay)
 }
 
-const TOWN_TO_PLACE_SLUG:Record<string,string>={
- timika:'mimika',wamena:'jayawijaya',sentani:'kabupaten-jayapura',biak:'biak-numfor',
- waghete:'deiyai',moanemani:'dogiyai',enarotali:'paniai',enagotadi:'paniai',
- sugapa:'intan-jaya',serui:'kepulauan-yapen',yapen:'kepulauan-yapen',agats:'asmat',
- oksibil:'pegunungan-bintang',oxibil:'pegunungan-bintang',dekai:'yahukimo',
- 'tanah merah':'boven-digoel',ilaga:'puncak',mulia:'puncak-jaya',tiom:'lanny-jaya',
- karubaga:'tolikara',kenyam:'nduga',waisai:'raja-ampat',teminabuan:'sorong-selatan',
- bintuni:'teluk-bintuni',wasior:'teluk-wondama',rasiei:'teluk-wondama',arfak:'pegunungan-arfak',
- anggi:'pegunungan-arfak',kepi:'mappi',arso:'keerom',abepura:'jayapura',waena:'jayapura',
-}
 type DirectPlaceRule={place:NewsPlace;re:RegExp;specific:boolean}
 const DIRECT_PLACE_RULES:DirectPlaceRule[]=(()=>{
  const rules:DirectPlaceRule[]=[]
@@ -369,10 +392,6 @@ const DIRECT_PLACE_RULES:DirectPlaceRule[]=(()=>{
   const specific=entry.facet==='regency'||entry.facet==='city'||entry.kind==='place'
   if(!bySlug.has(slug))bySlug.set(slug,{place:{name,slug,latitude:null,longitude:null},terms,specific})
   else for(const t of terms)bySlug.get(slug)!.terms.add(t)
- }
- for(const [town,targetSlug] of Object.entries(TOWN_TO_PLACE_SLUG)){
-  const hit=bySlug.get(targetSlug)
-  if(hit)hit.terms.add(town)
  }
  for(const {place,terms,specific} of bySlug.values()){
   if(!terms.size)continue
@@ -665,7 +684,7 @@ export async function publicNews(
   }
   let clustered=clusterNewsItems(rawItems)
   // If upstream returned only state-media items (or empty), blend in direct plural pack stories.
-  const onlyState=clustered.length>0&&clustered.every(isStateMediaOnly)
+  const onlyState=clustered.length>0&&clustered.every(it=>isStateMediaOnly(it,options?.sources))
   if((!clustered.length||onlyState)&&options?.directPack){
    const direct=await tryDirectPack()
    if(direct.length){
@@ -676,7 +695,7 @@ export async function publicNews(
    const cached=await fallbackSnapshotResponse(snapshotStore,scopeKey,limit,page)
    if(cached)return cached
   }
-  const items=enforcePluralKabarCap(clustered,limit)
+  const items=enforcePluralKabarCap(clustered,limit,options?.sources)
   const hasMore=data.pagination?.has_more===true
   const placeOptions=Array.isArray(data.place_options)
    ?data.place_options.slice(0,64)

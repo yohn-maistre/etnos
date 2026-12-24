@@ -269,3 +269,51 @@ test('standalone direct-first Kabar normalizes ANTARA handles, extracts Papua pl
   assert.equal(upstreamCalls,0)
  }finally{store.close()}
 })
+
+test('pack-driven Kabar supports custom regional packs, live approved proposals, and catalogue town aliases without hardcoded regexes',async()=>{
+ const {listKabarSources,proposeKabarSource,decideKabarSourceProposal}=await import('../src/news/kabar-pack.ts')
+ const {enforcePluralKabarCap,extractDirectPlaces}=await import('../src/news/news.ts')
+ // Custom non-Papua regional pack with its own state broadcaster and aliases works without code changes.
+ const customPack=[
+  {name:'Pacific News',stateMedia:false,domains:['pacificnews.example'],aliases:['@pacnews','Pacific News Desk']},
+  {name:'State Radio',stateMedia:true,domains:['stateradio.example'],aliases:['@stateradio'],prefixes:['state radio ']},
+ ]
+ assert.equal(canonicalPublisher('@pacnews',customPack),'Pacific News')
+ assert.equal(canonicalPublisher('State Radio Highlands',customPack),'State Radio')
+ assert.equal(canonicalPublisher('https://www.stateradio.example/news/1',customPack),'State Radio')
+ const capped=enforcePluralKabarCap([
+  {id:'1',title:'A',url:'https://stateradio.example/1',publishedAt:null,sourceCount:1,summary:'',image:null,imageCredit:'',places:[],outlets:['@stateradio']},
+  {id:'2',title:'B',url:'https://stateradio.example/2',publishedAt:null,sourceCount:1,summary:'',image:null,imageCredit:'',places:[],outlets:['State Radio Highlands']},
+  {id:'3',title:'C',url:'https://pacificnews.example/3',publishedAt:null,sourceCount:1,summary:'',image:null,imageCredit:'',places:[],outlets:['@pacnews']},
+  {id:'4',title:'D',url:'https://pacificnews.example/4',publishedAt:null,sourceCount:1,summary:'',image:null,imageCredit:'',places:[],outlets:['Pacific News']},
+  {id:'5',title:'E',url:'https://pacificnews.example/5',publishedAt:null,sourceCount:1,summary:'',image:null,imageCredit:'',places:[],outlets:['Pacific News']},
+ ],4,customPack)
+ assert.equal(capped.filter(i=>i.stateMedia).length,1)
+
+ // Town aliases come straight from tanah-papua.json catalogue entries.
+ const places=extractDirectPlaces({title:'Pelayaran dari Timika menuju Waghete dan Wamena lancar'})
+ const slugs=places.map(p=>p.slug)
+ assert.ok(slugs.includes('mimika'))
+ assert.ok(slugs.includes('deiyai'))
+ assert.ok(slugs.includes('jayawijaya'))
+
+ // Approving a Dasbor source proposal immediately activates it in listKabarSources with derived domains & imageHosts.
+ const store=new Etnos(':memory:','https://kabar.example')
+ try{
+  const op=store.provision('did:web:op.example','Operator')
+  const prop=proposeKabarSource(store,op.actor.id,{
+   name:'Suara Lembah',
+   feedUrl:'https://www.suaralembah.org/feed/',
+   homepageUrl:'https://www.suaralembah.org',
+   stateMedia:false,
+   rationale:'Media independen lokal',
+  })
+  assert.equal(listKabarSources(store).some(s=>s.name==='Suara Lembah'),false)
+  decideKabarSourceProposal(store,op.actor.id,prop.id,'approved')
+  const live=listKabarSources(store).find(s=>s.name==='Suara Lembah')
+  assert.ok(live,'approved proposal is immediately active in listKabarSources')
+  assert.equal(live.enabled,true)
+  assert.ok(live.domains?.includes('suaralembah.org'))
+  assert.ok(live.imageHosts.includes('suaralembah.org'))
+ }finally{store.close()}
+})

@@ -34,6 +34,9 @@ export type KabarPackSource = {
   stateMedia: boolean
   stateLabel: string | null
   defaultEnabled: boolean
+  domains?: string[]
+  aliases?: string[]
+  prefixes?: string[]
   imageHosts: string[]
   enabled: boolean
 }
@@ -54,25 +57,72 @@ export type KabarSourceProposal = {
 
 const CATALOGUE_SOURCES = (packData.sources ?? []) as Array<Omit<KabarPackSource, 'enabled'>>
 
-/** Returns curated Kabar sources merged with operator overrides in kabar_source_settings. */
+function derivedHosts(...urls: string[]): string[] {
+  const hosts = new Set<string>()
+  for (const raw of urls) {
+    try {
+      const parsed = new URL(raw)
+      if (parsed.protocol !== 'https:') continue
+      const host = parsed.hostname.toLowerCase()
+      hosts.add(host)
+      const bare = host.replace(/^www\./, '').replace(/^m\./, '')
+      if (bare) hosts.add(bare)
+    } catch {
+      /* ignore invalid URL */
+    }
+  }
+  return [...hosts]
+}
+
+/** Returns curated Kabar sources plus approved Dasbor proposals merged with operator overrides in kabar_source_settings. */
 export function listKabarSources(store: EtnosCore): KabarPackSource[] {
   const rows = store.all<{ source_id: string; enabled: number }>(
     'SELECT source_id,enabled FROM kabar_source_settings',
   )
   const overrides = new Map(rows.map((r) => [r.source_id, r.enabled === 1]))
-  return CATALOGUE_SOURCES.map((s) => ({
+  const base: KabarPackSource[] = CATALOGUE_SOURCES.map((s) => ({
     ...s,
     enabled: overrides.has(s.id) ? overrides.get(s.id)! : s.defaultEnabled,
   }))
+  const approved = store.all<{
+    id: string
+    name: string
+    feed_url: string
+    homepage_url: string
+    state_media: number
+  }>("SELECT id,name,feed_url,homepage_url,state_media FROM kabar_source_proposals WHERE state='approved' ORDER BY updated ASC LIMIT 50")
+  const knownFeeds = new Set(base.map((s) => s.feedUrl.toLowerCase()))
+  for (const row of approved) {
+    if (knownFeeds.has(row.feed_url.toLowerCase())) continue
+    knownFeeds.add(row.feed_url.toLowerCase())
+    const id = 'proposal:' + row.id
+    const hosts = derivedHosts(row.homepage_url, row.feed_url)
+    const stateMedia = row.state_media === 1
+    base.push({
+      id,
+      name: row.name,
+      homepage: row.homepage_url,
+      feedUrl: row.feed_url,
+      region: packData.region ?? 'Tanah Papua',
+      stateMedia,
+      stateLabel: stateMedia ? 'Media negara' : null,
+      defaultEnabled: true,
+      domains: hosts,
+      aliases: [row.name],
+      imageHosts: hosts,
+      enabled: overrides.has(id) ? overrides.get(id)! : true,
+    })
+  }
+  return base
 }
 
-/** Toggles one curated Kabar source on or off (operator-checked by caller). */
+/** Toggles one curated or approved Kabar source on or off (operator-checked by caller). */
 export function setKabarSourceEnabled(
   store: EtnosCore,
   sourceId: string,
   enabled: boolean,
 ): KabarPackSource {
-  const found = CATALOGUE_SOURCES.find((s) => s.id === sourceId)
+  const found = listKabarSources(store).find((s) => s.id === sourceId)
   if (!found) throw new Fault(404, 'Sumber kabar tidak ditemukan')
   const now = store.clock()
   store.run(
@@ -358,7 +408,7 @@ export async function fetchDirectKabarPack(
       }
       const xml = await boundedText(response, 524288)
       const entries = parseFeed(xml)
-      const outlet = canonicalPublisher(src.name) || src.name
+      const outlet = canonicalPublisher(src.name, active) || src.name
       const items: NewsItem[] = []
       for (const entry of entries.slice(0, perSourceLimit)) {
         const itemPlaces = extractDirectPlaces({ title: entry.title, summary: entry.summary })
@@ -397,7 +447,7 @@ export async function fetchDirectKabarPack(
 
   const clustered = clusterNewsItems(rawItems)
   clustered.sort((a, b) => (Date.parse(b.publishedAt ?? '') || 0) - (Date.parse(a.publishedAt ?? '') || 0))
-  return enforcePluralKabarCap(clustered, opts.limit ?? 24)
+  return enforcePluralKabarCap(clustered, opts.limit ?? 24, active)
 }
 
 type SqliteImageTarget = {
