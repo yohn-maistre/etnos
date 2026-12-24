@@ -26,6 +26,7 @@
   import { clearOfflineSession, flushOutbox, setOfflineActor } from './lib/offline-store.ts'
   import { notifyError, dismissNotifications, playCue, notificationPreferences } from './lib/notifications.svelte'
   import { pulse } from './lib/network.svelte'
+  import { bootReady } from './lib/boot-ready.svelte'
   import { screens, preloadLink } from './lib/lazy-screens'
   import { DASBOR, commonsPath, directoryTarget, foundingLink, interceptLink, linkedTab, pageHeading } from './lib/app-routes'
   import { mutate, work } from './lib/busy.svelte'
@@ -65,24 +66,33 @@
   const initialSharedVoice = hasTitipSuara(location.search)
   let pendingSharedVoice = $state(initialSharedVoice)
   let authSettled = $state(false)
-  const firstWelcome = location.pathname === '/' && !hasSeenWelcome() && !initialSharedVoice
-  const initialBoot = location.pathname === '/' && !initialSharedVoice && (firstWelcome || !hasBootedThisSession())
+  const firstWelcome = false
+  let welcomeStripDismissed = $state(hasSeenWelcome())
+  const initialBoot = location.pathname === '/' && !initialSharedVoice && !hasBootedThisSession()
   const bootActive = typeof document !== 'undefined' && document.documentElement.dataset.boot === 'on'
   let welcomeMounted = $state(false)
   let welcomeFailed = $state(false)
   let bootCleared = $state(!bootActive)
-  // Preload WelcomeDialog only when first-visit welcome or /login actually needs it.
-  if (firstWelcome || location.pathname === '/login') {
+  // Preload WelcomeDialog only when /login actually needs it.
+  if (location.pathname === '/login') {
     void screens.welcome().catch(() => { welcomeFailed = true })
   }
   let bootExitTimer: ReturnType<typeof setTimeout> | undefined
-  let authDialogOpen = $state(location.pathname === '/login' || firstWelcome),
-    authDialogMode = $state<'welcome' | 'login' | 'signup'>(firstWelcome ? 'welcome' : new URLSearchParams(location.search).get('mode') === 'signup' ? 'signup' : 'login'),
+  let authDialogOpen = $state(location.pathname === '/login'),
+    authDialogMode = $state<'welcome' | 'login' | 'signup'>(new URLSearchParams(location.search).get('mode') === 'signup' ? 'signup' : 'login'),
     authSearch = $state(location.pathname === '/login' ? location.search : ''),
     authDialogError = $state(''),
-    welcomeIntro = $state(firstWelcome),
+    welcomeIntro = $state(false),
     authDialogLeaving = $state(false)
   let bootOverlayDismissed = !bootActive
+  let bootTimedOut = $state(false)
+  if (bootActive && typeof window !== 'undefined') {
+    const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
+    const startedAt = (window as { __etnosBootAt?: number }).__etnosBootAt ?? Date.now()
+    const ceilingMs = reduced ? 0 : Math.max(0, 2200 - (Date.now() - startedAt))
+    if (ceilingMs === 0) bootTimedOut = true
+    else setTimeout(() => { bootTimedOut = true }, ceilingMs)
+  }
   function dismissBootOverlay(handoffToWelcome: boolean) {
     if (bootOverlayDismissed) return
     bootOverlayDismissed = true
@@ -91,33 +101,44 @@
     const startedAt = (window as { __etnosBootAt?: number }).__etnosBootAt ?? Date.now()
     const minDrawMs = reduced ? 0 : initialBoot ? 580 : 120
     const waitMs = Math.max(0, minDrawMs - (Date.now() - startedAt))
-    const finish = () => {
+    const lift = () => {
       bootCleared = true
       if (!el) {
         document.documentElement.dataset.boot = 'skip'
         return
       }
-      if (reduced || handoffToWelcome) {
+      el.classList.add('ready')
+      const hide = () => {
         el.classList.add('leaving')
         bootExitTimer = setTimeout(() => {
           document.documentElement.dataset.boot = 'skip'
           el.remove()
-        }, reduced ? 0 : 140)
-        return
+        }, reduced ? 0 : handoffToWelcome ? 140 : 220)
       }
-      el.classList.add('leaving')
-      bootExitTimer = setTimeout(() => {
-        document.documentElement.dataset.boot = 'skip'
-        el.remove()
-      }, 220)
+      if (reduced || typeof requestAnimationFrame === 'undefined') {
+        hide()
+      } else {
+        requestAnimationFrame(() => requestAnimationFrame(hide))
+      }
     }
-    if (waitMs > 0) bootExitTimer = setTimeout(finish, waitMs)
-    else finish()
+    if (waitMs > 0) bootExitTimer = setTimeout(lift, waitMs)
+    else lift()
   }
   $effect(() => {
-    if (bootOverlayDismissed || loading) return
+    if (bootOverlayDismissed) return
+    if (!bootTimedOut) {
+      if (loading) return
+      if (!bootReady.fonts) return
+      if (path === '/') {
+        if (!bootReady.sky) return
+        if (auth.actor && !bootReady.composer) return
+        if (typeof window !== 'undefined' && window.innerWidth >= 1040) {
+          if (!bootReady.news || !bootReady.jejak) return
+        }
+      }
+    }
     const needsWelcome = authDialogOpen && authDialogMode === 'welcome' && !auth.actor
-    if (needsWelcome && !welcomeMounted && !welcomeFailed) return
+    if (needsWelcome && !welcomeMounted && !welcomeFailed && !bootTimedOut) return
     if (authDialogOpen && authDialogMode === 'welcome' && auth.actor) {
       authDialogOpen = false
     }
@@ -783,10 +804,11 @@
     searchDialogOpen = true
   }}
 >
-  {#if loading && !posts.length && !selectedPost && path !== '/' && path !== '/saved' && path !== '/find' && !['messages', 'notifications', 'groups', 'work', 'contexts', 'topics', 'explore', 'news', 'login', 'wiki', 'jadwal', 'aksara', 'peta-kata', 'cetak', 'silsilah'].includes(parts[0])}<ContentSkeleton
+  {#if loading && !posts.length && !selectedPost && path !== '/' && path !== '/saved' && path !== '/find' && !['messages', 'notifications', 'groups', 'work', 'contexts', 'topics', 'explore', 'news', 'login', 'wiki', 'jadwal', 'aksara', 'peta-kata', 'cetak', 'silsilah', 'hari'].includes(parts[0])}<ContentSkeleton
     />
   {:else if path === '/recover-messages'}{#await screens.vault() then panel}<panel.default recovery />{/await}
   {:else if error}<PageError {error} missing={errorStatus === 404} wiki={parts[0] === 'wiki'} onSearch={() => (searchDialogOpen = true)} onRetry={() => load(true)} />
+  {:else if parts[0] === 'hari' && parts[1] && !parts[2]}{#await screens.chronicleDay()}<ContentSkeleton />{:then screen}<screen.default day={decodeURIComponent(parts[1])} {search} />{/await}
   {:else if path === '/jadwal' || path === '/aksara'}{#await import('./features/aksara/JadwalPage.svelte') then module}<module.default />{/await}
   {:else if path === '/peta-kata' || path === '/wiki/peta-kata'}{#await import('./features/kamus/PetaKataPage.svelte') then module}<module.default />{/await}
   {:else if parts[0] === 'news' && parts[1]}{#await import('./features/news/NewsPage.svelte')}<ContentSkeleton
@@ -907,7 +929,18 @@
       {nextCursor}
       {loading}
       refreshEnabled={modal === null && !searchDialogOpen && !authDialogOpen}
+      showWelcomeStrip={!welcomeStripDismissed && !auth.actor}
+      onDismissWelcome={() => {
+        rememberWelcome()
+        welcomeStripDismissed = true
+      }}
       onCompose={() => open('compose')}
+      onExpandCompose={(preset) =>
+        open('compose', preset.communityId, {
+          text: preset.text,
+          ...(preset.kind ? { kind: preset.kind } : {}),
+          ...(preset.place ? { place: preset.place } : {}),
+        })}
       onLoad={load}
       onMore={more}
     />
@@ -916,7 +949,7 @@
       <Button href="/" class="cx-button" variant="outline">{m.shell_nav_home()}</Button>
     </div>{/if}
   {#snippet rail()}
-    <ShellRail {parts} {auth} {profile} {community} {communities} {selectedPage} {selectedPost} onStartOffering={() => startOffering()} />
+    <ShellRail {parts} {auth} {profile} {community} {communities} {selectedPage} {selectedPost} onStartOffering={() => startOffering()} onOpenSearch={() => (searchDialogOpen = true)} />
   {/snippet}
 </PlatformShell>
 <NotificationHost />

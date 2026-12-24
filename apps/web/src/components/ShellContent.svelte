@@ -80,7 +80,7 @@
   } = $props()
   const sidebar = Sidebar.useSidebar()
   const backable = $derived(
-    /^\/(square|people|news|communities|wiki|contexts|groups|work|silsilah)\/[^/]+/.test(path) ||
+    /^\/(square|people|news|communities|wiki|contexts|groups|work|silsilah|hari)\/[^/]+/.test(path) ||
       [
         '/wiki',
         '/silsilah',
@@ -200,10 +200,10 @@
         >
           {#if item.tone}
             <span class={'nav-icon-badge tone-' + item.tone} aria-hidden="true">
-              <item.icon size={14} strokeWidth={1.9} />
+              <item.icon size={14} strokeWidth={active(item.href) ? 2.3 : 2.1} />
             </span>
           {:else}
-            <item.icon size={19} strokeWidth={1.7} />
+            <item.icon size={19} strokeWidth={active(item.href) ? 2.3 : 2.1} />
           {/if}
           <span class="nav-link-label">{item.label}</span>
           {#if item.href === '/notifications' && unread}<span class="utility-unread notification-count" aria-hidden="true">{unread > 99 ? '99+' : unread}</span>{/if}
@@ -215,10 +215,10 @@
 <Sidebar.Root class="etnos-sidebar">
   <Sidebar.Header class="sidebar-head-bar">
     <div class="cx-between sidebar-brand-row">
-      <a href="/" class="cx-brand" onclick={() => sidebar.setOpenMobile(false)}>
-        <span class="brand-full">etnos</span>
-        <span class="brand-compact" aria-hidden="true">e</span>
-        <span class="brand-dot">.</span>
+      <a href="/" class="cx-brand" aria-label="etnos" onclick={() => sidebar.setOpenMobile(false)}>
+        <span class="brand-full">etnos<span class="brand-dot">.</span></span>
+        <span class="brand-compact brand-square-dot" aria-hidden="true"></span>
+        <span class="sr-only">etnos</span>
       </a>
       <div class="sidebar-head-actions">
         <div class="sidebar-place-desktop">

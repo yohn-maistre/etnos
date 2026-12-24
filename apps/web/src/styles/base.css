@@ -43,6 +43,7 @@
   --r-card: 16px;
   --r-sheet: 22px;
   --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-swing: cubic-bezier(0.34, 1.32, 0.64, 1);
   --background: #faf9f6;
   --foreground: #262329;
   --card: #ffffff;
@@ -57,6 +58,8 @@
   --brand: #6430ab;
   --brand-foreground: #ffffff;
   --brand-soft: #eee8f6;
+  --surface-hairline: color-mix(in oklch, var(--foreground) 8%, transparent);
+  --surface-tint: color-mix(in oklch, var(--brand) 6%, var(--background));
   --cx-bg: var(--background);
   --cx-ink: var(--foreground);
   --cx-muted: var(--muted-foreground);
@@ -80,6 +83,8 @@
   --input: #545159;
   --sidebar: #19191b;
   --destructive: #ff9b9e;
+  --surface-hairline: color-mix(in oklch, var(--foreground) 10%, transparent);
+  --surface-tint: color-mix(in oklch, var(--brand) 10%, var(--card));
   --cx-success: #a3cfb1;
 }
 @layer base {
@@ -274,5 +279,16 @@
   }
 }
 @keyframes welcome-content-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes vibe-enter {
+  0% { opacity: 0; transform: translateY(6px); }
+  50% { opacity: 1; }
+  100% { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  @keyframes vibe-enter {
+    from { opacity: 0; transform: none; }
+    to { opacity: 1; transform: none; }
+  }
+}
 @keyframes activity-colours { to { background-position: 100% 0; } }
 @keyframes resident-dot { 50% { opacity: 1; } }

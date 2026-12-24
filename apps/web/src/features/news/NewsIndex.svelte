@@ -162,13 +162,16 @@
                 : ''}
             </span>
             <h2>{item.title}</h2>
-            {#if item.outlets?.length}
+            {#if item.outlets?.length || item.stateMedia}
               <div class="news-outlets">
-                {#each item.outlets.slice(0, 3) as outletName (outletName)}
+                {#each (item.outlets ?? []).slice(0, 3) as outletName (outletName)}
                   <span class="news-outlet-pill">{outletName}</span>
                 {/each}
-                {#if item.outlets.length > 3}
-                  <span class="news-outlet-pill">+{item.outlets.length - 3}</span>
+                {#if (item.outlets?.length ?? 0) > 3}
+                  <span class="news-outlet-pill">+{(item.outlets?.length ?? 0) - 3}</span>
+                {/if}
+                {#if item.stateMedia}
+                  <span class="news-outlet-pill news-state-pill">{m.news_state_media()}</span>
                 {/if}
               </div>
             {/if}

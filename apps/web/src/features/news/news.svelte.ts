@@ -18,6 +18,7 @@ export type NewsItem = {
   imageCredit?: string
   places?: NewsPlace[]
   outlets?: string[]
+  stateMedia?: boolean
 }
 export type NewsStory = NewsItem & {
   keyPoints: string[]

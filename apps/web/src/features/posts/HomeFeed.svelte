@@ -1,17 +1,16 @@
 <script lang="ts">
-  // Beranda (/), Tersimpan (/saved) and the search results (/find): the composer bar and the feed that the shell
-  // (App.svelte) loads.
-  import { Bookmark, MessageCircle } from '@lucide/svelte'
+  // Beranda (/), Tersimpan (/saved) and the search results (/find): welcome strip, inline composer and feed.
+  import { Bookmark, MessageCircle, X } from '@lucide/svelte'
   import { Button } from '$lib/components/ui/button/index.js'
   import ContentSkeleton from '../../components/ContentSkeleton.svelte'
   import SkyStrip from '../../components/SkyStrip.svelte'
   import FeedRefresh from './FeedRefresh.svelte'
   import PostCard from './PostCard.svelte'
   import { homeFilter } from './home-filter.svelte'
-  import { avatarTone } from '../../lib/avatar-tone'
+  import { screens } from '../../lib/lazy-screens'
   import { notifyError } from '../../lib/notifications.svelte'
   import { work } from '../../lib/busy.svelte'
-  import { initials, type Auth, type Community, type Membership, type Post } from '../../lib/api'
+  import { type Auth, type Community, type Membership, type Post } from '../../lib/api'
   import { m } from '../../paraglide/messages.js'
 
   let {
@@ -25,7 +24,10 @@
     nextCursor,
     loading,
     refreshEnabled,
+    showWelcomeStrip = false,
+    onDismissWelcome,
     onCompose,
+    onExpandCompose,
     onLoad,
     onMore,
   }: {
@@ -39,7 +41,15 @@
     nextCursor: string | null
     loading: boolean
     refreshEnabled: boolean
+    showWelcomeStrip?: boolean
+    onDismissWelcome?: () => void
     onCompose: () => void
+    onExpandCompose?: (preset: {
+      communityId: string
+      text: string
+      kind?: string
+      place?: { id: string; title: string } | null
+    }) => void
     onLoad: () => Promise<void>
     onMore: () => void
   } = $props()
@@ -65,31 +75,48 @@
       <h1>{m.home_search_results()}</h1>
     </div>{:else}<h1 class="sr-only">{m.shell_nav_home()}</h1>
     <SkyStrip />
-    <!-- Visitors see the same bar, but it leads to Masuk; writing needs an account. -->
-    {#if !auth.actor}<div class="cx-composer-bar visitor-bar">
-      <span class="cx-avatar sage" style="background:var(--brand-soft);color:var(--brand)" aria-hidden="true">+</span>
-      <a class="cx-composer-prompt" href="/login">{m.home_visitor_short()}</a>
-      <Button href="/login" class="cx-button primary" variant="default">{m.shell_login()}</Button>
-    </div>{:else}<div class="cx-composer-bar">
-      <span class="cx-avatar sage avatar-tinted" style={avatarTone(auth.actor.id)}>
-        {initials(auth.actor.name)}
-      </span>
-      <Button
-        onclick={() => onCompose()}
-        type="button"
-        variant="outline"
-      >
-        {m.home_compose_short()}
-      </Button>
-      <Button
-        class="cx-button primary"
-        onclick={() => onCompose()}
-        type="button"
-        variant="default"
-      >
-        {m.shell_post()}
-      </Button>
-    </div>{/if}{/if}
+    {#if !auth.actor}
+      {#if showWelcomeStrip}
+        <section class="home-welcome-strip" aria-label="etnos">
+          <div class="home-welcome-copy">
+            <strong class="home-welcome-wordmark">etnos<span class="brand-dot">.</span></strong>
+            <p>{m.welcome_strip_tagline()}</p>
+          </div>
+          <div class="home-welcome-actions">
+            <Button href="/login?mode=signup" variant="default" size="sm" class="home-welcome-join">
+              {m.welcome_strip_join()}
+            </Button>
+            <Button href="/login" variant="outline" size="sm">
+              {m.shell_login()}
+            </Button>
+            <button
+              type="button"
+              class="home-welcome-close"
+              aria-label={m.welcome_strip_dismiss()}
+              onclick={() => onDismissWelcome?.()}
+            >
+              <X size={16} aria-hidden="true" />
+            </button>
+          </div>
+        </section>
+      {:else}
+        <div class="cx-composer-bar visitor-bar">
+          <span class="cx-avatar sage" style="background:var(--brand-soft);color:var(--brand)" aria-hidden="true">+</span>
+          <a class="cx-composer-prompt" href="/login">{m.home_visitor_short()}</a>
+          <Button href="/login" class="cx-button primary" variant="default">{m.shell_login()}</Button>
+        </div>
+      {/if}
+    {:else}
+      {#await screens.inlineComposer() then panel}
+        <panel.default
+          actor={auth.actor}
+          {communities}
+          {memberships}
+          onExpand={(preset) => (onExpandCompose ? onExpandCompose(preset) : onCompose())}
+          onPosted={onLoad}
+        />
+      {/await}
+    {/if}{/if}
   {#if loading && !displayPosts.length}<ContentSkeleton />{/if}
   {#each displayPosts as p, idx (p.id)}
     {@const room = communities.find((c) => c.id === p.community_id)}

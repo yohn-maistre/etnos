@@ -42,6 +42,9 @@ export const screens = {
   jadwal: () => import('../features/aksara/JadwalPage.svelte'),
   choice: () => import('../components/Choice.svelte'),
   tandai: () => import('../features/posts/TandaiPrompt.svelte'),
+  jejakHari: () => import('../features/knowledge/JejakHariTiles.svelte'),
+  chronicleDay: () => import('../features/knowledge/ChronicleDayPage.svelte'),
+  inlineComposer: () => import('../features/posts/InlineComposer.svelte'),
 }
 
 type Loader = (typeof screens)[keyof typeof screens]
@@ -73,6 +76,8 @@ export function screensFor(pathname: string): Loader[] {
       if (!second) return [screens.wikiFront]
       if (second === 'jenis' || second === 'peta' || second === 'lihat' || second === 'data' || second === 'notes' || second === 'peta-kata') return []
       return third ? [] : [screens.entry, screens.entryRail]
+    case 'hari':
+      return second ? [screens.chronicleDay] : []
     case 'news':
       return [second ? screens.newsPage : screens.newsIndex]
     case 'dashboard':

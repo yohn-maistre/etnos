@@ -17,6 +17,7 @@
   import { SKY_STARS } from '../lib/sky-stars.ts'
   import { sitePlace } from '../lib/site-place.ts'
   import { placeScope } from '../features/maps/place-scope.svelte'
+  import { bootReady } from '../lib/boot-ready.svelte'
   import type { SkyCondition, SkySummary } from '../lib/api'
 
   const SKY_CLIENT_TTL_MS = 15 * 60 * 1000
@@ -378,6 +379,7 @@
     const cached = skyCache.get(key)
     if (cached && Date.now() - cached.at < SKY_CLIENT_TTL_MS) {
       weather = cached.data
+      bootReady.mark('sky')
       return
     }
     const abort = new AbortController()
@@ -395,6 +397,9 @@
       })
       .catch(() => {
         if (!abort.signal.aborted) weather = null
+      })
+      .finally(() => {
+        bootReady.mark('sky')
       })
     return () => abort.abort()
   })

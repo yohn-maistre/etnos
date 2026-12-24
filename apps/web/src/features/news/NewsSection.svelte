@@ -11,6 +11,7 @@
   } from './news.svelte'
   import NewsOutletTile from './NewsOutletTile.svelte'
   import ContentSkeleton from '../../components/ContentSkeleton.svelte'
+  import { bootReady } from '../../lib/boot-ready.svelte'
   let { compact = false }: { compact?: boolean } = $props()
   let root = $state<HTMLElement>()
   let failedPhotos = $state<string[]>([])
@@ -20,6 +21,9 @@
       ? newsFreshness(news.feed.fetchedAt)
       : '',
   )
+  $effect(() => {
+    if (!news.pending && (news.feed || news.error)) bootReady.mark('news')
+  })
   onMount(() => {
     const recover = () => {
       if (news.error && document.visibilityState === 'visible') void loadNews(false)
@@ -96,13 +100,16 @@
               >
                 {item.summary}
               </p>{/if}
-            {#if item.outlets?.length}
+            {#if item.outlets?.length || item.stateMedia}
               <div class="news-outlets">
-                {#each item.outlets.slice(0, compact ? 2 : 3) as outletName (outletName)}
+                {#each (item.outlets ?? []).slice(0, compact ? 2 : 3) as outletName (outletName)}
                   <span class="news-outlet-pill">{outletName}</span>
                 {/each}
-                {#if item.outlets.length > (compact ? 2 : 3)}
-                  <span class="news-outlet-pill">+{item.outlets.length - (compact ? 2 : 3)}</span>
+                {#if (item.outlets?.length ?? 0) > (compact ? 2 : 3)}
+                  <span class="news-outlet-pill">+{(item.outlets?.length ?? 0) - (compact ? 2 : 3)}</span>
+                {/if}
+                {#if item.stateMedia}
+                  <span class="news-outlet-pill news-state-pill">{m.news_state_media()}</span>
                 {/if}
               </div>
             {/if}

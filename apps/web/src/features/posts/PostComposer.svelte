@@ -100,6 +100,7 @@
     compact = false,
     initialUrl = '',
     initialKind = '',
+    initialText = '',
     initialTentang = [],
   }: {
     actor: Actor
@@ -118,13 +119,14 @@
     }) => void
     initialUrl?: string
     initialKind?: string
+    initialText?: string
     /** Entries the post starts out about, such as the entry page it was written from. */
     initialTentang?: Tag[]
     compact?: boolean
   } = $props()
 
   let communityId = $state(untrack(() => initialCommunity)),
-    text = $state(''),
+    text = $state(untrack(() => initialText)),
     title = $state(''),
     url = $state(untrack(() => initialUrl)),
     warning = $state(''),

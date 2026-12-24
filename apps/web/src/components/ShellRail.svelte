@@ -1,7 +1,7 @@
 <script lang="ts">
-  // The side rail of the shell on wide screens: Kios, the entry's Letak rail or the wiki contents, news, related
-  // entries, communities and the foot links.
-  import { ArrowUpRight, BookOpen, GitBranch, Languages, LockKeyhole } from '@lucide/svelte'
+  // The side rail of the shell on wide screens: Global Search, Jejak Hari, Kios, entry rail or wiki contents,
+  // plural Kabar, active communities, and One Ensiklopedia door.
+  import { ArrowUpRight, BookOpen, LockKeyhole, Search, Sprout } from '@lucide/svelte'
   import NewsSection from '../features/news/NewsSection.svelte'
   import { entryRail } from '../features/knowledge/entry-rail.svelte'
   import { isEntrySegment } from '../features/knowledge/entry-routes.ts'
@@ -20,6 +20,7 @@
     selectedPage,
     selectedPost,
     onStartOffering,
+    onOpenSearch,
   }: {
     parts: string[]
     auth: Auth
@@ -29,14 +30,50 @@
     selectedPage: WikiPage | null
     selectedPost: Post | null
     onStartOffering: () => void
+    onOpenSearch: () => void
   } = $props()
+
+  const chronicleScope = $derived<'node' | 'community' | 'group'>(
+    parts[0] === 'communities' && community?.id
+      ? 'community'
+      : parts[0] === 'groups' && parts[1]
+        ? 'group'
+        : 'node',
+  )
+  const chronicleScopeId = $derived(
+    chronicleScope === 'community'
+      ? (community?.id ?? '')
+      : chronicleScope === 'group'
+        ? (parts[1] ?? '')
+        : '',
+  )
+  const isEntryView = $derived(parts[0] === 'wiki' && isEntrySegment(parts[1]) && !!entryRail.entry)
 </script>
+
+<div class="rail-search-wrap">
+  <button
+    type="button"
+    class="rail-search-btn"
+    aria-label={m.rail_search_placeholder()}
+    onclick={onOpenSearch}
+  >
+    <Search size={15} strokeWidth={2.1} aria-hidden="true" />
+    <span>{m.rail_search_placeholder()}</span>
+    <kbd aria-hidden="true">⌘K</kbd>
+  </button>
+</div>
+
+{#if !isEntryView && !['login', 'gabung', 'antrean'].includes(parts[0])}
+  {#await screens.jejakHari() then panel}
+    <panel.default scope={chronicleScope} id={chronicleScopeId} />
+  {/await}
+{/if}
 
 {#if parts[0] === 'people' && profile}<div class="cx-context-block">{#await screens.kios() then panel}<panel.default owner={{ kind: 'actor', id: profile.id }} onCreate={auth.actor?.id === profile.id ? () => onStartOffering() : undefined} />{/await}</div>
 {:else if parts[0] === 'groups' && parts[1]}<div class="cx-context-block">{#await screens.kios() then panel}<panel.default owner={{ kind: 'group', id: parts[1] }} />{/await}</div>{/if}
-{#if parts[0] === 'wiki' && isEntrySegment(parts[1]) && entryRail.entry}{#await screens.entryRail() then panel}<panel.default entry={entryRail.entry} />{/await}
+{#if isEntryView && entryRail.entry}{#await screens.entryRail() then panel}<panel.default entry={entryRail.entry} />{/await}
 {:else if parts[0] === 'wiki' && selectedPage?.revision}{#await screens.wikiContents() then panel}<panel.default text={selectedPage.revision.text} pageId={selectedPage.id} />{/await}{#await screens.wikiSources() then panel}<panel.default citations={selectedPage.revision.citations} variant="rail" />{/await}
-{:else if !['explore', 'news', 'communities', 'people', 'wiki', 'contexts', 'gabung', 'jadwal', 'aksara', 'peta-kata', 'silsilah'].includes(parts[0])}<NewsSection
+{:else if !['explore', 'news', 'communities', 'people', 'wiki', 'contexts', 'gabung', 'jadwal', 'aksara', 'peta-kata', 'silsilah', 'hari'].includes(parts[0])}<NewsSection
     compact
   />
 {/if}
@@ -55,7 +92,7 @@
     <h2>{m.rail_about({ name: community.title })}</h2>
     <p class="cx-hint">{community.description}</p>
   </div>{/if}
-{#if !(parts[0] === 'wiki' && isEntrySegment(parts[1]) && entryRail.entry)}<div class="cx-context-block">
+{#if !isEntryView}<div class="cx-context-block">
   <div class="cx-section-head">
     <h2>{m.shell_nav_communities()}</h2>
     <a href="/communities" aria-label={m.rail_all_communities()}>
@@ -83,18 +120,13 @@
   </div>
   <nav class="rail-door-list" aria-label={OBSERVATORY_NAME}>
     <a href="/wiki" class="rail-door-link">
-      <BookOpen size={15} aria-hidden="true" />
+      <BookOpen size={15} strokeWidth={2.1} aria-hidden="true" />
       <span>{OBSERVATORY_NAME}</span>
       <ArrowUpRight size={14} aria-hidden="true" />
     </a>
-    <a href="/peta-kata" class="rail-door-link">
-      <Languages size={15} aria-hidden="true" />
-      <span>{m.page_word_map()}</span>
-      <ArrowUpRight size={14} aria-hidden="true" />
-    </a>
-    <a href="/silsilah" class="rail-door-link">
-      <GitBranch size={15} aria-hidden="true" />
-      <span>{m.page_silsilah()}</span>
+    <a href="/wiki?tab=tumbuh" class="rail-door-link">
+      <Sprout size={15} strokeWidth={2.1} aria-hidden="true" />
+      <span>{m.rail_growing_link()}</span>
       <ArrowUpRight size={14} aria-hidden="true" />
     </a>
   </nav>

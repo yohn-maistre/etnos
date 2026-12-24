@@ -541,6 +541,7 @@
         initialCommunity={communityId}
         initialUrl={composeUrl}
         initialKind={composeKind}
+        initialText={text}
         initialTentang={composePlace ? [{ slug: composePlace.id, title: composePlace.title, label: '' }] : []}
         onPosted={async (post) => {
           composeState = { dirty: false, busy: false, canSubmit: false }

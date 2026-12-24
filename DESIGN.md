@@ -1,20 +1,20 @@
 ---
 name: Grafit
-description: The visual system of ETNOS. Catatan lapangan surfaces by default (field-notes paper by day, plum by night), Grafit neutrals as the second base, heavy type, open rows and pills, ink-print landscapes as the only imagery.
+description: The visual system of ETNOS. Grafit neutral surfaces by default (with automatic dawn/dusk Warm Plum transition), Catatan lapangan as an optional base, heavy Geist type, 3-seed OKLCH hairlines, 1040px 3-column shell, and restrained swing(t) motion.
 colors:
-  ground-light: "#ebe2d2"
-  surface-light: "#f5eee2"
-  raised-light: "#e9dfcd"
-  border-light: "#d6c7b1"
-  ink-light: "#2c1320"
-  muted-light: "#6c5760"
-  ground-dark: "#2c1320"
-  surface-dark: "#351a29"
-  raised-dark: "#422536"
-  border-dark: "#553245"
-  ink-dark: "#f3eadd"
-  muted-dark: "#c9aebb"
-  accent-light: "#6b2550"
+  ground-light: "#fafafa"
+  surface-light: "#ffffff"
+  raised-light: "#f2f2f2"
+  border-light: "#e5e5e5"
+  ink-light: "#171717"
+  muted-light: "#666666"
+  ground-dark: "#0a0a0a"
+  surface-dark: "#171717"
+  raised-dark: "#242424"
+  border-dark: "#303030"
+  ink-dark: "#f5f5f5"
+  muted-dark: "#a1a1a1"
+  accent-light: "#6430ab"
   accent-dark: "#e3ab6c"
   wash-ink: "#ffffff"
   gap-mark: "#e0a83a"
@@ -112,38 +112,39 @@ Graphite is a pencil's core: neutral, heavy when pressed, sharp at the edge. ETN
 
 The register comes from Threads and X, where ETNOS started: one centred column inside a rounded shell card, rows that run to the column edges on hover, pills for every choice, thumbnails on the right. It has Swiss roots (a grotesk typeface, hierarchy by weight and size, flush left, no ornament) without a strict Swiss grid. It is a social product first, so it reads at thumb speed on a phone over a slow connection.
 
-Grafit was named on 20 November 2026 after the Jelajah redesign, which is the reference surface. On 6 December 2026 the owner made **Catatan lapangan** the default base so the app continues the launch reel (Abstraksi `brand/motion/teaser-v3.6`): field-notes paper by day and the reel's Midnight Violet plum (#2c1320) by night, with plum ink and a plum accent on paper and an ochre accent on plum. Grafit stays the second base, the neutral one that suits any accent. The structure, type and rules below hold on every base. The other bases (Kabut, Kertas, Batu, Tinta) stay as reader choices.
+Grafit was named on 20 November 2026 after the Jelajah redesign, which is the reference surface. **Grafit** is the default base (clean graphite neutrals in light and dark, with automatic dawn/dusk Warm Plum ambient transition in clock mode). **Catatan lapangan** (field-notes paper by day and Midnight Violet plum `#2c1320` by night), along with Kabut, Kertas, Batu, and Tinta, remain optional reader choices.
 
 **Key Characteristics:**
-- Catatan lapangan surfaces by default, Grafit neutrals as the second base; colour only for the reader's accent, entry classes on the knowledge map and the gap mark.
-- Heavy titles (700 to 800), 15 to 16px body, 13.5px meta.
-- Open rows and pills instead of nested cards; varied shapes per section on one rhythm.
-- One cover primitive (`cover-wash`) for image-led cards.
-- Serat, a fine grain texture, on by default; the theme follows the time of day until the reader picks one.
+- Grafit neutral surfaces by default with 3-seed OKLCH derived tokens (`--surface-hairline` at 8% to 10% foreground mix, `--surface-tint` soft brand wash) and automatic dawn/dusk Warm Plum transition.
+- True 3-column responsive shell visible down to `1040px` (125% laptop zoom): `72px` compact left icon rail with the geometric brand square dot (`■`) and `2.1px` Lucide strokes at `1040px..1239px`, expanding to a full `228px` sidebar at `>= 1240px`, keeping the centered `580px..640px` reading measure and sticky right context rail (`Cari`, `Jejak Hari` 12-week tiles, plural `Kabar`, active `Komunitas`, One `Ensiklopedia`).
+- Heavy titles (700 to 800), 15 to 16px body, 13.5px meta (`tabular-nums`).
+- Restrained motion physics: gentle overshoot `swing(t)` (`--ease-swing: cubic-bezier(0.34, 1.32, 0.64, 1)`) and fast-alpha small-travel entrances (`vibe-enter`, `6px` travel, full opacity at 50%), zero animation on window resize or idle indicators, and strict `prefers-reduced-motion` clamping.
+- Physical degradation via `@media print` smart-paper rules (*Cetak*, *Lembar Ajar*, *Kartu Asal*, *Cetak Buletin*) that strip shell chrome into ink-saving high-contrast monochrome.
+- Open rows and pills instead of nested cards; one cover primitive (`cover-wash`) for image-led cards.
 
 ## Colors
 
-The palette is one base ramp plus one accent the reader can change. The default is Catatan lapangan; Grafit is the second base.
+The palette derives from three perceptual seeds (`bg`, `fg`, `accent`) via CSS `color-mix(in oklch, ...)`. The default base is Grafit; Catatan lapangan is the warm editorial alternative.
 
 ### Primary
-- **Catatan lapangan accent** (#6b2550 plum by day, #e3ab6c ochre by night): the default accent (`--brand`), a pair that belongs to the Catatan lapangan base only (`accentSeed` in `appearance-bases.ts`). Any accent the reader picks is used as it is. Used for the current tab bar, links that need emphasis, focus rings and the selected state of small controls. Never for large fills. Ochre is never text on paper (1.8:1).
-- **Accent blue** (#1f4e8c): the former default, now the *Tinta danau* choice.
+- **Default accent** (`--brand`, `#6430ab` in Grafit light, paired with Warm Plum dawn/dusk transitions): used for the current tab bar, active links, focus rings, `Jejak Hari` intensity scale, and small selected states. Never for large fills.
+- **Accent blue** (`#1f4e8c`): available as the *Tinta danau* choice.
 
-### Catatan lapangan (default base)
+### Grafit (default base)
+- **Grafit Ground** (#fafafa light / #0a0a0a dark): the page behind the shell card (`--page-ground`).
+- **Grafit Surface** (#ffffff / #171717): the shell card and sheets.
+- **Grafit Raised** (#f2f2f2 / #242424): secondary fills, hover backgrounds, thumbnails while loading.
+- **Grafit Border** (#e5e5e5 / #303030, plus OKLCH `--surface-hairline`): hairlines between sections and rows.
+- **Grafit Ink** (#171717 / #f5f5f5): text and the primary button.
+- **Grafit Muted** (#666666 / #a1a1a1): meta lines and secondary labels.
+
+### Catatan lapangan (optional base)
 - **Ground** (#ebe2d2 paper / #2c1320 plum): the page behind the shell card (`--page-ground`).
 - **Surface** (#f5eee2 / #351a29): the shell card and sheets.
 - **Raised** (#e9dfcd / #422536): secondary fills, hover backgrounds.
 - **Border** (#d6c7b1 / #553245): hairlines.
 - **Ink** (#2c1320 / #f3eadd): text and the primary button. Plum ink on paper is 14.9:1; paper ink on plum is 14.4:1.
 - **Muted** (#6c5760 / #c9aebb): meta lines.
-
-### Grafit (second base)
-- **Grafit Ground** (#fafafa light / #0a0a0a dark): the page behind the shell card (`--page-ground`).
-- **Grafit Surface** (#ffffff / #171717): the shell card and sheets.
-- **Grafit Raised** (#f2f2f2 / #242424): secondary fills, hover backgrounds, thumbnails while loading.
-- **Grafit Border** (#e5e5e5 / #303030): hairlines between sections and rows.
-- **Grafit Ink** (#171717 / #f5f5f5): text and the primary button.
-- **Grafit Muted** (#666666 / #a1a1a1): meta lines and secondary labels.
 
 ### Data colours
 - **Tempat** (#4f7a5e), **Bahasa** (#a2643a), **Masyarakat** (#5b6ea8): classes of entries on the knowledge map and its legend.
