@@ -7,7 +7,8 @@
   import { Check, X, ChevronDown, PencilLine, ListChecks } from '@lucide/svelte'
   import { request } from '../../lib/api'
 
-  type Claim = { id: string; kind: string; subject: string; statement: string; evidence: { text: string; source?: string }[]; proposer: { name: string; kind: string }; state: string; origin?: string; ask?: Ask }
+  type ClaimReasonSummary = { authorityDid: string | null; reasonCode: string; count: number; precedentUris?: string[] }
+  type Claim = { id: string; kind: string; subject: string; statement: string; evidence: { text: string; source?: string }[]; proposer: { name: string; kind: string }; state: string; origin?: string; reasons?: ClaimReasonSummary[]; ask?: Ask }
   type Queue = { quorum: number; waiting: number; claims: Claim[] }
   // With source "kamus" the deck shows the Kamus questions of a community (src/kamus/kamus-ask.ts): seed meanings, forms,
   // meanings from translations, frequent new words and others' answers. Each card also takes a word class and a
@@ -17,7 +18,18 @@
   // `onQueue` reports how many cards wait after each load.
   let { communityId, onChanged, source = 'periksa', strip = true, then = null, onQueue }: { communityId: string; onChanged?: () => void; source?: 'periksa' | 'kamus'; strip?: boolean; then?: { label: string; run: () => void } | null; onQueue?: (waiting: number) => void } = $props()
   const KAMUS_CLASSES: [string, string][] = [['benda', m.kt_noun()], ['kerja', m.kt_verb()], ['sifat', m.kt_adjective()], ['lainnya', m.kt_other()]]
+  const PERIKSA_REASONS: [string, () => string][] = [
+    ['source-verified', () => m.pk_reason_source_verified()],
+    ['firsthand-witness', () => m.pk_reason_firsthand_witness()],
+    ['oral-tradition', () => m.pk_reason_oral_tradition()],
+    ['needs-local-elder', () => m.pk_reason_needs_local_elder()],
+    ['contradicts-source', () => m.pk_reason_contradicts_source()],
+    ['missing-evidence', () => m.pk_reason_missing_evidence()],
+    ['out-of-scope', () => m.pk_reason_out_of_scope()],
+  ]
+  const reasonLabel = (code: string) => PERIKSA_REASONS.find(([k]) => k === code)?.[1]() ?? code
   let chosenClass = $state('')
+  let selectedReason = $state('')
 
   const KIND: Record<string, string> = { word: m.pk_kind_word(), sense: m.pk_kind_sense(), grammar: m.pk_kind_grammar(), name: m.pk_kind_name(), place: m.pk_kind_place(), date: m.pk_kind_date(), wiki: m.pk_kind_wiki(), other: m.kt_other() }
   const MEANING: Record<string, string> = {
@@ -58,11 +70,11 @@
       onQueue?.(queue?.waiting ?? 0)
     } catch { queue = null; onQueue?.(0) }
   }
-  export async function begin() { if (source === 'kamus') await load(); index = 0; answered = 0; error = ''; writing = false; own = ''; chosenClass = ''; open = true }
+  export async function begin() { if (source === 'kamus') await load(); index = 0; answered = 0; error = ''; writing = false; own = ''; chosenClass = ''; selectedReason = ''; open = true }
   async function post(claim: Claim, answer: 'yes' | 'no' | 'other' | 'skip', text?: string) {
     if (claim.ask) return request('/v1/communities/' + encodeURIComponent(communityId) + '/kamus/answer', { key: claim.ask.key, form: claim.ask.form, answer, ...(text ? { text } : {}), ...(chosenClass ? { wordClass: chosenClass } : {}) })
     if (answer === 'skip') return
-    return request('/v1/claims/' + claim.id + '/answer', { answer, ...(text ? { text } : {}) })
+    return request('/v1/claims/' + claim.id + '/answer', { answer, ...(text ? { text } : {}), ...(selectedReason ? { reasonCode: selectedReason } : {}) })
   }
   async function finish() { open = false; await load(); if (answered) onChanged?.() }
 
@@ -88,7 +100,7 @@
       next()
     } catch (e) { error = e instanceof Error ? e.message : m.kt_answer_failed(); leaving = '' } finally { busy = false }
   }
-  function next() { index++; dx = 0; dy = 0; leaving = ''; writing = false; own = ''; chosenClass = '' }
+  function next() { index++; dx = 0; dy = 0; leaving = ''; writing = false; own = ''; chosenClass = ''; selectedReason = '' }
 
   function down(e: PointerEvent) {
     if (busy || writing || (e.target as HTMLElement).closest('button,textarea,a')) return
@@ -157,7 +169,32 @@
             <div class="pk-classes" role="group" aria-label={m.pk_word_class()}>
               {#each KAMUS_CLASSES as [v, label] (v)}<button type="button" aria-pressed={chosenClass === v} onclick={() => (chosenClass = chosenClass === v ? '' : v)}>{label}</button>{/each}
             </div>
-          {:else}<p class="pk-by">{m.pk_proposed_by({ name: current.proposer.name, ai: current.proposer.kind === 'agent' ? ' (AI)' : '' })}</p>{/if}
+          {:else}<p class="pk-by">{m.pk_proposed_by({ name: current.proposer.name, ai: current.proposer.kind === 'agent' ? ' (AI)' : '' })}</p>
+            {#if current.reasons?.length}
+              <div class="pk-reason-summary">
+                {#each current.reasons as item ((item.authorityDid ?? '') + ':' + item.reasonCode)}
+                  <span class="pk-reason-badge">
+                    {reasonLabel(item.reasonCode)} <strong class="tabular-nums">{item.count}</strong>{#if item.authorityDid} <small>{item.authorityDid.replace(/^did:[^:]+:/, '').slice(0, 12)}</small>{/if}
+                  </span>
+                {/each}
+              </div>
+            {/if}
+            <div class="pk-reasons" role="group" aria-label={m.pk_reason_label()}>
+              <span class="pk-reasons-label">{m.pk_reason_label()}</span>
+              <div class="pk-reason-chips">
+                {#each PERIKSA_REASONS as [code, getLabel] (code)}
+                  <button
+                    type="button"
+                    class="pk-reason-chip"
+                    aria-pressed={selectedReason === code}
+                    onclick={() => (selectedReason = selectedReason === code ? '' : code)}
+                  >
+                    {getLabel()}
+                  </button>
+                {/each}
+              </div>
+            </div>
+          {/if}
           {#if writing}<form class="pk-own" onsubmit={(e) => { e.preventDefault(); void sendOwn() }}>
               <label for="pk-own">{kamusCard ? m.pk_write_meaning_label() : m.pk_write_own()}</label>
               <textarea id="pk-own" bind:this={ownField} bind:value={own} rows="3" maxlength="500"></textarea>
@@ -214,6 +251,14 @@
   .pk-evidence small, .pk-by, .pk-help, .pk-count { color: var(--muted-foreground); }
   .pk-evidence small { font-size: 12.5px; }
   .pk-by { margin: 0; font-size: 13px; }
+  .pk-reason-summary { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pk-reason-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: var(--r-pill); border: 1px solid var(--border); background: var(--muted); font-size: 12px; color: var(--foreground); }
+  .pk-reason-badge small { color: var(--muted-foreground); font-size: 12px; }
+  .pk-reasons { display: grid; gap: 6px; padding-top: 4px; }
+  .pk-reasons-label { font-size: 12px; color: var(--muted-foreground); }
+  .pk-reason-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pk-reason-chip { min-height: 32px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--r-pill); background: transparent; color: var(--foreground); font-size: 12px; font-weight: 550; cursor: pointer; }
+  .pk-reason-chip[aria-pressed='true'] { border-color: var(--brand); background: var(--brand-soft); color: var(--brand); }
   .pk-help { margin: 0; font-size: 13.5px; line-height: 1.45; }
   .pk-error { margin: 0; font-size: 14px; color: var(--destructive, #b3261e); }
   .pk-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: auto; }

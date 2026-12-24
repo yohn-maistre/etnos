@@ -19,6 +19,7 @@
     Sun,
     Moon,
     Menu,
+    LogIn,
     X,
     Sparkle,
     LayoutDashboard,
@@ -373,9 +374,12 @@
         href="/login"
         variant="default"
         class="sidebar-login"
+        aria-label={m.shell_login()}
+        title={m.shell_login()}
         onclick={() => sidebar.setOpenMobile(false)}
       >
-        {m.shell_login()}
+        <LogIn size={18} strokeWidth={2.2} class="sidebar-login-icon" aria-hidden="true" />
+        <span class="sidebar-login-label">{m.shell_login()}</span>
       </Button>
       <LanguageChoice variant="menu" onchoose={() => sidebar.setOpenMobile(false)} />
     {/if}

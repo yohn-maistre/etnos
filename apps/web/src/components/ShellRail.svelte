@@ -63,12 +63,6 @@
   </button>
 </div>
 
-{#if !isEntryView && !['login', 'gabung', 'antrean'].includes(parts[0])}
-  {#await screens.jejakHari() then panel}
-    <panel.default scope={chronicleScope} id={chronicleScopeId} />
-  {/await}
-{/if}
-
 {#if parts[0] === 'people' && profile}<div class="cx-context-block">{#await screens.kios() then panel}<panel.default owner={{ kind: 'actor', id: profile.id }} onCreate={auth.actor?.id === profile.id ? () => onStartOffering() : undefined} />{/await}</div>
 {:else if parts[0] === 'groups' && parts[1]}<div class="cx-context-block">{#await screens.kios() then panel}<panel.default owner={{ kind: 'group', id: parts[1] }} />{/await}</div>{/if}
 {#if isEntryView && entryRail.entry}{#await screens.entryRail() then panel}<panel.default entry={entryRail.entry} />{/await}
@@ -92,6 +86,11 @@
     <h2>{m.rail_about({ name: community.title })}</h2>
     <p class="cx-hint">{community.description}</p>
   </div>{/if}
+{#if !isEntryView && (chronicleScope === 'community' || chronicleScope === 'group')}
+  {#await screens.jejakHari() then panel}
+    <panel.default scope={chronicleScope} id={chronicleScopeId} />
+  {/await}
+{/if}
 {#if !isEntryView}<div class="cx-context-block">
   <div class="cx-section-head">
     <h2>{m.shell_nav_communities()}</h2>
@@ -114,6 +113,11 @@
       {m.rail_no_communities()}
     </p>{/if}
 </div>{/if}
+{#if !isEntryView && chronicleScope === 'node' && !['login', 'gabung', 'antrean'].includes(parts[0])}
+  {#await screens.jejakHari() then panel}
+    <panel.default scope={chronicleScope} id={chronicleScopeId} />
+  {/await}
+{/if}
 <section class="rail-doors" aria-label={OBSERVATORY_NAME}>
   <div class="cx-section-head">
     <h2>{OBSERVATORY_NAME}</h2>

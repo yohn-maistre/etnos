@@ -1,6 +1,6 @@
 <script lang="ts">
-  // Beranda (/), Tersimpan (/saved) and the search results (/find): welcome strip, inline composer and feed.
-  import { Bookmark, MessageCircle, X } from '@lucide/svelte'
+  // Beranda (/), Tersimpan (/saved) and the search results (/find): inline composer and feed.
+  import { Bookmark, MessageCircle } from '@lucide/svelte'
   import { Button } from '$lib/components/ui/button/index.js'
   import ContentSkeleton from '../../components/ContentSkeleton.svelte'
   import SkyStrip from '../../components/SkyStrip.svelte'
@@ -24,8 +24,6 @@
     nextCursor,
     loading,
     refreshEnabled,
-    showWelcomeStrip = false,
-    onDismissWelcome,
     onCompose,
     onExpandCompose,
     onLoad,
@@ -41,8 +39,6 @@
     nextCursor: string | null
     loading: boolean
     refreshEnabled: boolean
-    showWelcomeStrip?: boolean
-    onDismissWelcome?: () => void
     onCompose: () => void
     onExpandCompose?: (preset: {
       communityId: string
@@ -76,36 +72,11 @@
     </div>{:else}<h1 class="sr-only">{m.shell_nav_home()}</h1>
     <SkyStrip />
     {#if !auth.actor}
-      {#if showWelcomeStrip}
-        <section class="home-welcome-strip" aria-label="etnos">
-          <div class="home-welcome-copy">
-            <strong class="home-welcome-wordmark">etnos<span class="brand-dot">.</span></strong>
-            <p>{m.welcome_strip_tagline()}</p>
-          </div>
-          <div class="home-welcome-actions">
-            <Button href="/login?mode=signup" variant="default" size="sm" class="home-welcome-join">
-              {m.welcome_strip_join()}
-            </Button>
-            <Button href="/login" variant="outline" size="sm">
-              {m.shell_login()}
-            </Button>
-            <button
-              type="button"
-              class="home-welcome-close"
-              aria-label={m.welcome_strip_dismiss()}
-              onclick={() => onDismissWelcome?.()}
-            >
-              <X size={16} aria-hidden="true" />
-            </button>
-          </div>
-        </section>
-      {:else}
-        <div class="cx-composer-bar visitor-bar">
-          <span class="cx-avatar sage" style="background:var(--brand-soft);color:var(--brand)" aria-hidden="true">+</span>
-          <a class="cx-composer-prompt" href="/login">{m.home_visitor_short()}</a>
-          <Button href="/login" class="cx-button primary" variant="default">{m.shell_login()}</Button>
-        </div>
-      {/if}
+      <div class="cx-composer-bar visitor-bar">
+        <span class="cx-avatar sage" style="background:var(--brand-soft);color:var(--brand)" aria-hidden="true">+</span>
+        <a class="cx-composer-prompt" href="/login">{m.home_visitor_short()}</a>
+        <Button href="/login" class="cx-button primary" variant="default">{m.shell_login()}</Button>
+      </div>
     {:else}
       {#await screens.inlineComposer() then panel}
         <panel.default

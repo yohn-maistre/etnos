@@ -117,43 +117,36 @@
   .jejak-grid {
     display: grid;
     grid-auto-flow: column;
-    grid-template-rows: repeat(7, 1fr);
-    grid-auto-columns: 1fr;
+    grid-template-rows: repeat(7, 10px);
+    grid-auto-columns: 10px;
     gap: 3px;
     padding-top: 2px;
+    width: fit-content;
+    max-width: 100%;
+    overflow-x: auto;
   }
   .jejak-tile {
     display: block;
-    position: relative;
-    aspect-ratio: 1;
-    min-width: 11px;
-    border-radius: 3px;
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
     background: var(--surface-hairline, color-mix(in oklch, var(--foreground) 8%, transparent));
     transition: transform 140ms var(--ease-swing, ease), outline-color 140ms ease;
   }
   .jejak-tile[data-level='1'] {
-    background: color-mix(in oklch, var(--brand) 28%, var(--background));
+    background: color-mix(in oklch, var(--brand) 25%, var(--background));
   }
   .jejak-tile[data-level='2'] {
-    background: color-mix(in oklch, var(--brand) 52%, var(--background));
+    background: color-mix(in oklch, var(--brand) 48%, var(--background));
   }
   .jejak-tile[data-level='3'] {
-    background: color-mix(in oklch, var(--brand) 76%, var(--background));
+    background: color-mix(in oklch, var(--brand) 72%, var(--background));
   }
   .jejak-tile[data-level='4'] {
     background: var(--brand);
   }
-  .jejak-tile.has-summary::after {
-    content: '';
-    position: absolute;
-    inset: 2px 2px auto auto;
-    width: 3px;
-    height: 3px;
-    border-radius: 999px;
-    background: var(--background);
-  }
   a.jejak-tile:hover {
-    transform: scale(1.18);
+    transform: scale(1.22);
     z-index: 1;
   }
   a.jejak-tile:focus-visible {

@@ -15,12 +15,26 @@
   let { compact = false }: { compact?: boolean } = $props()
   let root = $state<HTMLElement>()
   let failedPhotos = $state<string[]>([])
-  const items = $derived(news.feed?.items.slice(0, compact ? 4 : 3) ?? [])
+  const items = $derived(news.feed?.items.slice(0, compact ? 5 : 3) ?? [])
   const staleNote = $derived(
     news.feed?.stale && news.feed.fetchedAt
       ? newsFreshness(news.feed.fetchedAt)
       : '',
   )
+  function compactMeta(item: { outlets?: string[]; publishedAt: string | null; sourceCount: number }): string {
+    const parts: string[] = []
+    if (item.outlets?.length) {
+      const names = item.outlets.slice(0, 2).join(', ')
+      const more = item.outlets.length > 2 ? ` +${item.outlets.length - 2}` : ''
+      parts.push(names + more)
+    }
+    const date = newsDate(item.publishedAt)
+    if (date) parts.push(date)
+    if (item.sourceCount > 1 && (item.outlets?.length ?? 0) < 2) {
+      parts.push(m.news_sources({ count: item.sourceCount }))
+    }
+    return parts.join(' · ')
+  }
   $effect(() => {
     if (!news.pending && (news.feed || news.error)) bootReady.mark('news')
   })
@@ -100,24 +114,33 @@
               >
                 {item.summary}
               </p>{/if}
-            {#if item.outlets?.length || item.stateMedia}
-              <div class="news-outlets">
-                {#each (item.outlets ?? []).slice(0, compact ? 2 : 3) as outletName (outletName)}
-                  <span class="news-outlet-pill">{outletName}</span>
-                {/each}
-                {#if (item.outlets?.length ?? 0) > (compact ? 2 : 3)}
-                  <span class="news-outlet-pill">+{(item.outlets?.length ?? 0) - (compact ? 2 : 3)}</span>
-                {/if}
+            {#if compact}
+              <div class="news-compact-meta">
+                <span>{compactMeta(item)}</span>
                 {#if item.stateMedia}
                   <span class="news-outlet-pill news-state-pill">{m.news_state_media()}</span>
                 {/if}
               </div>
+            {:else}
+              {#if item.outlets?.length || item.stateMedia}
+                <div class="news-outlets">
+                  {#each (item.outlets ?? []).slice(0, 3) as outletName (outletName)}
+                    <span class="news-outlet-pill">{outletName}</span>
+                  {/each}
+                  {#if (item.outlets?.length ?? 0) > 3}
+                    <span class="news-outlet-pill">+{(item.outlets?.length ?? 0) - 3}</span>
+                  {/if}
+                  {#if item.stateMedia}
+                    <span class="news-outlet-pill news-state-pill">{m.news_state_media()}</span>
+                  {/if}
+                </div>
+              {/if}
+              <span>
+                {newsDate(item.publishedAt)}{item.sourceCount
+                  ? ' · ' + m.news_sources({ count: item.sourceCount })
+                  : ''}<ArrowUpRight size={13} />
+              </span>
             {/if}
-            <span>
-              {newsDate(item.publishedAt)}{item.sourceCount
-                ? ' · ' + m.news_sources({ count: item.sourceCount })
-                : ''}<ArrowUpRight size={13} />
-            </span>
           </div>
           {#if !compact && photo && item.imageCredit}<small
               class="news-photo-credit"

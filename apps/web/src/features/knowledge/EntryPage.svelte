@@ -11,7 +11,7 @@
   // A section shows only when there is something in it.
   import { onDestroy, untrack } from 'svelte'
   import { SvelteURLSearchParams } from 'svelte/reactivity'
-  import { ArrowUpRight, BookOpen, Box, CheckCircle2, ChevronDown, Clock, Expand, Link2, MapPin, PenLine, RotateCcw, Tag, Users } from '@lucide/svelte'
+  import { ArrowUpRight, Bookmark, BookmarkCheck, BookOpen, Box, CheckCircle2, ChevronDown, Clock, Expand, Link2, MapPin, PenLine, RotateCcw, Tag, Users } from '@lucide/svelte'
   import { Switch } from '$lib/components/ui/switch/index.js'
   import LandscapePrint from '../../components/LandscapePrint.svelte'
   import JelajahCrumbs from './JelajahCrumbs.svelte'
@@ -28,6 +28,7 @@
   import PlaceEvents from '../events/PlaceEvents.svelte'
   import EntryStewardTools from './EntryStewardTools.svelte'
   import { communityArtwork } from '../../lib/site-branding'
+  import { notify } from '../../lib/notifications.svelte'
   import { markdown } from '../../lib/markdown'
   import { languageName } from './wiki/wiki-diff'
   import { placeNews } from '../maps/place-layers'
@@ -253,6 +254,30 @@
   const childHeading = $derived(entry?.kind === 'topik' ? m.ep_branches() : entry?.children.every((c) => c.kind === 'tempat') ? m.ep_regencies() : m.ep_inside())
   const counts = $derived<Record<EntryTab, number>>({ tentang: 0, kamus: 0, silsilah: 0, percakapan: total, riset: entry?.research.datasets.length ?? 0, riwayat: entry?.history?.revisions ?? 0 })
   const chips = $derived(entry ? [...entry.overlay.map((o) => ({ ...o, label: m.ep_overlay({ title: o.title }) })), ...entry.related.slice(0, 6).map((r) => ({ ...r, label: r.title }))] : [])
+
+  const followKey = $derived('etnos.followed-subjects.' + (auth.actor?.id ?? 'anon'))
+  let followed = $state(false)
+  $effect(() => {
+    const currentSlug = entry?.slug
+    if (!currentSlug) { followed = false; return }
+    try {
+      const list = JSON.parse(localStorage.getItem(followKey) ?? '[]') as string[]
+      followed = Array.isArray(list) && list.includes(currentSlug)
+    } catch { followed = false }
+  })
+  function toggleFollow() {
+    if (!entry) return
+    const next = !followed
+    followed = next
+    try {
+      const raw = JSON.parse(localStorage.getItem(followKey) ?? '[]') as string[]
+      const set = new Set(Array.isArray(raw) ? raw : [])
+      if (next) set.add(entry.slug)
+      else set.delete(entry.slug)
+      localStorage.setItem(followKey, JSON.stringify([...set].slice(0, 200)))
+    } catch { /* optional storage */ }
+    notify(next ? m.ep_follow_saved({ title: entry.title }) : m.ep_unfollow_saved({ title: entry.title }))
+  }
 </script>
 
 {#if phase === 'loading' && !entry}<div class="ep-hold" aria-hidden="true"><div></div><div></div><div></div></div><p class="sr-only" role="status">{m.common_loading_page()}</p>
@@ -269,7 +294,18 @@
   <article class="ep" aria-labelledby={uid + '-title'}>
     <header class="ep-head">
       <JelajahCrumbs trail={entry.chain} />
-      <h1 id={uid + '-title'}>{entry.title}</h1>
+      <div class="ep-title-row">
+        <h1 id={uid + '-title'}>{entry.title}</h1>
+        <button
+          type="button"
+          class="ep-follow-btn"
+          class:following={followed}
+          aria-pressed={followed}
+          onclick={toggleFollow}
+        >
+          {#if followed}<BookmarkCheck size={15} strokeWidth={2.1} aria-hidden="true" /><span>{m.ep_following()}</span>{:else}<Bookmark size={15} strokeWidth={2.1} aria-hidden="true" /><span>{m.ep_follow()}</span>{/if}
+        </button>
+      </div>
       <p class="ep-kind">{kindLine}{entry.aliases.length ? ' · ' + entry.aliases.slice(0, 2).join(', ') : ''}</p>
     </header>
 
@@ -300,6 +336,16 @@
         {#await import('../silsilah/SukuSilsilah.svelte') then mod}<mod.default slug={entry.slug} title={entry.title} />{/await}
       {:else if shownTab === 'tentang'}
         {#if showBlurb}<p class="ep-blurb">{entry.description}</p>{/if}
+        {#await import('./SubjectStageExtras.svelte') then stage}
+          <stage.default
+            slug={entry.slug}
+            kind={entry.kind}
+            reviewedArticle={entry.article?.review === 'reviewed'}
+            datasetCount={entry.research.datasets.length}
+            viewerObjects={records}
+            existingFacts={entry.facts}
+          />
+        {/await}
         {#if entry.facts.length || entry.localNames?.length}<dl class="ep-facts">
             {#each entry.localNames ?? [] as n (n.community.id + n.name)}<div><dt>{m.ep_local_name()}</dt><dd><strong>{n.name}</strong> {m.ep_local_name_in({ language: n.language })} <a href={'/communities/' + n.community.id}>{n.community.title}</a></dd></div>{/each}
             {#each entry.facts as f (f.label)}<div><dt>{f.label}</dt><dd>{#if f.href}<a href={f.href} target={f.href.startsWith('http') ? '_blank' : undefined} rel={f.href.startsWith('http') ? 'noreferrer' : undefined}>{f.value}{#if f.href.startsWith('http')}<ArrowUpRight size={13} aria-hidden="true" />{/if}</a>{:else}{f.value}{/if}</dd></div>{/each}
@@ -320,8 +366,14 @@
               </div>
             {/if}
             <p class="ep-byline">{languageName(entry.article.language)} · {relativeDate(entry.article.created)}{entry.article.author ? ' · ' + entry.article.author.name : ''}</p>
-            <div class="wiki-body wiki-serif post-markdown">{@html markdown(entry.article.text, [], 'entri-' + entry.article.pageId)}</div>
-            <WikiSourceNotes citations={entry.article.citations} />
+            <div class="ep-article-grid">
+              <div class="wiki-body wiki-serif post-markdown">{@html markdown(entry.article.text, [], 'entri-' + entry.article.pageId)}</div>
+              {#if entry.article.citations.length}
+                <aside class="ep-margin-notes" aria-label={m.ep_margin_citations()}>
+                  <WikiSourceNotes citations={entry.article.citations} />
+                </aside>
+              {/if}
+            </div>
             <WikiViewerLinks text={entry.article.text} exclude={entry.media.map((m) => m.id)} />
             <p class="ep-article-foot"><button type="button" class="ep-inline" onclick={() => choose('riwayat')}><BookOpen size={15} aria-hidden="true" />{m.ep_history_link()}</button></p>
           </section>
@@ -453,7 +505,20 @@
   .ep { --gutter: 24px; }
   @media (max-width: 767px) { .ep { --gutter: 16px; } }
   .ep-head { display: grid; gap: 6px; padding: 26px var(--gutter) 14px; }
+  .ep-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
   .ep-head h1 { margin: 0; font-size: clamp(28px, 5.2vw, 36px); font-weight: 800; line-height: 1.08; letter-spacing: -0.025em; text-wrap: balance; overflow-wrap: anywhere; }
+  .ep-follow-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 13px; border: 1px solid var(--surface-hairline, var(--border)); border-radius: var(--r-pill); background: transparent; color: var(--foreground); font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: background-color 140ms ease, border-color 140ms ease; }
+  .ep-follow-btn:hover { background: var(--secondary); }
+  .ep-follow-btn.following { border-color: var(--brand); background: var(--brand-soft); color: var(--brand); }
+  .ep-article-grid { position: relative; }
+  .ep-margin-notes { margin-top: 16px; }
+  @media (min-width: 1440px) {
+    .ep-margin-notes {
+      position: relative;
+      border-left: 2px solid var(--surface-hairline, var(--border));
+      padding-left: 14px;
+    }
+  }
   .ep-kind { margin: 0; font-size: 14px; color: var(--muted-foreground); }
   .ep-hero { position: relative; display: block; margin: 0 var(--gutter); border-radius: 16px; overflow: hidden; background: var(--secondary); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--foreground) 8%, transparent); }
   .ep-hero img { display: block; width: 100%; height: auto; max-height: 360px; object-fit: cover; }
@@ -476,11 +541,7 @@
   /* The shell hides its rail below 1360px; an entry's Letak rail is the page's navigator, so it stays from 1200px in a
      slightly narrower column (the main column is 640px and the sidebar about 256px). Below that the chips row takes over. */
   /* From 1200px the Letak rail beside the page lists the children too. */
-  @media (min-width: 1200px) { .ep-chips, .ep-inline-rail, .ep-children, .ep-kios { display: none; } }
-  @media (min-width: 1200px) and (max-width: 1359px) {
-    :global(.cx-content-grid:has(.ep) > .cx-context) { display: block; top: 0; bottom: 0; width: 220px; }
-    :global(.cx-content-grid:has(.ep) .context-scroll) { position: sticky; top: 88px; max-height: calc(100dvh - 104px); overflow-y: auto; overflow-x: hidden; padding: 4px 4px 20px; margin-inline: -4px; }
-  }
+  @media (min-width: 1040px) { .ep-chips, .ep-inline-rail, .ep-children, .ep-kios { display: none; } }
   .ep-tabs { position: sticky; top: var(--sticky-top, 0px); z-index: 3; display: flex; gap: 2px; margin-top: 14px; padding: 0 calc(var(--gutter) - 10px); overflow-x: auto; border-bottom: 1px solid var(--border); background: color-mix(in oklab, var(--background) 92%, transparent); backdrop-filter: blur(10px); scrollbar-width: none; }
   .ep-tabs::-webkit-scrollbar { display: none; }
   .ep-tabs button { all: unset; box-sizing: border-box; position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 10px; font-size: 14.5px; color: var(--muted-foreground); white-space: nowrap; cursor: pointer; }

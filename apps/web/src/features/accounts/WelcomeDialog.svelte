@@ -34,10 +34,11 @@
   } = $props()
   let stage = $state(untrack(() => mode))
   let arriving = $state(untrack(() => intro))
+  let contentVisible = $state(untrack(() => !intro))
   let artFailed = $state(false)
   let content = $state<HTMLDivElement | null>(null)
   const morph = new Spring(untrack(() => intro ? 0 : 1), {
-    stiffness: .075, damping: .83, precision: .001,
+    stiffness: .09, damping: .86, precision: .001,
   })
   let mounted = $state(false)
   let alive = true
@@ -49,6 +50,7 @@
       if (reduced.matches && ready) {
         void morph.set(1, { instant: true })
         arriving = false
+        contentVisible = true
       }
     }
     reduced.addEventListener('change', stopMotion)
@@ -61,17 +63,33 @@
   $effect(() => {
     if (!mounted || !ready || !arriving) return
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      untrack(() => { void morph.set(1, { instant: true }); arriving = false })
+      untrack(() => {
+        void morph.set(1, { instant: true })
+        arriving = false
+        contentVisible = true
+      })
       return
     }
+    let contentTimer: ReturnType<typeof setTimeout> | undefined
     const timer = setTimeout(() => {
       if (!alive) return
-      void morph.set(1).then(() => { if (alive) arriving = false }, (error: unknown) => {
+      contentTimer = setTimeout(() => {
+        if (alive) contentVisible = true
+      }, 320)
+      void morph.set(1).then(() => {
+        if (alive) {
+          arriving = false
+          contentVisible = true
+        }
+      }, (error: unknown) => {
         // Reduced motion or unmount legitimately replaces an in-flight target.
         if (!(error instanceof Error) || error.message !== 'Aborted') throw error
       })
-    }, 180)
-    return () => clearTimeout(timer)
+    }, 120)
+    return () => {
+      clearTimeout(timer)
+      clearTimeout(contentTimer)
+    }
   })
 </script>
 
@@ -81,6 +99,7 @@
     class="welcome-dialog"
     data-art={!!artwork && !artFailed}
     data-arriving={arriving}
+    data-content-ready={contentVisible}
     data-stage={stage}
     data-exiting={exiting}
     style={'--welcome-morph:' + morph.current}
@@ -96,7 +115,7 @@
     <Dialog.Description class="sr-only">{m.welcome_description()}</Dialog.Description>
     <div class="welcome-wordmark" aria-hidden="true"><BrandWordmark animate={intro && animateWordmark}/></div>
     <Button class="welcome-close" variant="ghost" size="icon" aria-label={m.welcome_close()} disabled={busy} onclick={onclose}><X size={20}/></Button>
-    <div class="welcome-form-pane" inert={arriving && morph.current < .85}>
+    <div class="welcome-form-pane" inert={!contentVisible}>
       {#if stage === 'welcome'}
         <div class="welcome-introduction">
           <h2>{m.welcome_heading()}</h2>

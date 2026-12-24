@@ -66,23 +66,22 @@
   const initialSharedVoice = hasTitipSuara(location.search)
   let pendingSharedVoice = $state(initialSharedVoice)
   let authSettled = $state(false)
-  const firstWelcome = false
-  let welcomeStripDismissed = $state(hasSeenWelcome())
-  const initialBoot = location.pathname === '/' && !initialSharedVoice && !hasBootedThisSession()
+  const firstWelcome = location.pathname === '/' && !hasSeenWelcome() && !initialSharedVoice
+  const initialBoot = location.pathname === '/' && !initialSharedVoice && (firstWelcome || !hasBootedThisSession())
   const bootActive = typeof document !== 'undefined' && document.documentElement.dataset.boot === 'on'
   let welcomeMounted = $state(false)
   let welcomeFailed = $state(false)
   let bootCleared = $state(!bootActive)
-  // Preload WelcomeDialog only when /login actually needs it.
-  if (location.pathname === '/login') {
+  // Preload WelcomeDialog when first-visit welcome or /login needs it.
+  if (firstWelcome || location.pathname === '/login') {
     void screens.welcome().catch(() => { welcomeFailed = true })
   }
   let bootExitTimer: ReturnType<typeof setTimeout> | undefined
-  let authDialogOpen = $state(location.pathname === '/login'),
-    authDialogMode = $state<'welcome' | 'login' | 'signup'>(new URLSearchParams(location.search).get('mode') === 'signup' ? 'signup' : 'login'),
+  let authDialogOpen = $state(location.pathname === '/login' || firstWelcome),
+    authDialogMode = $state<'welcome' | 'login' | 'signup'>(firstWelcome ? 'welcome' : new URLSearchParams(location.search).get('mode') === 'signup' ? 'signup' : 'login'),
     authSearch = $state(location.pathname === '/login' ? location.search : ''),
     authDialogError = $state(''),
-    welcomeIntro = $state(false),
+    welcomeIntro = $state(firstWelcome),
     authDialogLeaving = $state(false)
   let bootOverlayDismissed = !bootActive
   let bootTimedOut = $state(false)
@@ -929,11 +928,6 @@
       {nextCursor}
       {loading}
       refreshEnabled={modal === null && !searchDialogOpen && !authDialogOpen}
-      showWelcomeStrip={!welcomeStripDismissed && !auth.actor}
-      onDismissWelcome={() => {
-        rememberWelcome()
-        welcomeStripDismissed = true
-      }}
       onCompose={() => open('compose')}
       onExpandCompose={(preset) =>
         open('compose', preset.communityId, {

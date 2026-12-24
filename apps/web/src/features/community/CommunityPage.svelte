@@ -140,6 +140,7 @@
         </Button>{/if}
     </div>
   </div>
+  {#await import('../knowledge/CatatanStrip.svelte') then strip}<strip.default communityId={community.id} />{/await}
   <!-- With a Kamus, KamusTop carries the Periksa claims too, so the page shows one notice (P2 review). -->
   {#if auth.actor && isMember(community.id) && communityUi.kamusStarted[community.id] && tab === 'discussion'}{#key community.id + ':' + communityUi.periksaTick}{#await import('../kamus/KamusTop.svelte') then module}<module.default communityId={community.id}/>{/await}{/key}
   {:else if auth.actor && isMember(community.id)}{#key communityUi.periksaTick}{#await import('../knowledge/PeriksaDeck.svelte') then module}<module.default communityId={community.id}/>{/await}{/key}{/if}

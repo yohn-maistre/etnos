@@ -1706,7 +1706,7 @@ body {
 .cx-rail-footer {
   border: 0;
   padding: 16px 0;
-  font-size: 11px;
+  font-size: 12px;
   gap: 12px;
   opacity: 0.75;
 }
@@ -5216,10 +5216,20 @@ html { scroll-padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px)); }
     width: 244px;
   }
   .etnos-sidebar:not([data-mobile='true']) .sidebar-login {
-    width: 52px;
-    padding-inline: 0;
-    font-size: 12px;
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
   }
+  .etnos-sidebar:not([data-mobile='true']) .sidebar-login-icon {
+    display: inline-flex;
+  }
+  .etnos-sidebar:not([data-mobile='true']) .sidebar-login-label {
+    display: none;
+  }
+}
+.etnos-sidebar .sidebar-login-icon {
+  display: none;
 }
 @media (max-width: 767px) {
   .etnos-sidebar [data-slot='sidebar-header'] {
@@ -5708,13 +5718,18 @@ html { scroll-padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px)); }
 }
 .rail-search-btn kbd {
   font-family: inherit;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   padding: 1px 6px;
   border-radius: 5px;
   border: 1px solid var(--surface-hairline, var(--border));
   background: var(--muted);
   color: var(--muted-foreground);
+}
+@media (min-width: 1040px) {
+  .platform-inset:has(.cx-context:not([hidden])) .cx-topbar .cx-global-search {
+    display: none;
+  }
 }
 .home-welcome-strip {
   display: flex;
@@ -5774,6 +5789,24 @@ html { scroll-padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px)); }
   border: 1px solid var(--surface-hairline, var(--border));
   color: var(--muted-foreground);
   font-weight: 500;
+}
+.post-recorded-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 26px;
+  padding: 2px 10px;
+  border-radius: var(--r-pill);
+  border: 1px solid color-mix(in oklch, var(--brand) 28%, transparent);
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.post-recorded-pill:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 @media (max-width: 767px) {
   .home-welcome-strip {

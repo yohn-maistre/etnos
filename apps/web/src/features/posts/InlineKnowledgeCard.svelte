@@ -114,6 +114,7 @@
     <div class="ik-body">
       <div class="ik-head">
         <span class="ik-meta">
+          <span class="ik-kind-tag">{card.kind === 'periksa' ? m.ik_mystery_tag() : m.ik_plural_tag()}</span>
           {#if card.kind === 'periksa'}
             <strong>{m.kt_check()}</strong>
             <span class="ik-dot" aria-hidden="true">·</span>
@@ -166,8 +167,20 @@
     grid-template-columns: 40px minmax(0, 1fr);
     gap: 12px;
     padding: 18px 20px;
-    border-bottom: 1px solid var(--commons-hairline, var(--border));
-    background: color-mix(in oklab, var(--foreground) 3%, transparent);
+    border-bottom: 1px solid var(--surface-hairline, var(--border));
+    background: var(--surface-tint, color-mix(in oklab, var(--foreground) 3%, transparent));
+    animation: vibe-enter 260ms var(--ease-swing, ease) both;
+  }
+  .ik-kind-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: var(--r-pill);
+    border: 1px solid color-mix(in oklch, var(--brand) 28%, transparent);
+    background: var(--background);
+    color: var(--brand);
+    font-size: 12px;
+    font-weight: 650;
   }
   @media (max-width: 767px) {
     .inline-check-band {

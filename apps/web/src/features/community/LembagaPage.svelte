@@ -211,6 +211,8 @@
     </div>{/if}
 </header>
 
+{#await import('../knowledge/CatatanStrip.svelte') then strip}<strip.default groupId={group.id} />{/await}
+
 <KiosBlock owner={{ kind: 'group', id: group.id }} inline onCreate={onCreateOffer} />
 
 <section class="lb-voice" aria-labelledby={uid + '-own'}>

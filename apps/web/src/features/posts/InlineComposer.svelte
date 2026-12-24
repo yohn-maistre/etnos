@@ -471,14 +471,19 @@
   }
   .inline-room-select {
     max-width: 164px;
-    min-height: 34px;
-    padding: 0 10px;
-    border: 1px solid var(--border);
+    min-height: 32px;
+    padding: 0 8px;
+    border: 0;
     border-radius: var(--r-pill);
-    background: var(--background);
+    background: transparent;
+    color: var(--muted-foreground);
+    font-size: 12.5px;
+    font-weight: 550;
+  }
+  .inline-room-select:hover,
+  .inline-room-select:focus-visible {
+    background: var(--secondary);
     color: var(--foreground);
-    font-size: 12px;
-    font-weight: 500;
   }
   :global(.inline-send-btn) {
     min-height: 34px !important;

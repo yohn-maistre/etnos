@@ -17,7 +17,6 @@
   import * as Tabs from '$lib/components/ui/tabs'
   import { ShowcaseCarousel, type CarouselSlide } from '$lib/components/ui/carousel'
   import JelajahCrumbs from './JelajahCrumbs.svelte'
-  import LensHeader from './LensHeader.svelte'
   import EnsiklopediaKinds from './EnsiklopediaKinds.svelte'
   import KnowledgeMapCard from './KnowledgeMapCard.svelte'
   import { loadGlimpse } from './glimpse-data.ts'
@@ -124,6 +123,28 @@
   const when = (ms: number) => new Date(ms).toLocaleDateString(intlLocale(), { day: 'numeric', month: 'short' })
   const sub = (e: IndexEntry) => e.sub ?? KIND_NAME[e.kind] ?? ''
 
+  type GrowingNote = { id: string; title: string; review?: string; updated?: number }
+  let growing = $state<GrowingNote[]>([])
+  let growingTab = $state(typeof location !== 'undefined' && new URLSearchParams(location.search).get('tab') === 'tumbuh')
+  $effect(() => {
+    if (!growingTab) return
+    const ctrl = new AbortController()
+    request<GrowingNote[]>('/v1/wiki/growing', undefined, ctrl.signal, true)
+      .then((rows) => { if (!ctrl.signal.aborted && Array.isArray(rows)) growing = rows })
+      .catch(() => {})
+    return () => ctrl.abort()
+  })
+
+  const SUBJECT_FACETS = $derived([
+    { key: 'all', label: m.facet_all(), href: '/wiki', active: !growingTab },
+    { key: 'place', label: m.facet_place(), href: '/wiki/jenis/tempat', active: false },
+    { key: 'language', label: m.facet_language(), href: '/wiki/jenis/bahasa', active: false },
+    { key: 'people', label: m.facet_people(), href: '/silsilah', active: false },
+    { key: 'data', label: m.facet_data(), href: '/wiki/data', active: false },
+    { key: 'timeline', label: m.facet_timeline(), href: '/lini-masa', active: false },
+    { key: 'growing', label: m.facet_growing(), href: '/wiki?tab=tumbuh', active: growingTab },
+  ])
+
   $effect(() => {
     if (feedTab === 'near' && !near.length) feedTab = 'gaps'
   })
@@ -132,7 +153,6 @@
 <div class="obs ef">
   <header class="obs-section obs-top ef-top">
     <JelajahCrumbs home />
-    <LensHeader active="ensiklopedia" />
     <div class="ef-header-row">
       <h1>{OBSERVATORY_NAME}</h1>
       <div class="ef-quick-actions">
@@ -158,6 +178,49 @@
         {/if}
       </div>
     </div>
+
+    <nav class="ef-facets" aria-label={OBSERVATORY_NAME}>
+      {#each SUBJECT_FACETS as facet (facet.key)}
+        {#if facet.key === 'growing' || facet.key === 'all'}
+          <button
+            type="button"
+            class="ef-facet-pill"
+            aria-current={facet.active ? 'page' : undefined}
+            onclick={() => {
+              growingTab = facet.key === 'growing'
+              history.replaceState(history.state, '', facet.href)
+            }}
+          >
+            {facet.label}
+          </button>
+        {:else}
+          <a class="ef-facet-pill" href={facet.href}>{facet.label}</a>
+        {/if}
+      {/each}
+    </nav>
+
+    {#if growingTab}
+      <section class="ef-growing-shelf" aria-label={m.explore_growing_title()}>
+        <div class="ef-growing-head">
+          <h2>{m.explore_growing_title()}</h2>
+          <p>{m.explore_growing_note()}</p>
+        </div>
+        {#if growing.length}
+          <ul class="obs-rows">
+            {#each growing as note (note.id)}
+              <li>
+                <a class="obs-row" href={'/wiki/' + encodeURIComponent(note.id)}>
+                  <strong>{note.title}</strong>
+                  {#if note.review}<small>{note.review}</small>{/if}
+                </a>
+              </li>
+            {/each}
+          </ul>
+        {:else}
+          <p class="ef-growing-empty">{m.explore_growing_note()}</p>
+        {/if}
+      </section>
+    {/if}
 
     <form class="ef-search" role="search" onsubmit={(e) => { e.preventDefault(); if (results[0]) location.assign(results[0].href) }}>
       <label class="obs-search">
@@ -476,4 +539,11 @@
   .ef-tab-foot { margin: 2px 0 0; font-size: 13.5px; }
   .ef-tab-foot a { color: var(--brand, var(--foreground)); font-weight: 600; text-decoration: none; }
   .ef-tab-foot a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .ef-facets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .ef-facet-pill { display: inline-flex; align-items: center; min-height: 34px; padding: 0 13px; border: 1px solid var(--surface-hairline, var(--border)); border-radius: var(--r-pill); background: transparent; color: var(--muted-foreground); font-size: 13px; font-weight: 600; text-decoration: none; cursor: pointer; transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease; }
+  .ef-facet-pill:hover { background: var(--secondary); color: var(--foreground); }
+  .ef-facet-pill[aria-current='page'] { border-color: var(--foreground); background: var(--foreground); color: var(--background); }
+  .ef-growing-shelf { margin-top: 14px; padding: 14px; border: 1px solid var(--surface-hairline, var(--border)); border-radius: var(--r-card); background: var(--surface-tint, var(--muted)); display: grid; gap: 10px; animation: vibe-enter 260ms var(--ease-swing, ease) both; }
+  .ef-growing-head h2 { margin: 0; font-size: 16px; font-weight: 700; }
+  .ef-growing-head p, .ef-growing-empty { margin: 4px 0 0; font-size: 13.5px; color: var(--muted-foreground); }
 </style>

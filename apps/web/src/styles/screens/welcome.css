@@ -49,14 +49,22 @@
   position: absolute; right: 14px; top: 14px; z-index: 3;
   width: 44px; height: 44px;
   border-radius: 50%; background: color-mix(in srgb, var(--reading-surface) 92%, transparent);
-  /* Wait until the wordmark and dialog frame settle before fading in controls. */
-  opacity: clamp(0, calc((var(--arrival) - .78) * 4.6), 1);
+  opacity: 0;
+  transition: opacity 240ms ease-out;
 }
-.welcome-dialog[data-arriving='true'] .welcome-close[data-slot='button'] { pointer-events: none; }
+.welcome-dialog[data-content-ready='true'] .welcome-close[data-slot='button'] { opacity: 1; }
+.welcome-dialog[data-content-ready='false'] .welcome-close[data-slot='button'] { pointer-events: none; }
 .welcome-form-pane {
   position: relative; height: 100%; width: 58%;
   padding: 116px 40px 28px; overflow: auto; overscroll-behavior: contain;
-  opacity: clamp(0, calc((var(--arrival) - .78) * 4.6), 1);
+  opacity: 0;
+  transition: opacity 260ms ease-out;
+}
+.welcome-dialog[data-content-ready='true'] .welcome-form-pane { opacity: 1; }
+.welcome-dialog[data-content-ready='false'] .welcome-form-pane { pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  .welcome-close[data-slot='button'],
+  .welcome-form-pane { transition: none; opacity: 1; }
 }
 .welcome-dialog[data-art='false'] .welcome-form-pane { width: 100%; }
 .welcome-introduction h2 { font-family: var(--font-sans); font-size: clamp(23px, 2.4vw, 30px); font-weight: 550; line-height: 1.45; letter-spacing: -.04em; margin: 12px 0 28px; max-width: 24ch; }
