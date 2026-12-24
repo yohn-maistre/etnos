@@ -1165,6 +1165,80 @@ WHERE description IN (
  'Tanya apa saja, minta tolong, jelaskan sederhana (ELI5), dan berbagi pengalaman.',
  'Tanya apa saja, minta tolong, jelaskan sederhana (ELI5) dan berbagi pengalaman.'
 );
+`, `
+-- Bundle B1: @abstraksi/ontology governance tables, modular card registry,
+-- staged Two-Bank UCE concepts, and Periksa reason receipts.
+CREATE TABLE IF NOT EXISTS km_external_ids(
+ subject_slug TEXT NOT NULL,
+ scheme TEXT NOT NULL,
+ external_id TEXT NOT NULL,
+ url TEXT,
+ verified INTEGER NOT NULL DEFAULT 0,
+ created INTEGER NOT NULL,
+ PRIMARY KEY(subject_slug, scheme, external_id)
+);
+CREATE TABLE IF NOT EXISTS km_metrics(
+ id TEXT PRIMARY KEY,
+ subject_slug TEXT NOT NULL,
+ metric_key TEXT NOT NULL,
+ value_num REAL,
+ value_text TEXT,
+ unit TEXT NOT NULL DEFAULT '',
+ period TEXT NOT NULL DEFAULT '',
+ witness_id TEXT,
+ authority_did TEXT,
+ visibility TEXT NOT NULL DEFAULT 'public',
+ licence TEXT,
+ community_id TEXT,
+ created INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS km_metrics_subject_vis ON km_metrics(subject_slug, visibility);
+CREATE TABLE IF NOT EXISTS pack_cards(
+ id TEXT PRIMARY KEY,
+ pack_id TEXT NOT NULL,
+ card_type TEXT NOT NULL,
+ title TEXT NOT NULL,
+ schema_json TEXT NOT NULL DEFAULT '{}',
+ enabled INTEGER NOT NULL DEFAULT 1,
+ community_id TEXT,
+ created INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS ont_concepts(
+ concept_id TEXT PRIMARY KEY,
+ bank TEXT NOT NULL CHECK(bank IN ('universal','local')),
+ label TEXT NOT NULL,
+ description TEXT NOT NULL DEFAULT '',
+ authority_did TEXT,
+ verified_count INTEGER NOT NULL DEFAULT 0,
+ probe_ready INTEGER NOT NULL DEFAULT 0,
+ created INTEGER NOT NULL,
+ updated INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS ont_item_concepts(
+ entity_kind TEXT NOT NULL,
+ entity_id TEXT NOT NULL,
+ concept_id TEXT NOT NULL REFERENCES ont_concepts(concept_id),
+ score REAL NOT NULL DEFAULT 1.0,
+ bank TEXT NOT NULL CHECK(bank IN ('universal','local')),
+ visibility TEXT NOT NULL DEFAULT 'public',
+ community_id TEXT,
+ created INTEGER NOT NULL,
+ PRIMARY KEY(entity_kind, entity_id, concept_id)
+);
+CREATE INDEX IF NOT EXISTS ont_item_concepts_entity ON ont_item_concepts(entity_kind, entity_id);
+CREATE TABLE IF NOT EXISTS claim_reason_receipts(
+ id TEXT PRIMARY KEY,
+ claim_id TEXT NOT NULL REFERENCES claims(id) ON DELETE CASCADE,
+ actor_id TEXT NOT NULL,
+ community_id TEXT NOT NULL,
+ authority_did TEXT,
+ answer TEXT NOT NULL CHECK(answer IN ('yes','no')),
+ policy_reason_code TEXT NOT NULL,
+ precedent_uri TEXT,
+ note TEXT,
+ created INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS claim_reason_receipts_claim_auth ON claim_reason_receipts(claim_id, authority_did);
 ` ]
 
 export const schemaVersion=migrations.length

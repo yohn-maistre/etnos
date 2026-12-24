@@ -35,8 +35,7 @@ export function silsilahPost(s: Silsilah, parts: string[], caller: string, b: Re
 export function sukuData(g: Graph, slug: string) {
   const suku = g.things.get(slug)
   if (!suku || suku.kind !== 'suku') throw new Fault(404, 'Not found')
-  const inSuku = (t: string | undefined) => !!t && (t === slug || g.things.get(t)?.suku === slug)
-  const claims = g.claims.filter((c) => inSuku(c.subject) || inSuku(c.object))
+  const claims = g.sukuClaims(slug)
   const slugs = new Set([slug, ...[...g.things.values()].filter((t) => t.suku === slug).map((t) => t.slug), ...claims.flatMap((c) => [c.subject, ...(c.object ? [c.object] : [])])])
   const seed = g.seeds.find((x) => x.suku === slug)
   return {

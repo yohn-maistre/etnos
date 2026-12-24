@@ -4,7 +4,9 @@
 import {randomUUID} from 'node:crypto'
 import {EtnosCore,Fault} from '../core/core.ts'
 import {postState} from '../posts/visibility.ts'
+import {REASON_CODES,type ReasonCode} from '../../packages/ontology/src/index.ts'
 
+export {REASON_CODES,type ReasonCode}
 export const CLAIM_KINDS=['word','sense','grammar','name','place','date','wiki','other'] as const
 export type ClaimKind=typeof CLAIM_KINDS[number]
 export type ClaimState='open'|'checked'|'rejected'|'split'|'withdrawn'
@@ -13,12 +15,35 @@ export type Evidence={text:string;source?:string;postId?:string}
 /** Who a claim's statement comes from: a member, an agent, or a written source or a count over posts, in which
  * case the member who opened it may answer it too. */
 export type ClaimOrigin='member'|'agent'|'source'
-export type Claim={id:string;communityId:string;kind:ClaimKind;subject:string;statement:string;evidence:Evidence[];proposer:{id:string;name:string;kind:string};origin:ClaimOrigin;parentId:string|null;state:ClaimState;yes:number;no:number;mine:'yes'|'no'|null;created:number}
+export type ClaimReasonSummary={authorityDid:string|null;reasonCode:ReasonCode;count:number;precedentUris:string[]}
+export type Claim={id:string;communityId:string;kind:ClaimKind;subject:string;statement:string;evidence:Evidence[];proposer:{id:string;name:string;kind:string};origin:ClaimOrigin;parentId:string|null;state:ClaimState;yes:number;no:number;mine:'yes'|'no'|null;reasons?:ClaimReasonSummary[];created:number}
 type Row={id:string;community_id:string;kind:ClaimKind;subject:string;statement:string;evidence:string;proposer_id:string;parent_id:string|null;state:ClaimState;created:number;origin:ClaimOrigin}
+type ReasonReceiptRow={authority_did:string|null;policy_reason_code:string;precedent_uri:string|null}
 
 export const DEFAULT_QUORUM=2
 export const QUEUE_SIZE=10
 const text=(v:unknown,max:number,label:string)=>{if(typeof v!=='string'||!v.trim())throw new Fault(400,label+' required');const t=v.replace(/\s+/g,' ').trim();if(t.length>max)throw new Fault(400,label+' too long');return t}
+const optionalReasonCode=(v:unknown):ReasonCode|null=>{
+ if(v===undefined||v===null||v==='')return null
+ if(typeof v!=='string'||!REASON_CODES.includes(v as ReasonCode))throw new Fault(400,'Invalid reason code')
+ return v as ReasonCode
+}
+const optionalPrecedentUri=(v:unknown):string|null=>{
+ if(v===undefined||v===null||v==='')return null
+ const u=text(v,500,'Precedent URI')
+ if(!/^(https?:\/\/|at:\/\/|\/)/.test(u))throw new Fault(400,'Invalid precedent URI')
+ return u
+}
+const optionalAuthorityDid=(v:unknown):string|null=>{
+ if(v===undefined||v===null||v==='')return null
+ const d=text(v,200,'Authority DID')
+ if(!/^did:[a-z0-9]+:[A-Za-z0-9._:%-]+$/.test(d))throw new Fault(400,'Invalid authority DID')
+ return d
+}
+const optionalNote=(v:unknown):string|null=>{
+ if(v===undefined||v===null||v==='')return null
+ return text(v,400,'Note')
+}
 
 /** The state that follows from the answers. Only a withdrawn claim ignores them. */
 export function settle(yes:number,no:number,quorum:number):Exclude<ClaimState,'withdrawn'>{
@@ -34,13 +59,27 @@ export class Periksa{
  quorum(communityId:string){return this.store.get<{quorum:number}>('SELECT quorum FROM claim_settings WHERE community_id=?',communityId)?.quorum??DEFAULT_QUORUM}
  private human(actor:string){if(this.store.actor(actor).kind!=='human')throw new Fault(403,'Human participant required')}
  private row(id:string){return this.store.get<Row>('SELECT * FROM claims WHERE id=?',id)??(()=>{throw new Fault(404,'Not found')})()}
+ private reasonSummaries(claimId:string):ClaimReasonSummary[]{
+  const rows=this.store.all<ReasonReceiptRow>('SELECT authority_did,policy_reason_code,precedent_uri FROM claim_reason_receipts WHERE claim_id=? ORDER BY COALESCE(authority_did,\'\'),policy_reason_code,created',claimId)
+  const grouped=new Map<string,{authorityDid:string|null;reasonCode:ReasonCode;count:number;uris:Set<string>}>()
+  for(const row of rows){
+   if(!REASON_CODES.includes(row.policy_reason_code as ReasonCode))continue
+   const key=(row.authority_did??'')+'\u0000'+row.policy_reason_code
+   const entry=grouped.get(key)??{authorityDid:row.authority_did,reasonCode:row.policy_reason_code as ReasonCode,count:0,uris:new Set<string>()}
+   entry.count++
+   if(row.precedent_uri)entry.uris.add(row.precedent_uri)
+   grouped.set(key,entry)
+  }
+  return [...grouped.values()].map(g=>({authorityDid:g.authorityDid,reasonCode:g.reasonCode,count:g.count,precedentUris:[...g.uris].sort()}))
+ }
  private view(r:Row,actor?:string):Claim{
   const s=this.store,count=(a:string)=>s.get<{n:number}>('SELECT COUNT(*) n FROM claim_answers WHERE claim_id=? AND answer=?',r.id,a)!.n
   const p=s.actor(r.proposer_id),mine=actor?s.get<{answer:'yes'|'no'}>('SELECT answer FROM claim_answers WHERE claim_id=? AND actor_id=?',r.id,actor)?.answer??null:null
   // Evidence from a post counts while the post is live and in this card's own community; a post of another
   // community, private or not, never shows on this card (docs/architecture/post-visibility.md).
   const evidence=(JSON.parse(r.evidence) as Evidence[]).filter(e=>!e.postId||!!s.get(`SELECT 1 FROM posts WHERE id=? AND community_id=? AND ${postState('live','')}`,e.postId,r.community_id))
-  return {id:r.id,communityId:r.community_id,kind:r.kind,subject:r.subject,statement:r.statement,evidence,proposer:{id:p.id,name:p.name,kind:p.kind},origin:r.origin??'member',parentId:r.parent_id,state:r.state,yes:count('yes'),no:count('no'),mine,created:r.created}
+  const reasons=this.reasonSummaries(r.id)
+  return {id:r.id,communityId:r.community_id,kind:r.kind,subject:r.subject,statement:r.statement,evidence,proposer:{id:p.id,name:p.name,kind:p.kind},origin:r.origin??'member',parentId:r.parent_id,state:r.state,yes:count('yes'),no:count('no'),mine,...(reasons.length?{reasons}:{}),created:r.created}
  }
  /** A claim is read with its community: members of a private one, anyone for a public one. */
  private readable(actor:string|undefined,communityId:string){if(!this.store.canRead(actor,this.store.community(communityId)))throw new Fault(404,'Not found')}
@@ -83,19 +122,30 @@ export class Periksa{
   const rows=state?this.store.all<Row>('SELECT * FROM claims WHERE community_id=? AND state=? ORDER BY created DESC LIMIT 200',communityId,state):this.store.all<Row>("SELECT * FROM claims WHERE community_id=? AND state<>'withdrawn' ORDER BY created DESC LIMIT 200",communityId)
   return rows.map(r=>this.view(r,actor))
  }
- /** yes or no records an answer; null takes it back; "other" records no and proposes the member's own version. */
- answer(actor:string,id:string,b:{answer?:unknown;text?:unknown}){
+ /** yes or no records an answer; null takes it back; "other" records no and proposes the member's own version.
+  * Optional Civic SWM reason receipt fields preserve plural authority_did norms side by side. */
+ answer(actor:string,id:string,b:{answer?:unknown;text?:unknown;reasonCode?:unknown;precedentUri?:unknown;authorityDid?:unknown;note?:unknown}){
   const s=this.store;return s.tx(()=>{
    const r=this.row(id);s.requireMember(actor,r.community_id);this.human(actor)
    if(r.state==='withdrawn')throw new Fault(409,'This claim was withdrawn')
    if(r.proposer_id===actor&&r.origin!=='source')throw new Fault(409,'You proposed this claim')
    let created:Claim|null=null
-   if(b.answer===null)s.run('DELETE FROM claim_answers WHERE claim_id=? AND actor_id=?',id,actor)
-   else{
+   if(b.answer===null){
+    s.run('DELETE FROM claim_answers WHERE claim_id=? AND actor_id=?',id,actor)
+    s.run('DELETE FROM claim_reason_receipts WHERE claim_id=? AND actor_id=?',id,actor)
+   }else{
     const value=b.answer==='other'?'no':b.answer
     if(value!=='yes'&&value!=='no')throw new Fault(400,'Invalid answer')
+    const reasonCode=optionalReasonCode(b.reasonCode)
+    const precedentUri=optionalPrecedentUri(b.precedentUri)
+    const authorityDid=optionalAuthorityDid(b.authorityDid)
+    const note=optionalNote(b.note)
     if(b.answer==='other')created=this.propose(actor,r.community_id,{kind:r.kind,subject:r.subject,statement:b.text,evidence:JSON.parse(r.evidence)},r.id)
     s.run('INSERT INTO claim_answers VALUES(?,?,?,?) ON CONFLICT(claim_id,actor_id) DO UPDATE SET answer=excluded.answer,created=excluded.created',id,actor,value,s.clock())
+    s.run('DELETE FROM claim_reason_receipts WHERE claim_id=? AND actor_id=?',id,actor)
+    if(reasonCode){
+     s.run('INSERT INTO claim_reason_receipts(id,claim_id,actor_id,community_id,authority_did,answer,policy_reason_code,precedent_uri,note,created) VALUES(?,?,?,?,?,?,?,?,?,?)',randomUUID(),id,actor,r.community_id,authorityDid,value,reasonCode,precedentUri,note,s.clock())
+    }
    }
    const n=(a:string)=>s.get<{n:number}>('SELECT COUNT(*) n FROM claim_answers WHERE claim_id=? AND answer=?',id,a)!.n
    const next=settle(n('yes'),n('no'),this.quorum(r.community_id))
@@ -111,6 +161,7 @@ export class Periksa{
    if(r.proposer_id!==actor||r.origin==='source')s.requireSteward(actor,r.community_id)
    s.run("UPDATE claims SET state='withdrawn',settled=? WHERE id=?",s.clock(),id)
    s.run('DELETE FROM claim_answers WHERE claim_id=?',id)
+   s.run('DELETE FROM claim_reason_receipts WHERE claim_id=?',id)
    return this.view(this.row(id),actor)
   })
  }

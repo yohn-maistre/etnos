@@ -81,9 +81,16 @@ export class Silsilah {
   }
   index() {
     const g = this.graph(undefined)
+    const margaList = g.list('marga')
     return {
-      suku: g.list('suku').map((s) => ({ ...s, about: SEEDS.find((x) => x.suku === s.slug)?.about ?? '', marga: g.list('marga').filter((m) => m.suku === s.slug).length, sources: SEEDS.find((x) => x.suku === s.slug)?.sources.length ?? 0 })),
-      marga: g.list('marga').map(({ slug, name, kind, suku, claims, groups }) => ({ slug, name, kind, suku, claims, groups })),
+      suku: g.list('suku').map((s) => ({
+        ...s,
+        claims: g.sukuClaims(s.slug).length,
+        about: SEEDS.find((x) => x.suku === s.slug)?.about ?? '',
+        marga: margaList.filter((m) => m.suku === s.slug).length,
+        sources: SEEDS.find((x) => x.suku === s.slug)?.sources.length ?? 0,
+      })),
+      marga: margaList.map(({ slug, name, kind, suku, claims, groups }) => ({ slug, name, kind, suku, claims, groups })),
       kelompok: g.list('kelompok').map(({ slug, name, kind, suku }) => ({ slug, name, kind, suku })),
       claims: g.claims.length,
     }

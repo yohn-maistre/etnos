@@ -190,10 +190,12 @@ test('GET /v1/changes enforces strict request-time privacy isolation for anonymo
 test('S5 non-destructive starter migration scrubs untouched shipped banned copy and preserves steward edits', () => {
   const db = new LocalDatabase(':memory:')
   try {
-    // Run every migration before the final Bundle B0 migration.
+    // Run every migration before the Bundle B0 S5 migration.
+    const b0Index = migrations.findIndex((m) => m.includes('news_snapshot_cache'))
+    assert.ok(b0Index > 0, 'Bundle B0 migration exists')
     db.transaction(() => {
       db.exec('CREATE TABLE IF NOT EXISTS strata_migrations (version INTEGER PRIMARY KEY)')
-      for (let i = 0; i < migrations.length - 1; i++) {
+      for (let i = 0; i < b0Index; i++) {
         db.exec(migrations[i])
         db.run('INSERT INTO strata_migrations(version) VALUES(?)', i + 1)
       }

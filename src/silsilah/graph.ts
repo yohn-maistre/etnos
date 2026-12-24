@@ -166,9 +166,24 @@ export class Graph {
     return { slug: d.slug, name: d.name, note: d.note, things: d.things.filter((s) => this.things.has(s)).map((s) => ({ ...this.thingRef(s), placeKind: this.things.get(s)!.placeKind, spellings: (this.things.get(s)!.spellings ?? []).map((x) => ({ form: x.form, sources: x.sources.map((id) => this.ref(id, '')) })) })) }
   }
 
-  /** Every thing of a kind, by name, with how many claims mention it. */
+  /** Every claim scoped to one suku: claims naming the suku itself or any member thing whose suku is `slug`. */
+  sukuClaims(slug: string): Claim[] {
+    const inSuku = (t: string | undefined) => !!t && (t === slug || this.things.get(t)?.suku === slug)
+    return this.claims.filter((c) => inSuku(c.subject) || inSuku(c.object))
+  }
+
+  /** Every thing of a kind, by name, with how many claims belong to it.
+   * For a suku, counts all claims scoped to that suku and its member things (F7). */
   list(kind?: ThingKind) {
-    return [...this.things.values()].filter((t) => !kind || t.kind === kind).map((t) => ({ ...this.thingRef(t.slug), suku: t.suku, claims: (this.out.get(t.slug)?.length ?? 0) + (this.into.get(t.slug)?.length ?? 0), groups: uniq((this.out.get(t.slug) ?? []).filter((c) => c.relation === 'anggota-kelompok').map((c) => c.object!)) })).sort((a, b) => a.name.localeCompare(b.name, 'id'))
+    return [...this.things.values()]
+      .filter((t) => !kind || t.kind === kind)
+      .map((t) => ({
+        ...this.thingRef(t.slug),
+        suku: t.suku,
+        claims: t.kind === 'suku' ? this.sukuClaims(t.slug).length : (this.out.get(t.slug)?.length ?? 0) + (this.into.get(t.slug)?.length ?? 0),
+        groups: uniq((this.out.get(t.slug) ?? []).filter((c) => c.relation === 'anggota-kelompok').map((c) => c.object!)),
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'id'))
   }
 
   /** "How are these two connected": simple paths over typed claims, at most `depth` steps and `limit` routes,
