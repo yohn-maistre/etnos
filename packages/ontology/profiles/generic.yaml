@@ -1,0 +1,44 @@
+id: generic
+version: "1.0.0"
+title: Generic Community Knowledge Profile
+description: Universal domain-free primitives for subjects, witnesses, plural assertions, relations, governed metrics, and modular card actions.
+subjectKinds:
+  - place
+  - organism
+  - group
+  - institution
+  - person
+  - artifact
+  - language
+  - concept
+  - practice
+  - event
+  - season
+  - story
+  - page
+predicates:
+  - part_of
+  - located_in
+  - related_to
+  - same_as
+  - contrasts_with
+  - stewarded_by
+  - cited_by
+metricKeys:
+  - assertion_count
+  - witness_count
+  - voice_diversity
+externalIdSchemes:
+  - wikidata
+  - doi
+  - orcid
+  - url
+cardActions:
+  - verify
+  - cite
+  - dispute
+  - discuss
+policies:
+  readerFirstEligibility: true
+  preservePluralVoices: true
+  requireWitnessForAssertion: true

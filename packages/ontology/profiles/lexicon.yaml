@@ -1,0 +1,34 @@
+id: lexicon
+version: "1.0.0"
+title: Community Lexicon Profile
+description: Living community dictionaries, headwords, senses, dialect variants, pronunciation audio, and concept slots.
+extends:
+  - generic
+subjectKinds:
+  - lexeme
+  - sense
+  - concept_slot
+  - dialect_variant
+  - recording
+predicates:
+  - lexicalizes
+  - variant_of
+  - spoken_in
+  - spoken_by
+  - recorded_by
+metricKeys:
+  - verified_headwords
+  - speaker_attestations
+  - audio_clips
+externalIdSchemes:
+  - glottolog
+  - iso639_3
+  - concepticon
+  - cldf
+cardActions:
+  - pronounce
+  - verify_gloss
+  - propose_variant
+policies:
+  respectNonCommercialLicences: true
+  humanOnlyVerification: true

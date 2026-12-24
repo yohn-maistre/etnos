@@ -1,0 +1,32 @@
+id: institution
+version: "1.0.0"
+title: Civic Institution Profile
+description: Community organizations, stewarded workspaces, public publication sites, offerings, and bounded mandates.
+extends:
+  - generic
+subjectKinds:
+  - organization
+  - workspace
+  - publication_site
+  - offering
+  - mandate
+predicates:
+  - stewards
+  - publishes
+  - hosts_room
+  - collaborates_with
+metricKeys:
+  - active_stewards
+  - published_entries
+  - open_requests
+externalIdSchemes:
+  - ror
+  - atproto_did
+  - domain
+cardActions:
+  - claim_stewardship
+  - publish_derivative
+  - issue_mandate
+policies:
+  authorityDidScoped: true
+  explicitDerivativePublication: true

@@ -1,0 +1,36 @@
+id: bioregion
+version: "1.0.0"
+title: Bioregion and Ecology Profile
+description: Spatial, ecological, watershed, seasonal, and biodiversity descriptors composable over the generic profile.
+extends:
+  - generic
+subjectKinds:
+  - watershed
+  - landform
+  - habitat
+  - taxon
+  - season
+predicates:
+  - inhabits
+  - upstream_of
+  - downstream_of
+  - borders
+  - appears_in_season
+  - observed_at
+metricKeys:
+  - elevation_m
+  - rainfall_mm
+  - canopy_pct
+  - population_count
+  - observation_count
+externalIdSchemes:
+  - gbif
+  - inaturalist
+  - geonames
+  - osm
+cardActions:
+  - record_observation
+  - mark_season
+policies:
+  stripExifLocationByDefault: true
+  coarsenSensitiveSpeciesLocation: true

@@ -1,0 +1,76 @@
+id: discovery
+version: "1.0.0"
+title: Scientific Discovery and BioIO Profile
+description: Open research hypotheses, dossier deltas, knowledge gaps, and frugal wetware BioIO spike-trace and assay envelopes.
+extends:
+  - generic
+subjectKinds:
+  - hypothesis
+  - dataset
+  - assay
+  - specimen
+  - dossier_delta
+predicates:
+  - supports_hypothesis
+  - contradicts_hypothesis
+  - replicates
+  - measured_by
+  - leaves_open_gap
+metricKeys:
+  - sample_size
+  - confidence_interval
+  - firing_rate_hz
+  - assay_reading
+externalIdSchemes:
+  - openalex
+  - doi
+  - ror
+  - pubmed
+  - protocols_io
+cardActions:
+  - record_bio_reading
+  - log_dossier_delta
+  - flag_gap
+schemas:
+  dev.abstraksi.wetware.spikeTrace:
+    id: dev.abstraksi.wetware.spikeTrace
+    version: "1.0.0"
+    title: BioIO Wetware Spike Trace Envelope
+    description: Portable, licence-governed electrophysiology or bio-signal spike trace witness envelope.
+    requiredFields:
+      - schema
+      - subjectSlug
+      - witnessId
+      - sampleRateHz
+      - channelCount
+      - durationMs
+      - spikeTimestampsMs
+      - units
+      - licence
+    optionalFields:
+      - calibrationNote
+      - electrodeGeometry
+      - ambientTempC
+      - authorityDid
+  dev.abstraksi.wetware.assayEnvelope:
+    id: dev.abstraksi.wetware.assayEnvelope
+    version: "1.0.0"
+    title: BioIO Wetware Assay Envelope
+    description: Reproducible bench, environmental, or cellular assay measurement envelope linked to a witness and protocol URI.
+    requiredFields:
+      - schema
+      - subjectSlug
+      - witnessId
+      - assayKind
+      - protocolUri
+      - measurements
+      - licence
+    optionalFields:
+      - substrate
+      - ambientTempC
+      - controls
+      - authorityDid
+      - notes
+policies:
+  reproducibleEnvelopes: true
+  preserveNegativeResults: true

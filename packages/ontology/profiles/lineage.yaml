@@ -1,0 +1,33 @@
+id: lineage
+version: "1.0.0"
+title: Multi-Version Lineage Profile
+description: Neutral, source-attributed kinship, clan, ancestor, and settlement lineage graph with zero identity verdicts.
+extends:
+  - generic
+subjectKinds:
+  - kin_group
+  - clan
+  - ancestor
+  - homeland_point
+predicates:
+  - member_of_group
+  - ancestor_of
+  - child_of
+  - spouse_of
+  - founded_settlement
+  - attested_by
+metricKeys:
+  - version_count
+  - attestation_count
+  - member_clan_count
+externalIdSchemes:
+  - local_contexts
+  - authority_did
+cardActions:
+  - add_cited_version
+  - attest_as_institution
+  - trace_path
+policies:
+  neutralMultiVersion: true
+  noIdentityVerdict: true
+  restrictedStoriesStayInAudience: true
