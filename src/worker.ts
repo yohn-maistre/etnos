@@ -26,7 +26,8 @@ import {DomainEvents,type DomainEventVisibility} from './core/domain-events.ts'
 import {ModelBudget,budgetLimitsFromEnv} from './aksara/budget.ts'
 import {PostTranslations,type PreparedTranslation} from './posts/post-translation.ts'
 import {Saluran,type PlantNetSpecies} from './knowledge/saluran.ts'
-import {sqliteNewsSnapshotStore,type NewsFeed,type NewsSnapshotRecord} from './news/news.ts'
+import {sqliteNewsSnapshotStore,type NewsFeed,type NewsImageCacheRecord,type NewsSnapshotRecord} from './news/news.ts'
+import {listKabarSources,sqliteNewsImageCache,type KabarPackSource} from './news/kabar-pack.ts'
 
 /** Settings by their ETNOS_ names (env.ts), plus the optional ones the generated Env type does not list. */
 type Settings=EtnosEnv<Cloudflare.Env>&{ETNOS_VAPID_PUBLIC_KEY?:string;ETNOS_VAPID_PRIVATE_KEY?:string;ETNOS_VAPID_SUBJECT?:string;ETNOS_ACCOUNT_HOST?:string;ETNOS_RESIDENT_DAILY_CALLS?:string;ETNOS_DAILY_TOKEN_CAP?:string;ETNOS_USER_TOKEN_CAP?:string;ETNOS_DAILY_USD_CAP_CENTS?:string;ETNOS_MODEL_KEY?:string;ETNOS_GIF_KEY?:string;ETNOS_RESTORE_TOKEN?:string;ETNOS_MOVE_TOKEN_SHA256?:string;ETNOS_CF_ZONE_ID?:string;ETNOS_CF_CUSTOM_HOSTNAMES_TOKEN?:string;ETNOS_SITUS_CNAME_TARGET?:string;NODE_BACKUPS?:R2Bucket}
@@ -87,7 +88,8 @@ export class StrataNode extends DurableObject<Cloudflare.Env> {
         return fetch(input,init)
       }
       const models=async()=>this.watchModels(nodeModels((await this.modelState()).env))
-      const autoDeps={models,newsFetcher,fetcher:fetch}
+      const openAlexKey=()=>this.serviceKey('openalex')
+      const autoDeps={models,newsFetcher,fetcher:fetch,openAlexKey}
       const voiceBucket=(rawEnv as unknown as {VOICE_BUCKET?:import('./posts/voice.ts').VoiceBucket}).VOICE_BUCKET
       const splatWorkerUrl=(rawEnv as unknown as {ETNOS_SPLAT_WORKER_URL?:string}).ETNOS_SPLAT_WORKER_URL
       const splatSecret=(rawEnv as unknown as {ETNOS_SPLAT_SECRET?:string}).ETNOS_SPLAT_SECRET
@@ -146,10 +148,10 @@ export class StrataNode extends DurableObject<Cloudflare.Env> {
               return null
             }catch{return null}
           }:undefined
-          const handler=api(core,{models,newsFetcher,researchFetcher:fetch,gifKey,voiceBucket,transcribeVoice,embedTexts,splatWorkerUrl,splatSecret,plantNetKey,handleTaken,situsSaas,situsCnameTarget,sourceFetcher:acquire,residentProvider,residentBudget:budget,modelRoute:modelRoute(env as unknown as ModelEnv),sources:sourceOrigins,agentAccess:access,decisions:workerDecisions(env),runtime:'cloudflare-durable-object',catalogue:env.ETNOS_CATALOGUE,authMode:'atproto',enrollmentMode,stewardDid:env.ETNOS_STEWARD_DID,principal:r=>auth.principal(r),writeGuard:r=>auth.writeGuard(r)})
+          const handler=api(core,{models,newsFetcher,researchFetcher:fetch,openAlexKey,gifKey,voiceBucket,transcribeVoice,embedTexts,splatWorkerUrl,splatSecret,plantNetKey,handleTaken,situsSaas,situsCnameTarget,sourceFetcher:acquire,residentProvider,residentBudget:budget,modelRoute:modelRoute(env as unknown as ModelEnv),sources:sourceOrigins,agentAccess:access,decisions:workerDecisions(env),runtime:'cloudflare-durable-object',catalogue:env.ETNOS_CATALOGUE,authMode:'atproto',enrollmentMode,stewardDid:env.ETNOS_STEWARD_DID,principal:r=>auth.principal(r),writeGuard:r=>auth.writeGuard(r)})
           this.handle=async request=>(await routes(request))??(await auth.route(request))??handler(request)
         }
-      }else {const plantNetKey=()=>this.serviceKey('plantnet'),access=new AgentAccess(core),routes=agentRoutes(core,access),handler=api(core,{models,newsFetcher,researchFetcher:fetch,gifKey,voiceBucket,transcribeVoice,embedTexts,splatWorkerUrl,splatSecret,plantNetKey,sourceFetcher:acquire,residentProvider,residentBudget:budget,modelRoute:modelRoute(env as unknown as ModelEnv),sources:sourceOrigins,agentAccess:access,runtime:'cloudflare-durable-object',catalogue:env.ETNOS_CATALOGUE});this.resident=new Resident(core,access,residentProvider,undefined,autoDeps);this.resident.budget=budget;this.discovery=acquire?new Discovery(core,acquire):undefined;this.sourceOperatorAllowed=()=>true;this.operatorOf=()=>true;this.isOperator=()=>true;this.writeGuard=()=>{};this.handle=async r=>(await routes(r))??handler(r)}
+      }else {const plantNetKey=()=>this.serviceKey('plantnet'),access=new AgentAccess(core),routes=agentRoutes(core,access),handler=api(core,{models,newsFetcher,researchFetcher:fetch,openAlexKey,gifKey,voiceBucket,transcribeVoice,embedTexts,splatWorkerUrl,splatSecret,plantNetKey,sourceFetcher:acquire,residentProvider,residentBudget:budget,modelRoute:modelRoute(env as unknown as ModelEnv),sources:sourceOrigins,agentAccess:access,runtime:'cloudflare-durable-object',catalogue:env.ETNOS_CATALOGUE});this.resident=new Resident(core,access,residentProvider,undefined,autoDeps);this.resident.budget=budget;this.discovery=acquire?new Discovery(core,acquire):undefined;this.sourceOperatorAllowed=()=>true;this.operatorOf=()=>true;this.isOperator=()=>true;this.writeGuard=()=>{};this.handle=async r=>(await routes(r))??handler(r)}
     })
   }
   private alarmUpdates:Promise<void>=Promise.resolve()
@@ -493,6 +495,16 @@ export class StrataNode extends DurableObject<Cloudflare.Env> {
     if(!this.nodeCore)return
     sqliteNewsSnapshotStore(this.nodeCore).write(scopeKey,payload,fetchedAt)
   }
+  async listEnabledKabarSources():Promise<KabarPackSource[]>{
+    return this.nodeCore?listKabarSources(this.nodeCore):[]
+  }
+  async readNewsImageCache(cacheKey:string):Promise<NewsImageCacheRecord|null>{
+    return this.nodeCore?sqliteNewsImageCache(this.nodeCore).read(cacheKey):null
+  }
+  async writeNewsImageCache(cacheKey:string,record:NewsImageCacheRecord):Promise<void>{
+    if(!this.nodeCore)return
+    sqliteNewsImageCache(this.nodeCore).write(cacheKey,record)
+  }
   async residentAuthority(work:ResidentWork,operation:string,input:Record<string,unknown>={}){
     if(!this.resident)throw new Fault(503,'Resident authority is unavailable')
     return this.resident.authority(operation,work,input)
@@ -523,7 +535,7 @@ export class ResidentAuthority extends WorkerEntrypoint<Cloudflare.Env>{
  async fetch(request:Request){
   try{
    const path=new URL(request.url).pathname
-   if(request.method!=='POST'||!['/work','/context','/inference','/wiki-search','/web-call','/web-read'].includes(path))return json(404,{error:'Not found'})
+   if(request.method!=='POST'||!['/work','/context','/inference','/wiki-search','/ontology-topology','/web-call','/web-read'].includes(path))return json(404,{error:'Not found'})
    const input=await body(request,8192),work=parseResidentWork(input.work)
    // Only these bounded fields cross the binding; the work capability is re-validated by the node.
    const fields={requestKey:input.requestKey,query:input.query,tool:input.tool,page:input.page}

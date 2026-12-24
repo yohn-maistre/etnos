@@ -36,7 +36,7 @@ const skills:ResidentSkill[]=[...jadwalSkills]
 export const residentAbstentionText='Sa belum menemukan sumber yang bisa sa pakai untuk menjawab ini. Ada yang tahu, atau punya tulisan, rekaman, atau orang yang bisa ditanya? Ceritakan di sini.\n\n— Aksara (AI) · catatan otomatis: belum ada sumber'
 const noEvidence='No current public source evidence; resident abstained'
 /** Per-job and daily tool ceilings, enforced here rather than in the runtime. */
-const toolLimits={job:6,search_reviewed_wiki:3,web_search:3,web_fetch:4} as const
+const toolLimits={job:6,search_reviewed_wiki:3,ontology_topology:2,specialist_subagent:4,web_search:3,web_fetch:4} as const
 /** Sitewide daily ceilings for the built-in resident. The keyless route stays small (the free Workers AI
  * allowance); a node with its own model key may raise them with ETNOS_RESIDENT_DAILY_CALLS. */
 export type ResidentBudget={modelCalls:number;toolCalls:number}
@@ -54,7 +54,7 @@ function mandateDays(raw:unknown){
  if(!(MANDATE_DAYS as readonly number[]).includes(days))throw new Fault(400,'Pilih masa izin 1, 7 atau 30 hari')
  return days
 }
-type ResidentTool='search_reviewed_wiki'|'web_search'|'web_fetch'
+type ResidentTool='search_reviewed_wiki'|'ontology_topology'|'specialist_subagent'|'web_search'|'web_fetch'
 /** Canonical form for comparing a cited URL with one a tool returned. */
 export function citationUrl(raw:unknown){
  if(typeof raw!=='string'||raw.length>2000)return null
@@ -374,6 +374,7 @@ ${body}`:job.skill==='research-question'?`Dari kabar berikut, apa yang perlu kit
   if(operation==='context')return this.runtimeContext(work)
   if(operation==='inference')return this.authorizeInference(work,typeof input.requestKey==='string'?input.requestKey:'')
   if(operation==='wiki-search')return this.searchWiki(work,input.query)
+  if(operation==='ontology-topology')return this.readOntologyTopology(work)
   if(operation==='web-call')return this.authorizeWebTool(work,input.tool,input.requestKey)
   if(operation==='web-read')return this.recordWebRead(work,input.requestKey,input.page)
   if(operation==='work'){this.validateRuntime(work);return {valid:true}}
@@ -383,6 +384,16 @@ ${body}`:job.skill==='research-question'?`Dari kabar berikut, apa yang perlu kit
   const s=this.store,count=(sql:string,...args:(string|number)[])=>s.get<{n:number}>(sql,...args)!.n
   if(count('SELECT count(*) n FROM resident_tool_calls WHERE job_id=?',j.id)>=toolLimits.job||count('SELECT count(*) n FROM resident_tool_calls WHERE job_id=? AND tool=?',j.id,tool)>=toolLimits[tool]||count('SELECT count(*) n FROM resident_tool_calls WHERE created>?',s.clock()-86400000)>=this.budget.toolCalls)throw new Fault(429,'Resident tool budget reached')
  }
+ /** Public Civic SWM topology summary only. Never exposes private rooms or drafts. */
+ readOntologyTopology(work:ResidentWork){return this.store.tx(()=>{
+  const s=this.store,j=this.validateRuntime(work);this.toolBudget(j,'ontology_topology')
+  const callId=randomUUID()
+  s.run("INSERT INTO resident_tool_calls VALUES(?,?,?,'ontology_topology',?,'observed',?)",callId,j.id,j.generation,callId,s.clock())
+  const places=s.all<{slug:string;title:string;facet:string}>("SELECT slug,title,facet FROM contexts WHERE active=1 AND kind IN ('place','region') ORDER BY title LIMIT 40")
+  const languages=s.all<{slug:string;title:string}>("SELECT slug,title FROM contexts WHERE active=1 AND kind='language' ORDER BY title LIMIT 40")
+  const communities=s.all<{id:string;title:string}>("SELECT id,title FROM communities WHERE visibility='public' AND COALESCE(archived,0)=0 ORDER BY title LIMIT 30")
+  return {schema:'etnos.ontology.topology/v1',places,languages,communities:communities.map(c=>({id:c.id,title:c.title,route:'/communities/'+c.id}))}
+ })}
  /** Accepted public Wiki revisions only; results become citable for this job. */
  searchWiki(work:ResidentWork,query:unknown){return this.store.tx(()=>{
   const s=this.store,j=this.validateRuntime(work),q=text(query,200);this.toolBudget(j,'search_reviewed_wiki')

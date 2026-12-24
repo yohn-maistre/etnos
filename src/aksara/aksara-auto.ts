@@ -17,6 +17,7 @@ import { Kamus } from '../kamus/kamus.ts'
 import { kamusLexicon } from '../kamus/kamus-data.ts'
 import { checkPage, type PageBasis } from '../news/desk.ts'
 import { publicNews, type NewsFeed, type NewsItem } from '../news/news.ts'
+import { fetchDirectKabarPack, listKabarSources } from '../news/kabar-pack.ts'
 import { redactPublicModelText } from '../core/redaction.ts'
 import type { Models } from './models.ts'
 import type { AutonomousSkill } from './resident-contract.ts'
@@ -47,6 +48,7 @@ export type AutoDeps = {
   models?: () => Promise<Models | undefined>
   fetcher?: typeof fetch
   newsFetcher?: typeof fetch
+  openAlexKey?: () => Promise<string | undefined> | string | undefined
 }
 
 export type AutoTarget = {
@@ -70,9 +72,17 @@ export type AutoPrepared = {
 }
 
 type CtxRow = { id: string; slug: string; title: string; kind: string; facet: string; description: string }
-type FetchedSource = { url: string; title: string; text: string; sentences: string[] }
+type DiscoveredExternalId = { scheme: string; externalId: string; url?: string }
+type FetchedSource = { url: string; title: string; text: string; sentences: string[]; externalIds?: DiscoveredExternalId[] }
 
-const RESEARCH_HOSTS = new Set(['id.wikipedia.org', 'en.wikipedia.org'])
+export const RESEARCH_HOSTS = new Set([
+  'id.wikipedia.org',
+  'en.wikipedia.org',
+  'api.openalex.org',
+  'www.wikidata.org',
+  'api.gbif.org',
+  'glottolog.org',
+])
 const UA = 'ETNOS/0.1 (https://etnos.space; open cultural commons)'
 const MAX_FETCH_BYTES = 262144
 const SEVEN_DAYS = 7 * 86400000
@@ -91,14 +101,18 @@ function cleanProse(text: string): string {
     .trim()
 }
 
-async function fetchJson(url: string, fetcher: typeof fetch): Promise<unknown | null> {
+async function fetchJson(
+  url: string,
+  fetcher: typeof fetch,
+  extraHeaders: Record<string, string> = {},
+): Promise<unknown | null> {
   let parsed: URL
   try { parsed = new URL(url) } catch { return null }
   if (parsed.protocol !== 'https:' || !RESEARCH_HOSTS.has(parsed.hostname)) return null
   let res: Response
   try {
     res = await fetcher(parsed.href, {
-      headers: { accept: 'application/json', 'user-agent': UA },
+      headers: { accept: 'application/json', 'user-agent': UA, ...extraHeaders },
       redirect: 'follow',
       signal: AbortSignal.timeout(10000),
     })
@@ -187,6 +201,139 @@ async function fetchWikipedia(lang: 'id' | 'en', term: string, ctx: CtxRow, fetc
   return null
 }
 
+function reconstructAbstract(index: unknown): string {
+  if (!index || typeof index !== 'object' || Array.isArray(index)) return ''
+  const pairs: Array<[number, string]> = []
+  for (const [word, positions] of Object.entries(index as Record<string, unknown>)) {
+    if (!Array.isArray(positions)) continue
+    for (const pos of positions) {
+      if (typeof pos === 'number' && Number.isInteger(pos) && pos >= 0 && pos < 600) {
+        pairs.push([pos, word])
+      }
+    }
+  }
+  pairs.sort((a, b) => a[0] - b[0])
+  return pairs.map((p) => p[1]).join(' ').trim()
+}
+
+export async function fetchOpenAlexSource(
+  ctx: CtxRow,
+  key: string | undefined,
+  fetcher: typeof fetch,
+): Promise<FetchedSource | null> {
+  if (!key?.trim()) return null
+  const q = ctx.kind === 'language' ? `"${ctx.title}" language Papua` : `"${ctx.title}" Papua`
+  const url = `https://api.openalex.org/works?per-page=3&select=id,doi,display_name,publication_year,abstract_inverted_index&search=${encodeURIComponent(q)}`
+  const data = await fetchJson(url, fetcher, { authorization: 'Bearer ' + key.trim() }) as {
+    results?: Array<{ id?: string; doi?: string; display_name?: string; publication_year?: number; abstract_inverted_index?: unknown }>
+  } | null
+  const works = Array.isArray(data?.results) ? data!.results! : []
+  const sentences: string[] = []
+  const externalIds: DiscoveredExternalId[] = []
+  let leadUrl = ''
+  for (const w of works.slice(0, 3)) {
+    const title = typeof w.display_name === 'string' ? w.display_name.trim() : ''
+    const doi = typeof w.doi === 'string' && w.doi.startsWith('https://') ? w.doi : ''
+    const oaUrl = typeof w.id === 'string' && w.id.startsWith('https://openalex.org/') ? w.id : ''
+    const refUrl = doi || oaUrl
+    if (!leadUrl && refUrl) leadUrl = refUrl
+    if (doi) externalIds.push({ scheme: 'doi', externalId: doi.replace(/^https?:\/\/doi\.org\//i, ''), url: doi })
+    else if (oaUrl) externalIds.push({ scheme: 'openalex', externalId: oaUrl.split('/').pop() ?? oaUrl, url: oaUrl })
+    const abs = reconstructAbstract(w.abstract_inverted_index)
+    if (abs) {
+      for (const s of splitSentences(abs).slice(0, 2)) sentences.push(s)
+    } else if (title && Number.isInteger(w.publication_year)) {
+      sentences.push(`Penelitian berjudul ${title} diterbitkan pada tahun ${w.publication_year} terkait ${ctx.title} di Papua.`)
+    }
+  }
+  if (!sentences.length || !leadUrl) return null
+  return { url: leadUrl, title: `OpenAlex: ${ctx.title}`, text: sentences.join(' '), sentences: sentences.slice(0, 4), externalIds }
+}
+
+export async function fetchWikidataSource(
+  ctx: CtxRow,
+  fetcher: typeof fetch,
+): Promise<FetchedSource | null> {
+  const url = `https://www.wikidata.org/w/api.php?action=wbsearchentities&search=${encodeURIComponent(ctx.title)}&language=id&limit=3&format=json`
+  const data = await fetchJson(url, fetcher) as {
+    search?: Array<{ id?: string; label?: string; description?: string; concepturi?: string }>
+  } | null
+  const hits = Array.isArray(data?.search) ? data!.search! : []
+  const hit = hits.find((h) => {
+    const desc = (h.description ?? '').toLowerCase()
+    return /papua|irian|new guinea|indonesia|bahasa|language|kabupaten|kota|danau|sungai|suku|ethnic/i.test(desc)
+  }) ?? null
+  if (!hit || !hit.id || !/^Q\d+$/.test(hit.id)) return null
+  const entityUrl = `https://www.wikidata.org/entity/${hit.id}`
+  const desc = (hit.description ?? '').trim()
+  const sentence = desc
+    ? `${hit.label ?? ctx.title} tercatat dalam basis data Wikidata (${hit.id}) sebagai ${desc}.`
+    : `${hit.label ?? ctx.title} memiliki entitas referensi pada Wikidata (${hit.id}).`
+  return {
+    url: entityUrl,
+    title: `Wikidata: ${hit.label ?? ctx.title}`,
+    text: sentence,
+    sentences: [sentence],
+    externalIds: [{ scheme: 'wikidata', externalId: hit.id, url: entityUrl }],
+  }
+}
+
+export async function fetchGlottologSource(
+  ctx: CtxRow,
+  fetcher: typeof fetch,
+): Promise<FetchedSource | null> {
+  if (ctx.kind !== 'language') return null
+  const url = `https://glottolog.org/glottolog?search=${encodeURIComponent(ctx.title)}&format=json`
+  const data = await fetchJson(url, fetcher) as {
+    id?: string
+    name?: string
+    family?: { name?: string } | string
+    languages?: Array<{ id?: string; name?: string; family?: string }>
+  } | null
+  const candidate = data?.id
+    ? { id: data.id, name: data.name ?? ctx.title, family: typeof data.family === 'string' ? data.family : data.family?.name }
+    : Array.isArray(data?.languages) && data!.languages[0]?.id
+      ? data!.languages[0]
+      : null
+  if (!candidate?.id || !/^[a-z]{4}\d{4}$/.test(candidate.id)) return null
+  const refUrl = `https://glottolog.org/resource/languoid/id/${candidate.id}`
+  const fam = candidate.family ? ` dalam rumpun ${candidate.family}` : ''
+  const sentence = `Bahasa ${candidate.name ?? ctx.title} terdaftar di Glottolog dengan kode ${candidate.id}${fam}.`
+  return {
+    url: refUrl,
+    title: `Glottolog: ${candidate.name ?? ctx.title}`,
+    text: sentence,
+    sentences: [sentence],
+    externalIds: [{ scheme: 'glottolog', externalId: candidate.id, url: refUrl }],
+  }
+}
+
+export async function fetchGbifSource(
+  ctx: CtxRow,
+  fetcher: typeof fetch,
+): Promise<FetchedSource | null> {
+  if (ctx.kind !== 'species' && ctx.kind !== 'biota') return null
+  const url = `https://api.gbif.org/v1/species/match?name=${encodeURIComponent(ctx.title)}`
+  const data = await fetchJson(url, fetcher) as {
+    usageKey?: number
+    scientificName?: string
+    family?: string
+    order?: string
+    matchType?: string
+  } | null
+  if (!data || !Number.isInteger(data.usageKey) || !data.scientificName || data.matchType === 'NONE') return null
+  const refUrl = `https://api.gbif.org/v1/species/${data.usageKey}`
+  const tax = [data.order, data.family].filter(Boolean).join(', ')
+  const sentence = `${data.scientificName} tercatat di GBIF dengan pengenal takson ${data.usageKey}${tax ? ` (${tax})` : ''}.`
+  return {
+    url: refUrl,
+    title: `GBIF: ${data.scientificName}`,
+    text: sentence,
+    sentences: [sentence],
+    externalIds: [{ scheme: 'gbif', externalId: String(data.usageKey), url: `https://www.gbif.org/species/${data.usageKey}` }],
+  }
+}
+
 /** Community's public place/region/language contexts (about labels). */
 function communityPlaces(store: EtnosCore, communityId: string): CtxRow[] {
   return store.all<CtxRow>(
@@ -221,10 +368,13 @@ function tagPostContexts(store: EtnosCore, postId: string, communityId: string, 
   if (ids.size) store.invalidatePublicContext(communityId)
 }
 
-async function readNews(fetcher: typeof fetch, placeSlug?: string): Promise<NewsItem[]> {
+async function readNews(store: EtnosCore, fetcher: typeof fetch, placeSlug?: string): Promise<NewsItem[]> {
   const params = new URLSearchParams({ limit: '12' })
   if (placeSlug) params.set('place', placeSlug)
-  const res = await publicNews(fetcher, params)
+  const options = placeSlug
+    ? undefined
+    : { directPack: () => fetchDirectKabarPack(fetcher, listKabarSources(store)) }
+  const res = await publicNews(fetcher, params, undefined, options)
   if (!res.ok) return []
   const feed = (await res.json()) as NewsFeed
   return feed.available && Array.isArray(feed.items) ? feed.items : []
@@ -318,10 +468,10 @@ async function runKabarHarian(
 
   let items: NewsItem[] = []
   for (const p of placeLabels.slice(0, 2)) {
-    const found = await readNews(fetcher, p.slug)
+    const found = await readNews(store, fetcher, p.slug)
     if (found.length) { items = found; break }
   }
-  if (!items.length) items = await readNews(fetcher)
+  if (!items.length) items = await readNews(store, fetcher)
 
   const { texts: recent, hidden } = recentAgentPosts(store, target.communityId, target.agentId, THREE_DAYS)
   const postedUrls = new Set(
@@ -442,6 +592,24 @@ async function runRisetEnsiklopedia(
   if (sources.length === 0 || (idWiki && idWiki.sentences.length < 4)) {
     const enWiki = await fetchWikipedia('en', ctx.title, ctx, fetcher)
     if (enWiki && !sources.some((s) => s.url === enWiki.url)) sources.push(enWiki)
+  }
+
+  // Opportunistically consult specialist open-reference sources (bounded, public-only).
+  const discoveredIds: DiscoveredExternalId[] = []
+  const openAlexKey = await deps.openAlexKey?.()
+  const specialistRuns = await Promise.allSettled([
+    fetchWikidataSource(ctx, fetcher),
+    fetchOpenAlexSource(ctx, openAlexKey, fetcher),
+    fetchGlottologSource(ctx, fetcher),
+    fetchGbifSource(ctx, fetcher),
+  ])
+  for (const res of specialistRuns) {
+    if (res.status !== 'fulfilled' || !res.value) continue
+    const extra = res.value
+    if (extra.externalIds?.length) discoveredIds.push(...extra.externalIds)
+    if (!sources.some((s) => s.url === extra.url)) {
+      sources.push(extra)
+    }
   }
 
   if (!sources.length) {
@@ -601,6 +769,22 @@ async function runRisetEnsiklopedia(
 
       // Link the wiki page directly to the target Ensiklopedia context so /wiki/<slug> picks it up right away.
       store.run("INSERT OR IGNORE INTO record_contexts VALUES('wiki',?,?,?,?)", proposed.pageId, ctx.id, target.agentId, store.clock())
+      for (const ext of discoveredIds) {
+        try {
+          store.run(
+            `INSERT INTO km_external_ids(subject_slug,scheme,external_id,url,verified,created)
+             VALUES(?,?,?,?,0,?)
+             ON CONFLICT(subject_slug,scheme,external_id) DO NOTHING`,
+            ctx.slug,
+            ext.scheme.slice(0, 40),
+            ext.externalId.slice(0, 120),
+            ext.url ? ext.url.slice(0, 400) : null,
+            store.clock(),
+          )
+        } catch {
+          // External ID recording never blocks wiki publication.
+        }
+      }
       store.run(
         'INSERT INTO aksara_research_log(community_id,target_slug,status,page_id,attempted) VALUES(?,?,?,?,?) ON CONFLICT(community_id,target_slug) DO UPDATE SET status=excluded.status,page_id=excluded.page_id,attempted=excluded.attempted',
         target.communityId,
@@ -819,7 +1003,7 @@ async function runPertanyaanHarian(
   const freshPage = pages.find((p) => !postedUrls.has(`${store.base}/wiki/${p.slug ?? p.id}`) && !recent.some((r) => r.includes(p.title))) ?? null
   const gap = !freshPage ? pickResearchTarget(store, target.communityId) : null
   const fetcher = deps.newsFetcher ?? deps.fetcher ?? fetch
-  const news = !freshPage && !gap ? await readNews(fetcher, labels[0]?.slug) : []
+  const news = !freshPage && !gap ? await readNews(store, fetcher, labels[0]?.slug) : []
   const topNews = news.find((n) => !isSensitive(n.title, n.summary) && !isPolitical(n.title, n.summary) && !postedUrls.has(n.url) && !recent.some((r) => r.includes(n.url) || r.includes(n.title.slice(0, 40))))
 
   let topicTitle = ''
@@ -851,8 +1035,9 @@ async function runPertanyaanHarian(
         .map((url) => ({ title: sourceLabel(url), url }))
     : []
 
-  // A question about a thin Ensiklopedia entry is calm; a question about the news follows the community.
-  const register: Register = topNews ? registerFor(store, { communityId: target.communityId }).register : 'tenang'
+  // Follow the community register so casual rooms get warm Papuan Malay feed questions,
+  // while civic, disaster, or formal institution rooms stay calm.
+  const register: Register = registerFor(store, { communityId: target.communityId }).register
   const voiced = await writeVoiced(await deps.models?.(), reserveModel, {
     register,
     task: topNews
@@ -864,8 +1049,10 @@ async function runPertanyaanHarian(
     recent,
     hidden,
     fallback: topNews
-      ? (register === 'tenang' ? `${topicTitle}. Kalau ada yang tahu perkembangannya di sana, silakan tambahkan.` : `${topicTitle}. Ko tahu perkembangannya di sana?`)
-      : `Catatan tentang ${topicTitle} di Ensiklopedia masih tipis. Kalau ada yang tahu nama lokalnya atau ceritanya dari tempat itu, silakan tulis di sini.`,
+      ? (register === 'tenang' ? `${topicTitle}. Kalau ada yang tahu perkembangannya di sana, silakan tambahkan.` : `${topicTitle}. Ko su tahu perkembangannya di sana kah?`)
+      : (register === 'tenang'
+          ? `Catatan tentang ${topicTitle} di Ensiklopedia masih tipis. Kalau ada yang tahu nama lokalnya atau ceritanya dari tempat itu, silakan tulis di sini.`
+          : `Catatan soal ${topicTitle} di Ensiklopedia masih tipis. Ko atau kam tahu nama lokal atau ceritanya dari sana kah?`),
   })
   if (!voiced.text) throw new Fault(422, 'Pertanyaan hari ini belum lolos pemeriksaan mutu')
 

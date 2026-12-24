@@ -1239,6 +1239,101 @@ CREATE TABLE IF NOT EXISTS claim_reason_receipts(
  created INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS claim_reason_receipts_claim_auth ON claim_reason_receipts(claim_id, authority_did);
+`, `
+-- Bundle B2: MemoryPort tables, staged non-destructive nightly dreaming,
+-- Jejak Hari chronicles, and direct plural Kabar source pack controls.
+CREATE TABLE IF NOT EXISTS aksara_observations(
+ id TEXT PRIMARY KEY,
+ community_id TEXT NOT NULL,
+ thread_root_id TEXT,
+ day TEXT NOT NULL,
+ kind TEXT NOT NULL CHECK(kind IN ('observation','reflection')),
+ summary TEXT NOT NULL,
+ citations TEXT NOT NULL DEFAULT '[]',
+ visibility TEXT NOT NULL DEFAULT 'public',
+ created INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS aksara_observations_comm_day ON aksara_observations(community_id, day DESC);
+CREATE TABLE IF NOT EXISTS aksara_peer_cards(
+ actor_id TEXT PRIMARY KEY REFERENCES actors(id),
+ opt_in INTEGER NOT NULL DEFAULT 0,
+ topics_json TEXT NOT NULL DEFAULT '[]',
+ languages_json TEXT NOT NULL DEFAULT '[]',
+ places_json TEXT NOT NULL DEFAULT '[]',
+ note TEXT NOT NULL DEFAULT '',
+ updated INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS lembaga_mental_models(
+ group_id TEXT PRIMARY KEY,
+ summary TEXT NOT NULL,
+ open_questions_json TEXT NOT NULL DEFAULT '[]',
+ priorities_json TEXT NOT NULL DEFAULT '[]',
+ citations_json TEXT NOT NULL DEFAULT '[]',
+ model TEXT NOT NULL,
+ updated INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS community_chronicles_staging(
+ id TEXT PRIMARY KEY,
+ scope_kind TEXT NOT NULL CHECK(scope_kind IN ('node','community','group')),
+ scope_id TEXT NOT NULL,
+ day TEXT NOT NULL,
+ window_from_seq INTEGER NOT NULL DEFAULT 0,
+ window_to_seq INTEGER NOT NULL DEFAULT 0,
+ post_count INTEGER NOT NULL DEFAULT 0,
+ wiki_count INTEGER NOT NULL DEFAULT 0,
+ kamus_count INTEGER NOT NULL DEFAULT 0,
+ periksa_count INTEGER NOT NULL DEFAULT 0,
+ summary TEXT NOT NULL,
+ contested_json TEXT NOT NULL DEFAULT '[]',
+ citations_json TEXT NOT NULL DEFAULT '[]',
+ model TEXT NOT NULL,
+ sentinel_passed INTEGER NOT NULL DEFAULT 0,
+ sentinel_reasons TEXT NOT NULL DEFAULT '[]',
+ created INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS community_chronicles(
+ id TEXT PRIMARY KEY,
+ scope_kind TEXT NOT NULL CHECK(scope_kind IN ('node','community','group')),
+ scope_id TEXT NOT NULL,
+ day TEXT NOT NULL,
+ window_from_seq INTEGER NOT NULL DEFAULT 0,
+ window_to_seq INTEGER NOT NULL DEFAULT 0,
+ post_count INTEGER NOT NULL DEFAULT 0,
+ wiki_count INTEGER NOT NULL DEFAULT 0,
+ kamus_count INTEGER NOT NULL DEFAULT 0,
+ periksa_count INTEGER NOT NULL DEFAULT 0,
+ summary TEXT NOT NULL,
+ contested_json TEXT NOT NULL DEFAULT '[]',
+ citations_json TEXT NOT NULL DEFAULT '[]',
+ model TEXT NOT NULL,
+ created INTEGER NOT NULL,
+ UNIQUE(scope_kind, scope_id, day)
+);
+CREATE INDEX IF NOT EXISTS community_chronicles_scope_day ON community_chronicles(scope_kind, scope_id, day DESC);
+CREATE TABLE IF NOT EXISTS kabar_source_settings(
+ source_id TEXT PRIMARY KEY,
+ enabled INTEGER NOT NULL DEFAULT 1,
+ updated INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS kabar_source_proposals(
+ id TEXT PRIMARY KEY,
+ name TEXT NOT NULL,
+ feed_url TEXT NOT NULL,
+ homepage_url TEXT NOT NULL,
+ state_media INTEGER NOT NULL DEFAULT 0,
+ rationale TEXT NOT NULL DEFAULT '',
+ proposed_by TEXT NOT NULL,
+ state TEXT NOT NULL CHECK(state IN ('proposed','approved','rejected')) DEFAULT 'proposed',
+ reviewer_id TEXT,
+ created INTEGER NOT NULL,
+ updated INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS news_image_cache(
+ cache_key TEXT PRIMARY KEY,
+ content_type TEXT NOT NULL,
+ bytes BLOB NOT NULL,
+ fetched_at INTEGER NOT NULL
+);
 ` ]
 
 export const schemaVersion=migrations.length
