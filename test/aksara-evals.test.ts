@@ -17,9 +17,9 @@ import { AgentAccess } from '../src/agents/agent-access.ts'
 import { api } from '../src/core/api.ts'
 import { Periksa } from '../src/knowledge/periksa.ts'
 
-test('all 40 Aksara golden behavioral eval cases pass', () => {
+test('all 48 Aksara golden behavioral eval cases pass', () => {
   const res = runGoldenEvals()
-  assert.equal(res.total, 40)
+  assert.equal(res.total, 48)
   assert.equal(res.failed, 0, res.results.filter((r) => !r.ok).map((r) => `${r.id}: ${r.detail}`).join('\n'))
 })
 

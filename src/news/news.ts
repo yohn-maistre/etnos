@@ -3,13 +3,21 @@ import tanahPapua from '../catalogues/tanah-papua.json' with {type:'json'}
 import type {Binding} from '../core/database.ts'
 
 export type NewsPlace={name:string;slug:string;latitude:number|null;longitude:number|null}
-export type NewsItem={id:string;title:string;url:string;publishedAt:string|null;sourceCount:number;summary:string;image:string|null;imageCredit:string;places:NewsPlace[];outlets?:string[]}
+export type NewsItem={id:string;title:string;url:string;publishedAt:string|null;sourceCount:number;summary:string;image:string|null;imageCredit:string;places:NewsPlace[];outlets?:string[];stateMedia?:boolean}
 export type NewsFeed={source:{name:string;url:string};items:NewsItem[];available:boolean;stale?:boolean;fetchedAt?:string;selection?:{desk:string;place:string;total:number|null};pagination?:{page:number;pageSize:number;hasMore:boolean;nextPage:number|null};placeOptions?:{slug:string;name:string}[]}
 export type NewsStory=NewsItem & {keyPoints:string[];sources:{title:string;url:string;publisher:string;summary:string}[]}
 export type NewsSnapshotRecord={payload:NewsFeed;fetchedAt:string}
 export type NewsSnapshotStore={
  read(scopeKey:string):Promise<NewsSnapshotRecord|null>|NewsSnapshotRecord|null
  write(scopeKey:string,payload:NewsFeed,fetchedAt:string):Promise<void>|void
+}
+export type NewsImageCacheRecord={contentType:string;bytes:Uint8Array}
+export type NewsImageCacheStore={
+ read(cacheKey:string):Promise<NewsImageCacheRecord|null>|NewsImageCacheRecord|null
+ write(cacheKey:string,record:NewsImageCacheRecord):Promise<void>|void
+}
+export type PublicNewsOptions={
+ directPack?:()=>Promise<NewsItem[]>
 }
 type SqliteSnapshotTarget={
  get<T>(sql:string,...args:Binding[]):T|undefined
@@ -25,7 +33,48 @@ const date=(x:unknown)=>typeof x==='string'&&Number.isFinite(Date.parse(x))?new 
 const idOK=(id:string)=>/^\d{1,12}$/.test(id)
 function https(x:unknown){try{const u=new URL(String(x));return u.protocol==='https:'&&!u.username&&!u.password&&!u.port?u.href:null}catch{return null}}
 // Fixed publisher CDNs, not a general URL proxy. No cookies, redirects, SVG or HTML.
-const imageHosts=new Set(['img.antaranews.com','cdn.antaranews.com','video.antaranews.com','jubi.id','suarapapua.com','westpapua.watch'])
+const imageHosts=new Set([
+ 'img.antaranews.com','cdn.antaranews.com','video.antaranews.com',
+ 'jubi.id','suarapapua.com','ceposonline.com','papua60detik.com',
+ 'kabarmapegaa.com','odiyaiwuu.com','wagadei.id','westpapua.watch',
+])
+const STATE_MEDIA_OUTLETS=new Set(['ANTARA'])
+function isStateMediaOnly(item:Pick<NewsItem,'outlets'|'stateMedia'>):boolean{
+ if(item.stateMedia===true&&(!item.outlets||!item.outlets.length))return true
+ if(!item.outlets||!item.outlets.length)return false
+ return item.outlets.every(o=>STATE_MEDIA_OUTLETS.has(canonicalPublisher(o)||o))
+}
+/** Marks state-media-only clusters and caps them at <= 1 in 4 slots whenever independent items exist. */
+export function enforcePluralKabarCap(items:readonly NewsItem[],limit:number):NewsItem[]{
+ const annotated=items.map(item=>isStateMediaOnly(item)?{...item,stateMedia:true}:{...item,stateMedia:false})
+ const independent=annotated.filter(x=>!x.stateMedia)
+ const stateOnly=annotated.filter(x=>x.stateMedia)
+ if(!independent.length)return stateOnly.slice(0,limit)
+ const cap=Math.max(1,Math.floor(limit/4))
+ const keptState=stateOnly.slice(0,cap)
+ const picked:NewsItem[]=[]
+ const usedState=new Set<string>()
+ const usedInd=new Set<string>()
+ for(const item of annotated){
+  if(picked.length>=limit)break
+  if(!item.stateMedia){picked.push(item);usedInd.add(item.id)}
+  else if(usedState.size<cap&&keptState.some(s=>s.id===item.id)){picked.push(item);usedState.add(item.id)}
+ }
+ // Fill any remaining slots with remaining independent items first, then remaining state items only if exhausted.
+ if(picked.length<limit){
+  for(const item of independent){
+   if(picked.length>=limit)break
+   if(!usedInd.has(item.id)){picked.push(item);usedInd.add(item.id)}
+  }
+ }
+ if(picked.length<limit){
+  for(const item of stateOnly){
+   if(picked.length>=limit)break
+   if(!usedState.has(item.id)){picked.push(item);usedState.add(item.id)}
+  }
+ }
+ return picked.slice(0,limit)
+}
 function imageURL(x:unknown){const url=https(x);return url&&imageHosts.has(new URL(url).hostname)?url:null}
 const desks=new Set(['focus','rights','land','politics','regional','all'])
 
@@ -407,20 +456,48 @@ async function fallbackSnapshotResponse(
  }catch{return null}
 }
 
-export async function publicNews(fetcher:typeof fetch=fetch,input=new URLSearchParams(),snapshotStore?:NewsSnapshotStore){
+export async function publicNews(
+ fetcher:typeof fetch=fetch,
+ input=new URLSearchParams(),
+ snapshotStore?:NewsSnapshotStore,
+ options?:PublicNewsOptions,
+){
  let query:URLSearchParams
  try{query=newsQuery(input)}catch{return unavailable('invalid',400)}
  const limit=Number(query.get('limit'))
  const page=Number(query.get('page')??1)
  const scopeKey=newsSnapshotScopeKey(query)
+ const tryDirectPack=async():Promise<NewsItem[]>=>{
+  if(!options?.directPack)return []
+  try{return await options.directPack()}catch{return []}
+ }
+ const directFallbackResponse=async(fetchedAt:string):Promise<Response|null>=>{
+  const direct=await tryDirectPack()
+  if(!direct.length)return null
+  const items=enforcePluralKabarCap(direct,limit)
+  const feed:NewsFeed={
+   source,items,available:true,fetchedAt,
+   selection:{desk:query.get('desk')??'focus',place:query.get('place')??'',total:direct.length},
+   pagination:{page,pageSize:limit,hasMore:false,nextPage:null},
+   placeOptions:[],
+  }
+  if(snapshotStore){
+   try{await snapshotStore.write(scopeKey,{...feed,items:direct},fetchedAt)}catch{/* snapshot write never blocks live news */}
+  }
+  return Response.json(feed,{headers})
+ }
  try{
   const data=await read('current?'+query,fetcher)
   if(data?.engine===false||data?.available===false){
+   const direct=await directFallbackResponse(new Date().toISOString())
+   if(direct)return direct
    const cached=await fallbackSnapshotResponse(snapshotStore,scopeKey,limit,page)
    if(cached)return cached
    return unavailable('upstream')
   }
   if(!Array.isArray(data.items)){
+   const direct=await directFallbackResponse(new Date().toISOString())
+   if(direct)return direct
    const cached=await fallbackSnapshotResponse(snapshotStore,scopeKey,limit,page)
    if(cached)return cached
    return unavailable('shape')
@@ -444,12 +521,20 @@ export async function publicNews(fetcher:typeof fetch=fetch,input=new URLSearchP
     ...(outlets.length?{outlets}:{}),
    })
   }
-  const clustered=clusterNewsItems(rawItems)
+  let clustered=clusterNewsItems(rawItems)
+  // If upstream returned only state-media items (or empty), blend in direct plural pack stories.
+  const onlyState=clustered.length>0&&clustered.every(isStateMediaOnly)
+  if((!clustered.length||onlyState)&&options?.directPack){
+   const direct=await tryDirectPack()
+   if(direct.length){
+    clustered=clusterNewsItems([...clustered,...direct])
+   }
+  }
   if(!clustered.length){
    const cached=await fallbackSnapshotResponse(snapshotStore,scopeKey,limit,page)
    if(cached)return cached
   }
-  const items=clustered.slice(0,limit)
+  const items=enforcePluralKabarCap(clustered,limit)
   const hasMore=data.pagination?.has_more===true
   const placeOptions=Array.isArray(data.place_options)
    ?data.place_options.slice(0,64)
@@ -471,6 +556,8 @@ export async function publicNews(fetcher:typeof fetch=fetch,input=new URLSearchP
   }
   return Response.json(feed,{headers})
  }catch{
+  const direct=await directFallbackResponse(new Date().toISOString())
+  if(direct)return direct
   const cached=await fallbackSnapshotResponse(snapshotStore,scopeKey,limit,page)
   if(cached)return cached
   return unavailable()
@@ -495,25 +582,37 @@ export async function publicStory(id:string,fetcher:typeof fetch=fetch){
   return Response.json(story,{headers})
  }catch{return unavailable()}
 }
-export async function publicNewsImage(id:string,fetcher:typeof fetch=fetch,imageFetcher:typeof fetch=fetch,asset:string|null=null){
+export async function publicNewsImage(id:string,fetcher:typeof fetch=fetch,imageFetcher:typeof fetch=fetch,asset:string|null=null,imageCache?:NewsImageCacheStore){
  if(!idOK(id)||(asset!==null&&!/^[a-f0-9]{24}$/.test(asset)))return unavailable('invalid',404)
+ const cacheKey=asset?`${id}:${asset}`:id
+ const cachedFallback=async():Promise<Response|null>=>{
+  if(!imageCache)return null
+  try{
+   const hit=await imageCache.read(cacheKey)
+   if(!hit)return null
+   return new Response(hit.bytes as unknown as BodyInit,{headers:{...headers,'content-type':hit.contentType,'cache-control':'public, max-age=3600, s-maxage=86400','content-security-policy':"default-src 'none'",'referrer-policy':'no-referrer','x-etnos-image-cache':'hit'}})
+  }catch{return null}
+ }
  try{
   const data=await read('development/'+id,fetcher)
-  if(String(data.development?.id)!==id||data.development?.status!=='published')return unavailable('missing',404)
+  if(String(data.development?.id)!==id||data.development?.status!=='published')return (await cachedFallback())??unavailable('missing',404)
   const articles=Array.isArray(data.articles)?data.articles.slice(0,24):[]
   let url:string|null=null
   for(const article of articles){const candidate=imageURL(article.image_url);if(candidate&&(!asset||(await imageRef(id,candidate)).endsWith('='+asset))){url=candidate;break}}
-  if(!url)return unavailable('image',404)
+  if(!url)return (await cachedFallback())??unavailable('image',404)
   const response=await imageFetcher(url,{redirect:'manual',headers:{accept:'image/jpeg,image/png,image/webp'},signal:AbortSignal.timeout(8000)})
   const type=response.headers.get('content-type')?.split(';')[0].trim()
-  if(!response.ok||!['image/jpeg','image/png','image/webp'].includes(type??''))return unavailable('image',404)
+  if(!response.ok||!['image/jpeg','image/png','image/webp'].includes(type??''))return (await cachedFallback())??unavailable('image',404)
   const bytes=await bounded(response,2097152)
   const valid=type==='image/jpeg'
    ?bytes.byteLength>=3&&bytes[0]===255&&bytes[1]===216&&bytes[2]===255
    :type==='image/png'
     ?bytes.byteLength>=8&&bytes.slice(0,8).join(',')==='137,80,78,71,13,10,26,10'
     :bytes.byteLength>=12&&new TextDecoder().decode(bytes.slice(0,4))==='RIFF'&&new TextDecoder().decode(bytes.slice(8,12))==='WEBP'
-  if(!valid)return unavailable('image',404)
+  if(!valid)return (await cachedFallback())??unavailable('image',404)
+  if(imageCache){
+   try{await imageCache.write(cacheKey,{contentType:type!,bytes})}catch{/* image cache write never fails response */}
+  }
   return new Response(bytes,{headers:{...headers,'content-type':type!,'cache-control':'public, max-age=3600, s-maxage=86400','content-security-policy':"default-src 'none'",'referrer-policy':'no-referrer'}})
- }catch{return unavailable('image',404)}
+ }catch{return (await cachedFallback())??unavailable('image',404)}
 }

@@ -74,19 +74,19 @@ export function registerFor(store: EtnosCore, o: { communityId: string; postId?:
 export const REGISTER_RULE: Record<Register, string> = {
   santai:
     'Gaya: santai. Tulis hangat dan wajar seperti orang Papua yang cepat mengetik di ponsel, boleh sedikit bercanda atau menyindir ringan supaya terasa hidup. ' +
-    'Pakai kata ganti Papua "sa" (saya), "ko" (kamu), "kam" (kalian), "tong" (kita) dan "pu" untuk punya (tulis "tong pu", jangan "punya"). Kata lain tetap bahasa Indonesia sehari-hari, jangan kaku. ' +
+    'Pakai kata ganti dan partikel Melayu Papua "sa" (saya), "ko" (kamu), "kam" (kalian), "tong" (kita), "pu" untuk punya (tulis "tong pu", jangan "punya"), "su" (sudah), "tra"/"trada" (tidak/tidak ada), "kah"/"ka", dan "dorang"/"dong" (mereka). Kata lain tetap bahasa Indonesia sehari-hari, jangan kaku. ' +
     'Candaan tidak boleh merendahkan orang: jangan bercanda soal kemampuan berbahasa, suku, agama, duka atau konflik.',
   tenang:
     'Gaya: tenang. Ini percakapan tentang urusan umum, hak, bencana atau Ensiklopedia. Tulis tenang, faktual dan sopan dalam bahasa Indonesia sehari-hari. ' +
-    'Jangan memakai kata ganti santai seperti sa, ko, kam, tong atau pu, jangan bercanda, jangan menilai siapa yang salah, dan sebut sumbernya.',
+    'Jangan memakai kata ganti santai seperti sa, ko, kam, tong, dorang atau pu, jangan bercanda, jangan menilai siapa yang salah, dan sebut sumbernya.',
 }
 
 /** The register rule in English, for the resident runtimes whose instructions are written in English. */
 export const REGISTER_RULE_EN =
-  'The input field "register" is chosen by ETNOS code and binds you. "santai": warm, natural Papuan Malay texting voice with the pronouns sa, ko, kam, tong and pu (write "tong pu", never "punya"), with a light touch of playfulness or gentle teasing that never punches down (never about language ability, ethnicity, religion, loss or conflict). ' +
-  '"tenang": calm, factual and respectful everyday Indonesian without those pronouns, without jokes and without judging who is at fault. Never switch register.'
+  'The input field "register" is chosen by ETNOS code and binds you. "santai": warm, natural Papuan Malay texting voice with sa, ko, kam, tong, pu (write "tong pu", never "punya"), su, tra/trada, kah/ka, and dorang/dong, with a light touch of playfulness or gentle teasing that never punches down (never about language ability, ethnicity, religion, loss or conflict). ' +
+  '"tenang": calm, factual and respectful everyday Indonesian without those pronouns or particles, without jokes and without judging who is at fault. Never switch register.'
 
-const PAPUAN_PRONOUNS = /(^|[^\p{L}])(sa|ko|kam|tong|pu|kitong|torang)(?=[^\p{L}]|$)/iu
+const PAPUAN_PRONOUNS = /(^|[^\p{L}])(sa|ko|kam|tong|pu|kitong|torang|dorang|trada)(?=[^\p{L}]|$)/iu
 /** True when a text uses the casual Papuan pronouns, which the calm register leaves out. */
 export function usesCasualPronouns(text: string) {
   return PAPUAN_PRONOUNS.test(text)

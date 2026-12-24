@@ -5,22 +5,28 @@ import {text,publicURL,publicSteward,transition,expected,emit,hash,invalidateCon
 
 export type SourceRow={id:string;community_id:string;owner_id:string;title:string;url:string;kind:'news'|'reference';language:string;mode:'index'|'review'|'news';rights:'link-only'|'excerpt-permitted'|'open';terms_url:string;state:'active'|'paused'|'withdrawn';revision:number;created:number;updated:number;last_attempt:number|null;last_success:number|null;last_error:string|null}
 export type ItemRow={id:string;community_id:string;url:string;title:string;summary:string;published:number|null;language:string;state:'candidate'|'published'|'withdrawn';revision:number;created:number;updated:number;reviewer_id:string|null}
-export type FeedEntry={url:string;title:string;summary:string;published:number|null}
+export type FeedEntry={url:string;title:string;summary:string;published:number|null;imageUrl?:string}
 export type SourceFetcher=(url:string,signal:AbortSignal)=>Promise<Response>
 const plain=(v:string,max:number)=>v.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi,' ').replace(/<[^>]*>/g,' ').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').replace(/\s+/g,' ').trim().slice(0,max)
 const date=(value:string)=>{const n=Date.parse(value);return Number.isFinite(n)&&n>0?n:null}
+const safeImage=(value:unknown)=>{try{const u=new URL(String(value??''));return u.protocol==='https:'&&!u.username&&!u.password&&u.href.length<=600?u.href:undefined}catch{return undefined}}
 /** Strict bounded RSS/Atom/JSON Feed reader. No HTML execution, DTD or entity fetching. */
 export function parseFeed(raw:string):FeedEntry[]{
  if(new TextEncoder().encode(raw).byteLength>524288)throw new Fault(413,'Feed is too large')
  const entries:FeedEntry[]=[]
- const add=(candidate:{url?:string;title?:string;summary?:string;published?:string})=>{
+ const add=(candidate:{url?:string;title?:string;summary?:string;published?:string;imageUrl?:string})=>{
   if(entries.length>=50)return
-  try{const title=plain(candidate.title??'',240);if(!title)return;entries.push({url:publicURL(candidate.url),title,summary:plain(candidate.summary??'',600),published:date(candidate.published??'')})}catch{/* Invalid entries are excluded; their URLs are never fetched. */}
+  try{
+   const title=plain(candidate.title??'',240)
+   if(!title)return
+   const img=safeImage(candidate.imageUrl)
+   entries.push({url:publicURL(candidate.url),title,summary:plain(candidate.summary??'',600),published:date(candidate.published??''),...(img?{imageUrl:img}:{})})
+  }catch{/* Invalid entries are excluded; their URLs are never fetched. */}
  }
  if(raw.trimStart().startsWith('{')){
   const feed=JSON.parse(raw) as {version?:string;items?:unknown[]}
   if(!feed.version?.startsWith('https://jsonfeed.org/version/')||!Array.isArray(feed.items)||feed.items.length>1000)throw new Fault(400,'Unsupported feed')
-  for(const value of feed.items.slice(0,100)){if(!value||typeof value!=='object')continue;const e=value as Record<string,unknown>;add({url:typeof e.url==='string'?e.url:undefined,title:typeof e.title==='string'?e.title:undefined,summary:typeof e.summary==='string'?e.summary:typeof e.content_text==='string'?e.content_text:undefined,published:typeof e.date_published==='string'?e.date_published:undefined})}
+  for(const value of feed.items.slice(0,100)){if(!value||typeof value!=='object')continue;const e=value as Record<string,unknown>;add({url:typeof e.url==='string'?e.url:undefined,title:typeof e.title==='string'?e.title:undefined,summary:typeof e.summary==='string'?e.summary:typeof e.content_text==='string'?e.content_text:undefined,published:typeof e.date_published==='string'?e.date_published:undefined,imageUrl:typeof e.image==='string'?e.image:typeof e.banner_image==='string'?e.banner_image:undefined})}
   return entries
  }
  let depth=0,entryDepth=0,field='',fieldDepth=0,root='';let current:Record<string,string>|null=null
@@ -32,10 +38,19 @@ export function parseFeed(raw:string):FeedEntry[]{
   if((tag.local==='item'||tag.local==='entry')&&!current){current={};entryDepth=depth;return}
   if(!current)return
   const name=tag.local.toLowerCase()
+  const attrs=Object.values(tag.attributes)
+  if(name==='enclosure'&&!current.imageUrl){
+   const type=attrs.find(x=>x.local==='type')?.value??''
+   const urlAttr=attrs.find(x=>x.local==='url')?.value
+   if(urlAttr&&/^image\//i.test(type))current.imageUrl=urlAttr
+  }else if((name==='content'||name==='thumbnail')&&tag.prefix==='media'&&!current.imageUrl){
+   const urlAttr=attrs.find(x=>x.local==='url')?.value
+   if(urlAttr)current.imageUrl=urlAttr
+  }
   if(depth===entryDepth+1&&['title','link','description','summary','content','pubdate','published','date'].includes(name)){
    field=name;fieldDepth=depth
    if(name==='link'){
-    const a=Object.values(tag.attributes),href=a.find(x=>x.local==='href')?.value,rel=a.find(x=>x.local==='rel')?.value
+    const href=attrs.find(x=>x.local==='href')?.value,rel=attrs.find(x=>x.local==='rel')?.value
     if(href&&(!rel||rel==='alternate'))current.url=href
    }
   }
@@ -43,7 +58,7 @@ export function parseFeed(raw:string):FeedEntry[]{
  const append=(value:string)=>{if(current&&field)current[field]=((current[field]??'')+value).slice(0,8000)}
  parser.on('text',append);parser.on('cdata',append)
  parser.on('closetag',()=>{
-  if(current&&depth===entryDepth){add({url:current.url||current.link,title:current.title,summary:current.summary||current.description||current.content,published:current.published||current.pubdate||current.date});current=null;field=''}
+  if(current&&depth===entryDepth){add({url:current.url||current.link,title:current.title,summary:current.summary||current.description||current.content,published:current.published||current.pubdate||current.date,imageUrl:current.imageUrl});current=null;field=''}
   if(depth===fieldDepth)field='';depth--
  })
  try{parser.write(raw).close()}catch(error){if(error instanceof Fault)throw error;throw new Fault(400,'Feed XML is malformed')}

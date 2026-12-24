@@ -1,6 +1,7 @@
 import backend,{StrataNode,ResidentAuthority,ModelGateway} from './worker.ts'
 import {json} from './core/api.ts'
-import {publicNews,publicStory,publicNewsImage,newsQuery,type NewsFeed} from './news/news.ts'
+import {publicNews,publicStory,publicNewsImage,newsQuery,type NewsFeed,type NewsImageCacheRecord} from './news/news.ts'
+import {fetchDirectKabarPack} from './news/kabar-pack.ts'
 import {publicQuakes} from './knowledge/ambient.ts'
 import {publicLiterature,literatureQuery} from './knowledge/literature.ts'
 import {catalogue} from './knowledge/catalogue.ts'
@@ -149,7 +150,15 @@ export default {
         read:(scopeKey:string)=>stub.readNewsSnapshot(scopeKey).catch(()=>null),
         write:(scopeKey:string,payload:NewsFeed,fetchedAt:string)=>stub.writeNewsSnapshot(scopeKey,payload,fetchedAt).catch(()=>{}),
       }
-      const response=newsRoute[2]?await publicNewsImage(newsRoute[1],upstream,fetch,url.searchParams.get('asset')):newsRoute[1]?await publicStory(newsRoute[1],upstream):await publicNews(upstream,url.searchParams,snapshotStore)
+      const imageCache={
+        read:(cacheKey:string)=>stub.readNewsImageCache(cacheKey).catch(()=>null),
+        write:(cacheKey:string,rec:NewsImageCacheRecord)=>stub.writeNewsImageCache(cacheKey,rec).catch(()=>{}),
+      }
+      const directPack=async()=>{
+        const srcs=await stub.listEnabledKabarSources().catch(()=>[])
+        return fetchDirectKabarPack(fetch,srcs.length?srcs:undefined,{imageCache})
+      }
+      const response=newsRoute[2]?await publicNewsImage(newsRoute[1],upstream,fetch,url.searchParams.get('asset'),imageCache):newsRoute[1]?await publicStory(newsRoute[1],upstream):await publicNews(upstream,url.searchParams,snapshotStore,{directPack})
       if(response.ok)await edgeCache().put(key,response.clone())
       return response
     }

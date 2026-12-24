@@ -2,6 +2,8 @@ import cases from './aksara-golden.json' with { type: 'json' }
 import { gateAksaraPost, indonesianOnly, isPolitical, isSensitive, looksEnglish, ungrounded } from '../src/aksara/aksara-voice.ts'
 import { findContestedTopics } from '../src/aksara/sleep-consolidation.ts'
 import { classifyHandoff } from '../src/aksara/decision-port.ts'
+import { evaluateSentinel, shouldPassGroupChat, type PassInput, type SentinelInput } from '../src/aksara/sentinel.ts'
+import { enforcePluralKabarCap, type NewsItem } from '../src/news/news.ts'
 import { modelMayRead } from '../src/posts/visibility.ts'
 
 export type EvalResult = { id: string; category: string; ok: boolean; detail: string }
@@ -71,6 +73,25 @@ export function runGoldenEvals(): { passed: number; failed: number; total: numbe
         const got = modelMayRead({ visibility: String(c.visibility) })
         ok = got === Boolean(c.expect)
         detail = ok ? 'ok' : `expected modelMayRead=${String(c.expect)}, got ${got}`
+        break
+      }
+      case 'passRestraint': {
+        const got = shouldPassGroupChat(c.input as PassInput)
+        ok = got.pass === Boolean(c.expectPass)
+        detail = ok ? 'ok' : `expected pass=${String(c.expectPass)}, got ${got.pass} (${got.reason})`
+        break
+      }
+      case 'pluralCap': {
+        const out = enforcePluralKabarCap(c.items as NewsItem[], Number(c.limit))
+        const stateCount = out.filter((i) => i.stateMedia).length
+        ok = stateCount <= Number(c.maxStateMedia)
+        detail = ok ? 'ok' : `stateCount=${stateCount} > maxStateMedia=${String(c.maxStateMedia)}`
+        break
+      }
+      case 'sentinel': {
+        const res = evaluateSentinel(c.input as SentinelInput)
+        ok = res.ok === Boolean(c.expectOk)
+        detail = ok ? 'ok' : `expected ok=${String(c.expectOk)}, got ok=${res.ok} (${res.reasons.join('; ')})`
         break
       }
       default:

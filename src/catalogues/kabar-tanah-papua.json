@@ -1,0 +1,95 @@
+{
+  "packId": "pack.kabar-tanah-papua",
+  "version": 1,
+  "region": "Tanah Papua",
+  "sources": [
+    {
+      "id": "jubi",
+      "name": "Jubi",
+      "homepage": "https://jubi.id",
+      "feedUrl": "https://jubi.id/feed/",
+      "region": "Tanah Papua",
+      "stateMedia": false,
+      "stateLabel": null,
+      "defaultEnabled": true,
+      "imageHosts": ["jubi.id"]
+    },
+    {
+      "id": "suara-papua",
+      "name": "Suara Papua",
+      "homepage": "https://suarapapua.com",
+      "feedUrl": "https://suarapapua.com/feed/",
+      "region": "Tanah Papua",
+      "stateMedia": false,
+      "stateLabel": null,
+      "defaultEnabled": true,
+      "imageHosts": ["suarapapua.com"]
+    },
+    {
+      "id": "cepos",
+      "name": "Cenderawasih Pos",
+      "homepage": "https://ceposonline.com",
+      "feedUrl": "https://ceposonline.com/feed/",
+      "region": "Papua",
+      "stateMedia": false,
+      "stateLabel": null,
+      "defaultEnabled": true,
+      "imageHosts": ["ceposonline.com"]
+    },
+    {
+      "id": "papua60detik",
+      "name": "Papua60detik",
+      "homepage": "https://papua60detik.com",
+      "feedUrl": "https://papua60detik.com/feed/",
+      "region": "Papua Tengah",
+      "stateMedia": false,
+      "stateLabel": null,
+      "defaultEnabled": true,
+      "imageHosts": ["papua60detik.com"]
+    },
+    {
+      "id": "kabar-mapegaa",
+      "name": "Kabar Mapegaa",
+      "homepage": "https://kabarmapegaa.com",
+      "feedUrl": "https://kabarmapegaa.com/feed/",
+      "region": "Mee Pago",
+      "stateMedia": false,
+      "stateLabel": null,
+      "defaultEnabled": true,
+      "imageHosts": ["kabarmapegaa.com"]
+    },
+    {
+      "id": "odiyaiwuu",
+      "name": "Odiyaiwuu",
+      "homepage": "https://odiyaiwuu.com",
+      "feedUrl": "https://odiyaiwuu.com/feed/",
+      "region": "Papua Tengah",
+      "stateMedia": false,
+      "stateLabel": null,
+      "defaultEnabled": true,
+      "imageHosts": ["odiyaiwuu.com"]
+    },
+    {
+      "id": "wagadei",
+      "name": "Wagadei",
+      "homepage": "https://wagadei.id",
+      "feedUrl": "https://wagadei.id/feed/",
+      "region": "Mee Pago",
+      "stateMedia": false,
+      "stateLabel": null,
+      "defaultEnabled": true,
+      "imageHosts": ["wagadei.id"]
+    },
+    {
+      "id": "antara-papua",
+      "name": "ANTARA",
+      "homepage": "https://papua.antaranews.com",
+      "feedUrl": "https://papua.antaranews.com/rss/terkini.xml",
+      "region": "Tanah Papua",
+      "stateMedia": true,
+      "stateLabel": "Media negara",
+      "defaultEnabled": true,
+      "imageHosts": ["img.antaranews.com", "cdn.antaranews.com", "video.antaranews.com"]
+    }
+  ]
+}
