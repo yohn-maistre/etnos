@@ -12,14 +12,14 @@
   import ExploreRow from './ExploreRow.svelte'
   import ExploreTalked from './ExploreTalked.svelte'
   import type { Atlas } from '../maps/RegionArt.svelte'
-  import LandscapePrint from '../../components/LandscapePrint.svelte'
   import JelajahEnsiklopedia from './JelajahEnsiklopedia.svelte'
   import EventList from '../events/EventList.svelte'
   import { initials, request, type Auth, type Community, type EventItem } from '../../lib/api'
   import { beginRequest } from '../../lib/network.svelte'
   import { placeScope } from '../maps/place-scope.svelte'
-  import { communityArtwork, siteBranding } from '../../lib/site-branding'
-  import type { NewsItem } from '../news/news.svelte'
+  import { communityArtwork } from '../../lib/site-branding'
+  import { newsFreshness, primaryNewsOutlet, type NewsFeed, type NewsItem } from '../news/news.svelte'
+  import NewsOutletTile from '../news/NewsOutletTile.svelte'
   import { buildRegionLayers, consumeExploreBootstrap, loadAtlas, loadAtlasLangs, loadContexts, regionsOf, topicTiles, type AtlasLang, type Ctx } from './explore-data'
   import type { TalkedItem } from './ExploreTalked.svelte'
 
@@ -90,18 +90,21 @@
   // News follows the switcher. The public news port is a separate service; when it is down the section says so.
   let news = $state<NewsItem[] | null>(null),
     newsSource = $state(''),
+    newsStaleNote = $state(''),
     newsFailed = $state(false)
   $effect(() => {
     const place = placeScope.slug,
       abort = new AbortController(),
       done = beginRequest()
     news = null
+    newsStaleNote = ''
     newsFailed = false
     fetch('/v1/news?limit=8' + (place ? '&place=' + encodeURIComponent(place) : ''), { credentials: 'omit', signal: abort.signal })
-      .then((r) => (r.ok ? (r.json() as Promise<{ items: NewsItem[]; source?: { name: string } }>) : Promise.reject(new Error(String(r.status)))))
+      .then((r) => (r.ok ? (r.json() as Promise<NewsFeed>) : Promise.reject(new Error(String(r.status)))))
       .then((d) => {
         news = (d.items ?? []).slice(0, 7)
         newsSource = d.source?.name ?? ''
+        newsStaleNote = d.stale && d.fetchedAt ? newsFreshness(d.fetchedAt) : ''
       })
       .catch(() => {
         if (abort.signal.aborted) return
@@ -186,7 +189,6 @@
       cancelAnimationFrame(frame)
     }
   })
-  const fallbackPrint = siteBranding.welcomeArtworks[0] ?? null
 </script>
 
 <div class="jelajah">
@@ -201,6 +203,7 @@
       <h2 id="kabar-title">{placeScope.slug ? m.explore_news_title_in({ place: placeScope.title }) : m.explore_news_title()}</h2>
       <a href="/news">{m.explore_all_news()}</a>
     </div>
+    {#if newsStaleNote}<p class="jelajah-foot">{newsStaleNote}</p>{/if}
     {#if news === null}<div class="news-skeleton" aria-hidden="true"><span></span><span></span><span></span></div><p class="sr-only" role="status">{m.explore_loading_news()}</p>
     {:else if news.length}
       {@const [lead, ...rest] = news}
@@ -208,20 +211,22 @@
         <ExploreTile tone="news" href={'/news/' + lead.id} title={lead.title} text={lead.summary ?? ''} meta={newsMeta(lead)}>
           {#snippet art()}
             {#if lead.image && !brokenImages.has(lead.id)}<img src={lead.image} alt="" fetchpriority="high" decoding="async" onerror={() => imageFailed(lead.id)} />
-            {:else if fallbackPrint}<LandscapePrint artwork={fallbackPrint} decorative phoneBand />{/if}
+            {:else}<NewsOutletTile outlet={primaryNewsOutlet(lead)} />{/if}
           {/snippet}
         </ExploreTile>
         {#if rest.length >= 2}<div class="news-side">
             {#each rest.slice(0, 2) as item (item.id)}<ExploreTile tone="news" href={'/news/' + item.id} title={item.title} meta={newsMeta(item)}>
                 {#snippet art()}
                   {#if item.image && !brokenImages.has(item.id)}<img src={item.image} alt="" loading="lazy" decoding="async" onerror={() => imageFailed(item.id)} />
-                  {:else if fallbackPrint}<LandscapePrint artwork={fallbackPrint} decorative phoneBand />{/if}
+                  {:else}<NewsOutletTile outlet={primaryNewsOutlet(item)} />{/if}
                 {/snippet}
               </ExploreTile>{/each}
           </div>{/if}
       </div>
       {#if rest.length > 2}<ul class="open-list">
-          {#each rest.slice(2) as item (item.id)}<ExploreRow title={item.title} meta={newsMeta(item)} href={'/news/' + item.id} image={item.image} />{/each}
+          {#each rest.slice(2) as item (item.id)}<ExploreRow title={item.title} meta={newsMeta(item)} href={'/news/' + item.id} image={item.image}>
+              {#snippet art()}<NewsOutletTile outlet={primaryNewsOutlet(item)} compact />{/snippet}
+            </ExploreRow>{/each}
         </ul>{/if}
       {#if newsSource}<p class="jelajah-foot">{m.explore_news_foot()}</p>{/if}
     {:else}<p class="jelajah-note">{newsFailed ? m.explore_news_failed() : m.explore_news_none()} <a href="/news">{m.explore_open_news()}</a></p>{/if}

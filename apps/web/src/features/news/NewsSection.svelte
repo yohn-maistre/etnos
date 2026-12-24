@@ -2,12 +2,24 @@
   import { m } from '../../paraglide/messages.js'
   import { onMount } from 'svelte'
   import { ArrowUpRight } from '@lucide/svelte'
-  import { news, loadNews, newsDate } from './news.svelte'
+  import {
+    news,
+    loadNews,
+    newsDate,
+    newsFreshness,
+    primaryNewsOutlet,
+  } from './news.svelte'
+  import NewsOutletTile from './NewsOutletTile.svelte'
   import ContentSkeleton from '../../components/ContentSkeleton.svelte'
   let { compact = false }: { compact?: boolean } = $props()
   let root = $state<HTMLElement>()
   let failedPhotos = $state<string[]>([])
   const items = $derived(news.feed?.items.slice(0, compact ? 4 : 3) ?? [])
+  const staleNote = $derived(
+    news.feed?.stale && news.feed.fetchedAt
+      ? newsFreshness(news.feed.fetchedAt)
+      : '',
+  )
   onMount(() => {
     const recover = () => {
       if (news.error && document.visibilityState === 'visible') void loadNews(false)
@@ -48,16 +60,17 @@
       {m.news_see_all()} <ArrowUpRight size={13} />
     </a>
   </div>
+  {#if staleNote && items.length}<p class="news-stale-note">{staleNote}</p>{/if}
   {#if news.pending || (!news.feed && !news.error)}<ContentSkeleton rows={2} />
   {:else if items.length}<div class="news-grid">
       {#each items as item, i}{@const photo =
-          !!item.image && !failedPhotos.includes(item.id)}
+          !!item.image && !failedPhotos.includes(item.id)}{@const outlet =
+          primaryNewsOutlet(item)}
         <a
           class="news-item"
           class:news-lead={!compact && i === 0}
           class:news-photo={!compact && photo}
           class:news-text-only={!compact && !photo}
-          class:no-thumb={compact && !photo}
           href={'/news/' + item.id}
           title={item.title}
         >
@@ -68,8 +81,13 @@
               loading="lazy"
               decoding="async"
               onerror={() => {
-                failedPhotos = [...failedPhotos, item.id]
+                if (!failedPhotos.includes(item.id))
+                  failedPhotos = [...failedPhotos, item.id]
               }}
+            />{:else if compact}<NewsOutletTile
+              {outlet}
+              compact
+              class="news-compact-thumbnail"
             />{/if}
           <div class="news-tile-copy">
             <strong>{item.title}</strong>
@@ -80,8 +98,8 @@
               </p>{/if}
             {#if item.outlets?.length}
               <div class="news-outlets">
-                {#each item.outlets.slice(0, compact ? 2 : 3) as outlet (outlet)}
-                  <span class="news-outlet-pill">{outlet}</span>
+                {#each item.outlets.slice(0, compact ? 2 : 3) as outletName (outletName)}
+                  <span class="news-outlet-pill">{outletName}</span>
                 {/each}
                 {#if item.outlets.length > (compact ? 2 : 3)}
                   <span class="news-outlet-pill">+{item.outlets.length - (compact ? 2 : 3)}</span>

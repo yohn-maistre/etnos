@@ -1,13 +1,24 @@
 /** Optional, bounded public-news port. Forum credentials and queries never cross it. */
 import tanahPapua from '../catalogues/tanah-papua.json' with {type:'json'}
+import type {Binding} from '../core/database.ts'
 
 export type NewsPlace={name:string;slug:string;latitude:number|null;longitude:number|null}
 export type NewsItem={id:string;title:string;url:string;publishedAt:string|null;sourceCount:number;summary:string;image:string|null;imageCredit:string;places:NewsPlace[];outlets?:string[]}
-export type NewsFeed={source:{name:string;url:string};items:NewsItem[];available:boolean;selection?:{desk:string;place:string;total:number|null};pagination?:{page:number;pageSize:number;hasMore:boolean;nextPage:number|null};placeOptions?:{slug:string;name:string}[]}
+export type NewsFeed={source:{name:string;url:string};items:NewsItem[];available:boolean;stale?:boolean;fetchedAt?:string;selection?:{desk:string;place:string;total:number|null};pagination?:{page:number;pageSize:number;hasMore:boolean;nextPage:number|null};placeOptions?:{slug:string;name:string}[]}
 export type NewsStory=NewsItem & {keyPoints:string[];sources:{title:string;url:string;publisher:string;summary:string}[]}
+export type NewsSnapshotRecord={payload:NewsFeed;fetchedAt:string}
+export type NewsSnapshotStore={
+ read(scopeKey:string):Promise<NewsSnapshotRecord|null>|NewsSnapshotRecord|null
+ write(scopeKey:string,payload:NewsFeed,fetchedAt:string):Promise<void>|void
+}
+type SqliteSnapshotTarget={
+ get<T>(sql:string,...args:Binding[]):T|undefined
+ run(sql:string,...args:Binding[]):void
+}
 // The upstream desk is an internal supplier; readers see ETNOS's own news pages and the original publishers.
 const source={name:'ETNOS',url:'/news'}
 const headers={'cache-control':'public, max-age=300, s-maxage=1800','x-content-type-options':'nosniff'}
+const staleHeaders={'cache-control':'public, max-age=60, s-maxage=60','x-content-type-options':'nosniff','x-etnos-news-state':'stale'}
 const unavailable=(state='unavailable',status=503)=>Response.json({source,items:[],available:false},{status,headers:{...headers,'cache-control':'no-store','x-etnos-news-state':state}})
 const text=(x:unknown,max=300)=>typeof x==='string'?x.trim().slice(0,max):''
 const date=(x:unknown)=>typeof x==='string'&&Number.isFinite(Date.parse(x))?new Date(x).toISOString():null
@@ -18,17 +29,119 @@ const imageHosts=new Set(['img.antaranews.com','cdn.antaranews.com','video.antar
 function imageURL(x:unknown){const url=https(x);return url&&imageHosts.has(new URL(url).hostname)?url:null}
 const desks=new Set(['focus','rights','land','politics','regional','all'])
 
-// Active Bioregional Pack gazetteer (Tanah Papua): bounds, place/region titles, slugs, and regional terms.
+/** Canonical cache key shared across limits for the same desk, place and page. */
+export function newsSnapshotScopeKey(query:URLSearchParams):string{
+ const desk=query.get('desk')??'focus'
+ const place=query.get('place')??''
+ const page=query.get('page')??'1'
+ return `desk=${desk}&place=${place}&page=${page}`
+}
+
+/** SQLite-backed last-good Kabar snapshot store (news_snapshot_cache). */
+export function sqliteNewsSnapshotStore(db:SqliteSnapshotTarget):NewsSnapshotStore{
+ return {
+  read(scopeKey:string):NewsSnapshotRecord|null{
+   const row=db.get<{payload:string;fetched_at:number}>('SELECT payload,fetched_at FROM news_snapshot_cache WHERE scope_key=?',scopeKey)
+   if(!row)return null
+   try{
+    const parsed=JSON.parse(row.payload) as NewsFeed
+    if(!parsed||!Array.isArray(parsed.items)||!parsed.items.length)return null
+    const fetchedAt=typeof parsed.fetchedAt==='string'&&Number.isFinite(Date.parse(parsed.fetchedAt))
+     ?parsed.fetchedAt
+     :new Date(row.fetched_at).toISOString()
+    return {payload:parsed,fetchedAt}
+   }catch{return null}
+  },
+  write(scopeKey:string,payload:NewsFeed,fetchedAt:string):void{
+   if(!payload.items.length)return
+   const ts=Date.parse(fetchedAt)
+   const fetchedMs=Number.isFinite(ts)?ts:Date.now()
+   db.run(
+    'INSERT INTO news_snapshot_cache(scope_key,payload,fetched_at) VALUES(?,?,?) ON CONFLICT(scope_key) DO UPDATE SET payload=excluded.payload, fetched_at=excluded.fetched_at',
+    scopeKey,
+    JSON.stringify({...payload,fetchedAt}),
+    fetchedMs,
+   )
+  },
+ }
+}
+
+// Canonical publisher alias map collapsing regional bureau names, domains and photo credits into one pill.
+const PUBLISHER_RULES:Array<[RegExp,string]>=[
+ [/^(?:lkbn\s+)?antara(?:\s+news|\s+foto|\s+papua(?:\s+(?:tengah|barat(?:\s+daya)?|selatan|pegunungan))?|\s+tv)?$|^antaranews(?:\.com)?$|(?:^|\.)antaranews\.com$|^antarafoto(?:\.com)?$|^antara\s*[/|-]/i,'ANTARA'],
+ [/^(?:tabloid\s+)?jubi(?:\s+papua|\s+tv)?$|(?:^|\.)jubi\.(?:id|co\.id)$|^tabloidjubi(?:\.com)?$/i,'Jubi'],
+ [/^suara\s*papua$|(?:^|\.)suarapapua\.com$/i,'Suara Papua'],
+ [/^(?:cenderawasih\s*pos|cepos(?:\s*online)?)$|(?:^|\.)(?:ceposonline|cenderawasihpos)(?:\.jawapos)?\.com$/i,'Cenderawasih Pos'],
+ [/^papua\s*60\s*detik$|(?:^|\.)papua60detik\.com$/i,'Papua60detik'],
+ [/^kabar\s*mapegaa?$|(?:^|\.)kabarmapegaa?\.com$/i,'Kabar Mapegaa'],
+ [/^odiyaiwuu$|(?:^|\.)odiyaiwuu\.com$/i,'Odiyaiwuu'],
+ [/^wagadei$|(?:^|\.)wagadei\.(?:id|com)$/i,'Wagadei'],
+ [/^(?:harian\s+)?kompas(?:\s*tv)?$|(?:^|\.)kompas\.(?:com|id|tv)$/i,'Kompas'],
+ [/^(?:majalah\s+|koran\s+)?tempo$|(?:^|\.)tempo\.co$/i,'Tempo'],
+ [/^cnn\s*indonesia$|(?:^|\.)cnnindonesia\.com$/i,'CNN Indonesia'],
+ [/^(?:rri(?:\s+.+)?|radio\s+republik\s+indonesia)$|(?:^|\.)rri\.co\.id$/i,'RRI'],
+ [/^kabar\s*papua$|(?:^|\.)kabarpapua\.(?:co|net|com)$/i,'Kabar Papua'],
+ [/^seputar\s*papua$|(?:^|\.)seputarpapua\.com$/i,'Seputar Papua'],
+ [/^papua\s*selatan\s*pos$|(?:^|\.)papuaselatanpos\.com$/i,'Papua Selatan Pos'],
+ [/^pasific\s*pos$|(?:^|\.)pasificpos\.com$/i,'Pasific Pos'],
+ [/^tribun\s*papua$|(?:^|\.)tribunpapua\.com$|^papua\.tribunnews\.com$/i,'Tribun Papua'],
+ [/^bbc(?:\s+news)?\s+indonesia$/i,'BBC Indonesia'],
+]
+
+/** Normalizes publisher names, photo credits and domains into a single canonical outlet label. */
+export function canonicalPublisher(raw:unknown):string{
+ let s=text(raw,120)
+ if(!s)return ''
+ s=s.replace(/^(?:foto|dok\.?|dokumentasi|sumber|ilustrasi|istimewa|ho)\s*[:/-]\s*/i,'').trim()
+ if(!s)return ''
+ // Extract host if a full URL or bare domain was supplied.
+ if(/^https?:\/\//i.test(s)){
+  try{s=new URL(s).hostname.toLowerCase()}catch{return ''}
+ }
+ const strippedHost=s.toLowerCase().replace(/^www\./,'').replace(/^m\./,'')
+ for(const [re,label] of PUBLISHER_RULES){
+  if(re.test(s)||re.test(strippedHost))return label
+ }
+ // Handle photo credit pattern "Outlet / Photographer Name" (e.g. "ANTARA/Evarukdijati" or "Jubi / Victor Mambor").
+ const slashHead=s.split(/\s*[/|]\s*/)[0]?.trim()??''
+ if(slashHead&&slashHead!==s){
+  for(const [re,label] of PUBLISHER_RULES){
+   if(re.test(slashHead))return label
+  }
+ }
+ // Drop bare unknown domains/URLs that did not map to a known publisher.
+ if(/^https?:\/\//i.test(s))return ''
+ const cleaned=s.replace(/\s+/g,' ').trim()
+ return cleaned.length>=2?cleaned.slice(0,60):''
+}
+
+function dedupeOutlets(values:Iterable<unknown>):string[]{
+ const seen=new Map<string,string>()
+ for(const v of values){
+  const label=canonicalPublisher(v)
+  if(!label)continue
+  const key=label.toLowerCase()
+  if(!seen.has(key))seen.set(key,label)
+ }
+ return [...seen.values()].slice(0,6)
+}
+
+// Active Bioregional Pack gazetteer (Tanah Papua): bounds, all 6 provinces, regencies/cities and regional terms.
 const BOUNDS=tanahPapua.bounds
 const PAPUA_SLUGS=new Set<string>()
 const PAPUA_TERMS=new Set<string>([
- 'papua','jayapura','sentani','timika','wamena','sorong','manokwari','nabire','merauke','biak','fakfak','kaimana',
- 'paniai','mimika','asmat','jayawijaya','raja ampat','yapen','serui','dogiyai','deiyai','intan jaya','yahukimo',
- 'nduga','puncak','sarmi','keerom','mamberamo','maybrat','tambrauw','arfak','bintuni','wondama','supiori','waropen',
- 'mappi','boven digoel','lanny jaya','tolikara','yalimo','pegunungan bintang','mee pago','meepago','la pago','lapago',
- 'ha anim','anim ha','saireri','domberai','bomberai','mamta','tabi','cenderawasih','grasberg','freeport','otsus',
- 'mrp','dprp','uncen','unipa','persipura','west papua','tanah papua','noken','enagotadi','enarotali','sugapa','ilaga',
- 'dekai','oxibil','oksibil','kenyam','agats','tanah merah','kepi','teminabuan','aimas','waisai','fefa','ransiki',
+ 'papua','papua barat','papua barat daya','papua tengah','papua pegunungan','papua selatan','tanah papua','west papua',
+ 'jayapura','sentani','abepura','waena','timika','mimika','wamena','jayawijaya','merauke','sorong','sorong selatan',
+ 'manokwari','manokwari selatan','biak','biak numfor','nabire','fakfak','kaimana','paniai','enarotali','enagotadi',
+ 'dogiyai','moanemani','deiyai','waghete','intan jaya','sugapa','raja ampat','waisai','yapen','kepulauan yapen','serui',
+ 'waropen','botawa','keerom','arso','waris','sarmi','tolikara','karubaga','lanny jaya','tiom','puncak','ilaga',
+ 'puncak jaya','mulia','yalimo','elelim','yahukimo','dekai','nduga','kenyam','pegunungan bintang','oksibil','oxibil',
+ 'boven digoel','tanah merah','asmat','agats','mappi','kepi','maybrat','kumurkek','tambrauw','fefa','teluk bintuni',
+ 'bintuni','teluk wondama','wondama','rasiei','wasior','supiori','sorendiweri','mamberamo','mamberamo raya',
+ 'mamberamo tengah','kobakma','burmeso','pegunungan arfak','arfak','anggi','ransiki','teminabuan','aimas',
+ 'mee pago','meepago','la pago','lapago','ha anim','anim ha','saireri','domberai','bomberai','mamta','tabi',
+ 'cenderawasih','grasberg','freeport','otsus','mrp','dprp','dpr papua','uncen','unipa','persipura','noken',
+ 'danau tigi','danau paniai','danau sentani','lembah baliem','baliem','carstensz',
 ])
 for(const entry of tanahPapua.entries){
  if(!['region','place'].includes(entry.kind))continue
@@ -46,32 +159,108 @@ for(const entry of tanahPapua.entries){
  }
 }
 const OFF_REGION_TERMS=[
+ 'maluku utara','malut','ternate','tidore','halmahera','sofifi','tobelo','morotai','bacan','kepulauan sula',
+ 'maluku','ambon','maluku tengah','maluku tenggara','maluku barat daya','buru','seram','tual','masohi','saumlaki','tanimbar','dobo',
+ 'sulawesi utara','sulut','manado','bitung','tomohon','kotamobagu','minahasa','bolaang mongondow','sangihe','talaud',
+ 'sulawesi','sulsel','sulteng','sultra','sulbar','makassar','palu','kendari','gorontalo','mamuju','parepare','baubau',
  'flores','lembata','ntt','nusa tenggara timur','kupang','ende','maumere','sikka','manggarai','labuan bajo',
- 'alor','rote','sabu','sumba','belu','atambua','larantuka','adonara','solor','ntb','nusa tenggara barat',
- 'lombok','sumbawa','bima','mataram','bali','denpasar','aceh','banda aceh','medan','sumatera','sumatra',
- 'riau','jambi','bengkulu','lampung','palembang','padang','batam','bangka belitung','jawa barat','jawa tengah',
- 'jawa timur','bandung','surabaya','semarang','yogyakarta','surakarta','malang','banten','kalimantan',
- 'balikpapan','samarinda','banjarmasin','pontianak','palangkaraya','sulawesi','makassar','manado','palu',
- 'kendari','gorontalo','mamuju','maluku utara','ternate','tidore','halmahera','ambon','maluku tengah','buru','seram',
+ 'alor','rote','sabu','sumba','belu','atambua','larantuka','adonara','solor','waingapu','ruteng','bajawa','kefamenanu',
+ 'ntb','nusa tenggara barat','lombok','sumbawa','bima','mataram','bali','denpasar',
+ 'aceh','banda aceh','medan','sumatera','sumatra','sumut','sumbar','sumsel','riau','kepri','jambi','bengkulu','lampung','palembang','padang','batam','bangka belitung',
+ 'jawa barat','jabar','jawa tengah','jateng','jawa timur','jatim','bandung','surabaya','semarang','yogyakarta','surakarta','malang','banten',
+ 'kalimantan','kaltim','kalsel','kalbar','kalteng','kalut','balikpapan','samarinda','banjarmasin','pontianak','palangkaraya',
+]
+const NATIONAL_DATELINE_TERMS=[
+ 'jakarta','bogor','depok','tangerang','bekasi','jabodetabek','ikn','nusantara',
 ]
 const escapeRegex=(s:string)=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')
-const PAPUA_RE=new RegExp(`(?<![\\p{L}\\p{N}])(?:${[...PAPUA_TERMS].sort((a,b)=>b.length-a.length).map(escapeRegex).join('|')})(?![\\p{L}\\p{N}])`,'iu')
-const OFF_REGION_RE=new RegExp(`(?<![\\p{L}\\p{N}])(?:${OFF_REGION_TERMS.map(escapeRegex).join('|')})(?![\\p{L}\\p{N}])`,'iu')
+const papuaPattern=`(?<![\\p{L}\\p{N}])(?:${[...PAPUA_TERMS].sort((a,b)=>b.length-a.length).map(escapeRegex).join('|')})(?![\\p{L}\\p{N}])`
+const offRegionPattern=`(?<![\\p{L}\\p{N}])(?:${[...OFF_REGION_TERMS].sort((a,b)=>b.length-a.length).map(escapeRegex).join('|')})(?![\\p{L}\\p{N}])`
+const PAPUA_RE=new RegExp(papuaPattern,'iu')
+const PAPUA_RE_G=new RegExp(papuaPattern,'giu')
+const OFF_REGION_RE=new RegExp(offRegionPattern,'iu')
+const OFF_REGION_RE_G=new RegExp(offRegionPattern,'giu')
+const OFF_DATELINE_RE=new RegExp(`^[\\s"'([]*(?:${[...OFF_REGION_TERMS].sort((a,b)=>b.length-a.length).map(escapeRegex).join('|')})(?:\\s*\\([^)]{1,32}\\))?\\s*(?:[-:/|,]|antara\\b)`,'iu')
+const NATIONAL_DATELINE_RE=new RegExp(`^[\\s"'([]*(?:${NATIONAL_DATELINE_TERMS.map(escapeRegex).join('|')})(?:\\s*\\([^)]{1,32}\\))?\\s*(?:[-:/|,]|antara\\b)`,'iu')
 
 function inPapuaBounds(lat:number|null,lng:number|null):boolean{
  return lat!==null&&lng!==null&&lat>=BOUNDS.south&&lat<=BOUNDS.north&&lng>=BOUNDS.west&&lng<=BOUNDS.east
 }
 
-/** True when an item belongs to Tanah Papua (explicit Papua place/term/bounds) or carries no off-region signal.
- * Excludes off-region provinces/islands (e.g. Flores, Lembata, NTT) unless explicitly cross-tagged to Papua. */
+function uniqueMatches(input:string,re:RegExp):{count:number;firstIndex:number}{
+ if(!input)return {count:0,firstIndex:-1}
+ const seen=new Set<string>()
+ let firstIndex=-1
+ for(const m of input.matchAll(re)){
+  const tok=m[0].toLowerCase()
+  if(firstIndex<0&&typeof m.index==='number')firstIndex=m.index
+  seen.add(tok)
+ }
+ return {count:seen.size,firstIndex}
+}
+
+/** Scored Tanah Papua relevance over headline, lead, dateline and structured places.
+ * Positive or zero passes; negative excludes off-region-led stories (Malut, Sulut, NTT, Ambon,
+ * or national datelines that only mention Papua tangentially). */
+export function scorePapuaRelevance(item:{title:string;summary?:string;places?:NewsPlace[]}):number{
+ const title=item.title??''
+ const summary=item.summary??''
+ const lead=summary.slice(0,260)
+ const tail=summary.slice(260)
+
+ const titlePapua=uniqueMatches(title,PAPUA_RE_G)
+ const titleOff=uniqueMatches(title,OFF_REGION_RE_G)
+ const leadPapua=uniqueMatches(lead,PAPUA_RE_G)
+ const leadOff=uniqueMatches(lead,OFF_REGION_RE_G)
+ const tailPapua=uniqueMatches(tail,PAPUA_RE_G)
+ const tailOff=uniqueMatches(tail,OFF_REGION_RE_G)
+
+ let papuaPlaces=0
+ let offPlaces=0
+ for(const p of item.places??[]){
+  const slug=p.slug.toLowerCase()
+  const placeHay=`${p.name} ${slug.replace(/-/g,' ')}`
+  const isPapua=PAPUA_SLUGS.has(slug)||inPapuaBounds(p.latitude,p.longitude)||PAPUA_RE.test(placeHay)
+  if(isPapua){
+   papuaPlaces++
+   continue
+  }
+  const hasCoords=p.latitude!==null&&p.longitude!==null
+  if(hasCoords||OFF_REGION_RE.test(placeHay))offPlaces++
+ }
+
+ let score=0
+ // Headline terms carry the highest weight.
+ score+=Math.min(10,titlePapua.count*5)
+ score-=Math.min(12,titleOff.count*6)
+ if(titlePapua.count>0&&titleOff.count>0){
+  if(titleOff.firstIndex>=0&&titlePapua.firstIndex>=0&&titleOff.firstIndex<titlePapua.firstIndex)score-=4
+  else score+=3
+ }
+
+ // Dateline checks at the opening of the headline or lead.
+ if(OFF_DATELINE_RE.test(title)||OFF_DATELINE_RE.test(lead))score-=6
+ if((NATIONAL_DATELINE_RE.test(title)||NATIONAL_DATELINE_RE.test(lead))&&titlePapua.count===0&&papuaPlaces===0)score-=4
+
+ // Lead paragraph signals.
+ score+=Math.min(4,leadPapua.count*2)
+ score-=Math.min(6,leadOff.count*3)
+
+ // Tail signals stay bounded so a tangential late mention cannot rescue an off-region story.
+ score+=Math.min(1,tailPapua.count)
+ score-=Math.min(2,tailOff.count)
+
+ // Structured place coordinates and slugs.
+ if(papuaPlaces>0&&offPlaces===0)score+=4
+ else if(papuaPlaces>0&&offPlaces>0)score+=papuaPlaces>=offPlaces?2:-2
+ else if(offPlaces>0)score-=6
+
+ return score
+}
+
+/** True when an item belongs to Tanah Papua or is a neutral undated/unplaced item with no off-region lead. */
 export function isRegionRelevant(item:{title:string;summary?:string;places?:NewsPlace[]}):boolean{
- const hay=`${item.title} ${item.summary??''} ${(item.places??[]).map(p=>`${p.name} ${p.slug.replace(/-/g,' ')}`).join(' ')}`
- const hasPapuaPlace=(item.places??[]).some(p=>PAPUA_SLUGS.has(p.slug.toLowerCase())||inPapuaBounds(p.latitude,p.longitude))
- if(hasPapuaPlace||PAPUA_RE.test(hay))return true
- const hasCoords=(item.places??[]).some(p=>p.latitude!==null&&p.longitude!==null)
- if(hasCoords)return false
- if(OFF_REGION_RE.test(hay))return false
- return true
+ return scorePapuaRelevance(item)>=0
 }
 
 export function isRegionPlaceOption(option:{slug:string;name:string}):boolean{
@@ -106,30 +295,44 @@ function sameStory(a:NewsItem,b:NewsItem,ta:Set<string>,tb:Set<string>):boolean{
  return shared/union>=0.52||shared/minSize>=0.68
 }
 function extractOutlets(r:Record<string,unknown>,credit:string):string[]{
- const out=new Set<string>()
- const push=(v:unknown)=>{
-  const s=text(v,60).replace(/^(?:foto|dok\.?|sumber|ilustrasi)\s*[:/-]\s*/i,'').trim()
-  if(s&&s.length>=2&&!/^https?:\/\//i.test(s))out.add(s)
+ const raw:unknown[]=[]
+ if(Array.isArray(r.outlets))raw.push(...r.outlets.slice(0,8))
+ if(Array.isArray(r.publishers))raw.push(...r.publishers.slice(0,8))
+ if(Array.isArray(r.sources)){
+  for(const o of r.sources.slice(0,8)){
+   if(typeof o==='string')raw.push(o)
+   else if(o&&typeof o==='object'){
+    const rec=o as Record<string,unknown>
+    raw.push(rec.publisher??rec.canonical_url??rec.url)
+   }
+  }
  }
- if(Array.isArray(r.outlets))for(const o of r.outlets.slice(0,8))push(o)
- if(Array.isArray(r.publishers))for(const o of r.publishers.slice(0,8))push(o)
- if(Array.isArray(r.sources))for(const o of r.sources.slice(0,8))push(typeof o==='string'?o:(o as Record<string,unknown>)?.publisher)
- if(credit)push(credit)
- return [...out].slice(0,6)
+ if(credit)raw.push(credit)
+ return dedupeOutlets(raw)
 }
-/** Collapses duplicate/overlapping items covering the same story into 1 lead card with merged outlet pills. */
+/** Collapses duplicate/overlapping items covering the same story into 1 lead card with merged canonical outlet pills. */
 export function clusterNewsItems(items:readonly NewsItem[]):NewsItem[]{
- const clusters:Array<{lead:NewsItem;tokens:Set<string>;outlets:Set<string>;places:Map<string,NewsPlace>}>=[]
+ const clusters:Array<{lead:NewsItem;tokens:Set<string>;outlets:Map<string,string>;places:Map<string,NewsPlace>}>=[]
+ const addOutlets=(target:Map<string,string>,list:readonly string[]|undefined)=>{
+  for(const o of list??[]){
+   const label=canonicalPublisher(o)
+   if(!label)continue
+   const key=label.toLowerCase()
+   if(!target.has(key))target.set(key,label)
+  }
+ }
  for(const item of items){
   const tokens=storyTokens(item.title)
   const hit=clusters.find(c=>sameStory(c.lead,item,c.tokens,tokens))
   if(!hit){
    const places=new Map<string,NewsPlace>()
    for(const p of item.places)places.set(p.slug||p.name.toLowerCase(),p)
-   clusters.push({lead:{...item},tokens,outlets:new Set(item.outlets??[]),places})
+   const outlets=new Map<string,string>()
+   addOutlets(outlets,item.outlets)
+   clusters.push({lead:{...item},tokens,outlets,places})
    continue
   }
-  for(const o of item.outlets??[])hit.outlets.add(o)
+  addOutlets(hit.outlets,item.outlets)
   for(const p of item.places)hit.places.set(p.slug||p.name.toLowerCase(),p)
   const lead=hit.lead
   if(!lead.image&&item.image){lead.image=item.image;lead.imageCredit=item.imageCredit}
@@ -141,7 +344,7 @@ export function clusterNewsItems(items:readonly NewsItem[]):NewsItem[]{
  return clusters.map(c=>({
   ...c.lead,
   places:[...c.places.values()].slice(0,12),
-  ...(c.outlets.size?{outlets:[...c.outlets].slice(0,6)}:{}),
+  ...(c.outlets.size?{outlets:[...c.outlets.values()].slice(0,6)}:{}),
  }))
 }
 
@@ -180,12 +383,48 @@ async function readOnce(path:string,fetcher:typeof fetch){
  if(!response.headers.get('content-type')?.includes('json'))throw Error('format')
  return JSON.parse(new TextDecoder().decode(await bounded(response,524288)))
 }
-export async function publicNews(fetcher:typeof fetch=fetch,input=new URLSearchParams()){
+
+async function fallbackSnapshotResponse(
+ snapshotStore:NewsSnapshotStore|undefined,
+ scopeKey:string,
+ limit:number,
+ page:number,
+):Promise<Response|null>{
+ if(!snapshotStore)return null
+ try{
+  const snap=await snapshotStore.read(scopeKey)
+  if(!snap||!snap.payload.items.length)return null
+  const feed:NewsFeed={
+   ...snap.payload,
+   source,
+   items:snap.payload.items.slice(0,limit),
+   available:true,
+   stale:true,
+   fetchedAt:snap.fetchedAt,
+   pagination:snap.payload.pagination?{...snap.payload.pagination,page,pageSize:limit}:undefined,
+  }
+  return Response.json(feed,{headers:staleHeaders})
+ }catch{return null}
+}
+
+export async function publicNews(fetcher:typeof fetch=fetch,input=new URLSearchParams(),snapshotStore?:NewsSnapshotStore){
  let query:URLSearchParams
  try{query=newsQuery(input)}catch{return unavailable('invalid',400)}
+ const limit=Number(query.get('limit'))
+ const page=Number(query.get('page')??1)
+ const scopeKey=newsSnapshotScopeKey(query)
  try{
   const data=await read('current?'+query,fetcher)
-  if(!Array.isArray(data.items))return unavailable('shape')
+  if(data?.engine===false||data?.available===false){
+   const cached=await fallbackSnapshotResponse(snapshotStore,scopeKey,limit,page)
+   if(cached)return cached
+   return unavailable('upstream')
+  }
+  if(!Array.isArray(data.items)){
+   const cached=await fallbackSnapshotResponse(snapshotStore,scopeKey,limit,page)
+   if(cached)return cached
+   return unavailable('shape')
+  }
   const rawItems:NewsItem[]=[],seen=new Set<string>()
   for(const r of data.items.slice(0,24)){
    const id=String(r?.id??''),title=text(r?.title?.id||r?.title?.en)
@@ -205,15 +444,37 @@ export async function publicNews(fetcher:typeof fetch=fetch,input=new URLSearchP
     ...(outlets.length?{outlets}:{}),
    })
   }
-  const items=clusterNewsItems(rawItems).slice(0,Number(query.get('limit')))
-  const page=Number(query.get('page')??1),hasMore=data.pagination?.has_more===true
+  const clustered=clusterNewsItems(rawItems)
+  if(!clustered.length){
+   const cached=await fallbackSnapshotResponse(snapshotStore,scopeKey,limit,page)
+   if(cached)return cached
+  }
+  const items=clustered.slice(0,limit)
+  const hasMore=data.pagination?.has_more===true
   const placeOptions=Array.isArray(data.place_options)
    ?data.place_options.slice(0,64)
      .flatMap((p:Record<string,unknown>)=>typeof p?.slug==='string'&&/^[-a-z0-9]{1,100}$/.test(p.slug)&&text(p.name)?[{slug:p.slug,name:text(p.name,100)}]:[])
      .filter(isRegionPlaceOption)
    :[]
-  return Response.json({source,items,available:true,selection:{desk:query.get('desk')??'focus',place:query.get('place')??'',total:Number.isSafeInteger(data.selection?.total)&&data.selection.total>=0?data.selection.total:null},pagination:{page,pageSize:Number(query.get('limit')),hasMore,nextPage:hasMore&&page<10000?page+1:null},placeOptions} satisfies NewsFeed,{headers})
- }catch{return unavailable()}
+  const fetchedAt=new Date().toISOString()
+  const feed:NewsFeed={
+   source,
+   items,
+   available:true,
+   fetchedAt,
+   selection:{desk:query.get('desk')??'focus',place:query.get('place')??'',total:Number.isSafeInteger(data.selection?.total)&&data.selection.total>=0?data.selection.total:null},
+   pagination:{page,pageSize:limit,hasMore,nextPage:hasMore&&page<10000?page+1:null},
+   placeOptions,
+  }
+  if(clustered.length&&snapshotStore){
+   try{await snapshotStore.write(scopeKey,{...feed,items:clustered},fetchedAt)}catch{/* snapshot write never blocks live news */}
+  }
+  return Response.json(feed,{headers})
+ }catch{
+  const cached=await fallbackSnapshotResponse(snapshotStore,scopeKey,limit,page)
+  if(cached)return cached
+  return unavailable()
+ }
 }
 export async function publicStory(id:string,fetcher:typeof fetch=fetch){
  if(!idOK(id))return unavailable('invalid',404)
@@ -221,11 +482,16 @@ export async function publicStory(id:string,fetcher:typeof fetch=fetch){
   const data=await read('development/'+id,fetcher),d=data.development
   if(!d||String(d.id)!==id||d.status!=='published')return unavailable('missing',404)
   const articles=Array.isArray(data.articles)?data.articles.slice(0,24):[]
-  const sources:NewsStory['sources']=articles.flatMap((a:Record<string,unknown>)=>{const url=https(a.canonical_url);return url?[{title:text(a.title),url,publisher:text(a.publisher,120),summary:text(a.packet_summary||a.summary,1000)}]:[]})
+  const sources:NewsStory['sources']=articles.flatMap((a:Record<string,unknown>)=>{
+   const url=https(a.canonical_url)
+   if(!url)return []
+   const publisher=canonicalPublisher(a.publisher)||canonicalPublisher(url)||text(a.publisher,120)
+   return [{title:text(a.title),url,publisher,summary:text(a.packet_summary||a.summary,1000)}]
+  })
   const image=articles.find((a:Record<string,unknown>)=>imageURL(a.image_url))
   const points=data.synthesis?.key_points?.id||data.synthesis?.key_points?.en
-  const outlets=[...new Set(sources.map(s=>s.publisher).filter(Boolean))].slice(0,6)
-  const story:NewsStory={id,title:text(d.title_id||d.title_en),summary:text(d.summary_id||d.summary_en,12000),url:'https://westpapua.watch/story/?id='+id,publishedAt:date(articles[0]?.published_at)||date(d.updated_at),sourceCount:new Set(sources.map(s=>s.publisher)).size,image:image?await imageRef(id,imageURL(image.image_url)!):null,imageCredit:image?text(image.image_credit,150):'',places:places(data.places),...(outlets.length?{outlets}:{}),keyPoints:Array.isArray(points)?points.slice(0,8).map(p=>text(p,800)).filter(Boolean):[],sources}
+  const outlets=dedupeOutlets(sources.map(s=>s.publisher))
+  const story:NewsStory={id,title:text(d.title_id||d.title_en),summary:text(d.summary_id||d.summary_en,12000),url:'https://westpapua.watch/story/?id='+id,publishedAt:date(articles[0]?.published_at)||date(d.updated_at),sourceCount:outlets.length||new Set(sources.map(s=>s.publisher).filter(Boolean)).size,image:image?await imageRef(id,imageURL(image.image_url)!):null,imageCredit:image?text(image.image_credit,150):'',places:places(data.places),...(outlets.length?{outlets}:{}),keyPoints:Array.isArray(points)?points.slice(0,8).map(p=>text(p,800)).filter(Boolean):[],sources}
   return Response.json(story,{headers})
  }catch{return unavailable()}
 }
@@ -242,7 +508,11 @@ export async function publicNewsImage(id:string,fetcher:typeof fetch=fetch,image
   const type=response.headers.get('content-type')?.split(';')[0].trim()
   if(!response.ok||!['image/jpeg','image/png','image/webp'].includes(type??''))return unavailable('image',404)
   const bytes=await bounded(response,2097152)
-  const valid=type==='image/jpeg'?bytes[0]===255&&bytes[1]===216&&bytes[2]===255:type==='image/png'?bytes.slice(0,8).join(',')==='137,80,78,71,13,10,26,10':new TextDecoder().decode(bytes.slice(0,4))==='RIFF'&&new TextDecoder().decode(bytes.slice(8,12))==='WEBP'
+  const valid=type==='image/jpeg'
+   ?bytes.byteLength>=3&&bytes[0]===255&&bytes[1]===216&&bytes[2]===255
+   :type==='image/png'
+    ?bytes.byteLength>=8&&bytes.slice(0,8).join(',')==='137,80,78,71,13,10,26,10'
+    :bytes.byteLength>=12&&new TextDecoder().decode(bytes.slice(0,4))==='RIFF'&&new TextDecoder().decode(bytes.slice(8,12))==='WEBP'
   if(!valid)return unavailable('image',404)
   return new Response(bytes,{headers:{...headers,'content-type':type!,'cache-control':'public, max-age=3600, s-maxage=86400','content-security-policy':"default-src 'none'",'referrer-policy':'no-referrer'}})
  }catch{return unavailable('image',404)}

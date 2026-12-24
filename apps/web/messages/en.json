@@ -662,7 +662,8 @@
       }
     }
   ],
-  "news_unavailable": "News could not load. Try again in a moment.",
+  "news_unavailable": "News could not be loaded right now. Try reloading in a moment.",
+  "news_updated_at": "Updated {when}",
   "loading_content": "Loading content",
   "report_sent_operators": "Report sent to the operators.",
   "report_hint": "Only the etnos operators can see reports. Your name is not shown to the person or community that you report.",
@@ -3454,7 +3455,7 @@
   "ni_politics": "Politics",
   "ni_regional": "Papua news",
   "ni_bad_filter": "That news filter is not valid.",
-  "ni_load_failed": "News could not be loaded.",
+  "ni_load_failed": "News could not be loaded right now. Try reloading in a moment.",
   "ni_topics": "News topics",
   "ni_loading": "Loading stories…",
   "ni_count": "{count} stories",

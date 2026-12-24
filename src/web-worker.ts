@@ -1,6 +1,6 @@
 import backend,{StrataNode,ResidentAuthority,ModelGateway} from './worker.ts'
 import {json} from './core/api.ts'
-import {publicNews,publicStory,publicNewsImage,newsQuery} from './news/news.ts'
+import {publicNews,publicStory,publicNewsImage,newsQuery,type NewsFeed} from './news/news.ts'
 import {publicQuakes} from './knowledge/ambient.ts'
 import {publicLiterature,literatureQuery} from './knowledge/literature.ts'
 import {catalogue} from './knowledge/catalogue.ts'
@@ -144,7 +144,12 @@ export default {
         try { const response=await env.WATCH_NEWS.fetch(new Request('https://watch.internal'+target.pathname.replace(/^\/api/,'')+target.search,{headers:{accept:'application/json'},signal:options?.signal}));if(response.ok)return response } catch { /* fixed public read fallback */ }
         return fetch(input,options)
       }
-      const response=newsRoute[2]?await publicNewsImage(newsRoute[1],upstream,fetch,url.searchParams.get('asset')):newsRoute[1]?await publicStory(newsRoute[1],upstream):await publicNews(upstream,url.searchParams)
+      const stub=env.STRATA.getByName(config.ETNOS_NODE)
+      const snapshotStore={
+        read:(scopeKey:string)=>stub.readNewsSnapshot(scopeKey).catch(()=>null),
+        write:(scopeKey:string,payload:NewsFeed,fetchedAt:string)=>stub.writeNewsSnapshot(scopeKey,payload,fetchedAt).catch(()=>{}),
+      }
+      const response=newsRoute[2]?await publicNewsImage(newsRoute[1],upstream,fetch,url.searchParams.get('asset')):newsRoute[1]?await publicStory(newsRoute[1],upstream):await publicNews(upstream,url.searchParams,snapshotStore)
       if(response.ok)await edgeCache().put(key,response.clone())
       return response
     }

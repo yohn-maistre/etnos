@@ -2,19 +2,21 @@
   import '../../styles/screens/news.css'
   import { m } from '../../paraglide/messages.js'
   import { SvelteURLSearchParams } from 'svelte/reactivity'
-  import { ArrowUpRight, Share2, MessageCircle, MapPin, BookOpen } from '@lucide/svelte'
+  import { ArrowUpRight, Share2, MessageCircle, MapPin, RefreshCw } from '@lucide/svelte'
   import { Button } from '$lib/components/ui/button/index.js'
   import ContentSkeleton from '../../components/ContentSkeleton.svelte'
   import PostCard from '../posts/PostCard.svelte'
   import LocatorMap from '../maps/LocatorMap.svelte'
+  import NewsOutletTile from './NewsOutletTile.svelte'
   import {
+    ApiError,
     request,
     type Post,
     type Auth,
     type Community,
     type Membership,
   } from '../../lib/api'
-  import { newsDate, type NewsStory } from './news.svelte'
+  import { newsDate, primaryNewsOutlet, type NewsStory } from './news.svelte'
   let {
     id,
     auth,
@@ -34,6 +36,7 @@
     posts = $state<Post[]>([]),
     pending = $state(true),
     error = $state(''),
+    retry = $state(0),
     cursor = $state<string | null>(null),
     moreBusy = $state(false),
     failedImage = $state('')
@@ -60,6 +63,7 @@
     const key = id,
       actor = auth.actor?.id,
       controller = new AbortController()
+    void retry
     story = null
     posts = []
     error = ''
@@ -100,7 +104,7 @@
         }
       } catch (e) {
         if (!controller.signal.aborted)
-          error = e instanceof Error ? e.message : m.ni_load_failed()
+          error = e instanceof ApiError && e.status === 404 ? m.np_unavailable() : m.ni_load_failed()
       } finally {
         if (!controller.signal.aborted) pending = false
       }
@@ -129,10 +133,16 @@
 
 {#if pending && !story}<ContentSkeleton />{:else if error}<div
     class="etnos-nodata"
+    role="alert"
   >
     <h2>{m.np_unavailable()}</h2>
     <p>{error}</p>
-    <Button href="/explore" variant="outline">{m.shell_nav_explore()}</Button>
+    <div class="news-error-actions">
+      <Button variant="outline" onclick={() => retry++}>
+        <RefreshCw size={16} />{m.common_retry()}
+      </Button>
+      <Button href="/news" variant="ghost">{m.news_title()}</Button>
+    </div>
   </div>{/if}
 {#if story}<article class="news-reader">
     <div class="news-reader-meta">
@@ -144,12 +154,12 @@
         <img
           src={story.image}
           alt=""
-          onerror={(e) => {
+          onerror={() => {
             failedImage = story!.image ?? ''
           }}
         />
         <figcaption>{story.imageCredit}</figcaption>
-      </figure>{:else}<div class="news-reader-photo-fallback"><BookOpen size={24}/><span>{m.np_no_photo()}</span></div>{/if}
+      </figure>{:else}<div class="news-reader-photo-fallback"><NewsOutletTile outlet={primaryNewsOutlet(story)} /></div>{/if}
     <div class="news-reader-summary">
       <span class="news-summary-label">{m.np_auto_summary()}</span>
       <p>{story.summary}</p>

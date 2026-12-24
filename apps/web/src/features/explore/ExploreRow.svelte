@@ -15,8 +15,7 @@
       {#if text}<span class="text">{text}</span>{/if}
       {#if meta}<span class="meta">{meta}</span>{/if}
     </span>
-    {#if image}<span class="art" aria-hidden="true">{#if !failed}<img src={image} alt="" loading="lazy" decoding="async" onerror={() => (failed = true)} />{/if}</span>
-    {:else if art}<span class="art" aria-hidden="true">{@render art()}</span>{/if}
+    {#if image || art}<span class="art" aria-hidden="true">{#if image && !failed}<img src={image} alt="" loading="lazy" decoding="async" onerror={() => (failed = true)} />{:else if art}{@render art()}{/if}</span>{/if}
   </a>
 </li>
 

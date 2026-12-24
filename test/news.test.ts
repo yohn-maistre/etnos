@@ -1,6 +1,18 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {publicNews,publicStory,publicNewsImage,newsQuery,isRegionRelevant,clusterNewsItems} from '../src/news/news.ts'
+import {
+ publicNews,
+ publicStory,
+ publicNewsImage,
+ newsQuery,
+ isRegionRelevant,
+ isRegionPlaceOption,
+ scorePapuaRelevance,
+ canonicalPublisher,
+ clusterNewsItems,
+ sqliteNewsSnapshotStore,
+} from '../src/news/news.ts'
+import {Etnos} from '../src/core/store.ts'
 test('news projects only bounded published fields with same-origin image references',async()=>{
  let calls=0
  const fetcher:typeof fetch=async(url,options)=>{calls++;assert.equal(url,'https://westpapua.watch/api/current?limit=12');assert.equal(options?.redirect,'manual');assert.deepEqual(options?.headers,{accept:'application/json'});assert.ok(options?.signal);return Response.json({items:[{id:42,title:{id:'Kabar publik'},source_count:2,latest_report_at:'2026-11-01T10:00:00Z',image:{url:'https://tracking.example'},private_debug:'Never project'},{id:'../admin',title:{id:'Invalid'}},{id:42,title:{id:'Duplicate'}},{id:43,title:{en:'Public second'},image:{url:'https://img.antaranews.com/image.jpg',rights_status:'attributed_external',credit:'ANTARA'}}]})}
@@ -24,7 +36,11 @@ test('news image port cannot proxy arbitrary hosts, redirects, HTML, oversized o
  const result=await publicNewsImage('42',async()=>Response.json(detail()),imageFetch);assert.equal(result.status,200);assert.equal(calls,1);assert.equal(result.headers.get('content-type'),'image/jpeg')
  for(const url of ['http://127.0.0.1/admin','https://localhost/private','https://img.antaranews.com.evil.example/x','https://user:pass@img.antaranews.com/x','https://img.antaranews.com:444/x']) assert.equal((await publicNewsImage('42',async()=>Response.json(detail(url)),imageFetch)).status,404)
  assert.equal(calls,1)
- for(const r of [new Response('<svg/>',{headers:{'content-type':'image/svg+xml'}}),new Response('<html>wrong</html>',{headers:{'content-type':'image/jpeg'}}),new Response(new Uint8Array(2097153),{headers:{'content-type':'image/jpeg'}})])assert.equal((await publicNewsImage('42',async()=>Response.json(detail()),async()=>r)).status,404)
+ for(const r of [new Response('<svg/>',{headers:{'content-type':'image/svg+xml'}}),new Response('<html>wrong</html>',{headers:{'content-type':'image/jpeg'}}),new Response(new Uint8Array([255,216]),{headers:{'content-type':'image/jpeg'}}),new Response(new Uint8Array(2097153),{headers:{'content-type':'image/jpeg'}})]){
+  const failed=await publicNewsImage('42',async()=>Response.json(detail()),async()=>r)
+  assert.equal(failed.status,404)
+  assert.equal(failed.headers.get('cache-control'),'no-store')
+ }
 })
 test('news listing forwards only bounded public filters and preserves real paging; photos pin their selected asset',async()=>{
  const params=new URLSearchParams('desk=land&place=mee&page=2&limit=6&privateQuery=never-forward')
@@ -50,19 +66,135 @@ test('news retries one upstream failure and never retries a definite miss',async
  const failed=await publicNews(down);assert.equal(failed.status,503);assert.equal(calls,2)
 })
 
-test('news filters out off-region articles (Flores/Lembata/NTT) while keeping Papua and cross-tagged stories',async()=>{
- assert.equal(isRegionRelevant({title:'Banjir bandang melanda Kabupaten Lembata, Flores Timur, NTT',summary:'Warga mengungsi di lereng Ile Lewotolok.',places:[{name:'Lembata',slug:'lembata',latitude:-8.38,longitude:123.51}]}),false)
- assert.equal(isRegionRelevant({title:'Erupsi gunung membuat warga mengungsi',summary:'Tim penyelamat turun ke lokasi.',places:[{name:'Flores Timur',slug:'flores-timur',latitude:-8.35,longitude:122.97}]}),false)
- assert.equal(isRegionRelevant({title:'Pemprov Papua Tengah siapkan perbaikan jalan Nabire menuju Dogiyai',summary:'Akses darat diperbaiki bulan ini.',places:[{name:'Nabire',slug:'nabire',latitude:-3.36,longitude:135.49}]}),true)
- assert.equal(isRegionRelevant({title:'Mahasiswa Papua di Jayapura galang solidaritas untuk penyintas Flores',summary:'Aksi solidaritas berlangsung di Waena.',places:[{name:'Jayapura',slug:'jayapura',latitude:-2.53,longitude:140.71}]}),true)
+test('K4 SQLite snapshot fallback serves last-good Kabar on 503, engine:false, network error or empty upstream',async()=>{
+ const store=new Etnos(':memory:','https://kabar.example')
+ try{
+  const snap=sqliteNewsSnapshotStore(store)
+  const liveFetcher:typeof fetch=async()=>Response.json({
+   items:[
+    {id:201,title:{id:'Pemprov Papua Tengah perbaiki jalan Nabire menuju Dogiyai'},latest_report_at:'2026-12-23T01:00:00Z',source_count:2,outlets:['ANTARA Papua','Jubi'],places:[{name:'Nabire',slug:'nabire',latitude:-3.36,longitude:135.49}]},
+    {id:202,title:{id:'Festival Danau Sentani dibuka di Jayapura'},latest_report_at:'2026-12-23T02:00:00Z',source_count:1,outlets:['Suara Papua'],places:[{name:'Jayapura',slug:'jayapura',latitude:-2.53,longitude:140.71}]},
+   ],
+   selection:{total:2},
+  })
+  const liveRes=await publicNews(liveFetcher,new URLSearchParams('limit=12'),snap)
+  assert.equal(liveRes.status,200)
+  const liveFeed=await liveRes.json()
+  assert.equal(liveFeed.items.length,2)
+  assert.equal(liveFeed.stale,undefined)
+  assert.ok(Number.isFinite(Date.parse(liveFeed.fetchedAt)))
+
+  // Upstream failures and empty responses serve last-good snapshot with stale:true and fetchedAt.
+  const failingFetchers:Array<typeof fetch>=[
+   async()=>new Response('down',{status:503}),
+   async()=>Response.json({engine:false,items:[]}),
+   async()=>{throw Error('timeout')},
+   async()=>Response.json({items:[]}),
+  ]
+  for(const fetcher of failingFetchers){
+   const res=await publicNews(fetcher,new URLSearchParams('limit=6'),snap)
+   assert.equal(res.status,200)
+   assert.equal(res.headers.get('x-etnos-news-state'),'stale')
+   const body=await res.json()
+   assert.equal(body.available,true)
+   assert.equal(body.stale,true)
+   assert.ok(Number.isFinite(Date.parse(body.fetchedAt)))
+   assert.equal(body.items.length,2)
+   assert.equal(body.pagination.pageSize,6)
+  }
+
+  // An uncached scope (desk=land) still returns 503 when upstream is down.
+  const miss=await publicNews(async()=>new Response('down',{status:503}),new URLSearchParams('desk=land'),snap)
+  assert.equal(miss.status,503)
+ }finally{store.close()}
+})
+
+test('K6 canonical publisher alias map collapses ANTARA variants and major Papua outlets without duplicate pills',async()=>{
+ for(const variant of ['ANTARA','ANTARA News','Antara Papua','ANTARA Papua Tengah','ANTARA FOTO/Indrayadi','antaranews.com','papua.antaranews.com','https://papua.antaranews.com/berita/1']){
+  assert.equal(canonicalPublisher(variant),'ANTARA',`expected ANTARA for ${variant}`)
+ }
+ assert.equal(canonicalPublisher('Tabloid Jubi'),'Jubi')
+ assert.equal(canonicalPublisher('https://jubi.id/berita/1'),'Jubi')
+ assert.equal(canonicalPublisher('suarapapua.com'),'Suara Papua')
+ assert.equal(canonicalPublisher('ceposonline.com'),'Cenderawasih Pos')
+ assert.equal(canonicalPublisher('Papua 60 Detik'),'Papua60detik')
+ assert.equal(canonicalPublisher('kabarmapegaa.com'),'Kabar Mapegaa')
+ assert.equal(canonicalPublisher('odiyaiwuu.com'),'Odiyaiwuu')
+ assert.equal(canonicalPublisher('wagadei.id'),'Wagadei')
+ assert.equal(canonicalPublisher('Kompas.com'),'Kompas')
+ assert.equal(canonicalPublisher('tempo.co'),'Tempo')
+ assert.equal(canonicalPublisher('CNNIndonesia.com'),'CNN Indonesia')
+ assert.equal(canonicalPublisher('RRI Jayapura'),'RRI')
+
+ const clustered=clusterNewsItems([
+  {id:'1',title:'Pemkab Nabire buka perbaikan jalur trans Papua Tengah',url:'https://x.test/1',publishedAt:'2026-12-23T01:00:00Z',sourceCount:1,summary:'A',image:null,imageCredit:'',places:[],outlets:['ANTARA News','papua.antaranews.com','Jubi']},
+  {id:'2',title:'Pemkab Nabire mulai perbaikan jalur trans Papua Tengah minggu ini',url:'https://x.test/2',publishedAt:'2026-12-23T02:00:00Z',sourceCount:1,summary:'B',image:null,imageCredit:'',places:[],outlets:['Antara Papua Tengah','ANTARA','jubi.id']},
+ ])
+ assert.equal(clustered.length,1)
+ assert.deepEqual(clustered[0].outlets,['ANTARA','Jubi'])
+
+ const storyRes=await publicStory('42',async()=>Response.json({
+  development:{id:42,status:'published',title_id:'Judul',summary_id:'Ringkasan'},
+  places:[],
+  articles:[
+   {title:'A',publisher:'ANTARA Papua',canonical_url:'https://papua.antaranews.com/a',summary:'s1'},
+   {title:'B',publisher:'ANTARA News',canonical_url:'https://www.antaranews.com/b',summary:'s2'},
+   {title:'C',publisher:'Tabloid Jubi',canonical_url:'https://jubi.id/c',summary:'s3'},
+  ],
+ }))
+ const story=await storyRes.json()
+ assert.deepEqual(story.outlets,['ANTARA','Jubi'])
+ assert.equal(story.sourceCount,2)
+})
+
+test('S8 scored Papua geo-filter rejects Malut/Sulut/NTT/Ambon and tangential national leads while passing Tanah Papua stories',async()=>{
+ // Off-region false positives must be rejected even if Papua is mentioned tangentially.
+ const rejected=[
+  {title:'Banjir bandang melanda Kabupaten Lembata, Flores Timur, NTT',summary:'Penduduk mengungsi di lereng Ile Lewotolok.',places:[{name:'Lembata',slug:'lembata',latitude:-8.38,longitude:123.51}]},
+  {title:'Erupsi gunung membuat penduduk mengungsi',summary:'Tim penyelamat turun ke lokasi.',places:[{name:'Flores Timur',slug:'flores-timur',latitude:-8.35,longitude:122.97}]},
+  {title:'Pemprov Malut siapkan rute tol laut Ternate dan Tidore hingga Papua',summary:'Ternate - Pemerintah Maluku Utara menargetkan pelayaran kawasan timur.',places:[]},
+  {title:'Gubernur Maluku Utara lantik pejabat baru di Sofifi',summary:'Pejabat tersebut sebelumnya pernah bertugas di Papua.',places:[{name:'Ternate',slug:'ternate',latitude:0.79,longitude:127.38}]},
+  {title:'Sulut genjot ekspor perikanan dari Manado',summary:'Manado - Pemprov Sulawesi Utara memperluas pengiriman ke Maluku dan Papua.',places:[{name:'Manado',slug:'manado',latitude:1.47,longitude:124.84}]},
+  {title:'Harga pangan di Kupang NTT melonjak jelang akhir tahun',summary:'Kupang - Dinas perdagangan NTT memantau pasokan.',places:[{name:'Kupang',slug:'kupang',latitude:-10.17,longitude:123.60}]},
+  {title:'Gempa bermagnitudo 5,1 mengguncang Ambon',summary:'Ambon - BMKG menyatakan gempa di Maluku tidak berpotensi tsunami.',places:[{name:'Ambon',slug:'ambon',latitude:-3.70,longitude:128.18}]},
+  {title:'Kemenhub evaluasi operasional pelabuhan nasional',summary:'Jakarta - Menteri Perhubungan mengevaluasi pelabuhan nasional, termasuk satu catatan singkat soal Papua.',places:[]},
+ ]
+ for(const item of rejected){
+  assert.equal(isRegionRelevant(item),false,`should reject: ${item.title} (score=${scorePapuaRelevance(item)})`)
+ }
+
+ // Genuine Tanah Papua stories across provinces and regencies must pass cleanly.
+ const accepted=[
+  {title:'Pemprov Papua Tengah siapkan perbaikan jalan Nabire menuju Dogiyai',summary:'Akses darat diperbaiki bulan ini.',places:[{name:'Nabire',slug:'nabire',latitude:-3.36,longitude:135.49}]},
+  {title:'Mahasiswa Papua di Jayapura galang solidaritas untuk penyintas Flores',summary:'Aksi solidaritas berlangsung di Waena.',places:[{name:'Jayapura',slug:'jayapura',latitude:-2.53,longitude:140.71}]},
+  {title:'Bupati Deiyai resmikan puskesmas baru di Waghete',summary:'Layanan kesehatan diperluas menuju Paniai dan Intan Jaya.',places:[]},
+  {title:'Pelabuhan Timika dan Mimika tambah jadwal kapal menuju Asmat dan Mappi',summary:'Distribusi logistik menuju Agats lancar.',places:[]},
+  {title:'DPR di Jakarta bahas dana Otsus Papua Pegunungan untuk Wamena dan Yahukimo',summary:'Jakarta - Rapat membahas pembangunan Nduga, Lanny Jaya, Tolikara, Puncak dan Yalimo.',places:[]},
+  {title:'Nelayan Raja Ampat, Sorong, Maybrat dan Tambrauw gelar festival bahari',summary:'Kegiatan berlangsung di Papua Barat Daya.',places:[]},
+  {title:'Pemkab Fakfak, Kaimana, Teluk Bintuni dan Teluk Wondama bahas jalur laut Manokwari',summary:'Koordinasi wilayah Papua Barat.',places:[]},
+  {title:'Boven Digoel dan Merauke perluas akses pangan Papua Selatan',summary:'Distribusi dari Tanah Merah berjalan.',places:[]},
+  {title:'Biak, Yapen, Waropen, Keerom dan Sarmi perkuat jaringan kesehatan',summary:'Pemprov Papua memantau layanan distrik.',places:[]},
+  {title:'Pegunungan Bintang terima pasokan obat untuk Oksibil',summary:'Penerbangan perintis mendarat pagi tadi.',places:[]},
+ ]
+ for(const item of accepted){
+  assert.equal(isRegionRelevant(item),true,`should accept: ${item.title} (score=${scorePapuaRelevance(item)})`)
+ }
+
+ assert.equal(isRegionPlaceOption({slug:'nabire',name:'Nabire'}),true)
+ assert.equal(isRegionPlaceOption({slug:'maluku-utara',name:'Maluku Utara'}),false)
+ assert.equal(isRegionPlaceOption({slug:'ternate',name:'Ternate'}),false)
+ assert.equal(isRegionPlaceOption({slug:'manado',name:'Manado'}),false)
+ assert.equal(isRegionPlaceOption({slug:'kupang',name:'Kupang'}),false)
+ assert.equal(isRegionPlaceOption({slug:'ambon',name:'Ambon'}),false)
 
  const fetcher:typeof fetch=async()=>Response.json({
   items:[
    {id:101,title:{id:'Banjir melanda Lembata dan Flores Timur di NTT'},latest_report_at:'2026-12-10T01:00:00Z',places:[{name:'Lembata',slug:'lembata',latitude:-8.38,longitude:123.51}]},
+   {id:104,title:{id:'Pemprov Malut bahas pelabuhan Ternate ke Papua'},latest_report_at:'2026-12-10T01:30:00Z',places:[]},
    {id:102,title:{id:'Pemkab Nabire buka perbaikan jalur trans Papua Tengah'},latest_report_at:'2026-12-10T02:00:00Z',source_count:1,outlets:['Jubi'],places:[{name:'Nabire',slug:'nabire',latitude:-3.36,longitude:135.49}]},
-   {id:103,title:{id:'Pemkab Nabire mulai perbaikan jalur trans Papua Tengah minggu ini'},latest_report_at:'2026-12-10T03:00:00Z',source_count:1,outlets:['ANTARA'],image:{url:'https://img.antaranews.com/nabire.jpg',rights_status:'attributed_external',credit:'ANTARA'},places:[{name:'Nabire',slug:'nabire',latitude:-3.36,longitude:135.49}]},
+   {id:103,title:{id:'Pemkab Nabire mulai perbaikan jalur trans Papua Tengah minggu ini'},latest_report_at:'2026-12-10T03:00:00Z',source_count:1,outlets:['ANTARA Papua'],image:{url:'https://img.antaranews.com/nabire.jpg',rights_status:'attributed_external',credit:'ANTARA News'},places:[{name:'Nabire',slug:'nabire',latitude:-3.36,longitude:135.49}]},
   ],
-  place_options:[{slug:'nabire',name:'Nabire'},{slug:'lembata',name:'Lembata'},{slug:'flores-timur',name:'Flores Timur'}],
+  place_options:[{slug:'nabire',name:'Nabire'},{slug:'lembata',name:'Lembata'},{slug:'ternate',name:'Ternate'},{slug:'flores-timur',name:'Flores Timur'}],
  })
  const res=await publicNews(fetcher),feed=await res.json()
  assert.equal(res.status,200)

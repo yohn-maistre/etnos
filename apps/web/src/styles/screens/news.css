@@ -263,7 +263,8 @@
   border-radius: 18px;
 }
 .news-reader figure > img { display: block; width: 100%; height: auto; max-height: none; object-fit: contain; background: var(--secondary); border-radius: 14px; }
-.news-reader-photo-fallback { display: flex; gap: 10px; align-items: center; padding: 24px; margin-bottom: 24px; color: var(--muted-foreground); background: var(--muted); border-radius: 14px; font-size: 13px; }
+.news-reader-photo-fallback { height: 140px; margin-bottom: 24px; border-radius: 14px; overflow: hidden; }
+.news-error-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .news-discussion .thread-toolbar { flex-wrap: wrap; gap: 12px; padding-block: 18px; }
 .news-discussion .thread-toolbar [data-slot='button'] { min-height: 44px; font-size: 13px; }
 .news-discussion-empty { padding-top: 16px; }

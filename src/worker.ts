@@ -26,6 +26,7 @@ import {DomainEvents,type DomainEventVisibility} from './core/domain-events.ts'
 import {ModelBudget,budgetLimitsFromEnv} from './aksara/budget.ts'
 import {PostTranslations,type PreparedTranslation} from './posts/post-translation.ts'
 import {Saluran,type PlantNetSpecies} from './knowledge/saluran.ts'
+import {sqliteNewsSnapshotStore,type NewsFeed,type NewsSnapshotRecord} from './news/news.ts'
 
 /** Settings by their ETNOS_ names (env.ts), plus the optional ones the generated Env type does not list. */
 type Settings=EtnosEnv<Cloudflare.Env>&{ETNOS_VAPID_PUBLIC_KEY?:string;ETNOS_VAPID_PRIVATE_KEY?:string;ETNOS_VAPID_SUBJECT?:string;ETNOS_ACCOUNT_HOST?:string;ETNOS_RESIDENT_DAILY_CALLS?:string;ETNOS_DAILY_TOKEN_CAP?:string;ETNOS_USER_TOKEN_CAP?:string;ETNOS_DAILY_USD_CAP_CENTS?:string;ETNOS_MODEL_KEY?:string;ETNOS_GIF_KEY?:string;ETNOS_RESTORE_TOKEN?:string;ETNOS_MOVE_TOKEN_SHA256?:string;ETNOS_CF_ZONE_ID?:string;ETNOS_CF_CUSTOM_HOSTNAMES_TOKEN?:string;ETNOS_SITUS_CNAME_TARGET?:string;NODE_BACKUPS?:R2Bucket}
@@ -482,6 +483,15 @@ export class StrataNode extends DurableObject<Cloudflare.Env> {
     const day=new Date().toISOString().slice(0,10)
     if(this.usageAlerted===day||this.meter.peak()<80)return
     this.usageAlerted=day;this.broke('free-plan')
+  }
+  /** Binding-only last-good Kabar snapshot cache in SQLite (K4). */
+  async readNewsSnapshot(scopeKey:string):Promise<NewsSnapshotRecord|null>{
+    if(!this.nodeCore)return null
+    return sqliteNewsSnapshotStore(this.nodeCore).read(scopeKey)
+  }
+  async writeNewsSnapshot(scopeKey:string,payload:NewsFeed,fetchedAt:string):Promise<void>{
+    if(!this.nodeCore)return
+    sqliteNewsSnapshotStore(this.nodeCore).write(scopeKey,payload,fetchedAt)
   }
   async residentAuthority(work:ResidentWork,operation:string,input:Record<string,unknown>={}){
     if(!this.resident)throw new Fault(503,'Resident authority is unavailable')

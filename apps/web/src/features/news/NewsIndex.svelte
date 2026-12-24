@@ -13,7 +13,13 @@
   import { SvelteURLSearchParams } from 'svelte/reactivity'
   import ContentSkeleton from '../../components/ContentSkeleton.svelte'
   import { Button } from '$lib/components/ui/button/index.js'
-  import { newsDate, type NewsFeed } from './news.svelte'
+  import {
+    newsDate,
+    newsFreshness,
+    primaryNewsOutlet,
+    type NewsFeed,
+  } from './news.svelte'
+  import NewsOutletTile from './NewsOutletTile.svelte'
   import { beginRequest } from '../../lib/network.svelte'
   let {
     search,
@@ -28,6 +34,9 @@
   const desk = $derived(params.get('desk') ?? 'focus'),
     place = $derived(params.get('place') ?? ''),
     page = $derived(Number(params.get('page') ?? 1))
+  const staleNote = $derived(
+    feed?.stale && feed.fetchedAt ? newsFreshness(feed.fetchedAt) : '',
+  )
   const desks = [
     { value: 'focus', label: m.ni_focus() },
     { value: 'all', label: m.ni_latest() },
@@ -51,21 +60,21 @@
       done = beginRequest()
     pending = true
     error = ''
+    let badFilter = false
     fetch('/v1/news?' + query, { credentials: 'omit', signal: abort.signal })
       .then(async (r) => {
-        if (!r.ok)
-          throw Error(
-            r.status === 400
-              ? m.ni_bad_filter()
-              : m.ni_load_failed(),
-          )
+        if (!r.ok) {
+          badFilter = r.status === 400
+          throw Error(badFilter ? m.ni_bad_filter() : m.ni_load_failed())
+        }
         return (await r.json()) as NewsFeed
       })
       .then((data) => {
         if (!abort.signal.aborted) feed = data
       })
-      .catch((e) => {
-        if (!abort.signal.aborted) error = e.message
+      .catch(() => {
+        if (!abort.signal.aborted)
+          error = badFilter ? m.ni_bad_filter() : m.ni_load_failed()
       })
       .finally(() => {
         done()
@@ -98,6 +107,7 @@
         : feed?.selection?.total != null
           ? m.ni_count({ count: feed.selection.total.toLocaleString(intlLocale()) })
           : m.ni_recent()}
+      {#if !pending && staleNote}<span class="news-stale-sep"> · {staleNote}</span>{/if}
     </span>
     <Choice
       aria-label={m.ni_pick_place()}
@@ -123,26 +133,28 @@
   {:else if feed}
     <div class="news-desk-stories">
       {#each feed.items as item, i}{@const photo =
-          !!item.image && !failedPhotos.includes(item.id)}
+          !!item.image && !failedPhotos.includes(item.id)}{@const outlet =
+          primaryNewsOutlet(item)}
         <a
-          class="news-desk-story"
+          class="news-desk-story has-photo"
           class:news-desk-lead={i === 0 && page === 1}
-          class:has-photo={photo}
           href={'/news/' + item.id}
         >
-          {#if photo}<div class="news-desk-photo">
-              <img
+          <div class="news-desk-photo">
+            {#if photo}<img
                 src={item.image}
                 alt=""
                 loading={i === 0 ? 'eager' : 'lazy'}
                 onerror={() => {
-                  failedPhotos = [...failedPhotos, item.id]
+                  if (!failedPhotos.includes(item.id))
+                    failedPhotos = [...failedPhotos, item.id]
                 }}
               />
               {#if item.imageCredit && i === 0 && page === 1}<small>
                   {item.imageCredit}
                 </small>{/if}
-            </div>{/if}
+            {:else}<NewsOutletTile {outlet} />{/if}
+          </div>
           <div class="news-desk-copy">
             <span class="news-desk-meta">
               {newsDate(item.publishedAt)}{item.sourceCount
@@ -152,8 +164,8 @@
             <h2>{item.title}</h2>
             {#if item.outlets?.length}
               <div class="news-outlets">
-                {#each item.outlets.slice(0, 3) as outlet (outlet)}
-                  <span class="news-outlet-pill">{outlet}</span>
+                {#each item.outlets.slice(0, 3) as outletName (outletName)}
+                  <span class="news-outlet-pill">{outletName}</span>
                 {/each}
                 {#if item.outlets.length > 3}
                   <span class="news-outlet-pill">+{item.outlets.length - 3}</span>
