@@ -204,6 +204,68 @@ test('S8 scored Papua geo-filter rejects Malut/Sulut/NTT/Ambon and tangential na
  assert.equal(feed.items[0].sourceCount,2)
  assert.deepEqual(feed.items[0].outlets,['Jubi','ANTARA'])
  assert.deepEqual(feed.placeOptions,[{slug:'nabire',name:'Nabire'}])
- const single=clusterNewsItems([{id:'1',title:'Festival Danau Sentani dibuka',url:'https://x.test/1',publishedAt:'2026-12-10T01:00:00Z',sourceCount:1,summary:'A',image:null,imageCredit:'',places:[],outlets:['Jubi']},{id:'2',title:'Harga sagu di pasar Merauke stabil',url:'https://x.test/2',publishedAt:'2026-12-10T02:00:00Z',sourceCount:1,summary:'B',image:null,imageCredit:'',places:[],outlets:['Suara Papua']}])
- assert.equal(single.length,2,'distinct stories stay separate')
+  const single=clusterNewsItems([{id:'1',title:'Festival Danau Sentani dibuka',url:'https://x.test/1',publishedAt:'2026-12-10T01:00:00Z',sourceCount:1,summary:'A',image:null,imageCredit:'',places:[],outlets:['Jubi']},{id:'2',title:'Harga sagu di pasar Merauke stabil',url:'https://x.test/2',publishedAt:'2026-12-10T02:00:00Z',sourceCount:1,summary:'B',image:null,imageCredit:'',places:[],outlets:['Suara Papua']}])
+  assert.equal(single.length,2,'distinct stories stay separate')
+})
+
+test('standalone direct-first Kabar normalizes ANTARA handles, extracts Papua places, caps state media, filters by place, and resolves stories without upstream',async()=>{
+ for(const variant of ['@antaranews','ANTARA News Papua','ANTARA News Agency','ANTARA Foto','ANTARA TV','LKBN ANTARA','antaranews.com','antarafoto.com']){
+  assert.equal(canonicalPublisher(variant),'ANTARA',`expected ANTARA for ${variant}`)
+ }
+
+ const store=new Etnos(':memory:','https://kabar.example')
+ try{
+  const snap=sqliteNewsSnapshotStore(store)
+  let upstreamCalls=0
+  const forbidUpstream:typeof fetch=async()=>{upstreamCalls++;throw Error('upstream must not be called in standalone mode')}
+  const directItems=[
+   {id:'7001',title:'Pemkab Nabire buka jalur pasar baru di Papua Tengah',url:'https://jubi.id/nabire-pasar',publishedAt:'2026-12-24T05:00:00Z',sourceCount:1,summary:'Pasar pagi Nabire diperluas bagi mama-mama Papua.',image:null,imageCredit:'',places:[],outlets:['Jubi']},
+   {id:'7002',title:'Nelayan Raja Ampat pantau perairan Waisai bersama kampung',url:'https://suarapapua.com/raja-ampat-waisai',publishedAt:'2026-12-24T04:00:00Z',sourceCount:1,summary:'Pengawasan laut berjalan di Raja Ampat, Papua Barat Daya.',image:null,imageCredit:'',places:[],outlets:['Suara Papua']},
+   {id:'7003',title:'Sekolah dasar di Wamena tambah jam baca bahasa daerah',url:'https://wagadei.id/wamena-baca',publishedAt:'2026-12-24T03:00:00Z',sourceCount:1,summary:'Guru di Jayawijaya menyusun bahan bacaan lokal.',image:null,imageCredit:'',places:[],outlets:['Wagadei']},
+   {id:'7004',title:'Berita singkat dari Biak soal pelabuhan rakyat',url:'https://papua.antaranews.com/biak-1',publishedAt:'2026-12-24T02:30:00Z',sourceCount:1,summary:'Jadwal kapal perintis Biak Numfor.',image:null,imageCredit:'',places:[],outlets:['@antaranews']},
+   {id:'7005',title:'Laporan kedua dari Merauke soal panen padi',url:'https://papua.antaranews.com/merauke-2',publishedAt:'2026-12-24T02:00:00Z',sourceCount:1,summary:'Petani Merauke di Papua Selatan.',image:null,imageCredit:'',places:[],outlets:['ANTARA News Papua']},
+   {id:'7006',title:'Laporan ketiga dari Sorong soal dermaga penumpang',url:'https://papua.antaranews.com/sorong-3',publishedAt:'2026-12-24T01:30:00Z',sourceCount:1,summary:'Pelabuhan Kota Sorong ramai penumpang.',image:null,imageCredit:'',places:[],outlets:['ANTARA News Agency']},
+   {id:'7007',title:'Komunitas kopi Dogiyai panen perdana di Moanemani',url:'https://odiyaiwuu.com/dogiyai-kopi',publishedAt:'2026-12-24T01:00:00Z',sourceCount:1,summary:'Petani kopi di Dogiyai menyiapkan kirim ke Nabire.',image:null,imageCredit:'',places:[],outlets:['Odiyaiwuu']},
+   {id:'7008',title:'Timika tambah jadwal pelayaran rakyat ke pesisir Mimika',url:'https://papua60detik.com/timika-pelayaran',publishedAt:'2026-12-24T00:30:00Z',sourceCount:1,summary:'Angkutan laut di Kabupaten Mimika melayani kampung pesisir.',image:null,imageCredit:'',places:[],outlets:['Papua60detik']},
+  ]
+  const res=await publicNews(forbidUpstream,new URLSearchParams('limit=6'),snap,{standalone:true,directPack:async()=>directItems})
+  assert.equal(res.status,200)
+  assert.equal(upstreamCalls,0)
+  const feed=await res.json()
+  assert.equal(feed.available,true)
+  assert.equal(feed.stale,undefined)
+  assert.ok(feed.items.length>=4)
+  const stateCount=feed.items.filter((i:{stateMedia?:boolean})=>i.stateMedia===true).length
+  assert.ok(stateCount<=1,`state media must be capped at <= 1 in 6, got ${stateCount}`)
+  const nabireItem=feed.items.find((i:{id:string})=>i.id==='7001')
+  assert.ok(nabireItem.places.some((p:{slug:string})=>p.slug==='nabire'),'direct items populate Papua places')
+  assert.ok(feed.placeOptions.some((p:{slug:string})=>p.slug==='nabire'),'placeOptions populated from direct items')
+
+  // Filter by ?place=nabire locally without touching upstream.
+  const filteredRes=await publicNews(forbidUpstream,new URLSearchParams('limit=6&place=nabire'),snap,{standalone:true,directPack:async()=>directItems})
+  assert.equal(filteredRes.status,200)
+  const filteredFeed=await filteredRes.json()
+  assert.ok(filteredFeed.items.length>=1)
+  assert.ok(filteredFeed.items.every((i:{places:Array<{slug:string}>})=>i.places.some(p=>p.slug==='nabire')))
+  assert.equal(upstreamCalls,0)
+
+  // Resolve story detail standalone from snapshotStore without touching upstream.
+  const storyRes=await publicStory('7001',forbidUpstream,snap,{standalone:true})
+  assert.equal(storyRes.status,200)
+  const story=await storyRes.json()
+  assert.equal(story.id,'7001')
+  assert.equal(story.url,'https://jubi.id/nabire-pasar')
+  assert.equal(story.sources.length,1)
+  assert.equal(story.sources[0].publisher,'Jubi')
+  assert.equal(upstreamCalls,0)
+
+  // Empty directPack falls back to stale snapshot, still never calling upstream.
+  const staleRes=await publicNews(forbidUpstream,new URLSearchParams('limit=6'),snap,{standalone:true,directPack:async()=>[]})
+  assert.equal(staleRes.status,200)
+  assert.equal(staleRes.headers.get('x-etnos-news-state'),'stale')
+  const staleFeed=await staleRes.json()
+  assert.equal(staleFeed.stale,true)
+  assert.ok(staleFeed.items.length>0)
+  assert.equal(upstreamCalls,0)
+ }finally{store.close()}
 })

@@ -10,6 +10,7 @@ export type NewsSnapshotRecord={payload:NewsFeed;fetchedAt:string}
 export type NewsSnapshotStore={
  read(scopeKey:string):Promise<NewsSnapshotRecord|null>|NewsSnapshotRecord|null
  write(scopeKey:string,payload:NewsFeed,fetchedAt:string):Promise<void>|void
+ findStory?(id:string):Promise<NewsItem|null>|NewsItem|null
 }
 export type NewsImageCacheRecord={contentType:string;bytes:Uint8Array}
 export type NewsImageCacheStore={
@@ -18,9 +19,11 @@ export type NewsImageCacheStore={
 }
 export type PublicNewsOptions={
  directPack?:()=>Promise<NewsItem[]>
+ standalone?:boolean
 }
 type SqliteSnapshotTarget={
  get<T>(sql:string,...args:Binding[]):T|undefined
+ all?<T>(sql:string,...args:Binding[]):T[]
  run(sql:string,...args:Binding[]):void
 }
 // The upstream desk is an internal supplier; readers see ETNOS's own news pages and the original publishers.
@@ -112,12 +115,25 @@ export function sqliteNewsSnapshotStore(db:SqliteSnapshotTarget):NewsSnapshotSto
     fetchedMs,
    )
   },
+  findStory(id:string):NewsItem|null{
+   const rows=db.all
+    ?db.all<{payload:string}>('SELECT payload FROM news_snapshot_cache ORDER BY fetched_at DESC LIMIT 20')
+    :[db.get<{payload:string}>('SELECT payload FROM news_snapshot_cache WHERE scope_key=?','desk=focus&place=&page=1')].filter((r):r is {payload:string}=>Boolean(r))
+   for(const row of rows){
+    try{
+     const parsed=JSON.parse(row.payload) as NewsFeed
+     const hit=parsed?.items?.find(it=>it.id===id)
+     if(hit)return hit
+    }catch{/* ignore corrupt cached row */}
+   }
+   return null
+  },
  }
 }
 
 // Canonical publisher alias map collapsing regional bureau names, domains and photo credits into one pill.
 const PUBLISHER_RULES:Array<[RegExp,string]>=[
- [/^(?:lkbn\s+)?antara(?:\s+news|\s+foto|\s+papua(?:\s+(?:tengah|barat(?:\s+daya)?|selatan|pegunungan))?|\s+tv)?$|^antaranews(?:\.com)?$|(?:^|\.)antaranews\.com$|^antarafoto(?:\.com)?$|^antara\s*[/|-]/i,'ANTARA'],
+ [/^(?:lkbn\s+)?antara(?:\s+(?:news(?:\s+(?:agency|papua(?:\s+(?:tengah|barat(?:\s+daya)?|selatan|pegunungan))?))?|foto|tv|papua(?:\s+(?:tengah|barat(?:\s+daya)?|selatan|pegunungan))?))?$|^@?antaranews(?:\.com)?$|(?:^|\.)antaranews\.com$|(?:^|\.)antarafoto\.com$|^antarafoto(?:\.com)?$|^antara\s*[/|-]/i,'ANTARA'],
  [/^(?:tabloid\s+)?jubi(?:\s+papua|\s+tv)?$|(?:^|\.)jubi\.(?:id|co\.id)$|^tabloidjubi(?:\.com)?$/i,'Jubi'],
  [/^suara\s*papua$|(?:^|\.)suarapapua\.com$/i,'Suara Papua'],
  [/^(?:cenderawasih\s*pos|cepos(?:\s*online)?)$|(?:^|\.)(?:ceposonline|cenderawasihpos)(?:\.jawapos)?\.com$/i,'Cenderawasih Pos'],
@@ -318,6 +334,76 @@ export function isRegionPlaceOption(option:{slug:string;name:string}):boolean{
  return !OFF_REGION_RE.test(hay)
 }
 
+const TOWN_TO_PLACE_SLUG:Record<string,string>={
+ timika:'mimika',wamena:'jayawijaya',sentani:'kabupaten-jayapura',biak:'biak-numfor',
+ waghete:'deiyai',moanemani:'dogiyai',enarotali:'paniai',enagotadi:'paniai',
+ sugapa:'intan-jaya',serui:'kepulauan-yapen',yapen:'kepulauan-yapen',agats:'asmat',
+ oksibil:'pegunungan-bintang',oxibil:'pegunungan-bintang',dekai:'yahukimo',
+ 'tanah merah':'boven-digoel',ilaga:'puncak',mulia:'puncak-jaya',tiom:'lanny-jaya',
+ karubaga:'tolikara',kenyam:'nduga',waisai:'raja-ampat',teminabuan:'sorong-selatan',
+ bintuni:'teluk-bintuni',wasior:'teluk-wondama',rasiei:'teluk-wondama',arfak:'pegunungan-arfak',
+ anggi:'pegunungan-arfak',kepi:'mappi',arso:'keerom',abepura:'jayapura',waena:'jayapura',
+}
+type DirectPlaceRule={place:NewsPlace;re:RegExp;specific:boolean}
+const DIRECT_PLACE_RULES:DirectPlaceRule[]=(()=>{
+ const rules:DirectPlaceRule[]=[]
+ const bySlug=new Map<string,{place:NewsPlace;terms:Set<string>;specific:boolean}>()
+ for(const entry of tanahPapua.entries){
+  if(!['region','place'].includes(entry.kind))continue
+  const kabarAlias=(entry.aliases??[]).find(a=>a.startsWith('kabar:'))
+  const slug=(kabarAlias?kabarAlias.slice(6):entry.slug).toLowerCase()
+  const name=entry.title.replace(/\s*\([^)]*\)/g,'').trim()
+  const terms=new Set<string>()
+  const cleanTitle=name.toLowerCase()
+  if(cleanTitle.length>=4)terms.add(cleanTitle)
+  const bareSlug=slug.replace(/-/g,' ')
+  if(bareSlug.length>=4)terms.add(bareSlug)
+  for(const alias of entry.aliases??[]){
+   if(alias.startsWith('kabar:')){
+    const s=alias.slice(6).replace(/-/g,' ').toLowerCase()
+    if(s.length>=4)terms.add(s)
+   }else if(alias.length>=4){
+    terms.add(alias.toLowerCase())
+   }
+  }
+  const specific=entry.facet==='regency'||entry.facet==='city'||entry.kind==='place'
+  if(!bySlug.has(slug))bySlug.set(slug,{place:{name,slug,latitude:null,longitude:null},terms,specific})
+  else for(const t of terms)bySlug.get(slug)!.terms.add(t)
+ }
+ for(const [town,targetSlug] of Object.entries(TOWN_TO_PLACE_SLUG)){
+  const hit=bySlug.get(targetSlug)
+  if(hit)hit.terms.add(town)
+ }
+ for(const {place,terms,specific} of bySlug.values()){
+  if(!terms.size)continue
+  const pat=`(?<![\\p{L}\\p{N}])(?:${[...terms].sort((a,b)=>b.length-a.length).map(escapeRegex).join('|')})(?![\\p{L}\\p{N}])`
+  rules.push({place,re:new RegExp(pat,'iu'),specific})
+ }
+ return rules
+})()
+
+/** Extracts structured Tanah Papua places from headline and summary using the tanahPapua gazetteer. */
+export function extractDirectPlaces(input:{title:string;summary?:string}):NewsPlace[]{
+ const hay=`${input.title??''}\n${(input.summary??'').slice(0,400)}`
+ if(!hay.trim())return []
+ const specific:NewsPlace[]=[]
+ const broad:NewsPlace[]=[]
+ const seen=new Set<string>()
+ for(const rule of DIRECT_PLACE_RULES){
+  if(seen.has(rule.place.slug))continue
+  if(!rule.re.test(hay))continue
+  seen.add(rule.place.slug)
+  if(rule.specific)specific.push(rule.place)
+  else if(rule.place.slug!=='papua')broad.push(rule.place)
+ }
+ const combined=[...specific,...broad]
+ if(!combined.length&&seen.has('papua')){
+  const papuaRule=DIRECT_PLACE_RULES.find(r=>r.place.slug==='papua')
+  if(papuaRule)combined.push(papuaRule.place)
+ }
+ return combined.slice(0,6)
+}
+
 const STOPWORDS=new Set([
  'di','ke','dari','dan','yang','untuk','dengan','pada','ini','itu','oleh','dalam','akan','telah','sudah','belum',
  'tidak','bukan','atau','juga','atas','para','saat','usai','soal','warga','papua','indonesia','berita','kabar',
@@ -456,6 +542,41 @@ async function fallbackSnapshotResponse(
  }catch{return null}
 }
 
+function buildDirectPlaceOptions(items:readonly NewsItem[]):{slug:string;name:string}[]{
+ const map=new Map<string,string>()
+ for(const item of items){
+  for(const p of item.places??[]){
+   if(p.slug&&p.name&&!map.has(p.slug))map.set(p.slug,p.name)
+  }
+ }
+ return [...map.entries()]
+  .map(([slug,name])=>({slug,name}))
+  .sort((a,b)=>a.name.localeCompare(b.name,'id'))
+}
+
+function directItemToStory(item:NewsItem):NewsStory{
+ const publisher=item.outlets?.[0]||canonicalPublisher(item.url)||'Sumber'
+ const validUrl=https(item.url)
+ return {
+  ...item,
+  sourceCount:Math.max(1,item.sourceCount||item.outlets?.length||1),
+  keyPoints:[],
+  sources:validUrl?[{title:item.title,url:validUrl,publisher,summary:item.summary.slice(0,1000)}]:[],
+ }
+}
+
+async function findCachedStory(snapshotStore:NewsSnapshotStore|undefined,id:string):Promise<NewsItem|null>{
+ if(!snapshotStore)return null
+ try{
+  if(snapshotStore.findStory){
+   const hit=await snapshotStore.findStory(id)
+   if(hit)return hit
+  }
+  const snap=await snapshotStore.read('desk=focus&place=&page=1')
+  return snap?.payload.items.find(it=>it.id===id)??null
+ }catch{return null}
+}
+
 export async function publicNews(
  fetcher:typeof fetch=fetch,
  input=new URLSearchParams(),
@@ -466,25 +587,46 @@ export async function publicNews(
  try{query=newsQuery(input)}catch{return unavailable('invalid',400)}
  const limit=Number(query.get('limit'))
  const page=Number(query.get('page')??1)
+ const placeFilter=(query.get('place')??'').toLowerCase()
  const scopeKey=newsSnapshotScopeKey(query)
  const tryDirectPack=async():Promise<NewsItem[]>=>{
   if(!options?.directPack)return []
   try{return await options.directPack()}catch{return []}
  }
  const directFallbackResponse=async(fetchedAt:string):Promise<Response|null>=>{
-  const direct=await tryDirectPack()
-  if(!direct.length)return null
-  const items=enforcePluralKabarCap(direct,limit)
+  const rawDirect=await tryDirectPack()
+  if(!rawDirect.length)return null
+  const direct=rawDirect.map(item=>item.places?.length?item:{...item,places:extractDirectPlaces(item)})
+  const placeOptions=buildDirectPlaceOptions(direct)
+  const filtered=placeFilter
+   ?direct.filter(item=>item.places.some(p=>p.slug.toLowerCase()===placeFilter||p.name.toLowerCase().replace(/\s+/g,'-')===placeFilter))
+   :direct
+  const capped=enforcePluralKabarCap(filtered,Math.max(limit,page*limit))
+  const start=(page-1)*limit
+  const items=capped.slice(start,start+limit)
+  const hasMore=filtered.length>page*limit
   const feed:NewsFeed={
    source,items,available:true,fetchedAt,
-   selection:{desk:query.get('desk')??'focus',place:query.get('place')??'',total:direct.length},
-   pagination:{page,pageSize:limit,hasMore:false,nextPage:null},
-   placeOptions:[],
+   selection:{desk:query.get('desk')??'focus',place:query.get('place')??'',total:filtered.length},
+   pagination:{page,pageSize:limit,hasMore,nextPage:hasMore&&page<10000?page+1:null},
+   placeOptions,
   }
   if(snapshotStore){
-   try{await snapshotStore.write(scopeKey,{...feed,items:direct},fetchedAt)}catch{/* snapshot write never blocks live news */}
+   try{
+    await snapshotStore.write(scopeKey,{...feed,items:filtered.length?filtered:direct},fetchedAt)
+    if(scopeKey!=='desk=focus&place=&page=1'){
+     await snapshotStore.write('desk=focus&place=&page=1',{...feed,items:direct},fetchedAt)
+    }
+   }catch{/* snapshot write never blocks live news */}
   }
   return Response.json(feed,{headers})
+ }
+ if(options?.standalone===true&&options?.directPack){
+  const direct=await directFallbackResponse(new Date().toISOString())
+  if(direct)return direct
+  const cached=await fallbackSnapshotResponse(snapshotStore,scopeKey,limit,page)
+  if(cached)return cached
+  return unavailable()
  }
  try{
   const data=await read('current?'+query,fetcher)
@@ -563,8 +705,20 @@ export async function publicNews(
   return unavailable()
  }
 }
-export async function publicStory(id:string,fetcher:typeof fetch=fetch){
+export async function publicStory(
+ id:string,
+ fetcher:typeof fetch=fetch,
+ snapshotStore?:NewsSnapshotStore,
+ options?:{standalone?:boolean},
+){
  if(!idOK(id))return unavailable('invalid',404)
+ const cached=await findCachedStory(snapshotStore,id)
+ if(options?.standalone){
+  return cached?Response.json(directItemToStory(cached),{headers}):unavailable('missing',404)
+ }
+ if(cached&&!cached.url.startsWith('https://westpapua.watch/')){
+  return Response.json(directItemToStory(cached),{headers})
+ }
  try{
   const data=await read('development/'+id,fetcher),d=data.development
   if(!d||String(d.id)!==id||d.status!=='published')return unavailable('missing',404)
@@ -580,9 +734,19 @@ export async function publicStory(id:string,fetcher:typeof fetch=fetch){
   const outlets=dedupeOutlets(sources.map(s=>s.publisher))
   const story:NewsStory={id,title:text(d.title_id||d.title_en),summary:text(d.summary_id||d.summary_en,12000),url:'https://westpapua.watch/story/?id='+id,publishedAt:date(articles[0]?.published_at)||date(d.updated_at),sourceCount:outlets.length||new Set(sources.map(s=>s.publisher).filter(Boolean)).size,image:image?await imageRef(id,imageURL(image.image_url)!):null,imageCredit:image?text(image.image_credit,150):'',places:places(data.places),...(outlets.length?{outlets}:{}),keyPoints:Array.isArray(points)?points.slice(0,8).map(p=>text(p,800)).filter(Boolean):[],sources}
   return Response.json(story,{headers})
- }catch{return unavailable()}
+ }catch{
+  if(cached)return Response.json(directItemToStory(cached),{headers:staleHeaders})
+  return unavailable()
+ }
 }
-export async function publicNewsImage(id:string,fetcher:typeof fetch=fetch,imageFetcher:typeof fetch=fetch,asset:string|null=null,imageCache?:NewsImageCacheStore){
+export async function publicNewsImage(
+ id:string,
+ fetcher:typeof fetch=fetch,
+ imageFetcher:typeof fetch=fetch,
+ asset:string|null=null,
+ imageCache?:NewsImageCacheStore,
+ options?:{standalone?:boolean},
+){
  if(!idOK(id)||(asset!==null&&!/^[a-f0-9]{24}$/.test(asset)))return unavailable('invalid',404)
  const cacheKey=asset?`${id}:${asset}`:id
  const cachedFallback=async():Promise<Response|null>=>{
@@ -592,6 +756,9 @@ export async function publicNewsImage(id:string,fetcher:typeof fetch=fetch,image
    if(!hit)return null
    return new Response(hit.bytes as unknown as BodyInit,{headers:{...headers,'content-type':hit.contentType,'cache-control':'public, max-age=3600, s-maxage=86400','content-security-policy':"default-src 'none'",'referrer-policy':'no-referrer','x-etnos-image-cache':'hit'}})
   }catch{return null}
+ }
+ if(options?.standalone){
+  return (await cachedFallback())??unavailable('image',404)
  }
  try{
   const data=await read('development/'+id,fetcher)

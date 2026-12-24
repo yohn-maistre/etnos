@@ -158,7 +158,12 @@ export default {
         const srcs=await stub.listEnabledKabarSources().catch(()=>[])
         return fetchDirectKabarPack(fetch,srcs.length?srcs:undefined,{imageCache})
       }
-      const response=newsRoute[2]?await publicNewsImage(newsRoute[1],upstream,fetch,url.searchParams.get('asset'),imageCache):newsRoute[1]?await publicStory(newsRoute[1],upstream):await publicNews(upstream,url.searchParams,snapshotStore,{directPack})
+      const standalone=!env.WATCH_NEWS
+      const response=newsRoute[2]
+        ?await publicNewsImage(newsRoute[1],upstream,fetch,url.searchParams.get('asset'),imageCache,{standalone})
+        :newsRoute[1]
+          ?await publicStory(newsRoute[1],upstream,snapshotStore,{standalone})
+          :await publicNews(upstream,url.searchParams,snapshotStore,{directPack,standalone})
       if(response.ok)await edgeCache().put(key,response.clone())
       return response
     }
@@ -236,8 +241,13 @@ export default {
         // Keep local DO RPC requests free of AbortSignal: this compatibility
         // date cannot serialize signals across RPC. These reads only query local SQL.
         const read=async(path:string)=>boundedJSON(await backend.fetch(new Request(config.ETNOS_ORIGIN+path),env))
+        const shareStub=env.STRATA.getByName(config.ETNOS_NODE)
+        const shareSnapshot={
+          read:(scopeKey:string)=>shareStub.readNewsSnapshot(scopeKey).catch(()=>null),
+          write:()=>{},
+        }
         const newsRead:typeof fetch=async(input,options)=>{const target=new URL(String(input));if(env.WATCH_NEWS){try{const r=await env.WATCH_NEWS.fetch(new Request('https://watch.internal'+target.pathname.replace(/^\/api/,'')+target.search,{signal:options?.signal,headers:{accept:'application/json'}}));if(r.ok)return r}catch{ /* public fallback */ }}return fetch(input,options)}
-        const meta=await resolveShare(url.pathname,read,async id=>boundedJSON(await publicStory(id,newsRead)))
+        const meta=await resolveShare(url.pathname,read,async id=>boundedJSON(await publicStory(id,newsRead,shareSnapshot,{standalone:!env.WATCH_NEWS})))
         headers.delete('etag');headers.delete('last-modified');headers.delete('content-length')
         if(!meta.index)headers.set('x-robots-tag','noindex, nofollow')
         const article=meta.article

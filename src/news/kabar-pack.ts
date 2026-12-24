@@ -16,6 +16,7 @@ import {
   canonicalPublisher,
   clusterNewsItems,
   enforcePluralKabarCap,
+  extractDirectPlaces,
   isRegionRelevant,
   type NewsImageCacheRecord,
   type NewsImageCacheStore,
@@ -360,7 +361,8 @@ export async function fetchDirectKabarPack(
       const outlet = canonicalPublisher(src.name) || src.name
       const items: NewsItem[] = []
       for (const entry of entries.slice(0, perSourceLimit)) {
-        if (!isRegionRelevant({ title: entry.title, summary: entry.summary, places: [] })) continue
+        const itemPlaces = extractDirectPlaces({ title: entry.title, summary: entry.summary })
+        if (!isRegionRelevant({ title: entry.title, summary: entry.summary, places: itemPlaces })) continue
         const id = await digestShort(entry.url)
         let image: string | null = null
         let imageCredit = ''
@@ -380,7 +382,7 @@ export async function fetchDirectKabarPack(
           summary: entry.summary,
           image,
           imageCredit,
-          places: [],
+          places: itemPlaces,
           outlets: [outlet],
           stateMedia: src.stateMedia,
         })
