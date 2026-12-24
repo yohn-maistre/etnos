@@ -5,6 +5,8 @@ import { MODEL, modelMayRead, visiblePosts } from '../posts/visibility.ts'
 import { redactPublicModelText } from '../core/redaction.ts'
 import type { Models } from './models.ts'
 import { AKSARA_VOICE_TENANG, tidyPost } from './aksara-voice.ts'
+import { evaluateSentinel } from './sentinel.ts'
+import { SqliteMemoryPort } from './memory-store.ts'
 
 export type ContestedAccount = {
   claim: string
@@ -266,12 +268,225 @@ export async function runSleepConsolidation(
       if (!modelMayRead(store.community(target.communityId))) {
         throw new Fault(403, 'Komunitas menjadi privat sebelum konsolidasi disimpan.')
       }
-      const existing = store.get<{ id: string }>(
-        'SELECT id FROM aksara_memory WHERE community_id=? AND day=?',
-        target.communityId,
+      const privateIds = store
+        .all<{ id: string }>("SELECT id FROM communities WHERE visibility<>'public'")
+        .map((r) => r.id)
+      const swapped = stageAndSwapChronicle(store, {
+        scopeKind: 'community',
+        scopeId: target.communityId,
         day,
+        windowFromSeq: fromSeq,
+        windowToSeq: toSeq,
+        postCount: posts.length,
+        wikiCount,
+        kamusCount,
+        periksaCount: claims.length,
+        summary: digest,
+        fallbackSummary: deterministic,
+        contested,
+        citations: uniqueCitations,
+        model: modelName,
+        forbiddenCommunityIds: privateIds,
+      })
+
+      // Update public Lembaga mental models bound to this public community.
+      const memoryPort = new SqliteMemoryPort(store)
+      const publicGroups = store.all<{ group_id: string }>(
+        "SELECT s.group_id FROM spaces s JOIN groups g ON g.id=s.group_id WHERE s.community_id=? AND g.visibility='public'",
+        target.communityId,
       )
-      const id = existing?.id ?? randomUUID()
+      for (const g of publicGroups) {
+        try {
+          memoryPort.compileLembagaMentalModel(g.group_id)
+        } catch {
+          // Mental model compilation never rolls back a valid chronicle swap.
+        }
+      }
+
+      return { resultKind: 'memory', resultId: swapped.id }
+    },
+  }
+}
+
+export type StageSwapInput = {
+  scopeKind: 'node' | 'community' | 'group'
+  scopeId: string
+  day: string
+  windowFromSeq: number
+  windowToSeq: number
+  postCount: number
+  wikiCount: number
+  kamusCount: number
+  periksaCount: number
+  summary: string
+  fallbackSummary?: string
+  contested: readonly ContestedTopic[]
+  citations: readonly string[]
+  model: string
+  forbiddenCommunityIds?: readonly string[]
+  visibility?: string
+}
+
+export type StageSwapResult = {
+  id: string
+  stagedId: string
+  swapped: boolean
+  sentinelPassed: boolean
+  sentinelReasons: string[]
+  usedFallback: boolean
+}
+
+/** Staged non-destructive write: inserts into community_chronicles_staging first, runs
+ * Sentinel verification, falls back when provided, and atomically swaps into
+ * community_chronicles (plus aksara_memory for community scopes) only when Sentinel passes. */
+export function stageAndSwapChronicle(store: EtnosCore, input: StageSwapInput): StageSwapResult {
+  const now = store.clock()
+  const stagedId = randomUUID()
+  const vis = input.visibility ?? 'public'
+
+  const check = evaluateSentinel({
+    visibility: vis,
+    text: input.summary,
+    citations: input.citations,
+    forbiddenCommunityIds: input.forbiddenCommunityIds,
+  })
+
+  if (!check.ok) {
+    store.run(
+      `INSERT INTO community_chronicles_staging(
+         id,scope_kind,scope_id,day,window_from_seq,window_to_seq,post_count,wiki_count,kamus_count,periksa_count,
+         summary,contested_json,citations_json,model,sentinel_passed,sentinel_reasons,created
+       ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?)`,
+      stagedId,
+      input.scopeKind,
+      input.scopeId,
+      input.day,
+      input.windowFromSeq,
+      input.windowToSeq,
+      input.postCount,
+      input.wikiCount,
+      input.kamusCount,
+      input.periksaCount,
+      input.summary,
+      JSON.stringify(input.contested),
+      JSON.stringify(input.citations),
+      input.model,
+      JSON.stringify(check.reasons),
+      now,
+    )
+    if (!input.fallbackSummary) {
+      return {
+        id: stagedId,
+        stagedId,
+        swapped: false,
+        sentinelPassed: false,
+        sentinelReasons: check.reasons,
+        usedFallback: false,
+      }
+    }
+    const fallbackCheck = evaluateSentinel({
+      visibility: vis,
+      text: input.fallbackSummary,
+      citations: input.citations,
+      forbiddenCommunityIds: input.forbiddenCommunityIds,
+    })
+    if (!fallbackCheck.ok) {
+      return {
+        id: stagedId,
+        stagedId,
+        swapped: false,
+        sentinelPassed: false,
+        sentinelReasons: [...check.reasons, ...fallbackCheck.reasons],
+        usedFallback: true,
+      }
+    }
+    return commitAtomicSwap(store, stagedId, {
+      ...input,
+      summary: input.fallbackSummary,
+      model: 'model-free:konsolidasi-malam',
+    }, now, true, check.reasons)
+  }
+
+  store.run(
+    `INSERT INTO community_chronicles_staging(
+       id,scope_kind,scope_id,day,window_from_seq,window_to_seq,post_count,wiki_count,kamus_count,periksa_count,
+       summary,contested_json,citations_json,model,sentinel_passed,sentinel_reasons,created
+     ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,'[]',?)`,
+    stagedId,
+    input.scopeKind,
+    input.scopeId,
+    input.day,
+    input.windowFromSeq,
+    input.windowToSeq,
+    input.postCount,
+    input.wikiCount,
+    input.kamusCount,
+    input.periksaCount,
+    input.summary,
+    JSON.stringify(input.contested),
+    JSON.stringify(input.citations),
+    input.model,
+    now,
+  )
+  return commitAtomicSwap(store, stagedId, input, now, false, [])
+}
+
+function commitAtomicSwap(
+  store: EtnosCore,
+  stagedId: string,
+  input: StageSwapInput,
+  now: number,
+  usedFallback: boolean,
+  originalReasons: string[],
+): StageSwapResult {
+  const id = store.tx(() => {
+    const existing = store.get<{ id: string }>(
+      'SELECT id FROM community_chronicles WHERE scope_kind=? AND scope_id=? AND day=?',
+      input.scopeKind,
+      input.scopeId,
+      input.day,
+    )
+    const liveId = existing?.id ?? randomUUID()
+    store.run(
+      `INSERT INTO community_chronicles(
+         id,scope_kind,scope_id,day,window_from_seq,window_to_seq,post_count,wiki_count,kamus_count,periksa_count,
+         summary,contested_json,citations_json,model,created
+       ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+       ON CONFLICT(scope_kind,scope_id,day) DO UPDATE SET
+         window_from_seq=excluded.window_from_seq,
+         window_to_seq=excluded.window_to_seq,
+         post_count=excluded.post_count,
+         wiki_count=excluded.wiki_count,
+         kamus_count=excluded.kamus_count,
+         periksa_count=excluded.periksa_count,
+         summary=excluded.summary,
+         contested_json=excluded.contested_json,
+         citations_json=excluded.citations_json,
+         model=excluded.model,
+         created=excluded.created`,
+      liveId,
+      input.scopeKind,
+      input.scopeId,
+      input.day,
+      input.windowFromSeq,
+      input.windowToSeq,
+      input.postCount,
+      input.wikiCount,
+      input.kamusCount,
+      input.periksaCount,
+      input.summary,
+      JSON.stringify(input.contested),
+      JSON.stringify(input.citations),
+      input.model,
+      now,
+    )
+    if (input.scopeKind === 'community') {
+      const memExisting = store.get<{ id: string }>(
+        'SELECT id FROM aksara_memory WHERE community_id=? AND day=?',
+        input.scopeId,
+        input.day,
+      )
+      const memId = memExisting?.id ?? liveId
       store.run(
         `INSERT INTO aksara_memory(id,community_id,day,window_from_seq,window_to_seq,digest,contested,citations,model,created)
          VALUES(?,?,?,?,?,?,?,?,?,?)
@@ -283,19 +498,28 @@ export async function runSleepConsolidation(
            citations=excluded.citations,
            model=excluded.model,
            created=excluded.created`,
-        id,
-        target.communityId,
-        day,
-        fromSeq,
-        toSeq,
-        digest,
-        JSON.stringify(contested),
-        JSON.stringify(uniqueCitations),
-        modelName,
-        store.clock(),
+        memId,
+        input.scopeId,
+        input.day,
+        input.windowFromSeq,
+        input.windowToSeq,
+        input.summary,
+        JSON.stringify(input.contested),
+        JSON.stringify(input.citations),
+        input.model,
+        now,
       )
-      return { resultKind: 'memory', resultId: id }
-    },
+    }
+    store.run('DELETE FROM community_chronicles_staging WHERE id=?', stagedId)
+    return liveId
+  })
+  return {
+    id,
+    stagedId,
+    swapped: true,
+    sentinelPassed: true,
+    sentinelReasons: originalReasons,
+    usedFallback,
   }
 }
 

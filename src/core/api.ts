@@ -73,6 +73,15 @@ import {Sky} from '../knowledge/sky.ts'
 import {searchGifs,type GifCacheEntry} from '../posts/gif.ts'
 import {CardRegistry} from '../posts/card-registry.ts'
 import {OntologyService} from '../knowledge/ontology-service.ts'
+import {Chronicles} from '../aksara/chronicles.ts'
+import {SqliteMemoryPort} from '../aksara/memory-store.ts'
+import {
+  decideKabarSourceProposal,
+  listKabarSourceProposals,
+  listKabarSources,
+  proposeKabarSource,
+  setKabarSourceEnabled,
+} from '../news/kabar-pack.ts'
 
 const MAX_BODY = 1500000
 export async function body(req: Request,maximum=MAX_BODY): Promise<Record<string, unknown>> {
@@ -99,7 +108,7 @@ const string = (v: unknown) => { if (typeof v !== 'string') throw new Fault(400,
 export function json(code: number, data: unknown) {
   return Response.json(data,{status:code,headers:{'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}})
 }
-export type ApiOptions={models?:()=>Promise<Models|undefined>;newsFetcher?:typeof fetch;researchFetcher?:typeof fetch;skyFetcher?:typeof fetch;gifKey?:()=>Promise<string|undefined>|string|undefined;gifFetcher?:typeof fetch;voiceBucket?:VoiceBucket;transcribeVoice?:(bytes:Uint8Array,mime:string)=>Promise<string>;embedTexts?:Embedder;splatWorkerUrl?:string;splatSecret?:string;plantNetKey?:()=>Promise<string|undefined>|string|undefined;saluranFetcher?:typeof fetch;handleTaken?:(label:string)=>Promise<boolean|null>;situsSaas?:CfSaasClient;situsCnameTarget?:string;sourceFetcher?:SourceFetcher;residentProvider?:ResidentProvider;residentBudget?:ResidentBudget;modelRoute?:{keyless:string|null;keyed:{host:string;fast:string;synthesis:string}|null};agentAccess?:AgentAccess;decisions?:DecisionProvider;custodyFixture?:boolean;sources?:string[];runtime?:string;stewardDid?:string;catalogue?:string;bundleSecret?:string;authMode?:'atproto'|'local';enrollmentMode?:'open'|'invite'|'closed';principal?:(request:Request)=>Actor|undefined;writeGuard?:(request:Request)=>void}
+export type ApiOptions={models?:()=>Promise<Models|undefined>;newsFetcher?:typeof fetch;researchFetcher?:typeof fetch;openAlexKey?:()=>Promise<string|undefined>|string|undefined;skyFetcher?:typeof fetch;gifKey?:()=>Promise<string|undefined>|string|undefined;gifFetcher?:typeof fetch;voiceBucket?:VoiceBucket;transcribeVoice?:(bytes:Uint8Array,mime:string)=>Promise<string>;embedTexts?:Embedder;splatWorkerUrl?:string;splatSecret?:string;plantNetKey?:()=>Promise<string|undefined>|string|undefined;saluranFetcher?:typeof fetch;handleTaken?:(label:string)=>Promise<boolean|null>;situsSaas?:CfSaasClient;situsCnameTarget?:string;sourceFetcher?:SourceFetcher;residentProvider?:ResidentProvider;residentBudget?:ResidentBudget;modelRoute?:{keyless:string|null;keyed:{host:string;fast:string;synthesis:string}|null};agentAccess?:AgentAccess;decisions?:DecisionProvider;custodyFixture?:boolean;sources?:string[];runtime?:string;stewardDid?:string;catalogue?:string;bundleSecret?:string;authMode?:'atproto'|'local';enrollmentMode?:'open'|'invite'|'closed';principal?:(request:Request)=>Actor|undefined;writeGuard?:(request:Request)=>void}
 export function api(store: EtnosCore, options: ApiOptions = {}) {
   const operatorDids=new Set(stewardDids(options.stewardDid))
   const isOperator=(id:string)=>{const a=store.actor(id);return a.kind==='human'&&operatorDids.has(a.did)}
@@ -122,7 +131,7 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
   const social=new Social(store),search=new Search(store)
   const wiki=new Wiki(store),seasons=new Seasons(store),founding=new Founding(store)
   const groups=new Groups(store,{stewardDid:options.stewardDid}),work=new PublicWork(store,groups),model=new KnowledgeModel(store,groups),datasets=new Datasets(store,groups,{datasets:datasetSeed as DatasetSeed,things:(knowledgeSeed as KnowledgeSeed).entities.map(e=>({slug:e.slug,class:e.class,title:e.title,context:e.context}))})
-  const clustering=new Clustering(store),discovery=new Discovery(store,options.sourceFetcher),knowledge=new Knowledge(store),resident=new Resident(store,agents,options.residentProvider,undefined,{models:options.models,newsFetcher:options.newsFetcher,fetcher:options.researchFetcher})
+  const clustering=new Clustering(store),discovery=new Discovery(store,options.sourceFetcher),knowledge=new Knowledge(store),resident=new Resident(store,agents,options.residentProvider,undefined,{models:options.models,newsFetcher:options.newsFetcher,fetcher:options.researchFetcher,openAlexKey:options.openAlexKey})
   if(options.residentBudget)resident.budget=options.residentBudget
   const requests=new AksaraRequests(store,groups)
   const translations=new PostTranslations(store)
@@ -135,6 +144,8 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
   const silsilah=new Silsilah(store,groups,{operator:isOperator})
   const cards=new CardRegistry(store)
   const ontology=new OntologyService({store,groups,wiki,model,silsilah,kamus,cards,bundleSecret:options.bundleSecret})
+  const chronicles=new Chronicles(store)
+  const memoryPort=new SqliteMemoryPort(store)
   const sky=new Sky({fetcher:options.skyFetcher??options.researchFetcher})
   const domainEvents=new DomainEvents(store)
   const gifCache=new Map<string,GifCacheEntry>()
@@ -186,6 +197,29 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
         else if(parts.length===4&&parts[1]==='knowledge'&&parts[3]==='history')result=knowledge.history(parts[2],actor?.id)
         else if(path==='/v1/aksara/jadwal')result=resident.publicJadwal()
         else if(path==='/v1/aksara/desk')result=resident.publicWeeklyDesk()
+        else if(path==='/v1/chronicles/tiles'){
+          const daysRaw=url.searchParams.get('days')
+          result=chronicles.tiles(actor?.id,{scope:url.searchParams.get('scope')??undefined,id:url.searchParams.get('id')??undefined,days:daysRaw!==null?Number(daysRaw):undefined})
+        }
+        else if(parts.length===4&&parts[1]==='chronicles'&&parts[2]==='day'){
+          result=chronicles.day(actor?.id,decodeURIComponent(parts[3]),{scope:url.searchParams.get('scope')??undefined,id:url.searchParams.get('id')??undefined})
+        }
+        else if(parts.length===4&&parts[1]==='communities'&&parts[3]==='catatan')result=chronicles.catatan(actor?.id,parts[2])
+        else if(path==='/v1/me/peer-card')result=memoryPort.getPeerCard(authenticated(),actor?.id)
+        else if(parts.length===4&&parts[1]==='actors'&&parts[3]==='peer-card'){
+          const card=memoryPort.getPeerCard(parts[2],actor?.id)
+          if(!card)throw new Fault(404,'Not found')
+          result=card
+        }
+        else if(parts.length===4&&parts[1]==='groups'&&parts[3]==='mental-model'){
+          const m=memoryPort.getLembagaMentalModel(parts[2])
+          if(!m)throw new Fault(404,'Not found')
+          result=m
+        }
+        else if(path==='/v1/ops/kabar-sources'){
+          const who=authenticated();if(!isOperator(who))throw new Fault(403,'Operator required')
+          result={sources:listKabarSources(store),proposals:listKabarSourceProposals(store)}
+        }
         else if(parts.length===5&&parts[1]==='aksara'&&parts[2]==='jobs'&&parts[4]==='stream')return resident.streamJob(parts[3])
         else if(path==='/v1/resident/config')result=resident.get(authenticated(),string(url.searchParams.get('community')))
         else if(path==='/v1/resident/overview')result={...resident.overview(authenticated()),model:options.modelRoute??null}
@@ -397,6 +431,19 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
         else if (path === '/v1/outbox') result = store.jobs(authenticated()).map(({id,state,operation,post_id,cid})=>({id,state,operation,post_id,cid}))
         else throw new Fault(404, 'Not found')
         return json(200,result)
+      }
+      if (req.method === 'PUT' && path === '/v1/me/peer-card') {
+        options.writeGuard?.(req)
+        const caller = authenticated(), b = await body(req)
+        const current = principal()
+        if (current?.id !== caller) throw new Fault(401, 'Authentication required')
+        return json(200, memoryPort.upsertPeerCard(caller, {
+          optIn: typeof b.optIn === 'boolean' ? b.optIn : undefined,
+          topics: Array.isArray(b.topics) ? b.topics.filter((x): x is string => typeof x === 'string') : undefined,
+          languages: Array.isArray(b.languages) ? b.languages.filter((x): x is string => typeof x === 'string') : undefined,
+          places: Array.isArray(b.places) ? b.places.filter((x): x is string => typeof x === 'string') : undefined,
+          note: typeof b.note === 'string' ? b.note : undefined,
+        }))
       }
       if (req.method !== 'POST') throw new Fault(405, 'Method not allowed')
       // Signed webhook callback from packages/splat-worker (Modal GPU): verified by HMAC-SHA256, no browser session.
@@ -691,6 +738,22 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
       else if (path === '/v1/releases') result = { id:store.draftRelease(caller,string(b.sourceId),string(b.communityId),string(b.publisherId),string(b.text)) }
       else if (parts.length === 4 && parts[1] === 'releases' && parts[3] === 'approve') result = store.approveRelease(caller,parts[2],string(b.digest))
       else if (parts.length === 4 && parts[1] === 'releases' && parts[3] === 'publish') result = store.publishRelease(caller,parts[2],b.mandateId === undefined ? undefined : string(b.mandateId))
+      else if (parts.length === 4 && parts[1] === 'ops' && parts[2] === 'kabar-sources' && parts[3] === 'proposals') {
+        const actorRow = store.actor(caller)
+        const isSteward = actorRow.kind === 'human' && !!store.get("SELECT 1 FROM memberships WHERE actor_id=? AND active=1 AND role IN ('owner','moderator')", caller)
+        const isEnrolledAgent = actorRow.kind === 'agent' && !!store.get('SELECT 1 FROM agent_registrations WHERE agent_id=? AND revoked=0', caller)
+        if (!isOperator(caller) && !isSteward && !isEnrolledAgent) throw new Fault(403, 'Steward or enrolled agent required')
+        result = proposeKabarSource(store, caller, b)
+      }
+      else if (parts.length === 6 && parts[1] === 'ops' && parts[2] === 'kabar-sources' && parts[3] === 'proposals' && parts[5] === 'decide') {
+        if (!isOperator(caller)) throw new Fault(403, 'Operator required')
+        result = decideKabarSourceProposal(store, caller, parts[4], b.decision)
+      }
+      else if (parts.length === 4 && parts[1] === 'ops' && parts[2] === 'kabar-sources' && parts[3] !== 'proposals') {
+        if (!isOperator(caller)) throw new Fault(403, 'Operator required')
+        if (typeof b.enabled !== 'boolean') throw new Fault(400, 'Boolean enabled required')
+        result = setKabarSourceEnabled(store, parts[3], b.enabled)
+      }
       else throw new Fault(404,'Not found')
       if(eventAsk&&result&&typeof result==='object'&&typeof (result as {id?:unknown}).id==='string'){
         // The post stands even if the answer fails; the thread shows the answer when there is one.
