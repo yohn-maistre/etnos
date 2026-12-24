@@ -1,6 +1,7 @@
 import {PostTranslations} from '../posts/post-translation.ts'
 import { Buffer } from 'node:buffer'
 import { EtnosCore, Fault, type Community, type Actor } from './core.ts'
+import { DomainEvents } from './domain-events.ts'
 import { stewardDids } from './env.ts'
 import { Social } from '../accounts/social.ts'
 import { Search } from '../posts/search.ts'
@@ -131,6 +132,7 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
   const cetak=new Cetak(store,{kamus,wiki})
   const silsilah=new Silsilah(store,groups,{operator:isOperator})
   const sky=new Sky({fetcher:options.skyFetcher??options.researchFetcher})
+  const domainEvents=new DomainEvents(store)
   const gifCache=new Map<string,GifCacheEntry>()
   cetak.register('marga',(id,printed)=>margaBook(silsilah.graph(undefined),id,store.base,printed))
   cetak.register('suku',(id,printed)=>sukuBook(silsilah.graph(undefined),id,store.base,printed))
@@ -225,6 +227,10 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
         else if(parts.length===4&&parts[1]==='communities'&&parts[3]==='moderation')result=forum.moderation(authenticated(),parts[2])
         else if (path === '/v1/memberships') result=store.all<{community_id:string;role:string}>('SELECT community_id,role FROM memberships WHERE actor_id=? AND active=1',authenticated())
         else if (path === '/v1/capabilities') result={...capabilities,agents:{enrollment:true,publicMcp:true,remoteCredentials:'registered-jwt-bearer',institutionalVerification:false},decisions:{enabled:!!options.decisions},auth:{...capabilities.auth,localCredentials:options.authMode!=='atproto',atOAuth:options.authMode==='atproto',remoteSignup:options.authMode==='atproto'&&options.enrollmentMode==='open',signupProvider:options.authMode==='atproto'?'bluesky':null,hostedAccounts:false}}
+        else if (path === '/v1/changes') {
+          const rawLimit=url.searchParams.get('limit')
+          result=domainEvents.changes(actor?.id,{since:url.searchParams.get('since'),limit:rawLimit!==null?Number(rawLimit):undefined})
+        }
         else if (path === '/v1/sky') result = await sky.read(url.searchParams.get('place'))
         else if(path==='/v1/dm/contacts')result=dm.contacts(authenticated(),url.searchParams.get('q')??'')
         else if(path==='/v1/dm/me')result=dm.me(authenticated())

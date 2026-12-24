@@ -1141,6 +1141,30 @@ CREATE TRIGGER IF NOT EXISTS cdc_capture3d_ready AFTER UPDATE OF state ON captur
   NEW.updated
  FROM communities c WHERE c.id=NEW.community_id;
 END;
+`, `
+-- Bundle B0: K4 last-good Kabar snapshot cache, Vibe (epoch, seq) changes metadata,
+-- and S5 non-destructive starter community copy scrub.
+CREATE TABLE IF NOT EXISTS news_snapshot_cache(
+ scope_key TEXT PRIMARY KEY,
+ payload TEXT NOT NULL,
+ fetched_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS changes_meta(
+ key TEXT PRIMARY KEY,
+ value TEXT NOT NULL
+);
+UPDATE communities
+SET description='Tempat bercerita, bertanya kabar, dan saling menyapa setiap hari.'
+WHERE description IN (
+ 'Obrolan santai sehari-hari, cerita acak, dan sapaan warga Tanah Papua.',
+ 'Obrolan santai sehari-hari, cerita acak dan sapaan warga Tanah Papua.'
+);
+UPDATE communities
+SET description='Tanya apa saja, minta tolong, minta penjelasan yang sederhana, dan berbagi pengalaman.'
+WHERE description IN (
+ 'Tanya apa saja, minta tolong, jelaskan sederhana (ELI5), dan berbagi pengalaman.',
+ 'Tanya apa saja, minta tolong, jelaskan sederhana (ELI5) dan berbagi pengalaman.'
+);
 ` ]
 
 export const schemaVersion=migrations.length
