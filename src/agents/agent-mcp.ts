@@ -8,6 +8,10 @@ import { Forum } from "../community/forum.ts";
 import { Search } from "../posts/search.ts";
 import { Groups } from "../community/groups.ts";
 import { Wiki } from "../knowledge/wiki.ts";
+import { KnowledgeModel } from "../knowledge/knowledge-model.ts";
+import { OntologyService } from "../knowledge/ontology-service.ts";
+import { Silsilah } from "../silsilah/silsilah.ts";
+import { CardRegistry } from "../posts/card-registry.ts";
 import { Desk, deskKinds, type DeskModel } from "../news/desk.ts";
 const protectedTools = new Set([
   "etnos_my_grants",
@@ -28,6 +32,16 @@ export function agentRoutes(
   options: { desk?: DeskModel } = {},
 ) {
   const desk = new Desk(s, options.desk);
+  const groups = new Groups(s);
+  const wiki = new Wiki(s);
+  const ontology = new OntologyService({
+    store: s,
+    groups,
+    wiki,
+    model: new KnowledgeModel(s, groups),
+    silsilah: new Silsilah(s, groups),
+    cards: new CardRegistry(s),
+  });
   const handler = createMcpHandler(
     ({ requestInfo }) => {
       const bearer = () => {
@@ -129,6 +143,51 @@ export function agentRoutes(
         },
         ({ pageId }) =>
           output(pageId ? new Wiki(s).read(pageId) : new Wiki(s).all()),
+      );
+      server.registerTool(
+        "etnos_ontology_topology",
+        {
+          description:
+            "Read the deterministic public Civic SWM topology manifest (profiles, places, languages, public communities, public institutions, capabilities, and card registry). Strictly public-only.",
+          inputSchema: z.object({}).strict(),
+          annotations: read,
+        },
+        () => output(ontology.topology()),
+      );
+      server.registerTool(
+        "etnos_ontology_subject",
+        {
+          description:
+            "Read a unified public Subject view by slug across the knowledge model, accepted wiki, Silsilah, and public Kamus, including bridged external IDs, public metrics, public concepts, and plural voices. Private-only subjects return not found.",
+          inputSchema: z
+            .object({
+              slug: z.string().min(1).max(160),
+              paidSafe: z.boolean().optional(),
+            })
+            .strict(),
+          annotations: read,
+        },
+        ({ slug, paidSafe }) =>
+          output(
+            ontology.resolveSubject(undefined, slug, {
+              publicOnly: true,
+              paidSafe: paidSafe === true,
+            }),
+          ),
+      );
+      server.registerTool(
+        "etnos_ontology_gaps",
+        {
+          description:
+            "List public knowledge gaps and open mysteries (active public contexts missing accepted wiki pages, uncited accepted pages, and single-voice public subjects). Strictly public-only.",
+          inputSchema: z
+            .object({
+              limit: z.number().int().min(1).max(50).optional(),
+            })
+            .strict(),
+          annotations: read,
+        },
+        ({ limit }) => output(ontology.publicGaps(limit)),
       );
       server.registerTool(
         "etnos_my_grants",

@@ -71,6 +71,8 @@ import {silsilahGet,silsilahPost} from '../silsilah/silsilah-api.ts'
 import {margaBook,sukuBook} from '../silsilah/books.ts'
 import {Sky} from '../knowledge/sky.ts'
 import {searchGifs,type GifCacheEntry} from '../posts/gif.ts'
+import {CardRegistry} from '../posts/card-registry.ts'
+import {OntologyService} from '../knowledge/ontology-service.ts'
 
 const MAX_BODY = 1500000
 export async function body(req: Request,maximum=MAX_BODY): Promise<Record<string, unknown>> {
@@ -97,7 +99,7 @@ const string = (v: unknown) => { if (typeof v !== 'string') throw new Fault(400,
 export function json(code: number, data: unknown) {
   return Response.json(data,{status:code,headers:{'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}})
 }
-export type ApiOptions={models?:()=>Promise<Models|undefined>;newsFetcher?:typeof fetch;researchFetcher?:typeof fetch;skyFetcher?:typeof fetch;gifKey?:()=>Promise<string|undefined>|string|undefined;gifFetcher?:typeof fetch;voiceBucket?:VoiceBucket;transcribeVoice?:(bytes:Uint8Array,mime:string)=>Promise<string>;embedTexts?:Embedder;splatWorkerUrl?:string;splatSecret?:string;plantNetKey?:()=>Promise<string|undefined>|string|undefined;saluranFetcher?:typeof fetch;handleTaken?:(label:string)=>Promise<boolean|null>;situsSaas?:CfSaasClient;situsCnameTarget?:string;sourceFetcher?:SourceFetcher;residentProvider?:ResidentProvider;residentBudget?:ResidentBudget;modelRoute?:{keyless:string|null;keyed:{host:string;fast:string;synthesis:string}|null};agentAccess?:AgentAccess;decisions?:DecisionProvider;custodyFixture?:boolean;sources?:string[];runtime?:string;stewardDid?:string;catalogue?:string;authMode?:'atproto'|'local';enrollmentMode?:'open'|'invite'|'closed';principal?:(request:Request)=>Actor|undefined;writeGuard?:(request:Request)=>void}
+export type ApiOptions={models?:()=>Promise<Models|undefined>;newsFetcher?:typeof fetch;researchFetcher?:typeof fetch;skyFetcher?:typeof fetch;gifKey?:()=>Promise<string|undefined>|string|undefined;gifFetcher?:typeof fetch;voiceBucket?:VoiceBucket;transcribeVoice?:(bytes:Uint8Array,mime:string)=>Promise<string>;embedTexts?:Embedder;splatWorkerUrl?:string;splatSecret?:string;plantNetKey?:()=>Promise<string|undefined>|string|undefined;saluranFetcher?:typeof fetch;handleTaken?:(label:string)=>Promise<boolean|null>;situsSaas?:CfSaasClient;situsCnameTarget?:string;sourceFetcher?:SourceFetcher;residentProvider?:ResidentProvider;residentBudget?:ResidentBudget;modelRoute?:{keyless:string|null;keyed:{host:string;fast:string;synthesis:string}|null};agentAccess?:AgentAccess;decisions?:DecisionProvider;custodyFixture?:boolean;sources?:string[];runtime?:string;stewardDid?:string;catalogue?:string;bundleSecret?:string;authMode?:'atproto'|'local';enrollmentMode?:'open'|'invite'|'closed';principal?:(request:Request)=>Actor|undefined;writeGuard?:(request:Request)=>void}
 export function api(store: EtnosCore, options: ApiOptions = {}) {
   const operatorDids=new Set(stewardDids(options.stewardDid))
   const isOperator=(id:string)=>{const a=store.actor(id);return a.kind==='human'&&operatorDids.has(a.did)}
@@ -131,6 +133,8 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
   const operatorReports=new OperatorReports(store,groups)
   const cetak=new Cetak(store,{kamus,wiki})
   const silsilah=new Silsilah(store,groups,{operator:isOperator})
+  const cards=new CardRegistry(store)
+  const ontology=new OntologyService({store,groups,wiki,model,silsilah,kamus,cards,bundleSecret:options.bundleSecret})
   const sky=new Sky({fetcher:options.skyFetcher??options.researchFetcher})
   const domainEvents=new DomainEvents(store)
   const gifCache=new Map<string,GifCacheEntry>()
@@ -304,6 +308,17 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
         else if(path==='/v1/knowledge-model/graph')result=model.graph(actor?.id,{publicOnly:url.searchParams.get('public')==='1'})
         else if(path==='/v1/knowledge-model/export')result=model.graph(undefined,{publicOnly:true,train:url.searchParams.get('train')==='1',excerpts:url.searchParams.get('train')!=='1'})
         else if(path==='/v1/knowledge-model/queue')result=model.queue(authenticated(),url.searchParams.get('community')??undefined)
+        else if(path==='/v1/ontology/topology.json')result=ontology.topology()
+        else if(path==='/v1/ontology/ossie.yaml')return new Response(ontology.ossieYaml({paidSafe:url.searchParams.get('paid_safe')==='1'}),{status:200,headers:{'content-type':'text/yaml; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}})
+        else if(path==='/v1/ontology/skos.ttl')return new Response(ontology.skosTurtle({paidSafe:url.searchParams.get('paid_safe')==='1'}),{status:200,headers:{'content-type':'text/turtle; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}})
+        else if(parts.length===4&&parts[1]==='ontology'&&parts[2]==='subject'){
+          const resolved=ontology.resolveSubject(actor?.id,decodeURIComponent(parts[3]),{paidSafe:url.searchParams.get('paid_safe')==='1'})
+          const wantJsonLd=url.searchParams.get('format')==='jsonld'||(req.headers.get('accept')??'').toLowerCase().includes('application/ld+json')
+          if(wantJsonLd)return new Response(JSON.stringify(ontology.subjectJsonLd(resolved)),{status:200,headers:{'content-type':'application/ld+json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}})
+          result=resolved
+        }
+        else if(path==='/v1/ontology/bundle')result=await ontology.exportBundle(actor?.id,{communityId:url.searchParams.get('communityId')??undefined,paidSafe:url.searchParams.get('paid_safe')==='1'})
+        else if(path==='/v1/cards/registry')result=cards.list(actor?.id,url.searchParams.get('communityId')??undefined)
         else if(path==='/v1/datasets')result=datasets.list(actor?.id,{thing:url.searchParams.get('thing')??undefined,context:url.searchParams.get('context')??undefined,q:url.searchParams.get('q')??undefined,kind:url.searchParams.get('kind')??undefined})
         else if(path==='/v1/datasets/queue')result=datasets.queue(authenticated())
         else if(parts.length===3&&parts[1]==='datasets')result=datasets.read(actor?.id,parts[2])
@@ -393,6 +408,11 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
       options.writeGuard?.(req)
       // A founding link is read before signing in: the token travels in the body, never in a URL.
       if (path === '/v1/founding/preview') return json(200, founding.preview((await body(req)).token, principal()?.id))
+      if (path === '/v1/ontology/bundle/verify') {
+        const checked = await ontology.verifyBundle(await body(req, 4_000_000))
+        if (!checked.valid) return json(400, { valid: false, error: checked.reason })
+        return json(200, { valid: true, manifest: checked.manifest, counts: checked.counts })
+      }
       const caller = authenticated(), b = await body(req, path === '/v1/voice' ? 3000000 : path === '/v1/captures' ? 6000000 : MAX_BODY)
       const send=(x:Record<string,unknown>):{id:string}=>x.requestOf!==undefined?(()=>{throw new Fault(400,'Tag this post after sending it')})():x.agentMention===undefined&&typeof x.artinya==='string'&&x.artinya.trim()?store.tx(()=>{const {artinya,...rest}=x;const post=forum.create(caller,rest,groups);ask.setArtinya(caller,post.id,artinya);return post}):x.agentMention===undefined?forum.create(caller,x,groups):resident.createMentionPost(caller,x,groups)
       const current=principal() // Recheck after awaiting an untrusted body.
