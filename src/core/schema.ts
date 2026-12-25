@@ -1356,6 +1356,20 @@ CREATE TABLE IF NOT EXISTS node_handoff_nonces(
  used_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS node_handoff_nonces_exp ON node_handoff_nonces(expires);
+`, `
+CREATE TABLE IF NOT EXISTS lembaga_authorities(
+ group_id TEXT PRIMARY KEY REFERENCES groups(id),
+ slug TEXT NOT NULL UNIQUE,
+ handle TEXT NOT NULL UNIQUE,
+ authority_did TEXT NOT NULL UNIQUE,
+ custody_ring TEXT NOT NULL CHECK(custody_ring IN ('1A','1B','0')) DEFAULT '1A',
+ host_origin TEXT NOT NULL,
+ created INTEGER NOT NULL,
+ updated INTEGER NOT NULL
+);
+ALTER TABLE community_at_spaces ADD COLUMN space_type TEXT NOT NULL DEFAULT 'memberspace';
+ALTER TABLE community_at_spaces ADD COLUMN beta_uri TEXT;
+ALTER TABLE community_at_spaces ADD COLUMN custody_ring TEXT NOT NULL DEFAULT '1A';
 ` ]
 
 export const schemaVersion=migrations.length

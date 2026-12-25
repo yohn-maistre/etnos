@@ -37,7 +37,7 @@ import leipzigJakarta from '../../seed/kamus/leipzig-jakarta-100.json' with { ty
 import type {Models} from '../aksara/models.ts'
 import { Media } from '../posts/media.ts'
 import { Voice, type VoiceBucket } from '../posts/voice.ts'
-import { AtSpaces } from '../community/spaces.ts'
+import { AtSpaces, communityCustodyMeta } from '../community/spaces.ts'
 import { Captures3d } from '../knowledge/captures.ts'
 import { Saluran } from '../knowledge/saluran.ts'
 import { PrereqDag } from '../knowledge/prereqs.ts'
@@ -123,7 +123,7 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
   const ask=new KamusAsk(store,kamus,kamusLexicon(),leipzigJakarta as ConceptList,viewerRecords)
   const kamusCards=new KamusCards(store,kamus,ask,kamusLexicon())
   const decisions=new Decisions(store,options.decisions),desk=new Desk(store)
-  const media=new Media(store),voice=new Voice(store,options.voiceBucket),spaces=new AtSpaces(store)
+  const media=new Media(store),voice=new Voice(store,options.voiceBucket),spaces=new AtSpaces(store,{nodeMode})
   const captures=new Captures3d(store,{bucket:options.voiceBucket,workerUrl:options.splatWorkerUrl,workerSecret:options.splatSecret})
   const saluran=new Saluran(store,{plantNetKey:options.plantNetKey,fetcher:options.saluranFetcher??options.researchFetcher,origin:store.base})
   const prereqs=new PrereqDag(store)
@@ -140,7 +140,7 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
   const requests=new AksaraRequests(store,groups)
   const translations=new PostTranslations(store)
   const events=new Events(store,groups,forum)
-  const lembaga=new Lembaga(store,groups),kios=new Kios(store,groups),situs=new Situs(store,groups,lembaga,kios,{handleTaken:options.handleTaken,saas:options.situsSaas,cnameTarget:options.situsCnameTarget})
+  const lembaga=new Lembaga(store,groups,{nodeMode}),kios=new Kios(store,groups),situs=new Situs(store,groups,lembaga,kios,{handleTaken:options.handleTaken,saas:options.situsSaas,cnameTarget:options.situsCnameTarget})
   const tentang=new Tentang(store),entryCat=()=>entryCatalogue(entrySource())
   const entrySource=()=>storeSource({store,groups,wiki,model,datasets,kamus,seed:withSuku(knowledgeSeed as KnowledgeSeed),catalogue:options.catalogue,localNames:id=>ask.localNames(id),lembaga,kios,events})
   const operatorReports=new OperatorReports(store,groups)
@@ -331,7 +331,8 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
         // Requests between organisations
         else if(parts.length===4&&parts[1]==='groups'&&parts[3]==='requests')result=url.searchParams.get('direction')==='out'?requests.outgoing(authenticated(),parts[2]):requests.incoming(authenticated(),parts[2])
         else if(parts.length===3&&parts[1]==='aksara-requests')result=requests.open(authenticated(),parts[2])
-        else if(parts.length===4&&parts[1]==='groups'&&parts[3]==='spaces')result=groups.spaces(actor?.id,parts[2])
+        else if(parts.length===4&&parts[1]==='groups'&&parts[3]==='authority'){groups.read(actor?.id,parts[2]);result=lembaga.authority(parts[2])}
+        else if(parts.length===4&&parts[1]==='groups'&&parts[3]==='spaces')result=groups.spaces(actor?.id,parts[2]).map(sp=>({...sp,...communityCustodyMeta(store,sp,nodeMode)}))
         else if(parts.length===4&&parts[1]==='groups'&&parts[3]==='members')result=groups.members(authenticated(),parts[2])
         else if(path==='/v1/contexts')result=groups.contexts()
         // One public shape for every entry page (the internal note "one page system" §3); always read as an anonymous reader.
@@ -415,7 +416,7 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
         else if (parts.length === 3 && parts[1] === 'communities') {
           const c = store.community(parts[2])
           if (c.visibility === 'hidden-private' && !store.canRead(actor?.id,c)) throw new Fault(404,'Not found')
-          result = {...c,forming:Founding.state(c,store.clock()),contexts:groups.communityContexts(c.id),group:groups.communityGroup(actor?.id,c.id)} // Listed-private metadata is intentionally public; no membership or counts.
+          result = {...c,...communityCustodyMeta(store,c,nodeMode),forming:Founding.state(c,store.clock()),contexts:groups.communityContexts(c.id),group:groups.communityGroup(actor?.id,c.id)} // Listed-private metadata is intentionally public; no membership or counts.
         }
         else if (path === '/v1/feed') result = store.feed(actor?.id, url.searchParams.get('q') ?? '')
         else if (path === '/v1/feed/page') {const page=store.feedPage(actor?.id,{aksara:url.searchParams.get('aksara')==='true',work:url.searchParams.get('work')==='true',programSkill:programSkill(url.searchParams.get('program')),sort:url.searchParams.get('sort')==='discussed'?'discussed':undefined,
@@ -601,6 +602,7 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
         if(typeof b.active!=='boolean')throw new Fault(400,'Boolean required')
         result=groups.setMember(caller,parts[2],string(b.actorId),b.active,b.role===undefined?'member':string(b.role) as 'member'|'steward')
       }
+      else if(parts.length===4&&parts[1]==='groups'&&parts[3]==='authority')result=lembaga.setAuthority(caller,parts[2],b)
       else if(parts.length===4&&parts[1]==='groups'&&parts[3]==='spaces'){
         result=b.communityId===undefined?groups.createSpace(caller,parts[2],{title:string(b.title),description:string(b.description),visibility:string(b.visibility) as Community['visibility'],automation:b.automation===true}):groups.bind(caller,parts[2],string(b.communityId))
       }

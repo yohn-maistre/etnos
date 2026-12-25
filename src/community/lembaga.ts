@@ -14,7 +14,9 @@
 import { randomUUID } from 'node:crypto'
 import { Buffer } from 'node:buffer'
 import { Fault, type EtnosCore } from '../core/core.ts'
+import { custodyRingForMode, type EtnosMode } from '../core/env.ts'
 import { text, type Groups } from './groups.ts'
+import { communityCustodyMeta, custodyRingInfo, normalizeCustodyRing } from './spaces.ts'
 import { inspectWebP } from '../posts/media.ts'
 
 export type Contact = { label: string; value: string }
@@ -43,9 +45,11 @@ export const listingSlug = (title: string) =>
 export class Lembaga {
   private s: EtnosCore
   readonly groups: Groups
-  constructor(store: EtnosCore, groups: Groups) {
+  private readonly nodeMode: EtnosMode
+  constructor(store: EtnosCore, groups: Groups, options: { nodeMode?: EtnosMode } = {}) {
     this.s = store
     this.groups = groups
+    this.nodeMode = options.nodeMode ?? 'home'
   }
   private profileRow(groupId: string) {
     return this.s.get<Profile>('SELECT * FROM lembaga_profiles WHERE group_id=?', groupId)
@@ -271,9 +275,158 @@ export class Lembaga {
        LEFT JOIN contexts j ON j.id=l.jenis_context_id AND j.active=1 LEFT JOIN contexts p ON p.id=l.place_context_id AND p.active=1 ORDER BY l.slug LIMIT 2000`,
     )
   }
-  /** The page of a lembaga: the group as today, plus its own part, its jenis and its claimed entry. */
+
+  private baseHost(): string {
+    try {
+      const host = new URL(this.s.base).hostname.toLowerCase()
+      if (host === '127.0.0.1' || host === 'localhost') return 'etnos.space'
+      return host
+    } catch {
+      return 'etnos.space'
+    }
+  }
+
+  private defaultAuthoritySlug(title: string, groupId: string): string {
+    const clean = title
+      .toLowerCase()
+      .normalize('NFKD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 40)
+      .replace(/-$/, '')
+    return clean || 'lembaga-' + groupId.slice(0, 8)
+  }
+
+  /** Institutional Authority DID metadata (`<lembaga>.etnos.space`) for owning mixed public and private Spaces. */
+  authority(groupId: string) {
+    const g = this.groups.group(groupId)
+    const row = this.s.get<{
+      group_id: string
+      slug: string
+      handle: string
+      authority_did: string
+      custody_ring: string
+      host_origin: string
+      created: number
+      updated: number
+    }>('SELECT * FROM lembaga_authorities WHERE group_id=?', groupId)
+    if (row) {
+      const ring = normalizeCustodyRing(row.custody_ring, custodyRingForMode(this.nodeMode))
+      return {
+        groupId: row.group_id,
+        slug: row.slug,
+        handle: row.handle,
+        authorityDid: row.authority_did,
+        custodyRing: ring,
+        custodyLabel: custodyRingInfo(ring).label,
+        hostOrigin: row.host_origin,
+        provisioned: true,
+        updated: row.updated,
+      }
+    }
+    const slug = this.defaultAuthoritySlug(g.title, g.id)
+    const handle = `${slug}.${this.baseHost()}`
+    const ring = custodyRingForMode(this.nodeMode)
+    return {
+      groupId: g.id,
+      slug,
+      handle,
+      authorityDid: `did:web:${handle}`,
+      custodyRing: ring,
+      custodyLabel: custodyRingInfo(ring).label,
+      hostOrigin: this.s.base,
+      provisioned: false,
+      updated: null,
+    }
+  }
+
+  /** Stewards register or update the Lembaga's Authority DID (`<lembaga>.etnos.space`) and custody ring. */
+  setAuthority(
+    actorId: string,
+    groupId: string,
+    input: { slug?: unknown; authorityDid?: unknown; custodyRing?: unknown; hostOrigin?: unknown } = {},
+  ) {
+    return this.s.tx(() => {
+      this.groups.requireSteward(actorId, groupId)
+      const g = this.groups.group(groupId)
+      const rawSlug =
+        typeof input.slug === 'string' && input.slug.trim()
+          ? input.slug.trim().toLowerCase()
+          : this.defaultAuthoritySlug(g.title, g.id)
+      if (!/^[a-z0-9](?:[a-z0-9-]{0,48}[a-z0-9])?$/.test(rawSlug)) {
+        throw new Fault(400, 'Nama alamat lembaga hanya boleh huruf kecil, angka, dan tanda hubung')
+      }
+      const handle = `${rawSlug}.${this.baseHost()}`
+      const authorityDid =
+        typeof input.authorityDid === 'string' && input.authorityDid.trim()
+          ? input.authorityDid.trim()
+          : `did:web:${handle}`
+      if (!/^did:(web:[A-Za-z0-9._%:-]+|plc:[a-z2-7]{24})$/.test(authorityDid)) {
+        throw new Fault(400, 'DID otoritas lembaga tidak valid')
+      }
+      const hostOrigin =
+        typeof input.hostOrigin === 'string' && input.hostOrigin.trim()
+          ? (() => {
+              try {
+                const u = new URL(input.hostOrigin.trim())
+                const loopback = ['127.0.0.1', 'localhost', '[::1]'].includes(u.hostname)
+                if (u.protocol !== 'https:' && !(u.protocol === 'http:' && loopback)) throw new Error()
+                return u.origin
+              } catch {
+                throw new Fault(400, 'Alamat server otoritas tidak valid')
+              }
+            })()
+          : this.s.base
+      const ring = normalizeCustodyRing(input.custodyRing, custodyRingForMode(this.nodeMode))
+      const taken = this.s.get<{ group_id: string }>(
+        'SELECT group_id FROM lembaga_authorities WHERE (slug=? OR handle=? OR authority_did=?) AND group_id<>?',
+        rawSlug,
+        handle,
+        authorityDid,
+        groupId,
+      )
+      if (taken) throw new Fault(409, 'Nama atau DID otoritas lembaga sudah dipakai lembaga lain')
+      const now = this.s.clock()
+      this.s.run(
+        `INSERT INTO lembaga_authorities(group_id,slug,handle,authority_did,custody_ring,host_origin,created,updated)
+         VALUES(?,?,?,?,?,?,?,?)
+         ON CONFLICT(group_id) DO UPDATE SET
+           slug=excluded.slug,
+           handle=excluded.handle,
+           authority_did=excluded.authority_did,
+           custody_ring=excluded.custody_ring,
+           host_origin=excluded.host_origin,
+           updated=excluded.updated`,
+        groupId,
+        rawSlug,
+        handle,
+        authorityDid,
+        ring,
+        hostOrigin,
+        now,
+        now,
+      )
+      this.s.audit(actorId, 'lembaga.authority.set', groupId)
+      return this.authority(groupId)
+    })
+  }
+
+  /** The page of a lembaga: the group as today, plus its own part, its jenis, its claimed entry, authority DID, and honest Ring metadata per space. */
   page(actorId: string | undefined, groupId: string) {
     const g = this.groups.read(actorId, groupId)
-    return { ...g, profile: this.profile(groupId), jenis: this.jenis(groupId), entry: this.claimedEntry(groupId), canManage: !!actorId && this.groups.allows(actorId, groupId, 'manage') }
+    const annotatedSpaces = g.spaces.map((sp) => ({
+      ...sp,
+      ...communityCustodyMeta(this.s, sp, this.nodeMode),
+    }))
+    return {
+      ...g,
+      spaces: annotatedSpaces,
+      authority: this.authority(groupId),
+      profile: this.profile(groupId),
+      jenis: this.jenis(groupId),
+      entry: this.claimedEntry(groupId),
+      canManage: !!actorId && this.groups.allows(actorId, groupId, 'manage'),
+    }
   }
 }

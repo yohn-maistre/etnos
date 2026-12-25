@@ -261,3 +261,61 @@ test("spaces: an account made before KEM keys gets #atproto_kem through a PLC up
 		await mf.dispose();
 	}
 });
+
+test("spaces beta: at:space/ URI format supports personalspace, memberspace, and authority-bound managedspace", async () => {
+	const dir = persistDir(), plc = new FakePlc(), mf = hostRuntime({ persist: dir, plc });
+	try {
+		await migrate(mf);
+		const lembaga = await signup(mf, "lembaga-beta"), ana = await signup(mf, "ana-beta"), tamu = await signup(mf, "tamu-beta");
+
+		// 1. personalspace with Beta at:space/ URI: only authority can read/write.
+		const personalRes = await call(mf, x("com.atproto.space.createSpace"), {
+			token: ana.accessJwt,
+			body: { spaceType: "personalspace", skey: "catatan-pribadi", policy: { $type: "com.atproto.personalspace.policy" } },
+		});
+		assert.equal(personalRes.status, 200, await personalRes.clone().text());
+		const personalSpace = (await personalRes.json()).space;
+		assert.equal(personalSpace, `at:space/${ana.did}/personalspace/catatan-pribadi`);
+		assert.equal((await authorize(mf, ana, personalSpace)).status, 200);
+		assert.equal((await authorize(mf, tamu, personalSpace)).body.error, "SpaceNotFound");
+
+		// 2. managedspace with Beta at:space/ URI bound to Lembaga Authority DID.
+		const managedRes = await call(mf, x("com.atproto.space.createSpace"), {
+			token: lembaga.accessJwt,
+			body: {
+				spaceType: "managedspace",
+				skey: "ruang-kerja",
+				policy: { $type: "com.atproto.managedspace.policy", authorityDid: lembaga.did, publicRead: false, publicWrite: false },
+			},
+		});
+		assert.equal(managedRes.status, 200, await managedRes.clone().text());
+		const managedSpace = (await managedRes.json()).space;
+		assert.equal(managedSpace, `at:space/${lembaga.did}/managedspace/ruang-kerja`);
+
+		const put = await call(mf, x("com.atproto.memberspace.putMembers"), {
+			token: lembaga.accessJwt,
+			body: { space: managedSpace, members: [{ did: ana.did, read: true, write: true }] },
+		});
+		assert.equal(put.status, 200, await put.clone().text());
+
+		const writeRes = await call(mf, x("com.atproto.space.createRecord"), {
+			token: ana.accessJwt,
+			body: { space: managedSpace, repo: ana.did, collection: NOTE, record: { $type: NOTE, text: "Catatan Beta managedspace" } },
+		});
+		assert.equal(writeRes.status, 200, await writeRes.clone().text());
+		const rkey = (await writeRes.json()).uri.split("/").pop();
+
+		const authAna = await authorize(mf, ana, managedSpace);
+		assert.equal(authAna.status, 200);
+		const readAna = await readRecord(mf, plc, authAna.body.credential, authAna.key, managedSpace, ana.did, rkey);
+		assert.equal(readAna.r.status, 200);
+		assert.equal((await readAna.r.json()).value.text, "Catatan Beta managedspace");
+
+		// Non-member cannot authorize against the Beta space.
+		assert.equal((await authorize(mf, tamu, managedSpace)).body.error, "SpaceNotFound");
+	} finally {
+		await mf.dispose();
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
+

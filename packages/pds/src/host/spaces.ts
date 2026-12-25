@@ -63,10 +63,12 @@ const REVOCATION_MS = (SPACE_CREDENTIAL_MAX_AGE_SEC + 60) * 1000;
 // Syntax
 
 const NSID = /^[a-zA-Z](?:[a-zA-Z0-9-]{0,62})(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,62}))+\.[a-zA-Z][a-zA-Z0-9]{0,62}$/;
+const BETA_SPACE_TYPES = new Set(["personalspace", "memberspace", "managedspace"]);
 const KEY = /^[A-Za-z0-9._:~-]{1,512}$/;
 const DID = /^did:[a-z]+:[a-zA-Z0-9._:%-]{1,2000}$/;
 const isKey = (k: unknown): k is string => typeof k === "string" && KEY.test(k) && k !== "." && k !== "..";
 const isNsid = (n: unknown): n is string => typeof n === "string" && n.length <= 317 && NSID.test(n);
+const isSpaceType = (n: unknown): n is string => typeof n === "string" && (BETA_SPACE_TYPES.has(n) || isNsid(n));
 const isDid = (d: unknown): d is string => typeof d === "string" && DID.test(d);
 
 export interface SpaceRef {
@@ -74,13 +76,26 @@ export interface SpaceRef {
 	authority: string;
 	type: string;
 	skey: string;
+	format?: "alpha" | "beta";
+}
+
+export function formatBetaSpaceUri(authority: string, type: string, skey: string): string {
+	return `at:space/${authority}/${type}/${skey}`;
+}
+
+export function formatAlphaSpaceUri(authority: string, type: string, skey: string): string {
+	return `at://${authority}/space/${type}/${skey}`;
 }
 
 export function parseSpace(value: unknown): SpaceRef | null {
 	if (typeof value !== "string") return null;
+	const beta = /^at:space\/([^/]+)\/([^/]+)\/([^/]+)$/.exec(value);
+	if (beta && isDid(beta[1]) && isSpaceType(beta[2]) && isKey(beta[3])) {
+		return { uri: value, authority: beta[1]!, type: beta[2]!, skey: beta[3]!, format: "beta" };
+	}
 	const m = /^at:\/\/([^/]+)\/space\/([^/]+)\/([^/]+)$/.exec(value);
-	if (!m || !isDid(m[1]) || !isNsid(m[2]) || !isKey(m[3])) return null;
-	return { uri: value, authority: m[1]!, type: m[2]!, skey: m[3]! };
+	if (!m || !isDid(m[1]) || !isSpaceType(m[2]) || !isKey(m[3])) return null;
+	return { uri: value, authority: m[1]!, type: m[2]!, skey: m[3]!, format: "alpha" };
 }
 
 const S32 = "234567abcdefghijklmnopqrstuvwxyz";
@@ -107,11 +122,12 @@ export function nextTid(prev?: string | null): string {
 const tidTimeMs = (tid: string) => Number(tidMicros(tid) / 1000n);
 
 // ---------------------------------------------------------------------------------------------
-// Policies (the three baseline policies; this host implements personalspace and memberspace)
+// Policies (personalspace, memberspace, and authority-bound managedspace)
 
 export type Policy =
 	| { $type: "com.atproto.personalspace.policy" }
-	| { $type: "com.atproto.memberspace.policy"; publicRead: boolean; publicWrite: boolean };
+	| { $type: "com.atproto.memberspace.policy"; publicRead: boolean; publicWrite: boolean }
+	| { $type: "com.atproto.managedspace.policy"; authorityDid: string; publicRead: boolean; publicWrite: boolean };
 
 /** An XRPC error. The code travels in the message, because Durable Object RPC keeps only messages. */
 class Refusal extends Error {
@@ -132,6 +148,18 @@ function normalizePolicy(value: unknown): Policy {
 		if (p.allowedApps !== undefined) throw new Refusal(400, "UnsupportedPolicy", "allowedApps needs client attestation, which this host does not verify yet");
 		if (p.publishPolicy === true || p.publishMembers === true) throw new Refusal(400, "UnsupportedPolicy", "Publishing the policy or member list is not supported on this host yet");
 		return { $type: "com.atproto.memberspace.policy", publicRead: p.publicRead === true, publicWrite: p.publicWrite === true };
+	}
+	if (p.$type === "com.atproto.managedspace.policy") {
+		if (p.managingApp !== undefined) throw new Refusal(400, "UnsupportedPolicy", "managingApp attestation is not supported; use authorityDid");
+		if (!isDid(p.authorityDid) || String(p.authorityDid).includes("#")) {
+			throw new Refusal(400, "UnsupportedPolicy", "managedspace requires a plain authorityDid");
+		}
+		return {
+			$type: "com.atproto.managedspace.policy",
+			authorityDid: p.authorityDid,
+			publicRead: p.publicRead === true,
+			publicWrite: p.publicWrite === true,
+		};
 	}
 	throw new Refusal(400, "UnsupportedPolicy", `Unsupported policy: ${String(p.$type)}`);
 }
@@ -202,6 +230,7 @@ export class HostedSpaceDurableObject extends DurableObject<HostEnv> {
 		if (!s || s.deleted || !s.policy) return false;
 		if (user && user === ref.authority) return true;
 		if (s.policy.$type === "com.atproto.personalspace.policy") return false;
+		if (s.policy.$type === "com.atproto.managedspace.policy" && user && user === s.policy.authorityDid) return true;
 		if (access === "read" && s.policy.publicRead) return true;
 		if (access === "write" && s.policy.publicWrite) {
 			const m = user ? this.member(ref.uri, user) : null;
@@ -271,7 +300,9 @@ export class HostedSpaceDurableObject extends DurableObject<HostEnv> {
 	private requireMemberspace(uri: string): void {
 		const s = this.space(uri);
 		if (!s || s.deleted) throw new Refusal(400, "SpaceNotFound", "Space not found");
-		if (s.policy?.$type !== "com.atproto.memberspace.policy") throw new Refusal(400, "PolicyMismatch", "Space is not governed by the memberspace policy");
+		if (s.policy?.$type !== "com.atproto.memberspace.policy" && s.policy?.$type !== "com.atproto.managedspace.policy") {
+			throw new Refusal(400, "PolicyMismatch", "Space is not governed by a member policy");
+		}
 	}
 
 	async rpcPutMembers(ref: SpaceRef, members: MemberRow[]): Promise<{ revoke: string[]; removedWriters: string[] }> {
@@ -1099,12 +1130,16 @@ async function route(s: Spaces, request: Request, url: URL, method: string): Pro
 	const b = POST ? await body(request) : {};
 	const ref = parseSpace(POST ? b.space : url.searchParams.get("space"));
 	if (method === "com.atproto.space.createSpace") {
-		if (!isNsid(b.spaceType)) return xerr(400, "InvalidRequest", "spaceType must be an NSID");
+		if (!isSpaceType(b.spaceType)) return xerr(400, "InvalidRequest", "spaceType must be an NSID or beta space type");
 		const skey = b.skey === undefined ? nextTid() : b.skey;
 		if (!isKey(skey)) return xerr(400, "InvalidRequest", "Invalid skey");
-		const created: SpaceRef = { uri: `at://${self}/space/${b.spaceType}/${skey}`, authority: self, type: b.spaceType, skey };
-		await object.rpcCreateSpace(created, normalizePolicy(b.policy));
-		return ok({ space: created.uri });
+		const policy = normalizePolicy(b.policy);
+		const useBeta = b.uriFormat === "beta" || BETA_SPACE_TYPES.has(b.spaceType) || policy.$type === "com.atproto.managedspace.policy";
+		const betaUri = formatBetaSpaceUri(self, b.spaceType, skey);
+		const uri = useBeta ? betaUri : formatAlphaSpaceUri(self, b.spaceType, skey);
+		const created: SpaceRef = { uri, authority: self, type: b.spaceType, skey, format: useBeta ? "beta" : "alpha" };
+		await object.rpcCreateSpace(created, policy);
+		return ok({ space: created.uri, betaSpace: betaUri });
 	}
 	if (!ref) return xerr(400, "InvalidRequest", "Invalid space");
 	if (ref.authority !== self) return xerr(400, "NotAuthorized", "Not the space authority");
