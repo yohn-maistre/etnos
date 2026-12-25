@@ -1370,6 +1370,31 @@ CREATE TABLE IF NOT EXISTS lembaga_authorities(
 ALTER TABLE community_at_spaces ADD COLUMN space_type TEXT NOT NULL DEFAULT 'memberspace';
 ALTER TABLE community_at_spaces ADD COLUMN beta_uri TEXT;
 ALTER TABLE community_at_spaces ADD COLUMN custody_ring TEXT NOT NULL DEFAULT '1A';
+`, `
+CREATE TABLE IF NOT EXISTS federation_derivatives(
+ id TEXT PRIMARY KEY,
+ nsid TEXT NOT NULL DEFAULT 'space.etnos.wiki.entry',
+ rkey TEXT NOT NULL,
+ source_kind TEXT NOT NULL CHECK(source_kind IN ('wiki','note','claim','kamus')),
+ source_id TEXT NOT NULL,
+ source_community_id TEXT NOT NULL REFERENCES communities(id),
+ target_community_id TEXT REFERENCES communities(id),
+ target_wiki_page_id TEXT REFERENCES wiki_pages(id),
+ target_origin TEXT NOT NULL,
+ title TEXT NOT NULL,
+ body TEXT NOT NULL,
+ citations_json TEXT NOT NULL DEFAULT '[]',
+ stripped_citations_count INTEGER NOT NULL DEFAULT 0,
+ stripped_metadata_json TEXT NOT NULL DEFAULT '[]',
+ licence TEXT NOT NULL DEFAULT 'CC BY-SA 4.0',
+ contract_json TEXT NOT NULL,
+ digest TEXT NOT NULL,
+ outbox_state TEXT NOT NULL CHECK(outbox_state IN ('pending','local-committed','delivered','uncertain','cancelled')) DEFAULT 'pending',
+ published_by TEXT NOT NULL REFERENCES actors(id),
+ created INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS federation_derivatives_source ON federation_derivatives(source_kind, source_id, created DESC);
+CREATE INDEX IF NOT EXISTS federation_derivatives_target ON federation_derivatives(target_community_id, created DESC);
 ` ]
 
 export const schemaVersion=migrations.length

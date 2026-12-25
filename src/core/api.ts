@@ -74,6 +74,7 @@ import {Sky} from '../knowledge/sky.ts'
 import {searchGifs,type GifCacheEntry} from '../posts/gif.ts'
 import {CardRegistry} from '../posts/card-registry.ts'
 import {OntologyService} from '../knowledge/ontology-service.ts'
+import {PustakaService} from '../knowledge/pustaka.ts'
 import {Chronicles} from '../aksara/chronicles.ts'
 import {SqliteMemoryPort} from '../aksara/memory-store.ts'
 import {
@@ -148,6 +149,7 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
   const silsilah=new Silsilah(store,groups,{operator:isOperator})
   const cards=new CardRegistry(store)
   const ontology=new OntologyService({store,groups,wiki,model,silsilah,kamus,cards,bundleSecret:options.bundleSecret})
+  const pustaka=new PustakaService(store,groups,{nodeMode})
   const chronicles=new Chronicles(store,{timezone:nodeTimezone})
   const memoryPort=new SqliteMemoryPort(store,{timezone:nodeTimezone})
   const nodeHandoff=new NodeHandoffService(store,{nodeMode,authMode:options.authMode==='atproto'?'atproto':'local',handoffSecret:options.handoffSecret})
@@ -332,6 +334,8 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
         else if(parts.length===4&&parts[1]==='groups'&&parts[3]==='requests')result=url.searchParams.get('direction')==='out'?requests.outgoing(authenticated(),parts[2]):requests.incoming(authenticated(),parts[2])
         else if(parts.length===3&&parts[1]==='aksara-requests')result=requests.open(authenticated(),parts[2])
         else if(parts.length===4&&parts[1]==='groups'&&parts[3]==='authority'){groups.read(actor?.id,parts[2]);result=lembaga.authority(parts[2])}
+        else if(parts.length===4&&parts[1]==='groups'&&parts[3]==='pustaka')result=pustaka.forGroup(actor?.id,parts[2],{publicOnly:url.searchParams.get('public')==='1'})
+        else if(parts.length===4&&parts[1]==='communities'&&parts[3]==='pustaka')result=pustaka.forCommunity(actor?.id,parts[2])
         else if(parts.length===4&&parts[1]==='groups'&&parts[3]==='spaces')result=groups.spaces(actor?.id,parts[2]).map(sp=>({...sp,...communityCustodyMeta(store,sp,nodeMode)}))
         else if(parts.length===4&&parts[1]==='groups'&&parts[3]==='members')result=groups.members(authenticated(),parts[2])
         else if(path==='/v1/contexts')result=groups.contexts()
@@ -490,6 +494,7 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
       if(path==='/v1/account/nodes')result=nodeHandoff.pairNode(caller,b)
       else if(parts.length===5&&parts[1]==='account'&&parts[2]==='nodes'&&parts[4]==='handoff')result=nodeHandoff.issueHandoff(caller,parts[3])
       else if(path==='/v1/account/cli-token')result=nodeHandoff.mintCliToken(caller)
+      else if(path==='/v1/federation/publish-derivative')result=pustaka.publishDerivative(caller,b)
       else if(parts.length===4&&parts[1]==='posts'&&parts[3]==='translation')result=await translations.translate(caller,parts[2],b.to,options.models)
       else if(parts[1]==='event-drafts'&&parts.length===3)result=events.edit(caller,parts[2],b)
       else if(parts[1]==='event-drafts'&&parts.length===4&&parts[3]==='publish')result=events.publish(caller,parts[2],b)
