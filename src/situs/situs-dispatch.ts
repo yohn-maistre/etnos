@@ -14,6 +14,8 @@
 import { RESERVED_LABELS, labelForHost } from '../../packages/pds/src/host/handles.ts'
 import { SITUS_STYLE_PATH } from './situs-render.ts'
 
+export type DispatchPageOpts = { subpath?: '' | 'karya' | 'pustaka' | 'kontak'; lang?: 'id' | 'en' }
+
 export type DispatchDeps = {
   enabled: boolean
   /** The domain whose first-level names are handles and Situs addresses, for example etnos.space. */
@@ -23,7 +25,7 @@ export type DispatchDeps = {
   /** The identity host (a service binding), for /.well-known/atproto-did. Without it that path is 404. */
   identity?: (request: Request) => Promise<Response>
   /** The published Situs page for a name, or null when there is none. */
-  page: (name: string) => Promise<Response | null>
+  page: (name: string, opts?: DispatchPageOpts) => Promise<Response | null>
   /** The lembaga id behind a name, when a lembaga holds it but has not published. */
   lembaga: (name: string) => Promise<string | null>
   css: () => Response
@@ -34,7 +36,7 @@ export type DispatchDeps = {
   /** External custom domain lookup & page render (Cloudflare for SaaS, Wave B2). Returns null for unregistered hosts. */
   customHost?: {
     lookup: (host: string) => Promise<{ groupId: string; published: boolean } | null>
-    page: (host: string) => Promise<Response | null>
+    page: (host: string, opts?: DispatchPageOpts) => Promise<Response | null>
   }
 }
 
@@ -45,6 +47,15 @@ function serveSitusAsset(path: string, deps: DispatchDeps): Promise<Response> | 
   if (path === SITUS_STYLE_PATH) return deps.css()
   if (/^\/fonts\/situs\/[a-z0-9-]+\.woff2$/.test(path)) return deps.asset(path)
   if (/^\/v1\/media\/[0-9a-f-]{36}$/.test(path) || /^\/v1\/groups\/[0-9A-Za-z-]{1,64}\/logo$/.test(path)) return deps.image(path)
+  return null
+}
+
+function matchSubpage(pathname: string): '' | 'karya' | 'pustaka' | 'kontak' | null {
+  if (pathname === '/' || pathname === '') return ''
+  const clean = pathname.replace(/\/+$/, '')
+  if (clean === '/karya') return 'karya'
+  if (clean === '/pustaka') return 'pustaka'
+  if (clean === '/kontak') return 'kontak'
   return null
 }
 
@@ -61,7 +72,8 @@ export async function dispatchSubdomain(request: Request, deps: DispatchDeps): P
   const url = new URL(request.url),
     host = url.hostname.toLowerCase().replace(/:\d+$/, ''),
     zone = deps.zone.toLowerCase(),
-    label = subdomainOf(host, zone)
+    label = subdomainOf(host, zone),
+    lang: 'id' | 'en' = url.searchParams.get('lang') === 'en' ? 'en' : 'id'
   if (label === '') {
     // External custom domain (Cloudflare for SaaS): serve only if registered to a public lembaga's Situs.
     if (host === zone || !deps.customHost) return null
@@ -70,8 +82,9 @@ export async function dispatchSubdomain(request: Request, deps: DispatchDeps): P
     if (request.method !== 'GET' && request.method !== 'HEAD') return text(405, 'Method not allowed', { allow: 'GET, HEAD' })
     const asset = serveSitusAsset(url.pathname, deps)
     if (asset) return asset
-    if (url.pathname !== '/') return text(404, 'Not found')
-    const page = await deps.customHost.page(host)
+    const subpath = matchSubpage(url.pathname)
+    if (subpath === null) return text(404, 'Not found')
+    const page = await deps.customHost.page(host, { subpath, lang })
     if (page) return page
     return new Response(null, { status: 302, headers: { location: deps.origin + '/groups/' + encodeURIComponent(info.groupId), 'cache-control': 'no-store' } })
   }
@@ -82,8 +95,9 @@ export async function dispatchSubdomain(request: Request, deps: DispatchDeps): P
   if (request.method !== 'GET' && request.method !== 'HEAD') return text(405, 'Method not allowed', { allow: 'GET, HEAD' })
   const asset = serveSitusAsset(url.pathname, deps)
   if (asset) return asset
-  if (url.pathname !== '/') return text(404, 'Not found')
-  const page = await deps.page(label)
+  const subpath = matchSubpage(url.pathname)
+  if (subpath === null) return text(404, 'Not found')
+  const page = await deps.page(label, { subpath, lang })
   if (page) return page
   const lembaga = await deps.lembaga(label)
   if (lembaga) return new Response(null, { status: 302, headers: { location: deps.origin + '/groups/' + encodeURIComponent(lembaga), 'cache-control': 'no-store' } })

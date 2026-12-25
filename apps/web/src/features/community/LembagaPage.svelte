@@ -21,6 +21,13 @@
     jenis?: { id: string; slug: string; title: string } | null
     entry?: string | null
     canManage?: boolean
+    authority?: {
+      slug: string
+      handle: string
+      authorityDid: string
+      custodyRing: '1A' | '1B' | '0'
+      provisioned: boolean
+    }
   }
 </script>
 
@@ -30,17 +37,21 @@
   // Tentang and facts from the entry API; the lembaga cannot edit it here, only through the normal review. A claim
   // links the two once the node operator approves it. The Kios sits in the rail on wide screens.
   import type { Snippet } from 'svelte'
-  import { Globe, LockKeyhole, ArrowUpRight, BookOpen, Pencil, Link2, Check, X } from '@lucide/svelte'
+  import { Globe, LockKeyhole, ArrowUpRight, BookOpen, Pencil, Link2, Check, X, Columns2 } from '@lucide/svelte'
   import * as Dialog from '$lib/components/ui/dialog/index.js'
+  import * as Tabs from '$lib/components/ui/tabs/index.js'
+  import { Badge } from '$lib/components/ui/badge/index.js'
   import { Button } from '$lib/components/ui/button/index.js'
   import { Input } from '$lib/components/ui/input/index.js'
   import { Textarea } from '$lib/components/ui/textarea/index.js'
   import { Label } from '$lib/components/ui/label/index.js'
   import { Switch } from '$lib/components/ui/switch/index.js'
   import Choice from '../../components/Choice.svelte'
+  import ContentSkeleton from '../../components/ContentSkeleton.svelte'
   import KiosBlock from './KiosBlock.svelte'
   import { request, initials, relativeDate, type Auth } from '../../lib/api'
   import { avatarTone } from '../../lib/avatar-tone'
+  import { screens } from '../../lib/lazy-screens'
   import { loadEntry, loadIndex, type Entry, type IndexEntry } from '../knowledge/entri'
   import { JENIS } from './lembaga-jenis.ts'
   import { prepareImage } from '../posts/media'
@@ -50,7 +61,8 @@
   let { group, auth, onChanged, actions, onCreateOffer }: { group: LembagaGroup; auth: Auth; onChanged: () => void; actions?: Snippet; onCreateOffer?: () => void } = $props()
   const uid = $props.id()
 
-  let entry = $state<Entry | null>(null),
+  let lbTab = $state<'profil' | 'pustaka'>('profil'),
+    entry = $state<Entry | null>(null),
     claims = $state<Claim[]>([]),
     queue = $state<Claim[]>([]),
     editing = $state(false),
@@ -200,17 +212,33 @@
     {#if profile.logo}<img class="lb-logo" src={profile.logo} alt={m.lb_logo({ title: group.title })} width="64" height="64" />{:else}<span class="lb-logo avatar-tinted" style={avatarTone(group.id)} aria-hidden="true">{initials(group.title)}</span>{/if}
     <div>
       <h1>{group.title}</h1>
-      <p class="lb-kind">{kindLine}</p>
+      <p class="lb-kind">
+        {kindLine}
+        {#if group.authority?.handle} · {group.authority.handle}{/if}
+      </p>
     </div>
   </div>
   {#if group.description}<p class="lb-lede">{group.description}</p>{/if}
   {#if places.length}<div class="lb-places">{#each places as p (p.id)}<a href={'/wiki/' + p.slug}>{p.title}</a>{/each}</div>{/if}
-  {#if steward || actions}<div class="lb-actions">
-      {#if steward}<Button variant="outline" onclick={openEdit}><Pencil size={14} />{m.lb_edit()}</Button>{/if}
-      {@render actions?.()}
-    </div>{/if}
+  <div class="lb-actions">
+    {#if steward}<Button variant="outline" onclick={openEdit}><Pencil size={14} />{m.lb_edit()}</Button>{/if}
+    {#if auth.actor}<Button variant="outline" href={'/groups/' + group.id + '/kerja'}><Columns2 size={14} />{m.workspace_open()}</Button>{/if}
+    {@render actions?.()}
+  </div>
 </header>
 
+<Tabs.Root bind:value={lbTab}>
+  <Tabs.List variant="line" class="page-tabs" aria-label={group.title}>
+    <Tabs.Trigger value="profil">{m.lb_from()}</Tabs.Trigger>
+    <Tabs.Trigger value="pustaka">{m.pustaka_tab()}</Tabs.Trigger>
+  </Tabs.List>
+</Tabs.Root>
+
+{#if lbTab === 'pustaka'}
+  {#await screens.pustaka()}<ContentSkeleton rows={3} />{:then panel}
+    <panel.default scope="group" id={group.id} communities={group.spaces} />
+  {/await}
+{:else}
 {#await import('../knowledge/CatatanStrip.svelte') then strip}<strip.default groupId={group.id} />{/await}
 
 <KiosBlock owner={{ kind: 'group', id: group.id }} inline onCreate={onCreateOffer} />
@@ -236,7 +264,7 @@
     <h3>{m.lb_communities()}</h3>
     {#each group.spaces as s (s.id)}<a class="lb-room" href={'/communities/' + s.id}>
         <span class="cx-avatar sage small avatar-tinted" style={avatarTone(s.id)} aria-hidden="true">{initials(s.title)}</span>
-        <span><strong>{s.title}</strong><small>{#if s.visibility === 'public'}<Globe size={12} aria-hidden="true" />{m.er_public()}{:else}<LockKeyhole size={12} aria-hidden="true" />{m.er_members_only()}{/if}</small></span>
+        <span><strong>{s.title}</strong><small>{#if s.visibility === 'public'}<Globe size={12} aria-hidden="true" />{m.er_public()}{:else}<LockKeyhole size={12} aria-hidden="true" />{m.er_members_only()} · <Badge variant="secondary" title={s.custodyRing === '1B' ? m.ring_1b_title() : s.custodyRing === '0' ? m.ring_0_title() : m.ring_1a_title()}>{s.custodyRing === '1B' ? m.ring_1b_short() : s.custodyRing === '0' ? m.ring_0_short() : m.ring_1a_short()}</Badge>{/if}</small></span>
       </a>{/each}
     {#if group.hiddenSpaces}<p class="lb-hidden"><LockKeyhole size={14} aria-hidden="true" />{group.spaces.length ? m.lb_hidden_also({ count: group.hiddenSpaces }) : m.lb_hidden({ count: group.hiddenSpaces })}</p>{/if}
     {#if !group.spaces.length && !group.hiddenSpaces}<p class="lb-empty">{m.lb_no_public()}</p>{/if}
@@ -284,6 +312,7 @@
   {:else}<p class="lb-empty">{m.lb_not_linked()}</p>{/if}
   {#if problem && !editing && !claiming}<p class="lb-problem" role="alert">{problem}</p>{/if}
 </section>
+{/if}
 
 <Dialog.Root bind:open={editing}>
   <Dialog.Content class="platform-dialog lb-dialog">

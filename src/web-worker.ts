@@ -60,11 +60,11 @@ export default {
       const sub=await dispatchSubdomain(request,{
         enabled:config.ETNOS_SITUS_SUBDOMAINS==='on',zone:new URL(config.ETNOS_ORIGIN).hostname,origin:config.ETNOS_ORIGIN,
         identity:env.IDENTITY_HOST?r=>env.IDENTITY_HOST!.fetch(r):undefined,
-        page:async name=>{const r=await anonymous('/v1/situs/'+name+'/page?alamat=sub');return r.ok?situsHeaders(r):null},
+        page:async (name,opts)=>{const q=new URLSearchParams({alamat:'sub'});if(opts?.subpath)q.set('sub',opts.subpath);if(opts?.lang==='en')q.set('lang','en');const r=await anonymous('/v1/situs/'+name+'/page?'+q.toString());return r.ok?situsHeaders(r):null},
         lembaga:async name=>{try{return (await boundedJSON(await anonymous('/v1/situs/'+name))).groupId as string}catch{return null}},
         customHost:{
           lookup:async host=>{try{return await boundedJSON(await anonymous('/v1/situs-host/'+encodeURIComponent(host))) as {groupId:string;published:boolean}}catch{return null}},
-          page:async host=>{const r=await anonymous('/v1/situs-host/'+encodeURIComponent(host)+'/page');return r.ok?situsHeaders(r):null},
+          page:async (host,opts)=>{const q=new URLSearchParams();if(opts?.subpath)q.set('sub',opts.subpath);if(opts?.lang==='en')q.set('lang','en');const qs=q.toString();const r=await anonymous('/v1/situs-host/'+encodeURIComponent(host)+'/page'+(qs?'?'+qs:''));return r.ok?situsHeaders(r):null},
         },
         css:situsStyle,
         asset:path=>env.ASSETS.fetch(new Request(config.ETNOS_ORIGIN+path)),
@@ -181,13 +181,18 @@ export default {
     }
     // Situs: a lembaga's own website, server-rendered from its published snapshot (src/situs/situs.ts).
     if(url.pathname===SITUS_STYLE_PATH)return situsStyle()
-    const situsRoute=url.pathname.match(/^\/situs\/([a-z0-9-]{3,20})\/?$/)
+    const situsRoute=url.pathname.match(/^\/situs\/([a-z0-9-]{3,20})(?:\/(karya|pustaka|kontak))?\/?$/)
     if(situsRoute){
       if(request.method!=='GET'&&request.method!=='HEAD')return json(405,{error:'Method not allowed'})
       const draft=url.searchParams.get('versi')==='draf',headers=new Headers()
       // Only the draft is read as the signed-in reader (stewards); the published page is always an anonymous read.
       if(draft)for(const h of ['cookie','authorization'])if(request.headers.has(h))headers.set(h,request.headers.get(h)!)
-      const r=await backend.fetch(new Request(config.ETNOS_ORIGIN+'/v1/situs/'+situsRoute[1]+'/page'+(draft?'?versi=draf':''),{headers}),env)
+      const q=new URLSearchParams()
+      if(draft)q.set('versi','draf')
+      if(situsRoute[2])q.set('sub',situsRoute[2])
+      if(url.searchParams.get('lang')==='en')q.set('lang','en')
+      const qs=q.toString()
+      const r=await backend.fetch(new Request(config.ETNOS_ORIGIN+'/v1/situs/'+situsRoute[1]+'/page'+(qs?'?'+qs:''),{headers}),env)
       return r.ok?situsHeaders(r):situsMissing()
     }
     if(url.pathname==='/auth/me')return cachedPublicApi(request,edgeCache(),r=>backend.fetch(r,env))

@@ -23,6 +23,7 @@
   {#if auth.actor && auth.actor.kind === 'human'}<MemberInvites />{/if}
   {#await screens.appearance() then panel}<panel.default />{/await}
   {#if auth.steward || memberships.some((m) => ['owner', 'moderator'].includes(m.role))}<a class="cx-list-row" href="/dashboard">Dasbor <ChevronRight size={16}/></a>{/if}
+  {#await screens.serverData() then panel}<panel.default {auth} />{/await}
   {#await screens.vault() then panel}<panel.default actorId={auth.actor?.id} />{/await}
   <a class="cx-list-row" href="/tentang">
     {m.settings_about()} <ChevronRight size={16} />

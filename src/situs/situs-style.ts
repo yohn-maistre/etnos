@@ -275,7 +275,26 @@ section.blk{padding:var(--gap) 0 0}
 .t-bahasa .hero h1{font-family:var(--display);font-weight:600;letter-spacing:-.02em;line-height:1;margin-top:40px;font-size:clamp(34px,8vw,72px);max-width:18ch}
 .t-bahasa .hero .kind{margin:12px 0 22px;font-weight:600;color:var(--muted)}
 
-@media print{.bar,.head nav{display:none}.btn{border:1px solid currentColor}}
+/* Kartu Tautan & Aksi zero-JS bento block + multi-page nav */
+.bento-links{list-style:none;padding:0;margin:0;display:grid;gap:12px;grid-template-columns:1fr}
+@media (min-width:680px){.bento-links{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.bento-card.primary{grid-column:span 2}}
+.bento-card a{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:18px 20px;border-radius:16px;text-decoration:none;background:var(--step);color:var(--ink-0);border:1px solid color-mix(in oklab,var(--ink-0) 10%,transparent);transition:border-color 160ms ease}
+.bento-card a:hover{border-color:color-mix(in oklab,var(--ink-0) 28%,transparent)}
+.bento-card.primary a{background:var(--field);color:var(--on);border-color:transparent}
+.bento-card.primary a:hover{opacity:.94}
+.bento-card .bt-copy{display:grid;gap:4px;min-width:0}
+.bento-card strong{font-size:16px;font-weight:700;line-height:1.3}
+.bento-card .bt-note{font-size:14px;opacity:.82;line-height:1.4}
+.bento-card .i{flex:none;width:18px;height:18px}
+.subpages{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.subpages a{display:inline-flex;align-items:center;padding:5px 12px;border-radius:999px;font-size:13.5px;font-weight:600;text-decoration:none;color:var(--ink-0);border:1px solid color-mix(in oklab,var(--ink-0) 12%,transparent)}
+.subpages a[aria-current="page"]{background:var(--ink-0);color:var(--tint);border-color:transparent}
+.lang-switch{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;text-decoration:none;border:1px solid color-mix(in oklab,var(--ink-0) 18%,transparent);color:var(--ink-0)}
+.subhead{padding:36px 0 8px}
+.subhead h1{font-family:var(--display,var(--text));font-weight:800;font-size:clamp(32px,6vw,56px);letter-spacing:-.03em;line-height:1.05;margin:0}
+.subhead p{margin:10px 0 0;color:var(--muted);max-width:56ch}
+
+@media print{.bar,.head nav,.subpages,.lang-switch{display:none}.btn{border:1px solid currentColor}}
 ${EM_LADDER_CSS}
 `
 

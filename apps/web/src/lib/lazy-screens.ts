@@ -45,6 +45,10 @@ export const screens = {
   jejakHari: () => import('../features/knowledge/JejakHariTiles.svelte'),
   chronicleDay: () => import('../features/knowledge/ChronicleDayPage.svelte'),
   inlineComposer: () => import('../features/posts/InlineComposer.svelte'),
+  pustaka: () => import('../features/knowledge/PustakaPanel.svelte'),
+  workspace: () => import('../features/community/LembagaWorkspace.svelte'),
+  serverData: () => import('../features/accounts/ServerDataPanel.svelte'),
+  situsEditor: () => import('../features/situs/SitusEditor.svelte'),
 }
 
 type Loader = (typeof screens)[keyof typeof screens]
@@ -58,6 +62,8 @@ export function screensFor(pathname: string): Loader[] {
     case 'communities':
       return second ? [screens.community, screens.places, screens.report] : [screens.directory]
     case 'groups':
+      if (second && third === 'kerja') return [screens.workspace]
+      if (second && third === 'situs') return [screens.situsEditor]
       return second ? [screens.features, screens.kios] : [screens.directory]
     case 'work':
     case 'contexts':
@@ -69,7 +75,7 @@ export function screensFor(pathname: string): Loader[] {
     case 'notifications':
       return [screens.activity]
     case 'preferences':
-      return [screens.preferences, screens.appearance, screens.vault]
+      return [screens.preferences, screens.appearance, screens.vault, screens.serverData]
     case 'people':
       return [screens.profile, screens.profileCover, screens.kios]
     case 'wiki':

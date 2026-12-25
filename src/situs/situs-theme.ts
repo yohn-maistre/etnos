@@ -111,7 +111,7 @@ export const FONTS = [
 ] as const
 export type FontId = (typeof FONTS)[number]['id']
 
-export const BLOCK_TYPES = ['hero', 'wilayah', 'tentang', 'acara', 'kegiatan', 'galeri', 'publikasi', 'komunitas', 'kios', 'kontak'] as const
+export const BLOCK_TYPES = ['hero', 'wilayah', 'tentang', 'acara', 'kegiatan', 'galeri', 'publikasi', 'komunitas', 'kios', 'kontak', 'tautan'] as const
 export type BlockType = (typeof BLOCK_TYPES)[number]
 export const BLOCK_LABELS: Record<BlockType, string> = {
   hero: 'Pembuka',
@@ -124,6 +124,7 @@ export const BLOCK_LABELS: Record<BlockType, string> = {
   komunitas: 'Komunitas',
   kios: 'Kios',
   kontak: 'Kontak',
+  tautan: 'Kartu tautan & aksi',
 }
 
 export const DEFAULT_BLOCKS_BY_TEMPLATE: Record<ActiveTemplateId, BlockType[]> = {

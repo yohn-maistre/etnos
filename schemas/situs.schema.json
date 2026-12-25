@@ -10,6 +10,13 @@
     "version": { "const": 1 },
     "name": { "$ref": "#/$defs/name" },
     "shortName": { "type": "string", "minLength": 1, "maxLength": 16 },
+    "bilingual": { "type": "boolean" },
+    "pages": {
+      "type": "array",
+      "maxItems": 3,
+      "uniqueItems": true,
+      "items": { "enum": ["karya", "pustaka", "kontak"] }
+    },
     "template": { "enum": ["sampul", "poster", "tanah", "pesisir", "kampus", "gereja", "bahasa", "editorial", "lembaga"] },
     "theme": {
       "type": "object",
@@ -42,6 +49,7 @@
     "blockId": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,30}$", "description": "lowercase letters, digits and hyphens, starting with a letter" },
     "title": { "type": "string", "minLength": 1, "maxLength": 80 },
     "mediaRef": { "type": "string", "pattern": "^media:[0-9a-f-]{36}$", "description": "media:<id> of a photo in a public post of the lembaga" },
+    "httpsUrl": { "type": "string", "pattern": "^https://[^\\s\"'<>]{3,500}$", "description": "HTTPS URL only" },
     "block": {
       "oneOf": [
         { "type": "object", "required": ["id", "type"], "additionalProperties": false, "properties": { "id": { "$ref": "#/$defs/blockId" }, "type": { "const": "hero" }, "title": { "$ref": "#/$defs/title" }, "text": { "type": "string", "maxLength": 300 }, "image": { "enum": ["cover", "logo", "none"] } } },
@@ -53,7 +61,32 @@
         { "type": "object", "required": ["id", "type"], "additionalProperties": false, "properties": { "id": { "$ref": "#/$defs/blockId" }, "type": { "const": "publikasi" }, "title": { "$ref": "#/$defs/title" } } },
         { "type": "object", "required": ["id", "type"], "additionalProperties": false, "properties": { "id": { "$ref": "#/$defs/blockId" }, "type": { "const": "komunitas" }, "title": { "$ref": "#/$defs/title" } } },
         { "type": "object", "required": ["id", "type"], "additionalProperties": false, "properties": { "id": { "$ref": "#/$defs/blockId" }, "type": { "const": "kios" }, "title": { "$ref": "#/$defs/title" } } },
-        { "type": "object", "required": ["id", "type"], "additionalProperties": false, "properties": { "id": { "$ref": "#/$defs/blockId" }, "type": { "const": "kontak" }, "title": { "$ref": "#/$defs/title" } } }
+        { "type": "object", "required": ["id", "type"], "additionalProperties": false, "properties": { "id": { "$ref": "#/$defs/blockId" }, "type": { "const": "kontak" }, "title": { "$ref": "#/$defs/title" } } },
+        {
+          "type": "object",
+          "required": ["id", "type", "items"],
+          "additionalProperties": false,
+          "properties": {
+            "id": { "$ref": "#/$defs/blockId" },
+            "type": { "const": "tautan" },
+            "title": { "$ref": "#/$defs/title" },
+            "items": {
+              "type": "array",
+              "maxItems": 12,
+              "items": {
+                "type": "object",
+                "required": ["label", "url"],
+                "additionalProperties": false,
+                "properties": {
+                  "label": { "type": "string", "minLength": 1, "maxLength": 60 },
+                  "url": { "$ref": "#/$defs/httpsUrl" },
+                  "note": { "type": "string", "maxLength": 120 },
+                  "primary": { "type": "boolean" }
+                }
+              }
+            }
+          }
+        }
       ]
     }
   }

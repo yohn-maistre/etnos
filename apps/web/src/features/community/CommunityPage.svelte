@@ -117,6 +117,15 @@
       {#if community.forming_until != null}<LockKeyhole size={13} />{m.community_not_open()}{:else if community.visibility === 'public'}<Globe
           size={13}
         />{m.community_public()}{:else}<LockKeyhole size={13} />{m.community_members_only()}{/if}
+      {#if community.visibility !== 'public'}
+        {@const ring = community.custodyRing ?? '1A'}
+        <Badge
+          variant="secondary"
+          title={ring === '1B' ? m.ring_1b_title() : ring === '0' ? m.ring_0_title() : m.ring_1a_title()}
+        >
+          {ring === '1B' ? m.ring_1b_short() : ring === '0' ? m.ring_0_short() : m.ring_1a_short()}
+        </Badge>
+      {/if}
       <span>·</span>
       {community.publication === 'atproto'
         ? m.community_at_publishing()
@@ -155,7 +164,7 @@
           value="wiki"
         >
           Wiki
-        </Tabs.Trigger>{#if communityUi.kamusStarted[community.id] || (auth.steward && community.visibility === 'hidden-private')}<Tabs.Trigger value="kamus">Kamus</Tabs.Trigger>{/if}<Tabs.Trigger value="media">
+        </Tabs.Trigger><Tabs.Trigger value="pustaka">{m.pustaka_tab()}</Tabs.Trigger>{#if communityUi.kamusStarted[community.id] || (auth.steward && community.visibility === 'hidden-private')}<Tabs.Trigger value="kamus">Kamus</Tabs.Trigger>{/if}<Tabs.Trigger value="media">
           Media
         </Tabs.Trigger><Tabs.Trigger value="voices">
           {m.community_tab_voices()}
@@ -163,7 +172,7 @@
       </Tabs.List>
     </div>
     <Tabs.Content value={tab}>
-      {#if tab==='kelola' && (isSteward(community.id) || auth.steward)}{#await import('./CommunityKelola.svelte')}<ContentSkeleton />{:then module}<module.default {community} steward={isSteward(community.id)} onSettings={() => onOpen('manage', community!.id)} />{/await}{:else if tab==='events'}{#await import('../events/CommunityEvents.svelte') then module}<module.default communityId={community.id} member={isMember(community.id)} onCreate={() => onOpen('compose', community!.id, { kind: 'event' })}/>{/await}{:else if tab==='kamus'}{#await import('../kamus/KamusTab.svelte') then module}<module.default communityId={community.id} title={community.title} steward={isSteward(community.id)} operator={auth.steward} member={isMember(community.id)} visibility={community.visibility} publication={community.publication} initialQuery={kamusQuery} onChanged={() => { communityUi.kamusStarted[community.id] = true; communityUi.periksaTick++ }}/>{/await}{:else if tab==='offers'}{#await import('./OfferingCatalog.svelte') then module}<module.default {auth} {communities} {memberships} communityId={community.id} compact onCreate={()=>onStartOffering(community.id)}/>{/await}{:else if tab === 'voices'}{#await import('../explore/EngagementPage.svelte') then module}<module.default
+      {#if tab==='kelola' && (isSteward(community.id) || auth.steward)}{#await import('./CommunityKelola.svelte')}<ContentSkeleton />{:then module}<module.default {community} steward={isSteward(community.id)} onSettings={() => onOpen('manage', community!.id)} />{/await}{:else if tab==='pustaka'}{#await screens.pustaka()}<ContentSkeleton />{:then panel}<panel.default scope="community" id={community.id} {communities} />{/await}{:else if tab==='events'}{#await import('../events/CommunityEvents.svelte') then module}<module.default communityId={community.id} member={isMember(community.id)} onCreate={() => onOpen('compose', community!.id, { kind: 'event' })}/>{/await}{:else if tab==='kamus'}{#await import('../kamus/KamusTab.svelte') then module}<module.default communityId={community.id} title={community.title} steward={isSteward(community.id)} operator={auth.steward} member={isMember(community.id)} visibility={community.visibility} publication={community.publication} initialQuery={kamusQuery} onChanged={() => { communityUi.kamusStarted[community.id] = true; communityUi.periksaTick++ }}/>{/await}{:else if tab==='offers'}{#await import('./OfferingCatalog.svelte') then module}<module.default {auth} {communities} {memberships} communityId={community.id} compact onCreate={()=>onStartOffering(community.id)}/>{/await}{:else if tab === 'voices'}{#await import('../explore/EngagementPage.svelte') then module}<module.default
             {auth}
             communityId={community.id}
             onAsk={() => onOpen('compose', community.id, { kind: 'poll' })}

@@ -44,17 +44,21 @@ import { resolveWilayah } from './situs-maps.ts'
 import { paidSafe } from '../knowledge/licence.ts'
 import { checkCustomHostname, type CfCustomHostname, type CfSaasClient, type CustomDomainStatus } from './situs-domains.ts'
 
-// situs.yaml and lembaga.yaml as types (the JSON Schemas in schemas/ are the rule; these follow them).
+export type SitusLinkItem = { label: string; url: string; note?: string; primary?: boolean }
+export type SitusSubpage = 'karya' | 'pustaka' | 'kontak'
 export type SitusBlock =
   | { id: string; type: 'hero'; title?: string; text?: string; image?: 'cover' | 'logo' | 'none' }
   | { id: string; type: 'wilayah' | 'tentang' | 'publikasi' | 'komunitas' | 'kios' | 'kontak'; title?: string }
   | { id: string; type: 'kegiatan'; title?: string; limit?: number }
   | { id: string; type: 'acara'; title?: string; limit?: number }
   | { id: string; type: 'galeri'; title?: string; images: string[] }
+  | { id: string; type: 'tautan'; title?: string; items: SitusLinkItem[] }
 export type SitusConfig = {
   version: 1
   name?: string
   shortName?: string
+  bilingual?: boolean
+  pages?: SitusSubpage[]
   template: TemplateId
   theme: { primary: string; accent?: string; fonts?: FontId }
   navigation?: { block: string; label: string }[]
@@ -204,6 +208,19 @@ function semantic(config: SitusConfig) {
   for (const b of config.blocks) {
     if (ids.has(b.id)) throw new Fault(400, 'Nama blok ' + b.id + ' dipakai dua kali.')
     ids.add(b.id)
+    if (b.type === 'tautan') {
+      for (const item of b.items) {
+        let u: URL
+        try {
+          u = new URL(item.url)
+        } catch {
+          throw new Fault(400, 'Alamat tautan pada blok Kartu tautan & aksi harus berupa HTTPS yang valid.')
+        }
+        if (u.protocol !== 'https:' || u.username || u.password) {
+          throw new Fault(400, 'Alamat tautan pada blok Kartu tautan & aksi harus berupa HTTPS tanpa kredensial.')
+        }
+      }
+    }
   }
   if (config.blocks.filter((b) => b.type === 'hero').length > 1) throw new Fault(400, 'Satu situs hanya punya satu blok pembuka.')
   for (const n of config.navigation ?? []) if (!ids.has(n.block)) throw new Fault(400, 'Navigasi menunjuk blok ' + n.block + ' yang tidak ada.')

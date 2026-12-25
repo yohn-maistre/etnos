@@ -7,7 +7,7 @@
   // situs_aktif here; without it a steward can draft and preview, not publish. The page itself is rendered by the
   // server (src/situs/situs-render.ts); the preview frame shows exactly that page.
   import { untrack } from 'svelte'
-  import { ArrowLeft, ArrowUp, ArrowDown, X, Plus, Download, ExternalLink, Check, RotateCcw, Eye, Globe } from '@lucide/svelte'
+  import { ArrowLeft, ArrowUp, ArrowDown, X, Plus, Download, ExternalLink, Check, Copy, RotateCcw, Eye, Globe } from '@lucide/svelte'
   import { Button } from '$lib/components/ui/button/index.js'
   import { Input } from '$lib/components/ui/input/index.js'
   import { Textarea } from '$lib/components/ui/textarea/index.js'
@@ -18,8 +18,10 @@
   import { request, type Auth } from '../../lib/api'
   import { notify } from '../../lib/notifications.svelte'
 
-  type Block = { id: string; type: string; title?: string; text?: string; image?: 'cover' | 'logo' | 'none'; limit?: number; images?: string[] }
-  type Config = { version: 1; name?: string; shortName?: string; template: string; theme: { primary: string; accent?: string; fonts?: string }; navigation?: { block: string; label: string }[]; blocks: Block[] }
+  type LinkItem = { label: string; url: string; note?: string; primary?: boolean }
+  type Block = { id: string; type: string; title?: string; text?: string; image?: 'cover' | 'logo' | 'none'; limit?: number; images?: string[]; items?: LinkItem[] }
+  type SubpageKey = 'karya' | 'pustaka' | 'kontak'
+  type Config = { version: 1; name?: string; shortName?: string; bilingual?: boolean; pages?: SubpageKey[]; template: string; theme: { primary: string; accent?: string; fonts?: string }; navigation?: { block: string; label: string }[]; blocks: Block[] }
   type Picture = { id: string; alt: string; width: number; height: number; url: string; post_id: string }
   type CustomDomain = { hostname: string; status: 'pending' | 'active' | 'error'; sslStatus: string; txtName: string; txtValue: string; error: string; cnameTarget: string; updated: number }
   type ReadinessItem = { key: 'logo' | 'about' | 'contacts' | 'photos' | 'event' | 'place' | 'shortName'; done: boolean; have?: number; need?: number }
@@ -67,11 +69,15 @@
     keptOrderNote = $state(false),
     open = $state<string | null>(null),
     view = $state<'draft' | 'published'>('draft'),
+    previewSubpage = $state<'' | SubpageKey>(''),
+    previewLang = $state<'id' | 'en'>('id'),
+    copiedDns = $state(''),
     pane = $state<'edit' | 'preview'>('edit'),
     frameKey = $state(0)
   // The form, a copy of the server state until Simpan draf.
   let name = $state(''),
     shortName = $state(''),
+    bilingual = $state(false),
     renameValue = $state(''),
     domainInput = $state(''),
     nameCheck = $state<{ state: 'idle' | 'checking' | 'available' | 'taken' | 'error'; reason?: string }>({ state: 'idle' }),
@@ -88,7 +94,15 @@
   const label = (type: string) => st?.choices.blocks.find((b) => b.type === type)?.label ?? type
   const missingTypes = $derived(st ? st.choices.blocks.filter((b) => !blocks.some((x) => x.type === b.type)) : [])
   const address = $derived(st?.name ? '/situs/' + st.name : '')
-  const previewSrc = $derived(address ? address + (view === 'draft' ? '?versi=draf' : '') + '#k' + frameKey : '')
+  const previewParams = $derived.by(() => {
+    const qs = new URLSearchParams()
+    if (view === 'draft') qs.set('versi', 'draf')
+    if (bilingual && previewLang === 'en') qs.set('lang', 'en')
+    const s = qs.toString()
+    return s ? '?' + s : ''
+  })
+  const previewUrl = $derived(address ? address + (previewSubpage ? '/' + previewSubpage : '') + previewParams : '')
+  const previewSrc = $derived(previewUrl ? previewUrl + '#' + (open && !previewSubpage ? open : 'k' + frameKey) : '')
   const status = $derived(!st ? '' : st.published ? m.se_published({ n: st.published }) : st.active ? m.se_active() : st.saved ? m.se_draft() : m.se_none())
   const cleanName = $derived(name.trim().toLowerCase())
   const saveBlocked = $derived(busy || (!st?.active && (nameCheck.state === 'taken' || nameCheck.state === 'checking')))
@@ -117,6 +131,7 @@
     const d = s.draft
     name = s.name ?? s.suggestedName
     shortName = d.shortName ?? ''
+    bilingual = !!d.bilingual
     renameValue = s.name ?? s.suggestedName
     domainInput = s.customDomain?.hostname ?? ''
     nameCheck = { state: 'idle' }
@@ -126,7 +141,13 @@
     fonts = d.theme.fonts
     blocks = d.blocks.map((b) => {
       const n = d.navigation?.find((x) => x.block === b.id)
-      return { ...b, images: b.images ? [...b.images] : undefined, nav: !!n, navLabel: n?.label ?? b.title ?? label(b.type) }
+      return {
+        ...b,
+        images: b.images ? [...b.images] : undefined,
+        items: b.items ? b.items.map((item) => ({ ...item })) : undefined,
+        nav: !!n,
+        navLabel: n?.label ?? b.title ?? label(b.type),
+      }
     })
     const expected = s.choices.defaultBlocksByTemplate?.[template]
     customOrder = expected ? blocks.map((b) => b.type).join(',') !== expected.join(',') : false
@@ -222,11 +243,24 @@
       }
       if (b.type === 'kegiatan' || b.type === 'acara') out.limit = b.limit ?? 6
       if (b.type === 'galeri') out.images = b.images ?? []
+      if (b.type === 'tautan') {
+        out.items = (b.items ?? [])
+          .filter((item) => item.label.trim() && item.url.trim())
+          .slice(0, 12)
+          .map((item) => ({
+            label: item.label.trim().slice(0, 80),
+            url: item.url.trim().slice(0, 2048),
+            ...(item.note?.trim() ? { note: item.note.trim().slice(0, 140) } : {}),
+            ...(item.primary ? { primary: true } : {}),
+          }))
+      }
       return out
     })
     return {
       version: 1,
       ...(shortName.trim() ? { shortName: shortName.trim().slice(0, 16) } : {}),
+      ...(bilingual ? { bilingual: true } : {}),
+      pages: ['karya', 'pustaka', 'kontak'],
       template,
       theme: {
         primary,
@@ -235,6 +269,18 @@
       },
       navigation: blocks.filter((b) => b.nav && b.type !== 'hero').map((b) => ({ block: b.id, label: (b.navLabel || label(b.type)).trim().slice(0, 30) })),
       blocks: clean,
+    }
+  }
+  async function copyDns(key: string, value: string) {
+    if (!value) return
+    try {
+      await navigator.clipboard.writeText(value)
+      copiedDns = key
+      setTimeout(() => {
+        if (copiedDns === key) copiedDns = ''
+      }, 1800)
+    } catch {
+      notify(value)
     }
   }
   async function run(fn: () => Promise<void>) {
@@ -332,9 +378,32 @@
     touch()
   }
   function add(type: string) {
-    blocks = [...blocks, { id: type, type, nav: false, navLabel: label(type), ...(type === 'galeri' ? { images: [] } : {}), ...(type === 'kegiatan' || type === 'acara' ? { limit: 6 } : {}), ...(type === 'hero' ? { image: 'cover' as const } : {}) }]
+    blocks = [
+      ...blocks,
+      {
+        id: type,
+        type,
+        nav: false,
+        navLabel: label(type),
+        ...(type === 'galeri' ? { images: [] } : {}),
+        ...(type === 'kegiatan' || type === 'acara' ? { limit: 6 } : {}),
+        ...(type === 'hero' ? { image: 'cover' as const } : {}),
+        ...(type === 'tautan' ? { items: [{ label: '', url: 'https://', note: '', primary: true }] } : {}),
+      },
+    ]
     open = type
     customOrder = true
+    touch()
+  }
+  function addLinkItem(b: Block) {
+    const items = b.items ? [...b.items] : []
+    if (items.length >= 12) return
+    items.push({ label: '', url: 'https://', note: '', primary: items.length === 0 })
+    b.items = items
+    touch()
+  }
+  function removeLinkItem(b: Block, idx: number) {
+    b.items = (b.items ?? []).filter((_, j) => j !== idx)
     touch()
   }
   function toggleImage(b: Block, id: string) {
@@ -359,6 +428,7 @@
     publikasi: m.se_hint_publications(),
     komunitas: m.se_hint_communities(),
     kios: m.se_hint_kios(),
+    tautan: m.se_tautan_hint(),
     kontak: m.se_hint_contact(),
   }
   function readyLabel(item: ReadinessItem): string {
@@ -503,8 +573,38 @@
                   {#if !st.customDomainConfigured}<p class="se-hint">{m.se_domain_unconfigured()}</p>{/if}
                   <div class="se-dns">
                     <span class="se-label">{m.se_domain_dns_title()}</span>
-                    <p class="se-hint">{m.se_domain_dns_cname({ host: cd.hostname, target: cd.cnameTarget })}</p>
-                    {#if cd.txtName && cd.txtValue}<p class="se-hint">{m.se_domain_dns_txt({ name: cd.txtName, value: cd.txtValue })}</p>{/if}
+                    <div class="se-dns-step">
+                      <p class="se-hint">{m.se_dns_step1()}</p>
+                      <div class="se-dns-row">
+                        <span><small>CNAME · {m.se_dns_name()}</small><code>{cd.hostname}</code></span>
+                        <Button type="button" variant="outline" size="sm" onclick={() => copyDns('cname-name', cd.hostname)}>
+                          {#if copiedDns === 'cname-name'}<Check size={13} />{m.se_copied()}{:else}<Copy size={13} />{m.se_copy()}{/if}
+                        </Button>
+                      </div>
+                      <div class="se-dns-row">
+                        <span><small>CNAME · {m.se_dns_value()}</small><code>{cd.cnameTarget}</code></span>
+                        <Button type="button" variant="outline" size="sm" onclick={() => copyDns('cname-val', cd.cnameTarget)}>
+                          {#if copiedDns === 'cname-val'}<Check size={13} />{m.se_copied()}{:else}<Copy size={13} />{m.se_copy()}{/if}
+                        </Button>
+                      </div>
+                    </div>
+                    {#if cd.txtName && cd.txtValue}
+                      <div class="se-dns-step">
+                        <p class="se-hint">{m.se_dns_step2()}</p>
+                        <div class="se-dns-row">
+                          <span><small>TXT · {m.se_dns_name()}</small><code>{cd.txtName}</code></span>
+                          <Button type="button" variant="outline" size="sm" onclick={() => copyDns('txt-name', cd.txtName)}>
+                            {#if copiedDns === 'txt-name'}<Check size={13} />{m.se_copied()}{:else}<Copy size={13} />{m.se_copy()}{/if}
+                          </Button>
+                        </div>
+                        <div class="se-dns-row">
+                          <span><small>TXT · {m.se_dns_value()}</small><code>{cd.txtValue}</code></span>
+                          <Button type="button" variant="outline" size="sm" onclick={() => copyDns('txt-val', cd.txtValue)}>
+                            {#if copiedDns === 'txt-val'}<Check size={13} />{m.se_copied()}{:else}<Copy size={13} />{m.se_copy()}{/if}
+                          </Button>
+                        </div>
+                      </div>
+                    {/if}
                     <p class="se-hint">{m.se_domain_apex_note()}</p>
                   </div>
                   <div class="se-add-row">
@@ -574,6 +674,11 @@
               <p class="se-hint">{m.se_short_name_hint()}</p>
             </div>
 
+            <label class="se-switch se-bilingual">
+              <Switch checked={bilingual} onCheckedChange={(v) => { bilingual = v; if (!v) previewLang = 'id'; touch() }} />
+              <span><strong>{m.se_bilingual_label()}</strong></span>
+            </label>
+
             <div class="se-field">
               <span class="se-label" id={uid + '-primary'}>{m.se_primary()}</span>
               <div class="se-swatches" role="radiogroup" aria-labelledby={uid + '-primary'}>
@@ -593,7 +698,7 @@
               {#each blocks as b, i (b.id)}
                 <li class="se-block" class:open={open === b.id}>
                   <div class="se-block-row">
-                    <button type="button" class="se-block-name" aria-expanded={open === b.id} onclick={() => (open = open === b.id ? null : b.id)}>
+                    <button type="button" class="se-block-name" aria-expanded={open === b.id} onclick={() => { open = open === b.id ? null : b.id; previewSubpage = '' }}>
                       <strong>{b.title?.trim() || label(b.type)}</strong><small>{hint[b.type]}</small>
                     </button>
                     <div class="se-block-tools">
@@ -641,6 +746,26 @@
                         {:else}<p class="se-hint">{m.se_no_communities()}</p>{/if}
                       {:else if b.type === 'kios'}
                         <p class="se-hint">{st.sources.kios ? m.se_kios_open() : m.se_kios_closed()}</p>
+                      {:else if b.type === 'tautan'}
+                        <div class="se-tautan-list">
+                          {#each b.items ?? [] as item, idx (idx)}
+                            <div class="se-tautan-item">
+                              <div class="se-tautan-head">
+                                <Input aria-label={m.se_tautan_label()} bind:value={item.label} oninput={touch} maxlength={80} placeholder={m.se_tautan_label()} />
+                                <Button type="button" variant="ghost" size="icon" aria-label={m.se_remove({ name: item.label || m.se_tautan_label() })} onclick={() => removeLinkItem(b, idx)}><X size={15} /></Button>
+                              </div>
+                              <Input aria-label={m.se_tautan_url()} type="url" bind:value={item.url} oninput={touch} maxlength={2048} placeholder="https://" />
+                              <Input aria-label={m.se_tautan_note()} bind:value={item.note} oninput={touch} maxlength={140} placeholder={m.se_tautan_note()} />
+                              <label class="se-check">
+                                <Switch checked={!!item.primary} onCheckedChange={(v) => { item.primary = v; touch() }} />
+                                <span>{m.se_tautan_primary()}</span>
+                              </label>
+                            </div>
+                          {/each}
+                          {#if (b.items?.length ?? 0) < 12}
+                            <Button type="button" variant="outline" size="sm" onclick={() => addLinkItem(b)}><Plus size={14} />{m.se_tautan_add()}</Button>
+                          {/if}
+                        </div>
                       {/if}
                       {#if b.type !== 'hero'}<label class="se-check"><input type="checkbox" bind:checked={b.nav} onchange={touch} /><span>{m.se_nav()}</span></label>
                         {#if b.nav}<Input aria-label={m.se_nav_label()} bind:value={b.navLabel} oninput={touch} maxlength={30} />{/if}{/if}
@@ -689,7 +814,19 @@
             <button type="button" role="radio" aria-checked={view === 'published'} disabled={!st.published} onclick={() => (view = 'published')}>{m.se_live_tab()}</button>
           </div>
           <span class="se-hint">{view === 'draft' ? (dirty ? m.se_save_to_see() : m.se_last_saved()) : m.se_visitors()}</span>
-          {#if address}<a class="se-open" href={address + (view === 'draft' ? '?versi=draf' : '')} target="_blank" rel="noreferrer" aria-label={m.se_new_tab()}><Eye size={16} /></a>{/if}
+          {#if bilingual}
+            <div class="se-seg" role="radiogroup" aria-label={m.se_preview_lang()}>
+              <button type="button" role="radio" aria-checked={previewLang === 'id'} onclick={() => (previewLang = 'id')}>ID</button>
+              <button type="button" role="radio" aria-checked={previewLang === 'en'} onclick={() => (previewLang = 'en')}>EN</button>
+            </div>
+          {/if}
+          {#if previewUrl}<a class="se-open" href={previewUrl} target="_blank" rel="noreferrer" aria-label={m.se_new_tab()}><Eye size={16} /></a>{/if}
+        </div>
+        <div class="se-preview-nav" role="tablist" aria-label={m.se_showing()}>
+          <button type="button" role="tab" aria-selected={previewSubpage === ''} onclick={() => (previewSubpage = '')}>{m.se_subpage_home()}</button>
+          <button type="button" role="tab" aria-selected={previewSubpage === 'karya'} onclick={() => (previewSubpage = 'karya')}>{m.se_subpage_karya()}</button>
+          <button type="button" role="tab" aria-selected={previewSubpage === 'pustaka'} onclick={() => (previewSubpage = 'pustaka')}>{m.se_subpage_pustaka()}</button>
+          <button type="button" role="tab" aria-selected={previewSubpage === 'kontak'} onclick={() => (previewSubpage = 'kontak')}>{m.se_subpage_kontak()}</button>
         </div>
         {#if previewSrc && (st.saved || view === 'published')}
           {#key previewSrc}<iframe title={view === 'draft' ? m.se_preview_draft() : m.se_preview_live()} src={previewSrc} loading="lazy"></iframe>{/key}
@@ -722,7 +859,18 @@
   .se-ready-list li.done .se-ready-dot { border-color: var(--brand); background: var(--brand); }
   .se-ready-text { flex: 1; min-width: 0; }
   .se-ready-link { flex: none; font-size: 13px; font-weight: 600; color: var(--foreground); text-underline-offset: 3px; }
-  .se-dns { display: grid; gap: 4px; }
+  .se-dns { display: grid; gap: 10px; }
+  .se-dns-step { display: grid; gap: 6px; padding-top: 8px; border-top: 1px solid var(--border); }
+  .se-dns-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .se-dns-row > span { display: grid; gap: 2px; min-width: 0; }
+  .se-dns-row small { font-size: 12px; color: var(--muted-foreground); }
+  .se-dns-row code { font-size: 12.5px; word-break: break-all; color: var(--foreground); }
+  .se-bilingual { padding: 8px 0 4px; align-items: center; }
+  .se-tautan-list { display: grid; gap: 10px; }
+  .se-tautan-item { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid var(--border); }
+  .se-tautan-item:first-child { padding-top: 0; border-top: 0; }
+  .se-tautan-head { display: flex; align-items: center; gap: 6px; }
+  .se-tautan-head :global(input) { flex: 1; min-width: 0; }
   .se-operator { display: grid; gap: 12px; padding: 14px 16px; margin-bottom: 16px; border-radius: var(--r-card); background: color-mix(in oklab, var(--foreground) 3%, transparent); box-shadow: inset 0 0 0 1px var(--border); }
   .se-op-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
   .se-op-rename { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border); }
@@ -815,8 +963,11 @@
   .se-sec > :global(a), .se-sec > :global(button) { justify-self: start; }
   .se-preview { display: grid; gap: 10px; }
   @container se (min-width: 980px) { .se-preview { position: sticky; top: 16px; } }
-  .se-preview-bar { display: flex; align-items: center; gap: 12px; }
+  .se-preview-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
   .se-preview-bar .se-hint { flex: 1; }
+  .se-preview-nav { display: flex; flex-wrap: wrap; gap: 6px; }
+  .se-preview-nav button { min-height: 30px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--r-pill); background: none; color: var(--muted-foreground); font: inherit; font-size: 13px; font-weight: 550; cursor: pointer; }
+  .se-preview-nav button[aria-selected='true'] { border-color: var(--foreground); background: var(--foreground); color: var(--background); }
   .se-seg { display: inline-flex; padding: 3px; border-radius: var(--r-pill); background: color-mix(in oklab, var(--foreground) 6%, transparent); }
   .se-seg button { min-height: 32px; padding: 0 14px; border: 0; border-radius: var(--r-pill); background: none; color: var(--muted-foreground); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
   .se-seg button[aria-checked='true'] { background: var(--background); color: var(--foreground); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }

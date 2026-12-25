@@ -61,7 +61,8 @@
   let searchQuery = $state(''),
     searchDialogOpen = $state(false),
     profileTab = $state('posts'),
-    profile = $state<Actor | null>(null)
+    profile = $state<Actor | null>(null),
+    forceLocalFeed = $state(false)
   const hasTitipSuara = (q: string) => new URLSearchParams(q).get('titip-suara') === '1'
   const initialSharedVoice = hasTitipSuara(location.search)
   let pendingSharedVoice = $state(initialSharedVoice)
@@ -856,8 +857,10 @@
     {#await screens.activity()}<ContentSkeleton />{:then screen}<screen.default {auth} {navigate} onError={fail} onUnread={(n) => (unread = n)} />{/await}
   {:else if path === '/groups' && !search.includes('create=true')}
     {#await screens.directory()}<ContentSkeleton />{:then screen}<screen.default {auth} {communities} {memberships} view="organizations" onCreate={() => open('community')} {navigate} />{/await}
+  {:else if parts[0] === 'groups' && parts[1] && parts[2] === 'kerja'}
+    {#await screens.workspace()}<ContentSkeleton />{:then module}<module.default groupId={parts[1]} {auth} {communities} />{/await}
   {:else if parts[0] === 'groups' && parts[1] && parts[2] === 'situs'}
-    {#await import('./features/situs/SitusEditor.svelte')}<ContentSkeleton />{:then module}<module.default groupId={parts[1]} {auth} />{/await}
+    {#await screens.situsEditor()}<ContentSkeleton />{:then module}<module.default groupId={parts[1]} {auth} />{/await}
   {:else if ['groups', 'work', 'contexts', 'explore'].includes(parts[0])}
     {#await screens.features()}<ContentSkeleton />{:then screen}<screen.default {path} {auth} onError={fail} {navigate} />{/await}
   {:else if parts[0] === 'wiki' && parts[1] === 'jenis'}
@@ -916,6 +919,8 @@
       onStartOffering={() => startOffering()}
       onMore={more}
     />{/await}
+  {:else if path === '/' && cap?.nodeMode === 'node' && !forceLocalFeed}
+    {#await screens.workspace()}<ContentSkeleton />{:then module}<module.default nodeMode={true} {auth} {communities} onSwitchToFeed={() => (forceLocalFeed = true)} />{/await}
   {:else if path === '/' || path === '/saved' || path === '/find'}
     <HomeFeed
       {path}

@@ -893,3 +893,108 @@ test('Situs Acara drops past, hidden and private events at view time; Bahasa rot
   }
 })
 
+test('Studio Situs v2: multi-page subpaths (/, /karya, /pustaka, /kontak), bilingual toggle, and Kartu Tautan & Aksi zero-JS bento block', async () => {
+  const w = world()
+  try {
+    w.lembaga.setProfile(w.steward.actor.id, w.g.id, {
+      about: 'Sanggar dokumentasi budaya terbuka.',
+      contacts: [{ label: 'Email', value: 'halo@sanggar.example' }],
+      website: 'https://sanggar.example',
+    })
+    w.post(w.steward.actor.id, w.open.id, 'Latihan tari bulanan dibuka untuk umum.', { title: 'Latihan Bulanan' })
+
+    const cfg: SitusConfig = {
+      version: 1,
+      template: 'kampus',
+      shortName: 'SANGGAR',
+      bilingual: true,
+      pages: ['karya', 'pustaka', 'kontak'],
+      theme: { primary: 'grafit', fonts: 'geist' },
+      blocks: [
+        { id: 'pembuka', type: 'hero', image: 'none' },
+        {
+          id: 'tautan',
+          type: 'tautan',
+          title: 'Tautan cepat',
+          items: [
+            { label: 'Daftar lokakarya', url: 'https://sanggar.example/daftar', note: 'Terbuka untuk pelajar', primary: true },
+            { label: 'Arsip dokumentasi', url: 'https://sanggar.example/arsip', note: 'Koleksi terbuka' },
+          ],
+        },
+        { id: 'kegiatan', type: 'kegiatan', limit: 6 },
+        { id: 'tentang', type: 'tentang' },
+        { id: 'kontak', type: 'kontak' },
+      ],
+    }
+
+    // Reject javascript: or http: URLs in Kartu Tautan & Aksi.
+    assert.throws(
+      () =>
+        validConfig({
+          ...cfg,
+          blocks: [
+            { id: 'pembuka', type: 'hero' },
+            { id: 'tautan', type: 'tautan', items: [{ label: 'Bad', url: 'javascript:alert(1)' }] },
+          ],
+        }),
+    )
+
+    w.situs.save(w.steward.actor.id, w.g.id, { name: 'sanggar-v2', config: cfg })
+    w.situs.setActive(w.admin.actor.id, w.g.id, true)
+    w.situs.publish(w.steward.actor.id, w.g.id)
+
+    // Render home, /karya, /pustaka, /kontak and English toggle via API.
+    const homeRes = await w.call(null, '/v1/situs/sanggar-v2/page')
+    assert.equal(homeRes.status, 200)
+    assert.match(homeRes.text, /class="bento-links"/)
+    assert.match(homeRes.text, /class="bento-card primary"/)
+    assert.match(homeRes.text, /Daftar lokakarya/)
+    assert.match(homeRes.text, /\/situs\/sanggar-v2\/karya/)
+    assert.match(homeRes.text, /\/situs\/sanggar-v2\/pustaka/)
+    assert.match(homeRes.text, /\/situs\/sanggar-v2\/kontak/)
+    assert.match(homeRes.text, /class="lang-switch"/)
+    assert.doesNotMatch(homeRes.text, /<script\b/i, 'strictly zero-JS static output')
+
+    const karyaEn = await w.call(null, '/v1/situs/sanggar-v2/page?sub=karya&lang=en')
+    assert.equal(karyaEn.status, 200)
+    assert.match(karyaEn.text, /<html lang="en"/)
+    assert.match(karyaEn.text, /<h1>Work<\/h1>/)
+    assert.match(karyaEn.text, /Latihan Bulanan/)
+    assert.doesNotMatch(karyaEn.text, /<script\b/i)
+
+    const pustakaRes = await w.call(null, '/v1/situs/sanggar-v2/page?sub=pustaka')
+    assert.equal(pustakaRes.status, 200)
+    assert.match(pustakaRes.text, /<h1>Pustaka<\/h1>/)
+
+    const kontakRes = await w.call(null, '/v1/situs/sanggar-v2/page?sub=kontak')
+    assert.equal(kontakRes.status, 200)
+    assert.match(kontakRes.text, /<h1>Kontak<\/h1>/)
+    assert.match(kontakRes.text, /halo@sanggar\.example/)
+
+    // Subdomain dispatch forwards /karya, /pustaka, /kontak and rejects unknown subpaths with 404.
+    const seen: Array<{ name: string; subpath?: string; lang?: string }> = []
+    const deps: DispatchDeps = {
+      enabled: true,
+      zone: 'situs.example',
+      origin: 'https://situs.example',
+      page: async (name, opts) => {
+        seen.push({ name, subpath: opts?.subpath, lang: opts?.lang })
+        return new Response('ok', { status: 200 })
+      },
+      lembaga: async () => null,
+      css: () => new Response('css'),
+      asset: async () => new Response('font'),
+      image: async () => new Response('img'),
+    }
+    const subKarya = await dispatchSubdomain(new Request('https://sanggar-v2.situs.example/karya?lang=en'), deps)
+    assert.equal(subKarya?.status, 200)
+    assert.deepEqual(seen[0], { name: 'sanggar-v2', subpath: 'karya', lang: 'en' })
+
+    const subUnknown = await dispatchSubdomain(new Request('https://sanggar-v2.situs.example/rahasia'), deps)
+    assert.equal(subUnknown?.status, 404)
+  } finally {
+    w.s.close()
+  }
+})
+
+

@@ -31,6 +31,10 @@ export type Community = {
   forming_until?: number | null
   founding_visibility?: 'public' | 'listed-private' | 'hidden-private' | null
   founding_admission?: 'open' | 'approval' | 'invite' | null
+  custodyRing?: '1A' | '1B' | '0' | null
+  custodyLabel?: string | null
+  hostedAiAllowed?: boolean
+  betaSpaceUri?: string | null
 }
 export type ResidentUnavailableReason = 'requests-off'|'not-admitted-here'|'no-posting-mandate'|'budget'|'binding-changed'|'other'
 export type ResidentChoice = {

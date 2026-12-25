@@ -28,6 +28,12 @@ export type RenderOptions = {
   styleVersion: string
   /** Optional deterministic clock override for gallery/tests (epoch ms). */
   now?: number
+  /** Multi-page sub-path ('', 'karya', 'pustaka', 'kontak'). */
+  subpath?: '' | 'karya' | 'pustaka' | 'kontak'
+  /** Language ('id' | 'en', active when config.bilingual is true). */
+  lang?: 'id' | 'en'
+  /** Base path prefix for internal subpage links ('' on subdomains/custom domains, '/situs/<name>' on main origin). */
+  basePath?: string
 }
 export const SITUS_STYLE_PATH = '/situs/_/situs.css'
 
@@ -280,6 +286,70 @@ const blocks: Record<SitusBlock['type'], (c: Ctx, b: SitusBlock) => string> = {
       : `<p class="big">${esc(mainLabel)}</p>`
     return `${heading(b)}${bigHtml}${rest.length ? `<dl>${rest.join('')}</dl>` : ''}`
   },
+  tautan(c, b) {
+    const items = (b as Extract<SitusBlock, { type: 'tautan' }>).items ?? []
+    const valid = items.filter((item) => /^https:\/\/[^\s"'<>]+$/.test(item.url) && item.label.trim())
+    if (!valid.length) return ''
+    const cards = valid
+      .map(
+        (item) =>
+          `<li class="bento-card${item.primary ? ' primary' : ''}"><a href="${esc(item.url)}" rel="noreferrer"><span class="bt-copy"><strong>${esc(item.label.trim())}</strong>${item.note?.trim() ? `<span class="bt-note">${esc(item.note.trim())}</span>` : ''}</span>${ARROW}</a></li>`,
+      )
+      .join('')
+    return `${heading(b)}<ul class="bento-links">${cards}</ul>`
+  },
+}
+
+export type SitusRouteSubpage = '' | 'karya' | 'pustaka' | 'kontak'
+
+const SUBPAGE_BLOCKS: Record<Exclude<SitusRouteSubpage, ''>, ReadonlySet<SitusBlock['type']>> = {
+  karya: new Set(['kegiatan', 'acara', 'galeri', 'kios', 'tautan']),
+  pustaka: new Set(['publikasi', 'tentang', 'wilayah']),
+  kontak: new Set(['kontak', 'tautan', 'komunitas', 'wilayah']),
+}
+
+const SUBPAGE_COPY = {
+  id: {
+    home: 'Beranda',
+    karya: 'Karya',
+    pustaka: 'Pustaka',
+    kontak: 'Kontak',
+    karyaDesc: 'Kegiatan, acara, galeri, dan karya publik dari lembaga ini.',
+    pustakaDesc: 'Publikasi, halaman ensiklopedia, dan catatan publik lembaga ini.',
+    kontakDesc: 'Alamat resmi, tautan penting, dan komunitas terbuka lembaga ini.',
+    partOf: 'Bagian dari',
+    orgPage: 'Halaman lembaga',
+    moreTitle: 'Lebih banyak di',
+    moreBody: (title: string, site: string) =>
+      `Kegiatan, komunitas dan kabar terbaru ${title} ada di halaman lembaga di ${site}. Siapa saja bisa membacanya tanpa akun.`,
+    openOrg: 'Buka halaman lembaga',
+    footerText: (title: string, site: string) => `Isi situs ini diambil dari data publik ${title} di ${site}.`,
+    draftStatus: 'Pratinjau draf (belum terbit)',
+    skip: 'Langsung ke isi',
+  },
+  en: {
+    home: 'Home',
+    karya: 'Work',
+    pustaka: 'Library',
+    kontak: 'Contact',
+    karyaDesc: 'Public activities, events, gallery, and published work from this organization.',
+    pustakaDesc: 'Public encyclopedia pages, publications, and community books from this organization.',
+    kontakDesc: 'Official contacts, key links, and open communities of this organization.',
+    partOf: 'Part of',
+    orgPage: 'Organization page',
+    moreTitle: 'More on',
+    moreBody: (title: string, site: string) =>
+      `Activities, communities, and updates from ${title} are available on its organization page on ${site}. Anyone can read without an account.`,
+    openOrg: 'Open organization page',
+    footerText: (title: string, site: string) => `This site is rendered from public records of ${title} on ${site}.`,
+    draftStatus: 'Draft preview (unpublished)',
+    skip: 'Skip to content',
+  },
+} as const
+
+export function normalizeSitusSubpage(raw?: string | null): SitusRouteSubpage {
+  if (raw === 'karya' || raw === 'pustaka' || raw === 'kontak') return raw
+  return ''
 }
 
 export function renderSitus(page: SitusPage, o: RenderOptions) {
@@ -287,6 +357,20 @@ export function renderSitus(page: SitusPage, o: RenderOptions) {
   const l = snap.lembaga
   const config = page.config
   const now = o.now ?? Date.now()
+  const subpath = normalizeSitusSubpage(o.subpath)
+  const lang: 'id' | 'en' = config.bilingual && o.lang === 'en' ? 'en' : 'id'
+  const copy = SUBPAGE_COPY[lang]
+  const basePath = (o.basePath ?? '').replace(/\/+$/, '')
+  const draftQuery = page.draft ? 'versi=draf' : ''
+  const routeHref = (targetSub: SitusRouteSubpage, targetLang: 'id' | 'en' = lang) => {
+    const pathPart = targetSub ? `${basePath}/${targetSub}` : (basePath || '/')
+    const params: string[] = []
+    if (draftQuery) params.push(draftQuery)
+    if (config.bilingual && targetLang === 'en') params.push('lang=en')
+    else if (config.bilingual && targetLang === 'id' && o.lang === 'en') params.push('lang=id')
+    return params.length ? `${pathPart}?${params.join('&')}` : pathPart
+  }
+
   const wilayah = resolveWilayah(l.places.map((p) => p.slug))
   const template = resolveTemplateId(config.template, {
     jenisSlug: l.jenisSlug,
@@ -297,17 +381,43 @@ export function renderSitus(page: SitusPage, o: RenderOptions) {
   const displayFont = DISPLAY_FONT_META[meta.displayFont]
   const c: Ctx = { page, snap, o, lembagaHref: o.origin + '/groups/' + encodeURIComponent(l.id), template, wilayah, now }
 
-  const rendered = config.blocks.map((b) => ({ b, html: blocks[b.type](c, b) })).filter((x) => x.html)
+  const activeBlocks = subpath
+    ? config.blocks.filter((b) => SUBPAGE_BLOCKS[subpath].has(b.type))
+    : config.blocks
+
+  const rendered = activeBlocks.map((b) => ({ b, html: blocks[b.type](c, b) })).filter((x) => x.html)
   const shown = new Set(rendered.map((x) => x.b.id))
   const nav = (config.navigation ?? [])
     .filter((n) => shown.has(n.block) && rendered.find((x) => x.b.id === n.block)?.b.type !== 'hero')
     .slice(0, 4)
 
+  const enabledPages = config.pages?.length ? config.pages : (['karya', 'pustaka', 'kontak'] as const)
+  const multiPageLinks = [
+    { sub: '' as const, label: copy.home },
+    ...enabledPages.map((p) => ({ sub: p, label: copy[p] })),
+  ]
+  const subpagesHtml = `<nav class="subpages" aria-label="Halaman situs">${multiPageLinks
+    .map(
+      (item) =>
+        `<a href="${esc(routeHref(item.sub))}"${subpath === item.sub ? ' aria-current="page"' : ''}>${esc(item.label)}</a>`,
+    )
+    .join('')}${
+    config.bilingual
+      ? `<a class="lang-switch" href="${esc(routeHref(subpath, lang === 'id' ? 'en' : 'id'))}" hreflang="${lang === 'id' ? 'en' : 'id'}">${lang === 'id' ? 'EN' : 'ID'}</a>`
+      : ''
+  }</nav>`
+
+  const subheadHtml = subpath
+    ? `<section class="subhead"><div class="wrap"><h1>${esc(copy[subpath])}</h1><p>${esc(
+        subpath === 'karya' ? copy.karyaDesc : subpath === 'pustaka' ? copy.pustakaDesc : copy.kontakDesc,
+      )}</p></div></section>`
+    : ''
+
   const body = rendered
     .map(({ b, html }) => (b.type === 'hero' ? html : `<section class="blk b-${b.type}" id="${esc(b.id)}"><div class="wrap">${html}</div></section>`))
     .join('\n')
 
-  const lebih = `<section class="lebih"><div class="wrap"><div><h2>Lebih banyak di ${esc(o.siteName)}</h2><p class="mt-14">Kegiatan, komunitas dan kabar terbaru ${esc(l.title)} ada di halaman lembaga di ${esc(o.siteName)}. Siapa saja bisa membacanya tanpa akun.</p></div><a class="btn" href="${esc(c.lembagaHref)}">Buka halaman lembaga ${ARROW}</a></div></section>`
+  const lebih = `<section class="lebih"><div class="wrap"><div><h2>${esc(copy.moreTitle)} ${esc(o.siteName)}</h2><p class="mt-14">${esc(copy.moreBody(l.title, o.siteName))}</p></div><a class="btn" href="${esc(c.lembagaHref)}">${esc(copy.openOrg)} ${ARROW}</a></div></section>`
   const footFit = fitName(l.title, meta.displayFont, {
     track: template === 'poster' ? 0 : -0.025,
     upper: template === 'poster',
@@ -319,22 +429,23 @@ export function renderSitus(page: SitusPage, o: RenderOptions) {
   const description = (l.description || l.about).replace(/\s+/g, ' ').trim().slice(0, 200)
   const shareImage = l.cover ? o.origin + '/v1/media/' + l.cover.id : l.logo ? o.origin + '/v1/groups/' + l.id + '/logo' : ''
   const classes = ['t-' + template, 'c-' + config.theme.primary].join(' ')
-  const hasHero = rendered.some((x) => x.b.type === 'hero')
+  const hasHero = !subpath && rendered.some((x) => x.b.type === 'hero')
   const updatedText = page.published ? `Diperbarui ${esc(date(page.published))}. ` : ''
+  const pageTitle = subpath ? `${copy[subpath]} · ${l.title}` : l.title
 
   return `<!doctype html>
-<html lang="id" class="${esc(classes)}">
+<html lang="${lang}" class="${esc(classes)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>${esc(l.title)}</title>
+<title>${esc(pageTitle)}</title>
 ${description ? `<meta name="description" content="${esc(description)}">` : ''}
 <link rel="canonical" href="${esc(o.canonical)}">
 <link rel="preload" as="font" type="font/woff2" href="/fonts/situs/geist.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="/fonts/situs/${esc(displayFont.file)}" crossorigin>
 <meta property="og:type" content="website">
-<meta property="og:title" content="${esc(l.title)}">
+<meta property="og:title" content="${esc(pageTitle)}">
 ${description ? `<meta property="og:description" content="${esc(description)}">` : ''}
 <meta property="og:url" content="${esc(o.canonical)}">
 <meta property="og:site_name" content="${esc(l.title)}">
@@ -344,15 +455,15 @@ ${page.draft ? '<meta name="robots" content="noindex, nofollow">' : ''}
 <link rel="stylesheet" href="${SITUS_STYLE_PATH}?v=${esc(o.styleVersion)}">
 </head>
 <body class="${esc(classes)}">
-<a class="skip" href="#isi">Langsung ke isi</a>
-<div class="bar"><div class="wrap"><a href="${esc(o.origin)}">Bagian dari&nbsp;<b>${esc(o.siteName)}</b></a>${page.draft ? '<span class="uji" role="status">Pratinjau draf (belum terbit)</span>' : ''}<a class="bar-right" href="${esc(c.lembagaHref)}">Halaman lembaga ${ARROW}</a></div></div>
-<header class="head"><div class="wrap"><a class="nm" href="#isi">${logo(c, 'brand-logo')}<span>${esc(l.title)}</span></a>${nav.length ? `<nav aria-label="Bagian situs">${nav.map((n) => `<a href="#${esc(n.block)}">${esc(n.label)}</a>`).join('')}</nav>` : ''}</div></header>
+<a class="skip" href="#isi">${esc(copy.skip)}</a>
+<div class="bar"><div class="wrap"><a href="${esc(o.origin)}">${esc(copy.partOf)}&nbsp;<b>${esc(o.siteName)}</b></a>${page.draft ? `<span class="uji" role="status">${esc(copy.draftStatus)}</span>` : ''}<a class="bar-right" href="${esc(c.lembagaHref)}">${esc(copy.orgPage)} ${ARROW}</a></div></div>
+<header class="head"><div class="wrap"><a class="nm" href="${esc(routeHref(''))}">${logo(c, 'brand-logo')}<span>${esc(l.title)}</span></a>${subpagesHtml}${!subpath && nav.length ? `<nav aria-label="Bagian situs">${nav.map((n) => `<a href="#${esc(n.block)}">${esc(n.label)}</a>`).join('')}</nav>` : ''}</div></header>
 <main id="isi">
-${hasHero ? '' : `<div class="wrap plain-title"><h1>${esc(l.title)}</h1></div>`}
+${subpath ? subheadHtml : hasHero ? '' : `<div class="wrap plain-title"><h1>${esc(l.title)}</h1></div>`}
 ${body}
 ${lebih}
 </main>
-<footer class="foot"><div class="wrap">${footNameHtml}<p>${updatedText}Isi situs ini diambil dari data publik ${esc(l.title)} di ${esc(o.siteName)}. <a href="${esc(c.lembagaHref)}">Bagian dari ${esc(o.siteName)}</a></p></div></footer>
+<footer class="foot"><div class="wrap">${footNameHtml}<p>${updatedText}${esc(copy.footerText(l.title, o.siteName))} <a href="${esc(c.lembagaHref)}">${esc(copy.partOf)} ${esc(o.siteName)}</a></p></div></footer>
 </body>
 </html>
 `

@@ -313,9 +313,14 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
         else if(parts.length===4&&parts[1]==='situs'&&parts[3]==='page'){
           const draft=url.searchParams.get('versi')==='draf',cat=draft?await entryCat():null
           const page=situs.page(parts[2],{draft,actorId:actor?.id,entryTitle:slug=>cat?.nodes.get(slug)?.title??null})
-          // On <name>.etnos.space (src/situs/situs-dispatch.ts) the page names its own host as the canonical address.
-          const base=new URL(store.base),canonical=url.searchParams.get('alamat')==='sub'?base.protocol+'//'+page.name+'.'+base.host+'/':store.base+'/situs/'+page.name
-          const html=renderSitus(page,{origin:store.base,canonical,siteName:siteName(),styleVersion:SITUS_STYLE_VERSION})
+          const subRaw=url.searchParams.get('sub')
+          const subpath=subRaw==='karya'||subRaw==='pustaka'||subRaw==='kontak'?subRaw:''
+          const lang=url.searchParams.get('lang')==='en'?'en':'id'
+          const isSub=url.searchParams.get('alamat')==='sub'
+          const base=new URL(store.base)
+          const canonicalBase=isSub?base.protocol+'//'+page.name+'.'+base.host:store.base+'/situs/'+page.name
+          const canonical=subpath?canonicalBase+'/'+subpath:(isSub?canonicalBase+'/':canonicalBase)
+          const html=renderSitus(page,{origin:store.base,canonical,siteName:siteName(),styleVersion:SITUS_STYLE_VERSION,subpath,lang,basePath:isSub?'':'/situs/'+page.name})
           return new Response(html,{headers:{'content-type':'text/html; charset=utf-8','cache-control':draft?'private, no-store':'public, max-age=60','x-content-type-options':'nosniff','referrer-policy':'strict-origin-when-cross-origin',...(draft?{'x-robots-tag':'noindex, nofollow'}:{})}})
         }
         else if(parts.length===3&&parts[1]==='situs-host'){
@@ -327,7 +332,11 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
         else if(parts.length===4&&parts[1]==='situs-host'&&parts[3]==='page'){
           const host=decodeURIComponent(parts[2]).toLowerCase()
           const page=situs.pageByHost(host)
-          const html=renderSitus(page,{origin:store.base,canonical:'https://'+host+'/',siteName:siteName(),styleVersion:SITUS_STYLE_VERSION})
+          const subRaw=url.searchParams.get('sub')
+          const subpath=subRaw==='karya'||subRaw==='pustaka'||subRaw==='kontak'?subRaw:''
+          const lang=url.searchParams.get('lang')==='en'?'en':'id'
+          const canonical=subpath?'https://'+host+'/'+subpath:'https://'+host+'/'
+          const html=renderSitus(page,{origin:store.base,canonical,siteName:siteName(),styleVersion:SITUS_STYLE_VERSION,subpath,lang,basePath:''})
           return new Response(html,{headers:{'content-type':'text/html; charset=utf-8','cache-control':'public, max-age=60','x-content-type-options':'nosniff','referrer-policy':'strict-origin-when-cross-origin'}})
         }
         // Requests between organisations
