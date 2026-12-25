@@ -282,6 +282,9 @@ export type Auth = {
   firstRun?: boolean
 }
 export type Capabilities = {
+  timezone?: string
+  nodeMode?: 'home' | 'node'
+  custodyRing?: '1A' | '1B'
   auth: { atOAuth: boolean }
   publication: { liveAT: boolean }
   conversation: {

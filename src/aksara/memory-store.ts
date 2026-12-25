@@ -10,6 +10,7 @@
 import { randomUUID } from 'node:crypto'
 import type { EtnosCore } from '../core/core.ts'
 import { Fault } from '../core/core.ts'
+import { dayInTimezone, etnosTimezone } from '../core/env.ts'
 import { modelMayRead, postState, visiblePosts, VISITOR } from '../posts/visibility.ts'
 import { redactPublicModelText } from '../core/redaction.ts'
 import type {
@@ -20,18 +21,6 @@ import type {
   PeerCard,
   PeerCardPatch,
 } from './harness-port.ts'
-
-function dayInJayapura(ms: number): string {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'Asia/Jayapura',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(ms)
-  const map: Record<string, string> = {}
-  for (const p of parts) map[p.type] = p.value
-  return `${map.year}-${map.month}-${map.day}`
-}
 
 function cleanStringList(input: unknown, maxItems = 12, maxLen = 60): string[] {
   if (!Array.isArray(input)) return []
@@ -61,8 +50,10 @@ function parseJsonStringArray(raw: string): string[] {
 
 export class SqliteMemoryPort implements MemoryPort {
   private readonly store: EtnosCore
-  constructor(store: EtnosCore) {
+  readonly timezone: string
+  constructor(store: EtnosCore, options: { timezone?: string } = {}) {
     this.store = store
+    this.timezone = etnosTimezone(options.timezone)
   }
 
   recordObservation(input: ObservationInput): ObservationRecord {
@@ -71,7 +62,7 @@ export class SqliteMemoryPort implements MemoryPort {
       throw new Fault(403, 'Observasi Aksara hanya tersedia untuk komunitas publik.')
     }
     const now = this.store.clock()
-    const day = input.day && /^\d{4}-\d{2}-\d{2}$/.test(input.day) ? input.day : dayInJayapura(now)
+    const day = input.day && /^\d{4}-\d{2}-\d{2}$/.test(input.day) ? input.day : dayInTimezone(now, this.timezone)
     const kind = input.kind === 'reflection' ? 'reflection' : 'observation'
     const summary = redactPublicModelText(input.summary)
       .text.replace(/[—–]/g, ', ')

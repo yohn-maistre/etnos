@@ -22,6 +22,7 @@
   }
   type ChronicleDay = {
     day: string
+    timezone?: string
     scope: 'node' | 'community' | 'group'
     id: string
     summary: string
@@ -43,12 +44,14 @@
   } = $props()
 
   let data = $state<ChronicleDay | null>(null)
+  let capTimezone = $state<string>('')
   let pending = $state(true)
   let error = $state('')
 
   const params = $derived(new URLSearchParams(search))
   const scope = $derived((params.get('scope') as 'node' | 'community' | 'group') || 'node')
   const scopeId = $derived(params.get('id') || '')
+  const activeTimezone = $derived(data?.timezone || capTimezone || 'Asia/Jayapura')
 
   function shiftDay(iso: string, delta: number): string {
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso)
@@ -72,14 +75,34 @@
   const formattedDate = $derived.by(() => {
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day)
     if (!match) return day
-    const dt = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 3, 0, 0))
-    return new Intl.DateTimeFormat(intlLocale(), {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-      timeZone: 'Asia/Jayapura',
-    }).format(dt)
+    const dt = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12, 0, 0))
+    try {
+      return new Intl.DateTimeFormat(intlLocale(), {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+        timeZone: activeTimezone,
+      }).format(dt)
+    } catch {
+      return day
+    }
+  })
+
+  const shortTzLabel = $derived.by(() => {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day)
+    const dt = match
+      ? new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12, 0, 0))
+      : new Date()
+    try {
+      const parts = new Intl.DateTimeFormat(intlLocale(), {
+        timeZone: activeTimezone,
+        timeZoneName: 'short',
+      }).formatToParts(dt)
+      return parts.find((p) => p.type === 'timeZoneName')?.value ?? activeTimezone
+    } catch {
+      return activeTimezone
+    }
   })
 
   const scopeLabel = $derived(
@@ -89,6 +112,19 @@
         ? m.chronicle_scope_group()
         : m.chronicle_scope_node(),
   )
+
+  $effect(() => {
+    const ctrl = new AbortController()
+    fetch('/v1/capabilities', { credentials: 'same-origin', signal: ctrl.signal })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((cap: { timezone?: string } | null) => {
+        if (!ctrl.signal.aborted && typeof cap?.timezone === 'string' && cap.timezone) {
+          capTimezone = cap.timezone
+        }
+      })
+      .catch(() => {})
+    return () => ctrl.abort()
+  })
 
   $effect(() => {
     const ctrl = new AbortController()
@@ -131,7 +167,7 @@
       <CalendarDays size={15} strokeWidth={2.1} aria-hidden="true" />
       <span>{m.chronicle_title()} · {scopeLabel}</span>
     </div>
-    <h1>{formattedDate} <span class="chronicle-tz">WIT</span></h1>
+    <h1>{formattedDate} <span class="chronicle-tz">{shortTzLabel}</span></h1>
     <div class="chronicle-nav-bar no-print">
       <div class="chronicle-day-switch">
         <Button href={dayUrl(prevDay)} variant="outline" size="sm">

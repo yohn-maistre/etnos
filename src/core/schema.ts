@@ -1334,6 +1334,28 @@ CREATE TABLE IF NOT EXISTS news_image_cache(
  bytes BLOB NOT NULL,
  fetched_at INTEGER NOT NULL
 );
+`, `
+CREATE TABLE IF NOT EXISTS paired_nodes(
+ id TEXT PRIMARY KEY,
+ actor_id TEXT NOT NULL REFERENCES actors(id),
+ label TEXT NOT NULL,
+ origin TEXT NOT NULL,
+ mode TEXT NOT NULL CHECK(mode IN ('home','node')) DEFAULT 'node',
+ shared_secret TEXT NOT NULL,
+ node_did TEXT,
+ last_handoff_at INTEGER,
+ created INTEGER NOT NULL,
+ UNIQUE(actor_id, origin)
+);
+CREATE INDEX IF NOT EXISTS paired_nodes_actor ON paired_nodes(actor_id, created DESC);
+CREATE TABLE IF NOT EXISTS node_handoff_nonces(
+ nonce TEXT PRIMARY KEY,
+ actor_did TEXT NOT NULL,
+ target_origin TEXT NOT NULL,
+ expires INTEGER NOT NULL,
+ used_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS node_handoff_nonces_exp ON node_handoff_nonces(expires);
 ` ]
 
 export const schemaVersion=migrations.length

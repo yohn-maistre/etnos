@@ -9,6 +9,7 @@
  */
 import type { EtnosCore } from '../core/core.ts'
 import { Fault } from '../core/core.ts'
+import { dayInTimezone, dayRangeUtcMs as envDayRangeUtcMs, etnosTimezone } from '../core/env.ts'
 import { postState } from '../posts/visibility.ts'
 import type { ContestedTopic } from './sleep-consolidation.ts'
 
@@ -30,6 +31,7 @@ export type ChronicleDayCounts = {
 
 export type ChronicleDay = {
   day: string
+  timezone: string
   scope: ChronicleScope
   id: string
   summary: string
@@ -52,34 +54,12 @@ export type CatatanCard = {
   counts: ChronicleDayCounts
 }
 
-const WIT_OFFSET_MS = 9 * 3600_000
-
-function dayInJayapura(ms: number): string {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'Asia/Jayapura',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(ms)
-  const map: Record<string, string> = {}
-  for (const p of parts) map[p.type] = p.value
-  return `${map.year}-${map.month}-${map.day}`
-}
-
-function dayRangeUtcMs(day: string): { startMs: number; endMs: number } {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) {
-    throw new Fault(400, 'Format tanggal harus YYYY-MM-DD')
+function dayRangeForChronicle(day: string, timeZone: string): { startMs: number; endMs: number } {
+  try {
+    return envDayRangeUtcMs(day, timeZone)
+  } catch (err) {
+    throw new Fault(400, err instanceof Error ? err.message : 'Tanggal tidak valid')
   }
-  const [y, mo, d] = day.split('-').map(Number)
-  const utcMidnight = Date.UTC(y, mo - 1, d)
-  if (!Number.isFinite(utcMidnight)) throw new Fault(400, 'Tanggal tidak valid')
-  // Check rollover (e.g., 2026-02-31).
-  const check = new Date(utcMidnight)
-  if (check.getUTCFullYear() !== y || check.getUTCMonth() !== mo - 1 || check.getUTCDate() !== d) {
-    throw new Fault(400, 'Tanggal tidak valid')
-  }
-  const startMs = utcMidnight - WIT_OFFSET_MS
-  return { startMs, endMs: startMs + 86_400_000 }
 }
 
 function parseArray<T>(raw: string | null | undefined): T[] {
@@ -102,8 +82,10 @@ function activityLevel(count: number): 0 | 1 | 2 | 3 | 4 {
 
 export class Chronicles {
   private readonly store: EtnosCore
-  constructor(store: EtnosCore) {
+  readonly timezone: string
+  constructor(store: EtnosCore, options: { timezone?: string } = {}) {
     this.store = store
+    this.timezone = etnosTimezone(options.timezone)
   }
 
   /** Resolves eligible community IDs for the requested scope and reader.
@@ -185,12 +167,12 @@ export class Chronicles {
     rows: readonly { ts: number }[],
   ): void {
     for (const r of rows) {
-      const day = dayInJayapura(r.ts)
+      const day = dayInTimezone(r.ts, this.timezone)
       map.set(day, (map.get(day) ?? 0) + 1)
     }
   }
 
-  /** 12-week (default 84 days, clamped 7..84) daily activity heatmap tiles in Asia/Jayapura dates. */
+  /** 12-week (default 84 days, clamped 7..84) daily activity heatmap tiles in the node's configured timezone. */
   tiles(
     actorId: string | undefined,
     opts: { scope?: string; id?: string; days?: number } = {},
@@ -200,8 +182,8 @@ export class Chronicles {
     const days = Math.max(7, Math.min(84, Number.isFinite(rawDays) ? Math.floor(rawDays) : 84))
     const resolved = this.resolveScope(actorId, scope, opts.id)
     const now = this.store.clock()
-    const today = dayInJayapura(now)
-    const { endMs } = dayRangeUtcMs(today)
+    const today = dayInTimezone(now, this.timezone)
+    const { endMs } = dayRangeForChronicle(today, this.timezone)
     const startMs = endMs - days * 86_400_000
 
     const counts = new Map<string, number>()
@@ -257,7 +239,7 @@ export class Chronicles {
 
     const tiles: ChronicleTile[] = []
     for (let i = days - 1; i >= 0; i--) {
-      const day = dayInJayapura(endMs - 1 - i * 86_400_000)
+      const day = dayInTimezone(endMs - 1 - i * 86_400_000, this.timezone)
       const count = counts.get(day) ?? 0
       tiles.push({
         day,
@@ -270,19 +252,19 @@ export class Chronicles {
     return {
       scope: resolved.scopeKind,
       id: resolved.scopeId,
-      timezone: 'Asia/Jayapura',
+      timezone: this.timezone,
       days,
       tiles,
     }
   }
 
-  /** Daily chronicle for one YYYY-MM-DD date in Asia/Jayapura, with deterministic AI-off fallback. */
+  /** Daily chronicle for one YYYY-MM-DD date in the node's configured timezone, with deterministic AI-off fallback. */
   day(
     actorId: string | undefined,
     dayStr: string,
     opts: { scope?: string; id?: string } = {},
   ): ChronicleDay {
-    const { startMs, endMs } = dayRangeUtcMs(dayStr)
+    const { startMs, endMs } = dayRangeForChronicle(dayStr, this.timezone)
     const scope = (opts.scope === 'community' || opts.scope === 'group' ? opts.scope : 'node') as ChronicleScope
     const resolved = this.resolveScope(actorId, scope, opts.id)
 
@@ -371,6 +353,7 @@ export class Chronicles {
 
     return {
       day: dayStr,
+      timezone: this.timezone,
       scope: resolved.scopeKind,
       id: resolved.scopeId,
       summary: stored?.summary ?? deterministicSummary,
@@ -388,7 +371,7 @@ export class Chronicles {
   catatan(actorId: string | undefined, communityId: string): CatatanCard {
     const comm = this.store.community(communityId)
     if (!this.store.canRead(actorId, comm)) throw new Fault(404, 'Not found')
-    const today = dayInJayapura(this.store.clock())
+    const today = dayInTimezone(this.store.clock(), this.timezone)
     if (comm.visibility === 'public') {
       const latest = this.store.get<{
         day: string

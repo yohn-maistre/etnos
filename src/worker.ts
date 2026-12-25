@@ -12,7 +12,7 @@ import {Discovery,sourceFetcher} from './news/discovery.ts'
 import {Resident,parseResidentWork,residentBudget,type ResidentWork} from './aksara/resident.ts'
 import {piResidentProvider} from './aksara/resident-provider.ts'
 import {defaultModel,effectiveEnv,keyedProvider,listingEnv,modelGateway,modelRoute,nodeModels,providerModels,validKeyInput,validModelChoice,type ModelChoice,type ModelEnv,type StoredKey} from './aksara/models.ts'
-import {etnosEnv,stewardDids,type EtnosEnv} from './core/env.ts'
+import {etnosEnv,etnosMode,etnosTimezone,stewardDids,type EtnosEnv} from './core/env.ts'
 import {SERVICES,service,serviceStatus,storageName,validServiceKey,effectiveServiceKey,type ServiceKey} from './ops/service-keys.ts'
 import {PushCenter,type BrokeKind} from './accounts/push.ts'
 import {Angka,requestCommunity} from './ops/angka.ts'
@@ -108,9 +108,12 @@ export class StrataNode extends DurableObject<Cloudflare.Env> {
         return out
       }:undefined
       const gifKey=()=>this.serviceKey('gif')
+      const nodeTimezone=etnosTimezone(env as unknown as Record<string,unknown>)
+      const nodeMode=etnosMode(env as unknown as Record<string,unknown>)
+      const handoffSecret=(env as unknown as {ETNOS_HANDOFF_SECRET?:string}).ETNOS_HANDOFF_SECRET
       if(env.ETNOS_AUTH_MODE==='atproto'){
         if(!env.ETNOS_OAUTH_JWK || !env.ETNOS_AUTH_SEAL_KEY){
-          const publicApi=api(core,{gifKey,embedTexts,runtime:'cloudflare-durable-object',catalogue:env.ETNOS_CATALOGUE,principal:()=>undefined,writeGuard:()=>{throw new Fault(503,'Enrollment unavailable')}})
+          const publicApi=api(core,{gifKey,embedTexts,runtime:'cloudflare-durable-object',catalogue:env.ETNOS_CATALOGUE,timezone:nodeTimezone,nodeMode,handoffSecret,principal:()=>undefined,writeGuard:()=>{throw new Fault(503,'Enrollment unavailable')}})
           const routes=agentRoutes(core,new AgentAccess(core,{operatorAllowed:()=>false}))
           this.handle=async request=>(await routes(request))??(new URL(request.url).pathname.startsWith('/auth/')?json(503,{error:'Sign-in is being configured'}):publicApi(request))
         }else{
@@ -148,10 +151,10 @@ export class StrataNode extends DurableObject<Cloudflare.Env> {
               return null
             }catch{return null}
           }:undefined
-          const handler=api(core,{models,newsFetcher,researchFetcher:fetch,openAlexKey,gifKey,voiceBucket,transcribeVoice,embedTexts,splatWorkerUrl,splatSecret,plantNetKey,handleTaken,situsSaas,situsCnameTarget,sourceFetcher:acquire,residentProvider,residentBudget:budget,modelRoute:modelRoute(env as unknown as ModelEnv),sources:sourceOrigins,agentAccess:access,decisions:workerDecisions(env),runtime:'cloudflare-durable-object',catalogue:env.ETNOS_CATALOGUE,authMode:'atproto',enrollmentMode,stewardDid:env.ETNOS_STEWARD_DID,principal:r=>auth.principal(r),writeGuard:r=>auth.writeGuard(r)})
+          const handler=api(core,{models,newsFetcher,researchFetcher:fetch,openAlexKey,gifKey,voiceBucket,transcribeVoice,embedTexts,splatWorkerUrl,splatSecret,plantNetKey,handleTaken,situsSaas,situsCnameTarget,sourceFetcher:acquire,residentProvider,residentBudget:budget,modelRoute:modelRoute(env as unknown as ModelEnv),sources:sourceOrigins,agentAccess:access,decisions:workerDecisions(env),runtime:'cloudflare-durable-object',catalogue:env.ETNOS_CATALOGUE,timezone:nodeTimezone,nodeMode,handoffSecret,authMode:'atproto',enrollmentMode,stewardDid:env.ETNOS_STEWARD_DID,principal:r=>auth.principal(r),writeGuard:r=>auth.writeGuard(r)})
           this.handle=async request=>(await routes(request))??(await auth.route(request))??handler(request)
         }
-      }else {const plantNetKey=()=>this.serviceKey('plantnet'),access=new AgentAccess(core),routes=agentRoutes(core,access),handler=api(core,{models,newsFetcher,researchFetcher:fetch,openAlexKey,gifKey,voiceBucket,transcribeVoice,embedTexts,splatWorkerUrl,splatSecret,plantNetKey,sourceFetcher:acquire,residentProvider,residentBudget:budget,modelRoute:modelRoute(env as unknown as ModelEnv),sources:sourceOrigins,agentAccess:access,runtime:'cloudflare-durable-object',catalogue:env.ETNOS_CATALOGUE});this.resident=new Resident(core,access,residentProvider,undefined,autoDeps);this.resident.budget=budget;this.discovery=acquire?new Discovery(core,acquire):undefined;this.sourceOperatorAllowed=()=>true;this.operatorOf=()=>true;this.isOperator=()=>true;this.writeGuard=()=>{};this.handle=async r=>(await routes(r))??handler(r)}
+      }else {const plantNetKey=()=>this.serviceKey('plantnet'),access=new AgentAccess(core),routes=agentRoutes(core,access),handler=api(core,{models,newsFetcher,researchFetcher:fetch,openAlexKey,gifKey,voiceBucket,transcribeVoice,embedTexts,splatWorkerUrl,splatSecret,plantNetKey,sourceFetcher:acquire,residentProvider,residentBudget:budget,modelRoute:modelRoute(env as unknown as ModelEnv),sources:sourceOrigins,agentAccess:access,runtime:'cloudflare-durable-object',catalogue:env.ETNOS_CATALOGUE,timezone:nodeTimezone,nodeMode,handoffSecret});this.resident=new Resident(core,access,residentProvider,undefined,autoDeps);this.resident.budget=budget;this.discovery=acquire?new Discovery(core,acquire):undefined;this.sourceOperatorAllowed=()=>true;this.operatorOf=()=>true;this.isOperator=()=>true;this.writeGuard=()=>{};this.handle=async r=>(await routes(r))??handler(r)}
     })
   }
   private alarmUpdates:Promise<void>=Promise.resolve()

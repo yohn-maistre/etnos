@@ -2,7 +2,8 @@ import {PostTranslations} from '../posts/post-translation.ts'
 import { Buffer } from 'node:buffer'
 import { EtnosCore, Fault, type Community, type Actor } from './core.ts'
 import { DomainEvents } from './domain-events.ts'
-import { stewardDids } from './env.ts'
+import { custodyRingForMode, etnosTimezone, stewardDids, type EtnosMode } from './env.ts'
+import { NodeHandoffService } from '../accounts/node-handoff.ts'
 import { Social } from '../accounts/social.ts'
 import { Search } from '../posts/search.ts'
 import { Wiki } from '../knowledge/wiki.ts'
@@ -108,8 +109,11 @@ const string = (v: unknown) => { if (typeof v !== 'string') throw new Fault(400,
 export function json(code: number, data: unknown) {
   return Response.json(data,{status:code,headers:{'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}})
 }
-export type ApiOptions={models?:()=>Promise<Models|undefined>;newsFetcher?:typeof fetch;researchFetcher?:typeof fetch;openAlexKey?:()=>Promise<string|undefined>|string|undefined;skyFetcher?:typeof fetch;gifKey?:()=>Promise<string|undefined>|string|undefined;gifFetcher?:typeof fetch;voiceBucket?:VoiceBucket;transcribeVoice?:(bytes:Uint8Array,mime:string)=>Promise<string>;embedTexts?:Embedder;splatWorkerUrl?:string;splatSecret?:string;plantNetKey?:()=>Promise<string|undefined>|string|undefined;saluranFetcher?:typeof fetch;handleTaken?:(label:string)=>Promise<boolean|null>;situsSaas?:CfSaasClient;situsCnameTarget?:string;sourceFetcher?:SourceFetcher;residentProvider?:ResidentProvider;residentBudget?:ResidentBudget;modelRoute?:{keyless:string|null;keyed:{host:string;fast:string;synthesis:string}|null};agentAccess?:AgentAccess;decisions?:DecisionProvider;custodyFixture?:boolean;sources?:string[];runtime?:string;stewardDid?:string;catalogue?:string;bundleSecret?:string;authMode?:'atproto'|'local';enrollmentMode?:'open'|'invite'|'closed';principal?:(request:Request)=>Actor|undefined;writeGuard?:(request:Request)=>void}
+export type ApiOptions={models?:()=>Promise<Models|undefined>;newsFetcher?:typeof fetch;researchFetcher?:typeof fetch;openAlexKey?:()=>Promise<string|undefined>|string|undefined;skyFetcher?:typeof fetch;gifKey?:()=>Promise<string|undefined>|string|undefined;gifFetcher?:typeof fetch;voiceBucket?:VoiceBucket;transcribeVoice?:(bytes:Uint8Array,mime:string)=>Promise<string>;embedTexts?:Embedder;splatWorkerUrl?:string;splatSecret?:string;plantNetKey?:()=>Promise<string|undefined>|string|undefined;saluranFetcher?:typeof fetch;handleTaken?:(label:string)=>Promise<boolean|null>;situsSaas?:CfSaasClient;situsCnameTarget?:string;sourceFetcher?:SourceFetcher;residentProvider?:ResidentProvider;residentBudget?:ResidentBudget;modelRoute?:{keyless:string|null;keyed:{host:string;fast:string;synthesis:string}|null};agentAccess?:AgentAccess;decisions?:DecisionProvider;custodyFixture?:boolean;sources?:string[];runtime?:string;stewardDid?:string;catalogue?:string;timezone?:string;nodeMode?:EtnosMode;handoffSecret?:string;bundleSecret?:string;authMode?:'atproto'|'local';enrollmentMode?:'open'|'invite'|'closed';principal?:(request:Request)=>Actor|undefined;writeGuard?:(request:Request)=>void}
 export function api(store: EtnosCore, options: ApiOptions = {}) {
+  const nodeTimezone=etnosTimezone(options.timezone)
+  const nodeMode:EtnosMode=options.nodeMode==='node'?'node':'home'
+  const custodyRing=custodyRingForMode(nodeMode)
   const operatorDids=new Set(stewardDids(options.stewardDid))
   const isOperator=(id:string)=>{const a=store.actor(id);return a.kind==='human'&&operatorDids.has(a.did)}
   const agents=options.agentAccess??new AgentAccess(store,{stewardDid:options.stewardDid})
@@ -144,8 +148,9 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
   const silsilah=new Silsilah(store,groups,{operator:isOperator})
   const cards=new CardRegistry(store)
   const ontology=new OntologyService({store,groups,wiki,model,silsilah,kamus,cards,bundleSecret:options.bundleSecret})
-  const chronicles=new Chronicles(store)
-  const memoryPort=new SqliteMemoryPort(store)
+  const chronicles=new Chronicles(store,{timezone:nodeTimezone})
+  const memoryPort=new SqliteMemoryPort(store,{timezone:nodeTimezone})
+  const nodeHandoff=new NodeHandoffService(store,{nodeMode,authMode:options.authMode==='atproto'?'atproto':'local',handoffSecret:options.handoffSecret})
   const sky=new Sky({fetcher:options.skyFetcher??options.researchFetcher})
   const domainEvents=new DomainEvents(store)
   const gifCache=new Map<string,GifCacheEntry>()
@@ -264,7 +269,8 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
         else if (path === '/v1/me') result = store.actor(authenticated())
         else if(parts.length===4&&parts[1]==='communities'&&parts[3]==='moderation')result=forum.moderation(authenticated(),parts[2])
         else if (path === '/v1/memberships') result=store.all<{community_id:string;role:string}>('SELECT community_id,role FROM memberships WHERE actor_id=? AND active=1',authenticated())
-        else if (path === '/v1/capabilities') result={...capabilities,agents:{enrollment:true,publicMcp:true,remoteCredentials:'registered-jwt-bearer',institutionalVerification:false},decisions:{enabled:!!options.decisions},auth:{...capabilities.auth,localCredentials:options.authMode!=='atproto',atOAuth:options.authMode==='atproto',remoteSignup:options.authMode==='atproto'&&options.enrollmentMode==='open',signupProvider:options.authMode==='atproto'?'bluesky':null,hostedAccounts:false}}
+        else if (path === '/v1/capabilities') result={...capabilities,timezone:nodeTimezone,nodeMode,custodyRing,agents:{enrollment:true,publicMcp:true,remoteCredentials:'registered-jwt-bearer',institutionalVerification:false},decisions:{enabled:!!options.decisions},auth:{...capabilities.auth,localCredentials:options.authMode!=='atproto',atOAuth:options.authMode==='atproto',remoteSignup:options.authMode==='atproto'&&options.enrollmentMode==='open',signupProvider:options.authMode==='atproto'?'bluesky':null,hostedAccounts:false}}
+        else if (path === '/v1/account/nodes') result=nodeHandoff.listNodes(authenticated())
         else if (path === '/v1/changes') {
           const rawLimit=url.searchParams.get('limit')
           result=domainEvents.changes(actor?.id,{since:url.searchParams.get('since'),limit:rawLimit!==null?Number(rawLimit):undefined})
@@ -445,6 +451,13 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
           note: typeof b.note === 'string' ? b.note : undefined,
         }))
       }
+      if (req.method === 'DELETE' && parts.length === 4 && parts[1] === 'account' && parts[2] === 'nodes') {
+        options.writeGuard?.(req)
+        const caller = authenticated()
+        const current = principal()
+        if (current?.id !== caller) throw new Fault(401, 'Authentication required')
+        return json(200, nodeHandoff.removeNode(caller, parts[3]))
+      }
       if (req.method !== 'POST') throw new Fault(405, 'Method not allowed')
       // Signed webhook callback from packages/splat-worker (Modal GPU): verified by HMAC-SHA256, no browser session.
       if (parts.length === 4 && parts[1] === 'captures' && parts[3] === 'callback') {
@@ -455,6 +468,12 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
       options.writeGuard?.(req)
       // A founding link is read before signing in: the token travels in the body, never in a URL.
       if (path === '/v1/founding/preview') return json(200, founding.preview((await body(req)).token, principal()?.id))
+      // Signed short-lived Home <-> Node handoff verification (HMAC-SHA256, <= 120s TTL, single-use nonce, DID bound).
+      if (path === '/v1/auth/node-handoff') {
+        const b = await body(req)
+        const signedIn = principal()
+        return json(200, nodeHandoff.verifyHandoff(b.token, { expectedDid: signedIn?.did }))
+      }
       if (path === '/v1/ontology/bundle/verify') {
         const checked = await ontology.verifyBundle(await body(req, 4_000_000))
         if (!checked.valid) return json(400, { valid: false, error: checked.reason })
@@ -467,7 +486,10 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
       // A post that asks Aksara about events is answered by node code (src/events/events.ts), never by the resident runtime.
       const eventAsk=path==='/v1/posts'&&typeof b.text==='string'&&eventIntent(b.text,store.clock())!==null
       if(eventAsk)delete b.agentMention
-      if(parts.length===4&&parts[1]==='posts'&&parts[3]==='translation')result=await translations.translate(caller,parts[2],b.to,options.models)
+      if(path==='/v1/account/nodes')result=nodeHandoff.pairNode(caller,b)
+      else if(parts.length===5&&parts[1]==='account'&&parts[2]==='nodes'&&parts[4]==='handoff')result=nodeHandoff.issueHandoff(caller,parts[3])
+      else if(path==='/v1/account/cli-token')result=nodeHandoff.mintCliToken(caller)
+      else if(parts.length===4&&parts[1]==='posts'&&parts[3]==='translation')result=await translations.translate(caller,parts[2],b.to,options.models)
       else if(parts[1]==='event-drafts'&&parts.length===3)result=events.edit(caller,parts[2],b)
       else if(parts[1]==='event-drafts'&&parts.length===4&&parts[3]==='publish')result=events.publish(caller,parts[2],b)
       else if(parts[1]==='event-drafts'&&parts.length===4&&parts[3]==='dismiss')result=events.dismiss(caller,parts[2],b.revision)

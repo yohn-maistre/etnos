@@ -1,5 +1,6 @@
 import type { Models } from './models.ts'
 import { isRegionRelevant } from '../news/news.ts'
+import { aksaraPackConfig, type AksaraPackConfig } from './pack-config.ts'
 
 export type DecisionQuestion = {
   id: string
@@ -141,8 +142,9 @@ export async function triagePercakapan(
   port: DecisionModelPort,
   postText: string,
   candidateEntries: readonly { slug: string; title: string }[],
-  opts: { threshold?: number } = {},
+  opts: { threshold?: number; pack?: string | Partial<AksaraPackConfig> } = {},
 ) {
+  const pack = aksaraPackConfig(opts.pack)
   const criteria: Record<string, string> = { none: 'No clear match to any listed entry.' }
   for (const e of candidateEntries.slice(0, 12)) {
     criteria[e.slug] = e.title.slice(0, 80)
@@ -151,7 +153,7 @@ export async function triagePercakapan(
     {
       id: 'entry',
       type: 'choice',
-      instructions: 'Which listed Tanah Papua entry is this public post specifically about? Pick none when uncertain.',
+      instructions: `Which listed ${pack.regionName} entry is this public post specifically about? Pick none when uncertain.`,
       criteria,
     },
   ])
@@ -179,15 +181,16 @@ export async function triagePeriksaClaim(
   return { worthReview: ans.choice === 'yes' && handoff !== 'abstain', handoff, answer: ans, adapter: port.name }
 }
 
-/** Disambiguate whether a news headline truly belongs in the Tanah Papua Bioregional Pack feed. */
+/** Disambiguate whether a news headline truly belongs in the active regional pack feed. */
 export async function disambiguateNewsGeo(
   port: DecisionModelPort,
   item: { title: string; summary?: string; places?: { slug: string; name: string }[] },
-  opts: { threshold?: number } = {},
+  opts: { threshold?: number; pack?: string | Partial<AksaraPackConfig> } = {},
 ) {
+  const pack = aksaraPackConfig(opts.pack)
   const normalizedPlaces = (item.places ?? []).map((p) => ({ slug: p.slug, name: p.name, latitude: null, longitude: null }))
   const fastRelevant = isRegionRelevant({ title: item.title, summary: item.summary ?? '', places: normalizedPlaces })
-  if (!fastRelevant && (item.places?.length ?? 0) > 0) {
+  if (!fastRelevant && (item.places?.length ?? 0) > 0 && pack.key === 'tanah-papua') {
     return {
       relevant: false,
       handoff: 'accept' as DecisionHandoff,
@@ -199,8 +202,11 @@ export async function disambiguateNewsGeo(
     {
       id: 'inRegion',
       type: 'boolean',
-      instructions: 'Does this news item concern Tanah Papua (Papua, Papua Barat, Tengah, Pegunungan, Selatan, Barat Daya)?',
-      criteria: { yes: 'Concerns Tanah Papua', no: 'Concerns another region unrelated to Tanah Papua' },
+      instructions: `Does this news item concern ${pack.regionScopeDescription}?`,
+      criteria: {
+        yes: `Concerns ${pack.regionName}`,
+        no: `Concerns another region unrelated to ${pack.regionName}`,
+      },
     },
   ])
   const ans = answers.inRegion

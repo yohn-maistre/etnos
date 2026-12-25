@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { EtnosCore } from '../core/core.ts'
 import { Fault } from '../core/core.ts'
+import { dayInTimezone, etnosTimezone } from '../core/env.ts'
 import { MODEL, modelMayRead, visiblePosts } from '../posts/visibility.ts'
 import { redactPublicModelText } from '../core/redaction.ts'
 import type { Models } from './models.ts'
@@ -40,6 +41,7 @@ export type SleepTarget = {
 
 export type SleepDeps = {
   models?: () => Promise<Models | undefined>
+  timezone?: string
 }
 
 export type SleepPrepared = {
@@ -56,18 +58,6 @@ type ClaimRow = {
   state: string
   evidence: string
   proposer_name: string
-}
-
-function dayInJayapura(ms: number): string {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'Asia/Jayapura',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(ms)
-  const map: Record<string, string> = {}
-  for (const p of parts) map[p.type] = p.value
-  return `${map.year}-${map.month}-${map.day}`
 }
 
 function normalizeText(s: string): string {
@@ -156,7 +146,8 @@ export async function runSleepConsolidation(
     throw new Fault(403, 'Konsolidasi malam hanya berjalan pada komunitas publik.')
   }
   const now = store.clock()
-  const day = dayInJayapura(now)
+  const tz = etnosTimezone(deps.timezone)
+  const day = dayInTimezone(now, tz)
   const lastMem = store.get<{ window_to_seq: number }>(
     'SELECT window_to_seq FROM aksara_memory WHERE community_id=? ORDER BY day DESC LIMIT 1',
     target.communityId,
@@ -290,7 +281,7 @@ export async function runSleepConsolidation(
       })
 
       // Update public Lembaga mental models bound to this public community.
-      const memoryPort = new SqliteMemoryPort(store)
+      const memoryPort = new SqliteMemoryPort(store, { timezone: tz })
       const publicGroups = store.all<{ group_id: string }>(
         "SELECT s.group_id FROM spaces s JOIN groups g ON g.id=s.group_id WHERE s.community_id=? AND g.visibility='public'",
         target.communityId,

@@ -4,9 +4,20 @@ import { api, json } from './api.ts'
 import {AgentAccess} from '../agents/agent-access.ts'
 import {agentRoutes} from '../agents/agent-mcp.ts'
 import type { EtnosCore } from './core.ts'
+import type { EtnosMode } from './env.ts'
 
 /** Loopback HTTP transport; the application handler is shared with Workers. */
-export function server(store: EtnosCore, options: { custodyFixture?: boolean; catalogue?: string; gifKey?: () => Promise<string | undefined> | string | undefined } = {}) {
+export function server(
+  store: EtnosCore,
+  options: {
+    custodyFixture?: boolean
+    catalogue?: string
+    timezone?: string
+    nodeMode?: EtnosMode
+    handoffSecret?: string
+    gifKey?: () => Promise<string | undefined> | string | undefined
+  } = {},
+) {
   const access=new AgentAccess(store),routes=agentRoutes(store,access),app=api(store,{...options,agentAccess:access})
   const handle=async(req:Request)=>(await routes(req))??app(req)
   return createServer(async(req,res)=>{
