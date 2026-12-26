@@ -2,7 +2,7 @@
   import '../../styles/screens/welcome.css'
   import { onMount, untrack } from 'svelte'
   import { Spring } from 'svelte/motion'
-  import { ArrowRight, ArrowUpRight, X } from '@lucide/svelte'
+  import { ArrowRight, ArrowUpRight, Check, X } from '@lucide/svelte'
   import * as Dialog from '$lib/components/ui/dialog/index.js'
   import { Button } from '$lib/components/ui/button/index.js'
   import LoginForm from '$lib/components/login-form.svelte'
@@ -82,7 +82,6 @@
           contentVisible = true
         }
       }, (error: unknown) => {
-        // Reduced motion or unmount legitimately replaces an in-flight target.
         if (!(error instanceof Error) || error.message !== 'Aborted') throw error
       })
     }, 120)
@@ -119,10 +118,16 @@
       {#if stage === 'welcome'}
         <div class="welcome-introduction">
           <h2>{m.welcome_heading()}</h2>
+          <p class="welcome-sub">{m.welcome_subtitle()}</p>
           <div class="welcome-actions">
             <Button class="welcome-join" onclick={() => stage = 'signup'}>{m.welcome_join()} <ArrowRight size={17}/></Button>
             <Button class="welcome-signin" variant="outline" onclick={() => stage = 'login'}>{m.welcome_have_account()}</Button>
           </div>
+          <ul class="welcome-checks" aria-label={m.welcome_checks_label()}>
+            <li><Check size={14} aria-hidden="true"/><span>{m.welcome_check_identity()}</span></li>
+            <li><Check size={14} aria-hidden="true"/><span>{m.welcome_check_private()}</span></li>
+            <li><Check size={14} aria-hidden="true"/><span>{m.welcome_check_open()}</span></li>
+          </ul>
           <Button class="welcome-browse" variant="link" onclick={onclose}>{m.welcome_browse()} <ArrowUpRight size={15}/></Button>
         </div>
       {:else}
