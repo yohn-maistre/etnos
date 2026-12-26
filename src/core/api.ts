@@ -19,6 +19,7 @@ import {SITUS_STYLE_VERSION} from '../situs/situs-style.ts'
 import {updateProfile} from '../accounts/profile.ts'
 import {Groups,strings,type Group,type Context,type SeedLabels} from '../community/groups.ts'
 import {suggestCommunities} from '../community/first-run.ts'
+import {seedB5Flagships} from '../community/starter-pack.ts'
 import {OperatorReports} from '../community/reports.ts'
 import {DirectMessages} from '../accounts/dm.ts'
 import {Activity} from '../accounts/activity.ts'
@@ -634,6 +635,7 @@ export function api(store: EtnosCore, options: ApiOptions = {}) {
       else if(parts.length===4&&parts[1]==='contexts'&&parts[3]==='aliases')result=groups.setContextAliases(caller,parts[2],b.aliases)
       else if(path==='/v1/contexts/seed-labels')result=groups.applySeedLabels(caller,seedLabels as SeedLabels)
       else if(path==='/v1/knowledge-model/seed')result=model.importSeed(caller,withSuku(knowledgeSeed as KnowledgeSeed))
+      else if(path==='/v1/ops/seed-flagships'){const cat=await entryCat();result=seedB5Flagships(store,groups,lembaga,situs,caller,slug=>cat.nodes.get(slug)?.title??null)}
       else if(parts.length===3&&parts[1]==='local-contexts')result=localContexts.set(caller,decodeURIComponent(parts[2]),b)
       else if(parts[1]==='silsilah'&&(result=silsilahPost(silsilah,parts,caller,b))!==undefined){}
       else if(path==='/v1/knowledge-model/entities')result=model.proposeEntity(caller,b)
