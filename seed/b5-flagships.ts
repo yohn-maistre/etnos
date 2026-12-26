@@ -239,8 +239,8 @@ export const B5_FLAGSHIPS: readonly FlagshipLembagaSpec[] = [
         {
           id: 'pembuka',
           type: 'hero',
-          title: 'Abstraksi',
-          text: 'Kecerdasan dalam konteks. Sistem AI komunal untuk kerja bersama, pengetahuan, dan tempatnya digunakan.',
+          title: 'Kecerdasan dalam konteks.',
+          text: 'Sistem AI komunal untuk kerja bersama, pengetahuan, dan tempatnya digunakan.',
           image: 'none',
         },
         { id: 'tentang', type: 'tentang', title: 'Tentang Abstraksi' },
