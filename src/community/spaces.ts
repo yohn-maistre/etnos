@@ -72,17 +72,17 @@ const VALID_SPACE_TYPES = new Set<AtSpaceType>(['personalspace', 'memberspace', 
 
 const RING_NOTICES: Record<CustodyRing, { label: string; description: string }> = {
   '1A': {
-    label: 'Ring 1A · Server bersama (tanpa AI awan)',
+    label: 'Server bersama · tanpa AI awan',
     description:
       'Ruang privat di server bersama dengan kendali akses anggota. Tidak pernah dibaca model AI awan; pengelola server masih memegang penyimpanan.',
   },
   '1B': {
-    label: 'Ring 1B · Server sendiri (Node Aksara)',
+    label: 'Server sendiri · Node Aksara',
     description:
       'Ruang privat di server milik lembaga sendiri (Node Aksara). Penyimpanan penuh di tangan lembaga dan tidak dikirim ke AI awan.',
   },
   '0': {
-    label: 'Ring 0 · Enkripsi ujung ke ujung',
+    label: 'Enkripsi ujung ke ujung',
     description:
       'Ruang terenkripsi ujung ke ujung. Hanya perangkat anggota yang memegang kunci baca.',
   },
@@ -182,7 +182,7 @@ export function communityCustodyMeta(
 }
 
 const HONEST_NOTICE =
-  'Ruang AT mengatur izin akses lintas server (ATProto Spaces Beta). Ruang privat tidak pernah dibaca AI awan; pada Ring 1A pengelola server bersama masih dapat membaca penyimpanan, sedangkan Ring 1B disimpan penuh di Node Aksara sendiri. Gunakan Pesan langsung untuk enkripsi ujung ke ujung.'
+  'Ruang AT mengatur izin akses lintas server. Ruang privat tidak pernah dibaca AI awan; pada server bersama pengelola host masih dapat membaca penyimpanan, sedangkan pada server sendiri (Node Aksara) data tersimpan penuh di perangkat lembaga. Gunakan Pesan langsung untuk enkripsi ujung ke ujung.'
 
 function safeHost(raw: unknown, fallback: string): string {
   const value = typeof raw === 'string' && raw.trim() ? raw.trim() : fallback

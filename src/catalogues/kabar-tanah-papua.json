@@ -1,33 +1,59 @@
 {
   "packId": "pack.kabar-tanah-papua",
-  "version": 3,
+  "version": 4,
   "region": "Tanah Papua",
   "sources": [
     {
-      "id": "nabire-net",
-      "name": "Nabire.net",
-      "homepage": "https://www.nabire.net",
-      "feedUrl": "https://www.nabire.net/feed/",
-      "region": "Papua Tengah",
+      "id": "jubi",
+      "name": "Jubi",
+      "homepage": "https://jubi.id",
+      "feedUrl": "https://news.google.com/rss/search?q=site:jubi.id+when:7d&hl=id&gl=ID&ceid=ID:id",
+      "region": "Tanah Papua",
       "stateMedia": false,
       "stateLabel": null,
       "defaultEnabled": true,
-      "domains": ["nabire.net", "www.nabire.net"],
-      "aliases": ["Nabire.net", "Nabire Net", "Nabirenet"],
-      "imageHosts": ["nabire.net", "www.nabire.net"]
+      "domains": ["jubi.id", "jubi.co.id", "tabloidjubi.com"],
+      "aliases": ["Jubi", "Jubi.id", "Tabloid Jubi", "Jubi Papua", "Jubi TV"],
+      "imageHosts": ["jubi.id"]
     },
     {
-      "id": "fajar-papua",
-      "name": "Fajar Papua",
-      "homepage": "https://fajarpapua.com",
-      "feedUrl": "https://fajarpapua.com/feed/",
-      "region": "Papua Tengah",
+      "id": "suara-papua",
+      "name": "Suara Papua",
+      "homepage": "https://suarapapua.com",
+      "feedUrl": "https://news.google.com/rss/search?q=site:suarapapua.com+when:14d&hl=id&gl=ID&ceid=ID:id",
+      "region": "Tanah Papua",
       "stateMedia": false,
       "stateLabel": null,
       "defaultEnabled": true,
-      "domains": ["fajarpapua.com", "www.fajarpapua.com"],
-      "aliases": ["Fajar Papua", "FajarPapua"],
-      "imageHosts": ["fajarpapua.com", "media.fajarpapua.com"]
+      "domains": ["suarapapua.com"],
+      "aliases": ["Suara Papua", "SuaraPapua", "suarapapua.com"],
+      "imageHosts": ["suarapapua.com"]
+    },
+    {
+      "id": "cepos",
+      "name": "Cenderawasih Pos",
+      "homepage": "https://ceposonline.com",
+      "feedUrl": "https://news.google.com/rss/search?q=site:ceposonline.com+when:7d&hl=id&gl=ID&ceid=ID:id",
+      "region": "Tanah Papua",
+      "stateMedia": false,
+      "stateLabel": null,
+      "defaultEnabled": true,
+      "domains": ["ceposonline.com", "cenderawasihpos.jawapos.com", "cenderawasihpos.com"],
+      "aliases": ["Cenderawasih Pos", "Cepos", "Cepos Online", "CeposOnline", "ceposonline.com"],
+      "imageHosts": ["ceposonline.com"]
+    },
+    {
+      "id": "seputar-papua",
+      "name": "Seputar Papua",
+      "homepage": "https://seputarpapua.com",
+      "feedUrl": "https://news.google.com/rss/search?q=site:seputarpapua.com+when:7d&hl=id&gl=ID&ceid=ID:id",
+      "region": "Tanah Papua",
+      "stateMedia": false,
+      "stateLabel": null,
+      "defaultEnabled": true,
+      "domains": ["seputarpapua.com"],
+      "aliases": ["Seputar Papua", "SeputarPapua", "seputarpapua.com"],
+      "imageHosts": ["seputarpapua.com"]
     },
     {
       "id": "kabar-papua",
@@ -43,69 +69,56 @@
       "imageHosts": ["kabarpapua.co"]
     },
     {
-      "id": "koreri",
-      "name": "Koreri",
-      "homepage": "https://www.koreri.com",
-      "feedUrl": "https://www.koreri.com/feed/",
-      "region": "Papua Barat",
+      "id": "fajar-papua",
+      "name": "Fajar Papua",
+      "homepage": "https://fajarpapua.com",
+      "feedUrl": "https://news.google.com/rss/search?q=site:fajarpapua.com+when:7d&hl=id&gl=ID&ceid=ID:id",
+      "region": "Tanah Papua",
       "stateMedia": false,
       "stateLabel": null,
       "defaultEnabled": true,
-      "domains": ["koreri.com", "www.koreri.com"],
-      "aliases": ["Koreri", "Koreri.com"],
-      "imageHosts": ["koreri.com", "www.koreri.com"]
-    },
-    {
-      "id": "papua-dalam-berita",
-      "name": "Papua Dalam Berita",
-      "homepage": "https://papuadalamberita.com",
-      "feedUrl": "https://papuadalamberita.com/feed/",
-      "region": "Papua Barat",
-      "stateMedia": false,
-      "stateLabel": null,
-      "defaultEnabled": true,
-      "domains": ["papuadalamberita.com", "www.papuadalamberita.com"],
-      "aliases": ["Papua Dalam Berita"],
-      "imageHosts": ["papuadalamberita.com"]
-    },
-    {
-      "id": "koran-papua",
-      "name": "Koran Papua",
-      "homepage": "https://koranpapua.id",
-      "feedUrl": "https://koranpapua.id/feed/",
-      "region": "Papua Tengah",
-      "stateMedia": false,
-      "stateLabel": null,
-      "defaultEnabled": true,
-      "domains": ["koranpapua.id", "www.koranpapua.id"],
-      "aliases": ["Koran Papua", "KoranPapua"],
-      "imageHosts": ["koranpapua.id"]
-    },
-    {
-      "id": "papua-terkini",
-      "name": "Papua Terkini",
-      "homepage": "https://papuaterkini.com",
-      "feedUrl": "https://papuaterkini.com/feed/",
-      "region": "Papua",
-      "stateMedia": false,
-      "stateLabel": null,
-      "defaultEnabled": true,
-      "domains": ["papuaterkini.com", "www.papuaterkini.com"],
-      "aliases": ["Papua Terkini"],
-      "imageHosts": ["papuaterkini.com"]
+      "domains": ["fajarpapua.com", "www.fajarpapua.com"],
+      "aliases": ["Fajar Papua", "FajarPapua"],
+      "imageHosts": ["fajarpapua.com", "media.fajarpapua.com"]
     },
     {
       "id": "pasific-pos",
       "name": "Pasific Pos",
       "homepage": "https://www.pasificpos.com",
       "feedUrl": "https://www.pasificpos.com/feed/",
-      "region": "Papua",
+      "region": "Tanah Papua",
       "stateMedia": false,
       "stateLabel": null,
       "defaultEnabled": true,
       "domains": ["pasificpos.com", "www.pasificpos.com"],
       "aliases": ["Pasific Pos", "PasificPos"],
       "imageHosts": ["pasificpos.com", "www.pasificpos.com"]
+    },
+    {
+      "id": "kompas-papua",
+      "name": "Kompas",
+      "homepage": "https://www.kompas.com",
+      "feedUrl": "https://news.google.com/rss/search?q=site:kompas.com+Papua+when:7d&hl=id&gl=ID&ceid=ID:id",
+      "region": "Nasional",
+      "stateMedia": false,
+      "stateLabel": null,
+      "defaultEnabled": true,
+      "domains": ["kompas.com", "kompas.id", "kompas.tv"],
+      "aliases": ["Kompas", "Kompas.com", "Harian Kompas", "Kompas TV", "KompasTV"],
+      "imageHosts": []
+    },
+    {
+      "id": "tempo-papua",
+      "name": "Tempo",
+      "homepage": "https://www.tempo.co",
+      "feedUrl": "https://news.google.com/rss/search?q=site:tempo.co+Papua+when:7d&hl=id&gl=ID&ceid=ID:id",
+      "region": "Nasional",
+      "stateMedia": false,
+      "stateLabel": null,
+      "defaultEnabled": true,
+      "domains": ["tempo.co"],
+      "aliases": ["Tempo", "Tempo.co", "Majalah Tempo", "Koran Tempo"],
+      "imageHosts": []
     },
     {
       "id": "antara-papua",
@@ -144,43 +157,69 @@
       "imageHosts": ["img.antaranews.com", "cdn.antaranews.com", "video.antaranews.com"]
     },
     {
-      "id": "jubi",
-      "name": "Jubi",
-      "homepage": "https://jubi.id",
-      "feedUrl": "https://jubi.id/feed/",
-      "region": "Tanah Papua",
+      "id": "nabire-net",
+      "name": "Nabire.net",
+      "homepage": "https://www.nabire.net",
+      "feedUrl": "https://www.nabire.net/feed/",
+      "region": "Papua Tengah",
       "stateMedia": false,
       "stateLabel": null,
       "defaultEnabled": false,
-      "domains": ["jubi.id", "jubi.co.id", "tabloidjubi.com"],
-      "aliases": ["Jubi", "Tabloid Jubi", "Jubi Papua", "Jubi TV"],
-      "imageHosts": ["jubi.id"]
+      "domains": ["nabire.net", "www.nabire.net"],
+      "aliases": ["Nabire.net", "Nabire Net", "Nabirenet"],
+      "imageHosts": ["nabire.net", "www.nabire.net"]
     },
     {
-      "id": "suara-papua",
-      "name": "Suara Papua",
-      "homepage": "https://suarapapua.com",
-      "feedUrl": "https://suarapapua.com/feed/",
-      "region": "Tanah Papua",
+      "id": "koreri",
+      "name": "Koreri",
+      "homepage": "https://www.koreri.com",
+      "feedUrl": "https://www.koreri.com/feed/",
+      "region": "Papua Barat",
       "stateMedia": false,
       "stateLabel": null,
       "defaultEnabled": false,
-      "domains": ["suarapapua.com"],
-      "aliases": ["Suara Papua", "SuaraPapua"],
-      "imageHosts": ["suarapapua.com"]
+      "domains": ["koreri.com", "www.koreri.com"],
+      "aliases": ["Koreri", "Koreri.com"],
+      "imageHosts": ["koreri.com", "www.koreri.com"]
     },
     {
-      "id": "cepos",
-      "name": "Cenderawasih Pos",
-      "homepage": "https://ceposonline.com",
-      "feedUrl": "https://ceposonline.com/feed/",
+      "id": "papua-dalam-berita",
+      "name": "Papua Dalam Berita",
+      "homepage": "https://papuadalamberita.com",
+      "feedUrl": "https://papuadalamberita.com/feed/",
+      "region": "Papua Barat",
+      "stateMedia": false,
+      "stateLabel": null,
+      "defaultEnabled": false,
+      "domains": ["papuadalamberita.com", "www.papuadalamberita.com"],
+      "aliases": ["Papua Dalam Berita"],
+      "imageHosts": ["papuadalamberita.com"]
+    },
+    {
+      "id": "koran-papua",
+      "name": "Koran Papua",
+      "homepage": "https://koranpapua.id",
+      "feedUrl": "https://koranpapua.id/feed/",
+      "region": "Papua Tengah",
+      "stateMedia": false,
+      "stateLabel": null,
+      "defaultEnabled": false,
+      "domains": ["koranpapua.id", "www.koranpapua.id"],
+      "aliases": ["Koran Papua", "KoranPapua"],
+      "imageHosts": ["koranpapua.id"]
+    },
+    {
+      "id": "papua-terkini",
+      "name": "Papua Terkini",
+      "homepage": "https://papuaterkini.com",
+      "feedUrl": "https://papuaterkini.com/feed/",
       "region": "Papua",
       "stateMedia": false,
       "stateLabel": null,
       "defaultEnabled": false,
-      "domains": ["ceposonline.com", "cenderawasihpos.jawapos.com", "cenderawasihpos.com"],
-      "aliases": ["Cenderawasih Pos", "Cepos", "Cepos Online", "CeposOnline"],
-      "imageHosts": ["ceposonline.com"]
+      "domains": ["papuaterkini.com", "www.papuaterkini.com"],
+      "aliases": ["Papua Terkini"],
+      "imageHosts": ["papuaterkini.com"]
     },
     {
       "id": "kabar-mapegaa",
@@ -233,13 +272,13 @@
       "name": "Kompas",
       "stateMedia": false,
       "domains": ["kompas.com", "kompas.id", "kompas.tv"],
-      "aliases": ["Kompas", "Harian Kompas", "Kompas TV", "KompasTV"]
+      "aliases": ["Kompas", "Kompas.com", "Harian Kompas", "Kompas TV", "KompasTV"]
     },
     {
       "name": "Tempo",
       "stateMedia": false,
       "domains": ["tempo.co"],
-      "aliases": ["Tempo", "Majalah Tempo", "Koran Tempo"]
+      "aliases": ["Tempo", "Tempo.co", "Majalah Tempo", "Koran Tempo"]
     },
     {
       "name": "CNN Indonesia",
@@ -254,12 +293,6 @@
       "domains": ["rri.co.id"],
       "aliases": ["RRI", "Radio Republik Indonesia"],
       "prefixes": ["rri "]
-    },
-    {
-      "name": "Seputar Papua",
-      "stateMedia": false,
-      "domains": ["seputarpapua.com"],
-      "aliases": ["Seputar Papua"]
     },
     {
       "name": "Papua Selatan Pos",
@@ -277,7 +310,7 @@
       "name": "BBC Indonesia",
       "stateMedia": false,
       "domains": ["bbc.com"],
-      "aliases": ["BBC Indonesia", "BBC News Indonesia"]
+      "aliases": ["BBC Indonesia", "BBC News Indonesia", "BBC"]
     }
   ]
 }

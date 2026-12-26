@@ -290,8 +290,8 @@
               value={pairMode}
               onchange={(v) => (pairMode = v === 'home' ? 'home' : 'node')}
               items={[
-                { value: 'node', label: 'Node Aksara (Ring 1B)' },
-                { value: 'home', label: 'ETNOS Home (Ring 1A)' },
+                { value: 'node', label: `Node Aksara (${m.ring_1b_short()})` },
+                { value: 'home', label: `ETNOS Home (${m.ring_1a_short()})` },
               ]}
             />
           </div>

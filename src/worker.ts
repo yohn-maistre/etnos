@@ -567,6 +567,18 @@ export default {
       // Fixed deployment-controlled node: untrusted host/path/query cannot select
       // another authority. A separate deployment has a separate DO namespace.
       return await env.STRATA.getByName(env.ETNOS_NODE).request(request)
-    } catch { return json(503,{error:'Node unavailable'}) }
+    } catch (error) {
+      const msg = error instanceof Error ? error.message.toLowerCase() : String(error ?? '').toLowerCase()
+      const reason = /limit|quota|free tier|exceeded/.test(msg) ? 'quota' : /sqlite|migration|column|table|schema/.test(msg) ? 'migration' : 'unavailable'
+      console.error(JSON.stringify({ event: 'etnos.node_unavailable', reason }))
+      return new Response(JSON.stringify({ error: 'Node unavailable' }), {
+        status: 503,
+        headers: {
+          'content-type': 'application/json',
+          'cache-control': 'no-store',
+          'x-etnos-node-status': reason,
+        },
+      })
+    }
   },
 } satisfies ExportedHandler<Cloudflare.Env>

@@ -408,11 +408,33 @@ export async function fetchDirectKabarPack(
       }
       const xml = await boundedText(response, 524288)
       const entries = parseFeed(xml)
-      const outlet = canonicalPublisher(src.name, active) || src.name
+      const isAggregator = /^https:\/\/news\.google\.com\//i.test(src.feedUrl)
+      const defaultOutlet = canonicalPublisher(src.name, active) || src.name
+      const maxAgeMs = 14 * 24 * 60 * 60 * 1000
+      const nowMs = Date.now()
       const items: NewsItem[] = []
-      for (const entry of entries.slice(0, perSourceLimit)) {
-        const itemPlaces = extractDirectPlaces({ title: entry.title, summary: entry.summary })
-        if (!isRegionRelevant({ title: entry.title, summary: entry.summary, places: itemPlaces })) continue
+      for (const entry of entries) {
+        if (items.length >= perSourceLimit) break
+        let title = entry.title.replace(/[\u200B-\u200D\uFEFF]/g, '').trim()
+        let outlet = defaultOutlet
+        if (isAggregator) {
+          const suffix = /\s+-\s+([^-\n]{2,50})$/.exec(title)
+          if (suffix) {
+            const candidate = canonicalPublisher(suffix[1].trim(), active)
+            if (candidate) outlet = candidate
+            else if (src.id === 'nasional-papua') outlet = suffix[1].trim()
+            title = title.slice(0, suffix.index).trim()
+          }
+          // Skip bare section/category pages, topic index pages, and stale archive items from search RSS.
+          if (title.length < 22 || !title.includes(' ')) continue
+          if (/\b(?:terbaru hari ini|page\s+\d+|indeks berita|arsip berita)\b/i.test(title)) continue
+          if (/^foto\s*:/i.test(title)) title = title.replace(/^foto\s*:\s*/i, '').trim()
+          if (entry.published && nowMs - entry.published > maxAgeMs) continue
+        }
+        const summary = isAggregator ? '' : entry.summary
+        const itemPlaces = extractDirectPlaces({ title, summary })
+        if (!isRegionRelevant({ title, summary, places: itemPlaces })) continue
+        if (src.region === 'Nasional' && !itemPlaces.length && !/\bpapua\b/i.test(title)) continue
         const id = await digestShort(entry.url)
         let image: string | null = null
         let imageCredit = ''
@@ -425,11 +447,11 @@ export async function fetchDirectKabarPack(
         }
         items.push({
           id,
-          title: entry.title,
+          title,
           url: entry.url,
           publishedAt: entry.published ? new Date(entry.published).toISOString() : null,
           sourceCount: 1,
-          summary: entry.summary,
+          summary,
           image,
           imageCredit,
           places: itemPlaces,
@@ -447,7 +469,22 @@ export async function fetchDirectKabarPack(
 
   const clustered = clusterNewsItems(rawItems)
   clustered.sort((a, b) => (Date.parse(b.publishedAt ?? '') || 0) - (Date.parse(a.publishedAt ?? '') || 0))
-  return enforcePluralKabarCap(clustered, opts.limit ?? 24, active)
+  // Keep top slots plural across outlets (at most 1 per outlet in the leading 4, at most 2 in the top 8).
+  const diversified: NewsItem[] = []
+  const overflow: NewsItem[] = []
+  const outletCounts = new Map<string, number>()
+  for (const item of clustered) {
+    const key = (item.outlets?.[0] ?? 'other').toLowerCase()
+    const seen = outletCounts.get(key) ?? 0
+    const capForOutlet = diversified.length < 4 ? 1 : diversified.length < 10 ? 2 : 99
+    if (seen < capForOutlet) {
+      diversified.push(item)
+      outletCounts.set(key, seen + 1)
+    } else {
+      overflow.push(item)
+    }
+  }
+  return enforcePluralKabarCap([...diversified, ...overflow], opts.limit ?? 24, active)
 }
 
 type SqliteImageTarget = {

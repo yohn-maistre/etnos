@@ -331,3 +331,34 @@ test('pack-driven Kabar supports custom regional packs, live approved proposals,
   assert.ok(live.imageHosts.includes('suaralembah.org'))
  }finally{store.close()}
 })
+
+test('fetchDirectKabarPack cleans aggregator titles, skips index pages, enforces Nasional relevance, and diversifies top slots',async()=>{
+ const {fetchDirectKabarPack}=await import('../src/news/kabar-pack.ts')
+ const now=new Date().toUTCString()
+ const jubiRss=`<?xml version="1.0"?><rss version="2.0"><channel>
+  <item><title>Berita Papua Terbaru Hari Ini - Jubi</title><link>https://jubi.id/indeks</link><pubDate>${now}</pubDate></item>
+  <item><title>Page 2 - Jubi</title><link>https://jubi.id/page/2</link><pubDate>${now}</pubDate></item>
+  <item><title>\u200bFoto : Tim fasilitator serahkan hasil Dialog Perdamaian Papua - Jubi.id</title><link>https://jubi.id/dialog-papua</link><pubDate>${now}</pubDate></item>
+  <item><title>BBPOM Jayapura temukan ribuan produk kedaluwarsa di pasar - Jubi.id</title><link>https://jubi.id/bbpom-jayapura</link><pubDate>${now}</pubDate></item>
+ </channel></rss>`
+ const tempoRss=`<?xml version="1.0"?><rss version="2.0"><channel>
+  <item><title>Esai Libur Akhir Tahun di Nusantara - Tempo.co</title><link>https://tempo.co/esai-akhir-tahun</link><pubDate>${now}</pubDate></item>
+  <item><title>Karhutla di Papua Selatan ancam ketersediaan pangan dan air - Tempo.co</title><link>https://tempo.co/karhutla-papua-selatan</link><pubDate>${now}</pubDate></item>
+ </channel></rss>`
+ const mockFetch=(async(url:string|URL)=>{
+  const u=String(url)
+  const body=u.includes('jubi.id')?jubiRss:tempoRss
+  return new Response(body,{status:200,headers:{'content-type':'application/rss+xml'}})
+ }) as typeof fetch
+ const items=await fetchDirectKabarPack(mockFetch,[
+  {id:'jubi',name:'Jubi',homepage:'https://jubi.id',feedUrl:'https://news.google.com/rss/search?q=site:jubi.id+when:7d',region:'Tanah Papua',stateMedia:false,stateLabel:null,defaultEnabled:true,domains:['jubi.id'],aliases:['Jubi','Jubi.id'],imageHosts:['jubi.id'],enabled:true},
+  {id:'tempo-papua',name:'Tempo',homepage:'https://www.tempo.co',feedUrl:'https://news.google.com/rss/search?q=site:tempo.co+Papua+when:7d',region:'Nasional',stateMedia:false,stateLabel:null,defaultEnabled:true,domains:['tempo.co'],aliases:['Tempo','Tempo.co'],imageHosts:[],enabled:true},
+ ],{limit:6})
+ assert.equal(items.length,3)
+ assert.equal(items[0]!.outlets?.[0],'Jubi')
+ assert.equal(items[0]!.title,'Tim fasilitator serahkan hasil Dialog Perdamaian Papua')
+ assert.equal(items[1]!.outlets?.[0],'Tempo','top slots diversify across outlets before repeating Jubi')
+ assert.ok(!items.some(i=>i.title.includes('Esai Libur Akhir Tahun')),'Nasional feed drops non-Papua items')
+ assert.ok(!items.some(i=>i.title.includes('Page 2')||i.title.includes('Terbaru Hari Ini')),'skips bare index/section pages')
+})
+
