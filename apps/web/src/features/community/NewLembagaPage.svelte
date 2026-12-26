@@ -567,19 +567,29 @@
 
   @media (max-width: 899px) {
     .lemb-split {
-      grid-template-columns: 1fr;
+      display: flex;
+      flex-direction: column;
     }
     .lemb-pane {
+      flex: none;
       min-height: 0;
       padding: 20px 18px 28px;
+    }
+    .lemb-body {
+      margin: 0;
     }
     .lemb-top {
       margin-bottom: 18px;
     }
     .lemb-preview-pane {
+      flex: none;
+      display: block;
       border-left: 0;
       border-top: 1px solid var(--border);
-      padding: 20px 18px 40px;
+      padding: 20px 18px 44px;
+    }
+    .lemb-preview-stage {
+      max-width: none;
     }
     .lemb-preview-card {
       padding: 18px;

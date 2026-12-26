@@ -25,7 +25,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/home-desktop-dark.jpg">
-  <img src="docs/assets/readme/home-desktop-light.jpg" alt="The ETNOS home on a desktop screen: the left menu with Beranda, Jelajah, Komunitas, Ensiklopedia and Jadwal Aksara, the community feed in the middle with a post from Aksara asking whether a wiki claim about Bahasa Ekari is still true, and news from Papuan publishers with community links on the right." width="100%">
+  <img src="docs/assets/readme/home-desktop-light.jpg" alt="The ETNOS home on a desktop screen with test data: left navigation with Beranda, Jelajah, Komunitas, Pribadi links and quiet Pustakawan, Pengaturan and Tentang etnos links, the sky strip and balanced community feed with Aksara in the middle, and clustered Papuan news with publisher pills plus communities and Ensiklopedia links on the right." width="100%">
 </picture>
 
 </div>
@@ -91,23 +91,31 @@ Under the interface there are only four core kinds of record. An **Akun** writes
 
 ## A short tour
 
-The **Ensiklopedia** gives every place, language, people, species, landform, object and lembaga in Tanah Papua one page with its sources, its revision history and the public conversations about it. The full-screen **Penampil** opens photos, specimens, audio and 3D models (`.glb`, `.spz`, `.ply`) with clickable 3D spatial pins, and the knowledge map plots entries by size and time span.
+The **Ensiklopedia** gives every place, language, people, species, landform, object and lembaga in Tanah Papua one page with its sources, revision history and public conversations. Seven shared knowledge lenses sit in one bar (`Ensiklopedia`, `Bahasa`, `Peta Kata`, `Silsilah`, `Penampil`, `Lini masa`, and `Katalog data`). The full-screen **Penampil** opens photos, specimens, audio and 3D models (`.glb`, `.spz`, `.rad`, `.ply`) with HTTP Range streaming, a WebGL1 fallback and clickable 3D spatial pins, and the knowledge map plots entries by size and time span.
 
-<p align="center"><img src="docs/assets/readme/strip-ensiklopedia.jpg" alt="Four phone screens: the Ensiklopedia front with counts and a grid of kinds, the page of the Cenderawasih kuning besar with its taxonomy and a museum specimen photo, the same specimen in the Penampil, and the knowledge map plotting entries by size and age." width="100%"></p>
+<p align="center"><img src="docs/assets/readme/strip-ensiklopedia.jpg" alt="Four phone screens: the Ensiklopedia lens bar with the 3D specimen carousel and progress summary, the Bahasa dot map covering 256 languages in Tanah Papua, the Penampil item list with 3D specimens and species, and Katalog data listing public datasets with licences." width="100%"></p>
 
 The **Kamus in posts** underlines local-language words inside a language community and lets members tap a word to answer one question (*Artinya lidah?*). Members can attach native voice pronunciations, practise with Mode belajar, print QR-coded **Lembar Ajar** worksheets for schools, and explore spoken words across 256 Papuan languages on [Peta Kata](https://etnos.space/peta-kata).
 
 <p align="center"><img src="docs/assets/readme/strip-kamus.jpg" alt="Four phone screens of a Mee language community with test data: posts with underlined Ekari words, a word card asking whether duwaa means kebun, Mode belajar with coloured word classes and a Kata hari ini card, and the Periksa deck for the word duwaa." width="100%"></p>
 
+**Silsilah and Cetak** record multi-version lineage across clans, ancestors, groups and places so conflicting sources stand side by side with an explicit note that ETNOS does not adjudicate status or clan legitimacy. Members can trace recorded connections between two clans or places, export JSON or CSV, and generate printable **Cetak** A4 or A5 booklets, QR *Lembar Ajar* sheets and 4-up QR *Kartu Asal* tags.
+
+<p align="center"><img src="docs/assets/readme/strip-silsilah-cetak.jpg" alt="Four phone screens: the Silsilah home with its neutrality notice and Mee record card, the Marga Nawipa page showing grouped sources and name origins, the recorded-path tracer connecting two clans with source filters, and the Cetak A4/A5 booklet preview for Marga Nawipa with a QR code." width="100%"></p>
+
 **Percakapan** links public posts to up to five entries, suggests names that appear in the text, and asks when a name is ambiguous (such as Puncak Jaya the regency versus the mountain). Public posts then appear under Percakapan on each entry page, and regional pages gather posts from smaller places inside them.
 
 <p align="center"><img src="docs/assets/readme/strip-percakapan.jpg" alt="Four phone screens with test data: a post asking whether Puncak Jaya means the regency or the mountain, the composer suggesting entries named in the text, the Percakapan tab of Mee Pago listing posts from places inside it, and an empty Percakapan tab inviting the first post about Danau Tigi." width="100%"></p>
+
+**Polls, inline Periksa and Aksara's open desk** turn everyday reading into short, voluntary contributions. Communities can run `Pilih satu` and `Tebak dulu` polls whose aggregate totals appear under each entry's *Riset dan data* tab without naming voters. Capped inline *Periksa* cards let members verify claims directly in the feed, place pages gather upcoming events and local Kios offers, and `/aksara` publishes Aksara's weekly public work log.
+
+<p align="center"><img src="docs/assets/readme/strip-polls-aksara.jpg" alt="Four phone screens with test data: a dark-mode feed showing an aggregate poll footer and an inline Periksa card about Danau Tigi, the Nabire entry Riset dan data tab showing a Tebak dulu poll with a cited reference answer, a Nabire place pulse listing Kios offers and an upcoming event, and Aksara's /aksara page with weekly work counts." width="100%"></p>
 
 **Lembaga and Kios** give customary councils, sanggar, schools and district offices a profile in their own voice alongside their Ensiklopedia entry. Members open a Kios to sell crafts or produce with direct contact and printable QR **Kartu Asal** provenance tags, and they can also share structured **Peluang** (scholarships, grants, jobs) and **Titip bagasi** travel-courier posts.
 
 <p align="center"><img src="docs/assets/readme/strip-lembaga.jpg" alt="Four phone screens with test data: a lembaga profile for a Dewan Adat with its own text and an office address, a member profile with a Kios offering pinang, sayur gedi and a noken, community settings with labels for place, topic and language, and the Ensiklopedia entry managed by the lembaga." width="100%"></p>
 
-**Situs** lets a lembaga publish its own lightweight website directly from the public data that it already maintains on ETNOS, with two templates, version rollback and subdomain addresses under `nama.etnos.space`.
+**Situs** lets a lembaga publish a lightweight, zero-JavaScript website directly from the public data that it already maintains on ETNOS. It now ships seven editorial templates (`sampul`, `poster`, `tanah`, `pesisir`, `kampus`, `gereja`, and `bahasa`) with six subset open-licensed fonts, inline reference maps, unified `nama.etnos.space` addresses, custom domains, version rollback and licence filtering that keeps non-commercial rows out of paid outputs.
 
 <p align="center"><img src="docs/assets/readme/strip-situs.jpg" alt="Four phone screens with test data: an editorial Situs for a sanggar with a large carving photo, an office-style Situs for a district office with WhatsApp and phone buttons, and the Situs editor showing the preview and the template and colour choices." width="100%"></p>
 
@@ -117,16 +125,21 @@ The table below lists every major capability and its current status on [etnos.sp
 
 | Feature | What it does | Status |
 | --- | --- | --- |
-| Ensiklopedia & Penampil | One page per entry with sources, live-wiki review bar, history, Percakapan, knowledge map, dataset catalogue, and full-screen specimen/3D viewer. | ![Live](https://img.shields.io/badge/Live-2da44e?style=flat-square) |
-| Kamus & Peta Kata | Underlined words in posts, one-question word cards, Artinya translations, Mode belajar, Kata hari ini, CSV/CLDF export, printable QR Lembar Ajar, and the `/peta-kata` spoken word atlas across 256 languages. | ![Live](https://img.shields.io/badge/Live-2da44e?style=flat-square) |
-| Voice notes & Bantu tulis | In-browser voice recorder, 0.75x learner playback, cultural protocol gating, community transcription (Bantu tulis), optional Whisper transcription, Kamus pronunciation clips, and Android PWA Share Target for WhatsApp audio. | ![Live](https://img.shields.io/badge/Live-2da44e?style=flat-square) |
-| 3D Gaussian Splats & spatial pins | Pure WebGL `.glb`, `.spz` and `.ply` rendering in Penampil with clickable 3D spatial pins, plus an optional serverless Modal GPU worker (`packages/splat-worker`) that turns walk-around videos into `.spz` splats. | ![Live](https://img.shields.io/badge/Live-2da44e?style=flat-square) |
-| Periksa & Saluran | Swipe deck for community claim verification, opt-in public Pl@ntNet plant identification, and Kurasi Balik reciprocal museum IIIF annotations with W3C Web Annotation JSON-LD export. | ![Live](https://img.shields.io/badge/Live-2da44e?style=flat-square) |
-| Autonomous Aksara | Scheduled WIT public librarian that summarizes daily news, drafts sourced Ensiklopedia pages (marked unreviewed until stewards accept or revert), and answers `@aksara` mentions using Google AI Studio, OpenRouter or Workers AI fallback. | ![Live](https://img.shields.io/badge/Live-2da44e?style=flat-square) |
-| Communities, Lembaga, Kios, Peluang & Bagasi | Public and private communities, lembaga profiles, Kios offers with printable QR Kartu Asal tags, plus structured Peluang (scholarships/grants/jobs) and Titip bagasi (highland logistics) posts. | ![Live](https://img.shields.io/badge/Live-2da44e?style=flat-square) |
-| News by place | Stories from Papuan publishers grouped by story and filtered by place, with every publisher credited. | ![Live](https://img.shields.io/badge/Live-2da44e?style=flat-square) |
-| ETNOS identity host & Passkeys | Multi-account AT Protocol PDS (`name.etnos.space`) with WebAuthn Passkeys, daily signup cap, R2 CAR backups, and alpha AT Protocol Spaces revocation sync for private communities. | ![Live](https://img.shields.io/badge/Live-2da44e?style=flat-square) |
-| Situs & `etnos.yaml` | Static websites for lembaga from their public ETNOS records, plus one-file deployment configuration so other regions can run their own ETNOS home. | ![Being tested](https://img.shields.io/badge/Being_tested-d29922?style=flat-square) |
+| Ensiklopedia, Lenses, Jejak Hari & Penampil | One page per entry with sources, live-wiki review bar, history, Percakapan, 7 shared knowledge lenses, nightly Jejak Hari chronicles (`/hari/:day`), knowledge map, dataset catalogue and full-screen specimen/3D viewer. | ![Live](https://img.shields.io/badge/Live-2da44e?style=flat-square) |
+| Kamus & Peta Kata | Underlined words in posts, one-question word cards, Artinya translations, Mode belajar, Kata hari ini, CSV/CLDF export, printable QR Lembar Ajar and the `/peta-kata` spoken word atlas across 256 languages. | ![Live](https://img.shields.io/badge/Live-2da44e?style=flat-square) |
+| Silsilah & Cetak | Multi-version cited lineage for clans, ancestors and places with neutrality notices, path tracer, JSON/CSV export and printable A4/A5 booklets, QR Lembar Ajar sheets and 4-up QR Kartu Asal tags. | ![Live](https://img.shields.io/badge/Live-2da44e?style=flat-square) |
+| Polls, inline Periksa & Place pulse | Consensual `Pilih satu` and `Tebak dulu` polls aggregated under entry *Riset dan data* tabs, capped inline *Periksa* cards, local event and Kios pulses, and `/v1/wiki/growing`, `/v1/wiki/gaps` and `/v1/kios/rules` endpoints. | ![Live](https://img.shields.io/badge/Live-2da44e?style=flat-square) |
+| Voice notes & Bantu tulis | In-browser voice recorder, 0.75x learner playback, cultural protocol gating, community transcription (Bantu tulis), optional cloud transcription on public clips, Kamus pronunciation clips and Android PWA Share Target for WhatsApp audio. | ![Live](https://img.shields.io/badge/Live-2da44e?style=flat-square) |
+| 3D Gaussian Splats & spatial pins | Lazy-loaded `Spark 2.x` plus WebGL1 fallback for `.glb`, `.spz`, `.rad` (with HTTP Range streaming) and `.ply` models, clickable 3D spatial pins and an optional Modal GPU worker (`packages/splat-worker`). | ![Live](https://img.shields.io/badge/Live-2da44e?style=flat-square) |
+| Periksa & Saluran | Swipe deck for community claim verification, opt-in public Pl@ntNet plant identification and Kurasi Balik reciprocal museum IIIF annotations with W3C Web Annotation JSON-LD export. | ![Live](https://img.shields.io/badge/Live-2da44e?style=flat-square) |
+| Autonomous Aksara | Scheduled WIT public librarian with `/aksara` weekly open desk, nightly sleep consolidation that keeps conflicting accounts side by side, SSE reply streaming, a 40-case `evals/` suite and steward-set daily budgets. | ![Live](https://img.shields.io/badge/Live-2da44e?style=flat-square) |
+| Communities, Lembaga, Pustaka, Kios & Peluang | Public and private communities, lembaga split workspaces, scoped derived Pustaka with an atomic Publish Derivative Gate, Kios offers with printable QR Kartu Asal tags, plus structured Peluang and Titip bagasi posts. | ![Live](https://img.shields.io/badge/Live-2da44e?style=flat-square) |
+| Plural Kabar by place | Stories from Papuan publishers grouped into geo-filtered clusters prioritizing major Tanah Papua outlets, direct source pack controls and steward source proposals, with every publisher credited. | ![Live](https://img.shields.io/badge/Live-2da44e?style=flat-square) |
+| Studio Situs v2 & `etnos` CLI | Seven zero-JS website templates with multi-page routes (`/`, `/karya`, `/pustaka`, `/kontak`), bilingual toggle (`?lang=en`), Linktree-style bento links (`Kartu tautan & aksi`), custom domains, `ETNOS_MODE=home|node`, signed Server & Data handoff and the `etnos` CLI. | ![Live](https://img.shields.io/badge/Live-2da44e?style=flat-square) |
+| Onboarding & split-screen creation | Split-screen welcome and `/antrean/<token>` invite pass, 3-step `/mulai` onboarding across 16 day-one interest rooms plus flagship showcases (`Abstraksi`, `Alumni AS`), and 15-second `/komunitas/baru` and `/lembaga/baru` creation with live preview. | ![Live](https://img.shields.io/badge/Live-2da44e?style=flat-square) |
+| Offline-first PWA & Grafit polish | Anonymous-identical IndexedDB cache and service worker (`etnos-paket-v2`), actor-scoped offline vote/bookmark outbox, 0 ms optimistic actions with rollback, Grafit default with dawn/dusk Warm Plum transitions and optional sound cues. | ![Live](https://img.shields.io/badge/Live-2da44e?style=flat-square) |
+| Invitations, moderation & telemetry | Private `/antrean/<token>` invite queue links, member and steward invites, block/mute/steward quarantine, `domain_events` CDC log, daily model budget breakers, `x-etnos-trace` request tracing and sampled RUM. | ![Live](https://img.shields.io/badge/Live-2da44e?style=flat-square) |
+| ETNOS identity host & Passkeys | Multi-account AT Protocol PDS (`akun.etnos.space`) with WebAuthn Passkeys, shared-Wi-Fi signup caps, R2 CAR backups and alpha AT Protocol Spaces revocation sync for private communities. | ![Live](https://img.shields.io/badge/Live-2da44e?style=flat-square) |
 | Encrypted direct messages | End-to-end encrypted messaging between devices. | ![Being tested](https://img.shields.io/badge/Being_tested-d29922?style=flat-square) |
 
 ## Under the hood
@@ -170,6 +183,7 @@ Install Node 24.19 or newer, then run the typechecks and test suite.
 npm ci --ignore-scripts
 npm run check
 npm test
+npm run eval:aksara
 ```
 
 Start a local node seeded with synthetic fixture data.
@@ -192,10 +206,12 @@ Environment settings use the `ETNOS_*` prefix, and older `STRATA_*` names remain
 ## Repository layout
 
 ```text
-src/                   ETNOS node: communities, posts, voice, 3D captures, Saluran, Peta Kata, wiki, edge cache, Worker
-apps/web/              Svelte 5 PWA web app with Indonesian interface and zero-dependency WebGL 3DGS viewer
+src/                   ETNOS node: communities, posts, voice, 3D captures, Saluran, Silsilah, Situs, Peta Kata, wiki, edge cache, Worker
+apps/web/              Svelte 5 PWA web app with Indonesian interface, offline cache and lazy Spark 2.x plus WebGL1 3D viewer
 packages/pds/          Multi-account AT Protocol identity host (Passkeys, Spaces alpha, R2 CAR backups)
+packages/resident-pi/  Optional resident runtime Worker for scheduled Aksara tasks
 packages/splat-worker/ Optional Modal serverless GPU worker for video-to-3DGS (.spz)
+evals/                 40-case golden evaluation suite for Aksara voice, guards and grounding
 docs/                  Plans, decisions, research, operations runbooks and release records
 scripts/               Setup, migration and tooling scripts
 deploy/                Release markers that trigger GitHub Actions deploys
@@ -206,7 +222,11 @@ test/                  Unit, boundary and workerd integration tests
 
 | Document | What it holds |
 | --- | --- |
+| [docs/ops/operator-guide.md](docs/ops/operator-guide.md) | Day-to-day node operation: Dasbor, invitations, Situs, service keys, backups and deploys |
+| [docs/ops/situs-subdomains.md](docs/ops/situs-subdomains.md) | Wildcard `*.etnos.space` subdomains and custom domains runbook |
 | [docs/ops/fresh-cloudflare-migration.md](docs/ops/fresh-cloudflare-migration.md) | Dedicated Cloudflare Free account migration runbook |
+| [docs/performance.md](docs/performance.md) | First-load script and style budgets enforced by the build |
+| [docs/architecture/post-visibility.md](docs/architecture/post-visibility.md) | Single visibility rule and read inventory for posts |
 | [docs/accounts-and-hosting/engineering.md](docs/accounts-and-hosting/engineering.md) | Developer and operator guide |
 
 Every document is indexed in [docs/README.md](docs/README.md). Diagrams in this README are rendered with [pele](https://pele.run) via [docs/assets/build-diagrams.mjs](docs/assets/build-diagrams.mjs).

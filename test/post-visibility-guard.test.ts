@@ -46,6 +46,7 @@ const READS: Record<string, {reads: number; helper: boolean; note: string}> = {
   'src/community/public-work.ts': {reads: 1, helper: true, note: 'origin post: public only'},
   'src/aksara/aksara-requests.ts': {reads: 1, helper: true, note: 'the public post a request was made in'},
   'src/accounts/activity.ts': {reads: 2, helper: true, note: 'reply notifications as the reader'},
+  'src/community/starter-pack.ts': {reads: 1, helper: true, note: 'idempotent starter seed checks whether a public room already has a visible post via postState'},
 }
 
 const ROOT = new URL('..', import.meta.url).pathname

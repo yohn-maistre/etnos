@@ -10,7 +10,7 @@ import { renderSitus } from '../src/situs/situs-render.ts'
 import { seedB5Flagships } from '../src/community/starter-pack.ts'
 import { B5_FLAGSHIPS, B5_INTEREST_ROOMS } from '../seed/b5-flagships.ts'
 
-const BANNED_PATTERN = /\b(warga|ngobrol|obrolan|mengobrol|eli5)\b|—|ring\s*1[ab]|ring\s*0|titip di etnos\.space/i
+const BANNED_PATTERN = /\b(warga|ngobrol|obrolan|mengobrol|eli5)\b|\u2014|ring\s*1[ab]|ring\s*0|titip di etnos\.space/i
 
 function setupNode() {
   let now = Date.parse('2026-12-26T00:00:00Z')

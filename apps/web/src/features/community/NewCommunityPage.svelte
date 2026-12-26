@@ -491,19 +491,29 @@
 
   @media (max-width: 899px) {
     .create-split {
-      grid-template-columns: 1fr;
+      display: flex;
+      flex-direction: column;
     }
     .create-pane {
+      flex: none;
       min-height: 0;
       padding: 20px 18px 28px;
+    }
+    .create-body {
+      margin: 0;
     }
     .create-top {
       margin-bottom: 18px;
     }
     .create-preview-pane {
+      flex: none;
+      display: block;
       border-left: 0;
       border-top: 1px solid var(--border);
-      padding: 20px 18px 40px;
+      padding: 20px 18px 44px;
+    }
+    .preview-stage {
+      max-width: none;
     }
     .preview-card {
       padding: 18px;

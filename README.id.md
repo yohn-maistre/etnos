@@ -25,7 +25,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/home-desktop-dark.jpg">
-  <img src="docs/assets/readme/home-desktop-light.jpg" alt="Beranda ETNOS di layar desktop. Menu di kiri berisi Beranda, Jelajah, Komunitas, Ensiklopedia dan Jadwal Aksara. Di tengah ada umpan komunitas dengan posting Aksara yang bertanya apakah klaim wiki tentang Bahasa Ekari masih benar. Di kanan ada berita dari penerbit Papua dan tautan komunitas." width="100%">
+  <img src="docs/assets/readme/home-desktop-light.jpg" alt="Beranda ETNOS di layar desktop dengan data uji. Menu kiri memuat Beranda, Jelajah, Komunitas, bagian Pribadi, serta tautan Pustakawan, Pengaturan dan Tentang etnos. Bagian tengah menampilkan strip langit dan umpan komunitas berimbang bersama Aksara. Bagian kanan menampilkan berita Papua berkelompok dengan label penerbit, daftar komunitas dan tautan Ensiklopedia." width="100%">
 </picture>
 
 </div>
@@ -82,23 +82,31 @@ Di balik layar hanya ada empat jenis catatan utama. Sebuah **Akun** menulis **Je
 
 ## Tur singkat
 
-Halaman **Ensiklopedia** memberi setiap tempat, bahasa, suku, spesies, bentang alam, benda dan lembaga di Tanah Papua satu alamat tetap yang memuat sumber, riwayat tinjauan dan percakapan publiknya. **Penampil** layar penuh membuka foto spesimen, suara dan model 3D (`.glb`, `.spz`, `.ply`) lengkap dengan pin spasial 3D yang dapat diklik, sementara peta pengetahuan menata seluruh entri menurut ukuran dan rentang waktunya.
+Halaman **Ensiklopedia** memberi setiap tempat, bahasa, suku, spesies, bentang alam, benda dan lembaga di Tanah Papua satu alamat tetap yang memuat sumber, riwayat tinjauan dan percakapan publiknya. Tujuh lensa pengetahuan kini berbagi satu bilah navigasi (`Ensiklopedia`, `Bahasa`, `Peta Kata`, `Silsilah`, `Penampil`, `Lini masa` dan `Katalog data`). **Penampil** layar penuh membuka foto spesimen, suara dan model 3D (`.glb`, `.spz`, `.rad`, `.ply`) dengan streaming HTTP Range, cadangan WebGL1 dan pin spasial 3D yang dapat diklik, sementara peta pengetahuan menata seluruh entri menurut ukuran dan rentang waktunya.
 
-<p align="center"><img src="docs/assets/readme/strip-ensiklopedia.jpg" alt="Empat layar ponsel. Halaman depan Ensiklopedia dengan jumlah entri dan kisi jenis entri. Halaman Cenderawasih kuning besar dengan takson dan foto spesimen museum. Spesimen yang sama di Penampil. Peta pengetahuan yang menata entri menurut ukuran dan usia." width="100%"></p>
+<p align="center"><img src="docs/assets/readme/strip-ensiklopedia.jpg" alt="Empat layar ponsel. Halaman Ensiklopedia dengan bilah lensa dan korsel spesimen 3D. Peta titik Bahasa untuk 256 bahasa di Tanah Papua. Daftar isi Penampil berisi spesimen 3D dan spesies. Katalog data yang memuat dataset publik beserta lisensinya." width="100%"></p>
 
 Fitur **Kamus dalam posting** menggarisbawahi kata bahasa daerah di komunitas bahasa sehingga anggota cukup mengetuk kata itu untuk menjawab satu pertanyaan (*Artinya lidah?*). Anggota dapat menambahkan rekaman suara pelafalan, berlatih lewat Mode belajar, mencetak **Lembar Ajar** ber-QR untuk sekolah, dan mendengar padanan kata di 256 bahasa Papua lewat [Peta Kata](https://etnos.space/peta-kata).
 
 <p align="center"><img src="docs/assets/readme/strip-kamus.jpg" alt="Empat layar ponsel komunitas bahasa Mee dengan data uji. Posting dengan kata Ekari bergaris bawah. Kartu kata yang bertanya apakah duwaa berarti kebun. Mode belajar dengan jenis kata berwarna dan kartu Kata hari ini. Tumpukan Periksa untuk kata duwaa." width="100%"></p>
 
+Fitur **Silsilah dan Cetak** mencatat silsilah marga, leluhur, kelompok dan tempat dari berbagai sumber secara berdampingan, disertai catatan jelas bahwa ETNOS tidak menentukan status maupun keabsahan marga. Anggota dapat menelusuri hubungan tercatat antar marga atau tempat, mengunduh berkas JSON atau CSV, serta mencetak buku A4 atau A5 lewat **Cetak**, *Lembar Ajar* ber-QR dan *Kartu Asal* ber-QR empat per halaman.
+
+<p align="center"><img src="docs/assets/readme/strip-silsilah-cetak.jpg" alt="Empat layar ponsel. Beranda Silsilah dengan catatan netralitas dan kartu suku Mee. Halaman Marga Nawipa dengan kelompok menurut sumber dan arti nama. Penelusur hubungan antarmarga dengan filter dasar. Pratinjau cetak buku A4/A5 Marga Nawipa dengan kode QR." width="100%"></p>
+
 Tab **Percakapan** menautkan posting publik ke paling banyak lima entri, menyarankan nama yang muncul di dalam teks, dan menanyakan pilihan saat satu nama punya dua arti (misalnya Kabupaten Puncak Jaya dan Gunung Puncak Jaya). Posting publik lalu tampil di setiap halaman entri terkait, dan halaman wilayah adat menghimpun percakapan dari tempat-tempat di dalamnya.
 
 <p align="center"><img src="docs/assets/readme/strip-percakapan.jpg" alt="Empat layar ponsel dengan data uji. Posting yang bertanya apakah Puncak Jaya berarti kabupaten atau gunung. Penulis posting yang menyarankan entri dari nama di dalam teks. Tab Percakapan Mee Pago yang memuat posting dari tempat di dalamnya. Tab Percakapan kosong yang mengajak orang menulis posting pertama tentang Danau Tigi." width="100%"></p>
+
+**Jajak pendapat, Periksa, dan meja kerja Aksara** mengubah pembacaan harian menjadi sumbangan singkat yang sukarela. Komunitas dapat membuka pertanyaan `Pilih satu` dan `Tebak dulu` yang jumlah gabungannya tampil pada tab *Riset dan data* di halaman entri tanpa menampilkan nama pemilih. Kartu *Periksa* di umpan beranda membatasi jumlah tampilan per sesi, halaman tempat mengumpulkan jadwal acara dan daftar Kios setempat, dan `/aksara` menampilkan catatan kerja mingguan Aksara secara terbuka.
+
+<p align="center"><img src="docs/assets/readme/strip-polls-aksara.jpg" alt="Empat layar ponsel dengan data uji. Umpan mode gelap berisi ringkasan jajak pendapat dan kartu Periksa tentang Danau Tigi. Tab Riset dan data pada entri Nabire dengan jajak pendapat Tebak dulu dan angka rujukan. Ringkasan tempat Nabire berisi Kios dan acara mendatang. Halaman /aksara yang memuat jumlah kerja mingguan." width="100%"></p>
 
 Profil **Lembaga dan Kios** memberi dewan adat, sanggar, sekolah dan kantor distrik ruang resmi dengan suara mereka sendiri di samping halaman Ensiklopedianya. Anggota dapat membuka Kios dengan cetakan **Kartu Asal** ber-QR untuk menautkan hasil kerajinan atau pangan ke pembuatnya, serta membuat kartu **Peluang** (beasiswa, hibah, lowongan kerja) dan **Titip bagasi** antar kota.
 
 <p align="center"><img src="docs/assets/readme/strip-lembaga.jpg" alt="Empat layar ponsel dengan data uji. Profil lembaga sebuah Dewan Adat dengan teksnya sendiri dan alamat kantor. Profil anggota dengan Kios yang menawarkan pinang, sayur gedi dan noken. Pengaturan komunitas dengan label tempat, topik dan bahasa. Entri Ensiklopedia yang dikelola lembaga." width="100%"></p>
 
-Layanan **Situs** memungkinkan lembaga menerbitkan situs web ringan dari data publik yang sudah tersimpan di ETNOS, lengkap dengan dua pilihan templat, riwayat versi dan alamat subdomain `nama.etnos.space`.
+Layanan **Situs** memungkinkan lembaga menerbitkan situs web ringan tanpa JavaScript dari data publik yang sudah tersimpan di ETNOS. Kini tersedia tujuh templat (`sampul`, `poster`, `tanah`, `pesisir`, `kampus`, `gereja` dan `bahasa`) dengan enam huruf terbuka yang diperkecil ukurannya, peta wilayah acuan SVG, alamat `nama.etnos.space` yang menyatu dengan nama akun, domain sendiri, riwayat versi dan penyaring lisensi untuk menjaga data nonkomersial tetap di luar keluaran berbayar.
 
 <p align="center"><img src="docs/assets/readme/strip-situs.jpg" alt="Empat layar ponsel dengan data uji. Situs editorial untuk sebuah sanggar dengan foto ukiran besar. Situs bergaya kantor untuk kantor distrik dengan tombol WhatsApp dan telepon. Penyunting Situs yang menampilkan pratinjau serta pilihan templat dan warna." width="100%"></p>
 
@@ -108,16 +116,21 @@ Tabel berikut mencatat fitur utama ETNOS beserta statusnya di [etnos.space](http
 
 | Fitur | Fungsinya | Status |
 | --- | --- | --- |
-| Ensiklopedia & Penampil | Satu halaman per entri dengan sumber, bilah tinjauan wiki langsung, riwayat, Percakapan, peta pengetahuan, katalog data dan Penampil spesimen/3D layar penuh. | ![Berjalan](https://img.shields.io/badge/Berjalan-2da44e?style=flat-square) |
+| Ensiklopedia, Lensa, Jejak Hari & Penampil | Satu halaman per entri dengan sumber, bilah tinjauan wiki langsung, riwayat, Percakapan, 7 lensa pengetahuan, kronik malam Jejak Hari (`/hari/:day`), peta pengetahuan, katalog data dan Penampil spesimen/3D layar penuh. | ![Berjalan](https://img.shields.io/badge/Berjalan-2da44e?style=flat-square) |
 | Kamus & Peta Kata | Kata bergaris bawah dalam posting, kartu kata, terjemahan Artinya, Mode belajar, Kata hari ini, ekspor CSV/CLDF, cetakan Lembar Ajar ber-QR dan atlas suara `/peta-kata` di 256 bahasa. | ![Berjalan](https://img.shields.io/badge/Berjalan-2da44e?style=flat-square) |
-| Pesan suara & Bantu tulis | Perekam suara di peramban, pemutar kecepatan 0,75x untuk belajar, kontrol protokol budaya, Bantu tulis transkrip komunitas, transkrip Whisper opsional, pelafalan Kamus dan penerimaan audio WhatsApp lewat PWA. | ![Berjalan](https://img.shields.io/badge/Berjalan-2da44e?style=flat-square) |
-| Pindai 3D Gaussian Splat & pin spasial | Penampil WebGL murni untuk berkas `.glb`, `.spz` dan `.ply` dengan pin spasial 3D yang dapat diklik, dilengkapi pekerja GPU Modal opsional (`packages/splat-worker`) untuk mengubah video menjadi `.spz`. | ![Berjalan](https://img.shields.io/badge/Berjalan-2da44e?style=flat-square) |
+| Silsilah & Cetak | Silsilah marga, leluhur dan tempat dari banyak sumber disertai catatan netralitas, penelusur hubungan, ekspor JSON/CSV, serta cetakan buku A4/A5, Lembar Ajar ber-QR dan Kartu Asal ber-QR empat per halaman. | ![Berjalan](https://img.shields.io/badge/Berjalan-2da44e?style=flat-square) |
+| Jajak pendapat, Periksa & ringkasan tempat | Pertanyaan `Pilih satu` dan `Tebak dulu` yang dirangkum di tab *Riset dan data*, kartu *Periksa* di umpan beranda, daftar acara dan Kios di halaman tempat, serta endpoint `/v1/wiki/growing`, `/v1/wiki/gaps` dan `/v1/kios/rules`. | ![Berjalan](https://img.shields.io/badge/Berjalan-2da44e?style=flat-square) |
+| Pesan suara & Bantu tulis | Perekam suara di peramban, pemutar kecepatan 0,75x untuk belajar, kontrol protokol budaya, Bantu tulis transkrip komunitas, transkrip awan opsional khusus klip publik, pelafalan Kamus dan penerimaan audio WhatsApp lewat PWA. | ![Berjalan](https://img.shields.io/badge/Berjalan-2da44e?style=flat-square) |
+| Pindai 3D Gaussian Splat & pin spasial | Modul `Spark 2.x` yang dimuat sesuai kebutuhan beserta cadangan WebGL1 untuk berkas `.glb`, `.spz`, `.rad` (dengan streaming HTTP Range) dan `.ply`, pin spasial 3D yang dapat diklik serta pekerja GPU Modal opsional (`packages/splat-worker`). | ![Berjalan](https://img.shields.io/badge/Berjalan-2da44e?style=flat-square) |
 | Periksa & Saluran | Kartu geser pemeriksaan klaim, saluran opt-in Pl@ntNet untuk foto tumbuhan publik, dan Kurasi Balik catatan komunitas pada koleksi museum IIIF dengan ekspor W3C JSON-LD. | ![Berjalan](https://img.shields.io/badge/Berjalan-2da44e?style=flat-square) |
-| Aksara terjadwal | Pustakawan AI publik yang berjalan terjadwal menurut WIT untuk merangkum kabar harian, menulis draf Ensiklopedia bersumber yang langsung ditandai belum ditinjau, dan menjawab sebutan `@aksara` lewat Google AI Studio, OpenRouter atau Workers AI. | ![Berjalan](https://img.shields.io/badge/Berjalan-2da44e?style=flat-square) |
-| Komunitas, Lembaga, Kios, Peluang & Bagasi | Ruang publik dan privat, profil lembaga, Kios dengan cetakan Kartu Asal ber-QR, serta kartu terstruktur Peluang (beasiswa, hibah, kerja) dan Titip bagasi. | ![Berjalan](https://img.shields.io/badge/Berjalan-2da44e?style=flat-square) |
-| Kabar menurut tempat | Berita dari berbagai penerbit Papua yang dikelompokkan menurut ceritanya dan disaring menurut tempat, dengan sumber aslinya dicantumkan. | ![Berjalan](https://img.shields.io/badge/Berjalan-2da44e?style=flat-square) |
-| Host identitas ETNOS & Passkey | PDS AT Protocol multi-akun (`nama.etnos.space`) dengan Passkey WebAuthn, batas pendaftaran harian, cadangan CAR di R2 dan sinkronisasi izin AT Protocol Spaces alfa untuk komunitas privat. | ![Berjalan](https://img.shields.io/badge/Berjalan-2da44e?style=flat-square) |
-| Situs & `etnos.yaml` | Situs web mandiri untuk lembaga dari data publiknya di ETNOS, serta satu berkas konfigurasi agar wilayah lain dapat menjalankan rumahnya sendiri. | ![Sedang diuji](https://img.shields.io/badge/Sedang_diuji-d29922?style=flat-square) |
+| Aksara terjadwal | Pustakawan AI publik dengan meja kerja mingguan `/aksara`, konsolidasi malam yang mempertahankan sumber berbeda berdampingan, balasan streaming SSE, paket uji 40 kasus `evals/` dan batas biaya harian yang diatur pengurus. | ![Berjalan](https://img.shields.io/badge/Berjalan-2da44e?style=flat-square) |
+| Komunitas, Lembaga, Pustaka, Kios & Peluang | Ruang publik dan privat, ruang kerja terpisah lembaga, Pustaka terlingkup dengan gerbang terbit turunan berizin manusia, Kios ber-QR Kartu Asal, serta kartu Peluang dan Titip bagasi. | ![Berjalan](https://img.shields.io/badge/Berjalan-2da44e?style=flat-square) |
+| Kabar majemuk menurut tempat | Berita dari berbagai penerbit Papua yang dikelompokkan menurut wilayah dengan prioritas media utama Tanah Papua, pengaturan sumber langsung, dan usulan media oleh anggota, dengan sumber aslinya dicantumkan. | ![Berjalan](https://img.shields.io/badge/Berjalan-2da44e?style=flat-square) |
+| Studio Situs v2 & CLI `etnos` | Tujuh templat situs web tanpa JavaScript dengan banyak halaman (`/`, `/karya`, `/pustaka`, `/kontak`), dwibahasa (`?lang=en`), blok `Kartu tautan & aksi`, domain sendiri, `ETNOS_MODE=home|node`, perpindahan Server & Data bertanda tangan, dan CLI `etnos`. | ![Berjalan](https://img.shields.io/badge/Berjalan-2da44e?style=flat-square) |
+| Alur sambutan & pembuatan ruang | Layar sambutan terbelah dan kartu undangan `/antrean/<token>`, langkah `/mulai` 3 tahap dengan 16 ruang minat hari pertama serta contoh lembaga (`Abstraksi`, `Alumni AS`), dan formulir cepat `/komunitas/baru` serta `/lembaga/baru` dengan pratinjau langsung. | ![Berjalan](https://img.shields.io/badge/Berjalan-2da44e?style=flat-square) |
+| PWA luring & tampilan Grafit | Tembolok IndexedDB khusus data publik anonim dan service worker (`etnos-paket-v2`), antrean suara/simpan luring per akun, aksi optimis 0 ms dengan pembatalan otomatis bila gagal, tema dasar Grafit dengan peralihan senja/fajar dan bunyi notifikasi opsional. | ![Berjalan](https://img.shields.io/badge/Berjalan-2da44e?style=flat-square) |
+| Undangan, moderasi & telemetri | Tautan antrean undangan privat `/antrean/<token>`, undangan anggota dan pengurus, fitur blokir/bisukan/karantina pengurus, log perubahan `domain_events`, batas biaya model harian, pelacakan `x-etnos-trace` dan sampel RUM. | ![Berjalan](https://img.shields.io/badge/Berjalan-2da44e?style=flat-square) |
+| Host identitas ETNOS & Passkey | PDS AT Protocol multi-akun (`akun.etnos.space`) dengan Passkey WebAuthn, batas pendaftaran ramah Wi-Fi bersama, cadangan CAR di R2 dan sinkronisasi izin AT Protocol Spaces alfa untuk komunitas privat. | ![Berjalan](https://img.shields.io/badge/Berjalan-2da44e?style=flat-square) |
 | Pesan langsung terenkripsi | Pesan langsung terenkripsi ujung ke ujung antar perangkat. | ![Sedang diuji](https://img.shields.io/badge/Sedang_diuji-d29922?style=flat-square) |
 
 ## Di balik layar
@@ -161,6 +174,7 @@ Pasang Node 24.19 atau yang lebih baru, lalu jalankan pemeriksaan tipe dan uji o
 npm ci --ignore-scripts
 npm run check
 npm test
+npm run eval:aksara
 ```
 
 Jalankan simpul lokal dengan data contoh sintetis.
@@ -183,10 +197,12 @@ Pengaturan memakai awalan `ETNOS_*`, sementara nama lama `STRATA_*` tetap berfun
 ## Susunan repositori
 
 ```text
-src/                   Simpul ETNOS: komunitas, posting, suara, pindai 3D, Saluran, Peta Kata, wiki, cache tepi, Worker
-apps/web/              Aplikasi web PWA Svelte 5 berbahasa Indonesia dengan penampil 3DGS WebGL murni
+src/                   Simpul ETNOS: komunitas, posting, suara, pindai 3D, Saluran, Silsilah, Situs, Peta Kata, wiki, cache tepi, Worker
+apps/web/              Aplikasi web PWA Svelte 5 berbahasa Indonesia, tembolok luring, Spark 2.x dan penampil 3D WebGL1
 packages/pds/          Host identitas AT Protocol multi-akun (Passkey, Spaces alfa, cadangan CAR R2)
+packages/resident-pi/  Worker runtime residen opsional untuk jadwal tugas Aksara
 packages/splat-worker/ Pekerja GPU Modal opsional untuk mengubah video menjadi 3DGS (.spz)
+evals/                 Paket uji emas 40 kasus untuk suara, penjaga dan sumber Aksara
 docs/                  Rencana, keputusan, riset, panduan operasi dan catatan rilis
 scripts/               Skrip pemasangan, migrasi dan utilitas
 deploy/                Penanda rilis untuk pemicu deploy GitHub Actions
@@ -199,7 +215,11 @@ Dokumen teknis berikut berbahasa Inggris.
 
 | Dokumen | Isinya |
 | --- | --- |
+| [docs/ops/operator-guide.md](docs/ops/operator-guide.md) | Panduan operasi harian: Dasbor, undangan, Situs, kunci layanan, cadangan dan deploy |
+| [docs/ops/situs-subdomains.md](docs/ops/situs-subdomains.md) | Panduan subdomain wildcard `*.etnos.space` dan domain sendiri |
 | [docs/ops/fresh-cloudflare-migration.md](docs/ops/fresh-cloudflare-migration.md) | Panduan migrasi ke akun Cloudflare Free terpisah |
+| [docs/performance.md](docs/performance.md) | Batas ukuran skrip dan gaya muatan awal yang diperiksa saat build |
+| [docs/architecture/post-visibility.md](docs/architecture/post-visibility.md) | Satu aturan visibilitas dan daftar seluruh pembacaan posting |
 | [docs/accounts-and-hosting/engineering.md](docs/accounts-and-hosting/engineering.md) | Panduan pengembang dan operator |
 
 Semua dokumen terindeks di [docs/README.md](docs/README.md). Diagram di README ini dibuat dengan [pele](https://pele.run) lewat [docs/assets/build-diagrams.mjs](docs/assets/build-diagrams.mjs).

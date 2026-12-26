@@ -8,6 +8,7 @@
 import { randomUUID } from 'node:crypto'
 import type { EtnosCore } from '../core/core.ts'
 import { AgentAccess } from '../agents/agent-access.ts'
+import { postState } from '../posts/visibility.ts'
 import type { Groups } from './groups.ts'
 import type { Lembaga } from './lembaga.ts'
 import type { Situs } from '../situs/situs.ts'
@@ -53,7 +54,7 @@ function ensureAksaraOpeningPost(
   // Hard privacy rule: Aksara never posts in private communities.
   if (room.visibility !== 'public' || room.publication !== 'local') return null
   const existingPost = store.get<{ id: string }>(
-    'SELECT id FROM posts WHERE community_id=? AND deleted=0 LIMIT 1',
+    `SELECT id FROM posts WHERE community_id=? AND ${postState('shown', '')} LIMIT 1`,
     communityId,
   )
   if (existingPost) return existingPost.id

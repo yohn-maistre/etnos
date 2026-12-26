@@ -500,7 +500,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 20px 24px 36px;
+    padding: 20px 24px 84px;
   }
   .mulai-loading {
     width: 100%;

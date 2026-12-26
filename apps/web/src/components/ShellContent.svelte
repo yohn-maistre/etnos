@@ -96,9 +96,15 @@
       ].includes(path),
   )
   const hideThreadEnd = $derived(
-    ['/messages', '/cetak', '/wiki/lihat', '/wiki/peta', '/dashboard', '/studio', '/login', '/recover-messages'].some(
+    ['/messages', '/cetak', '/wiki/lihat', '/wiki/peta', '/dashboard', '/studio', '/login', '/recover-messages', '/mulai', '/antrean', '/komunitas/baru', '/lembaga/baru'].some(
       (prefix) => path === prefix || path.startsWith(prefix + '/'),
     ),
+  )
+  const focusedCanvas = $derived(
+    path === '/mulai' ||
+      path.startsWith('/antrean/') ||
+      path === '/komunitas/baru' ||
+      path === '/lembaga/baru',
   )
   let contextScroll = $state<HTMLDivElement | null>(null)
   let profileMenuOpen = $state(false)
@@ -212,6 +218,9 @@
     </Sidebar.MenuButton>
   </Sidebar.MenuItem>{/snippet}
 
+{#if focusedCanvas}
+  <div id="commons-main">{@render children()}</div>
+{:else}
 <a class="cx-skip" href="#commons-main">{m.shell_skip_nav()}</a>
 <Sidebar.Root class="etnos-sidebar">
   <Sidebar.Header class="sidebar-head-bar">
@@ -548,6 +557,7 @@
     <span aria-hidden="true">{m.shell_menu()}</span>
   </Button>
 </nav>
+{/if}
 {#if reportUsed}
   {#await import('./ProblemReportDialog.svelte') then dlg}
     <dlg.default bind:open={reportOpen} {path} {auth} />
