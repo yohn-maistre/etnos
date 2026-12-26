@@ -23,6 +23,7 @@ This folder holds the documentation that someone who installs, deploys or contri
 | [accounts-and-hosting/client-deployment-contract.md](accounts-and-hosting/client-deployment-contract.md) | The engine, clients and deployment profiles. |
 | [accounts-and-hosting/cloudflare-profile.md](accounts-and-hosting/cloudflare-profile.md) | The Cloudflare API profile. |
 | [accounts-and-hosting/signup-2026-11-04.md](accounts-and-hosting/signup-2026-11-04.md) | Provider-started human sign-up. |
+| [english-interface.md](english-interface.md) | How the English interface locale works alongside Bahasa Indonesia. |
 
 ## Decisions
 

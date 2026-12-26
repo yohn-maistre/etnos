@@ -82,11 +82,12 @@ Making a launch video, a deck or other media? Read `../abstraksi/projects/etnos/
 [docs/voice.md](docs/voice.md) and [docs/naming.md](docs/naming.md) are the rules. These are the mistakes that agents make most often:
 
 - Plain everyday Indonesian. Never *ngobrol*, *obrolan* or *mengobrol*; avoid *warga* (use *anggota*, *orang* or *penduduk*). No slang, no bureaucratic register, no English jargon such as "ELI5".
+- Never use internal custody-ring jargon (`Ring 1A`, `Ring 1B`, `Ring 0`) or confusing custodian phrases (`Titip di etnos.space`) in user-facing UI or copy. Use plain everyday labels (`Server bersama`, `Server sendiri`, `Terenkripsi` / `Shared server`, `Self-hosted`, `Encrypted`) and keep `Pakai server sendiri (Node Aksara)` as a quiet optional disclosure.
 - No colon lists in sentences, no "bukan X tapi Y" or "bukan X, melainkan Y", no poetic or grand phrasing, no em dashes, no claims of firsts. Eyebrow labels only rarely, where they fit visually. Metaphor is allowed in a tagline only.
 - No personification of things: *halaman ini memuat*, not *halaman ini tahu*.
 - Feature names say what the thing is or does. No coined brand names for features.
 - Write **ETNOS** in text. The lowercase **etnos.** is the drawn wordmark only, and `etnos.space` is the domain.
-- Product names are ETNOS and Aksara. Interface names in use: Beranda, Jelajah, Komunitas, Ensiklopedia, Penampil, Peta pengetahuan, Kamus komunitas, Periksa, Percakapan, Lembaga, Kios, Situs, Dasbor, Kelola, Pengaturan, Mode belajar, Kata hari ini, Artinya.
+- Product names are ETNOS and Aksara. Interface names in use: Beranda, Jelajah, Komunitas, Ensiklopedia, Pustaka, Jejak Hari, Penampil, Peta pengetahuan, Kamus komunitas, Periksa, Percakapan, Lembaga, Kios, Situs, Dasbor, Kelola, Pengaturan, Mode belajar, Kata hari ini, Artinya.
 - Do not put model names or model identifiers in repository files.
 
 ## 6. Design
@@ -103,13 +104,14 @@ Making a launch video, a deck or other media? Read `../abstraksi/projects/etnos/
 
 | Path | What it holds |
 | --- | --- |
-| `src/` | The ETNOS node, grouped by domain (below): communities, posts, Ensiklopedia, Kamus, Periksa, news, Aksara runtime, model gateway, the web Worker (`web-worker.ts`) and the Durable Object (`worker.ts`) |
-| `apps/web/` | The Svelte 5 web app, interface in Indonesian |
-| `packages/pds/` | The identity host, a multi-account AT Protocol PDS forked from Cirrus |
-| `packages/resident-pi/` | The optional resident runtime Worker |
+| `src/` | The ETNOS node, grouped by domain (below): communities, posts, Ensiklopedia, Kamus, Periksa, news, Aksara runtime, model gateway, the web Worker (`web-worker.ts`), the Durable Object (`worker.ts`) and the built-in `etnos` CLI (`cli.ts`) |
+| `apps/web/` | The Svelte 5 web app, interface in Indonesian and English |
+| `packages/ontology/` | Domain-free open ontology package (`@abstraksi/ontology`, Apache-2.0): 6 primitives, YAML profiles, SKOS/Ossie/JSON-LD exports, Civic SWM topology, `.etnos` bundles |
+| `packages/pds/` | The identity host, a multi-account AT Protocol PDS forked from Cirrus with ATProto Spaces Beta (`at:space/`) |
+| `packages/resident-pi/` | The optional durable resident runtime Worker (`Pi Durable` subagents, capability tickets) |
 | `packages/splat-worker/` | The Modal GPU job that trains 3D Gaussian splats from video |
 | `schemas/` | `etnos.yaml`, `lembaga.yaml` and `situs.yaml` schemas |
-| `seed/`, `src/catalogues/` | Shipped catalogues and seeds (Tanah Papua, Kamus core list) |
+| `seed/`, `src/catalogues/` | Shipped catalogues, Tanah Papua Kabar pack, flagship showcases, and starter seeds |
 | `docs/` | Public documents: writing rules, decision records, hosting and ops notes, README assets |
 | `deploy/` | Release markers |
 | `test/` | Node and Worker tests (`apps/web/tests` and `packages/pds/test` hold their own) |
@@ -151,7 +153,7 @@ cd apps/web && npm test && npx svelte-check --threshold warning && npx vite buil
 cd packages/pds && npm test
 ```
 
-All of them must pass (on 6 December: 474 root tests with 1 skipped, 45 web tests, 39 identity host tests, svelte-check 0/0). The foundation check in CI also runs `npm run types:worker -- --check`; after a change to bindings or `wrangler.web.jsonc`, run `npm run types:worker` and commit `worker-configuration.d.ts`. Known failures that predate the current work are block 614 of `scripts/check-foundation.py` and the old browser suite in `apps/web/tests/browser`. If `svelte-check` or the build fails after a pull, run `npm ci --ignore-scripts` in `apps/web` first, because new dependencies are the usual cause. Set `DO_NOT_TRACK=1` for npm installs. `npm run build` in `apps/web` also runs the first-load budget (`apps/web/scripts/budget.mjs`), which fails the build when the script or style that a visitor must download first grows past its limit; see [docs/performance.md](docs/performance.md) before you raise it.
+All of them must pass (on 26 December: 611/612 root tests with 1 skipped, 48/48 `eval:aksara`, 68 web tests, 50 identity host tests, svelte-check 0/0, `budget.mjs` 199.3 kB JS / 37.3 kB CSS gzip). The foundation check in CI also runs `npm run types:worker -- --check`; after a change to bindings or `wrangler.web.jsonc`, run `npm run types:worker` and commit `worker-configuration.d.ts`. Known failures that predate the current work are block 614 of `scripts/check-foundation.py` and the old browser suite in `apps/web/tests/browser`. If `svelte-check` or the build fails after a pull, run `npm ci --ignore-scripts` in `apps/web` first, because new dependencies are the usual cause. Set `DO_NOT_TRACK=1` for npm installs. `npm run build` in `apps/web` also runs the first-load budget (`apps/web/scripts/budget.mjs`), which fails the build when the script or style that a visitor must download first grows past its limit; see [docs/performance.md](docs/performance.md) before you raise it.
 
 ### Gotchas
 
@@ -174,28 +176,30 @@ All of them must pass (on 6 December: 474 root tests with 1 skipped, 45 web test
 
 | Address | Served by |
 | --- | --- |
-| `etnos.space` (custom domain) | Web Worker `strata-preview` |
+| `etnos.space` (custom domain) | Web Worker `strata-preview` on the dedicated `etnos.workers.dev` Cloudflare account |
 | `*.etnos.space/*` | The same Worker. It serves a published Situs, sends `www` to the apex, and returns 404 for other names (`ETNOS_SITUS_SUBDOMAINS=on`) |
 | `*.etnos.space/.well-known/atproto-did` | Identity host `etnos-identity-host`, which resolves handles like `name.etnos.space` |
-| `etnos-identity-host.giyaibo.workers.dev` | The identity host (PDS) itself |
+| `akun.etnos.space` | The identity host (PDS) itself (on the dedicated `etnos.workers.dev` account) |
 
-Models: the operator picks a keyed provider in the Dasbor, *Aksara* (`/dashboard/aksara`) (Gemini through Google AI Studio's OpenAI-compatible endpoint, with OpenRouter as fallback). Workers AI Gemma runs without a key. Workers AI `bge-m3` makes embeddings of public posts. Service keys (Pl@ntNet and others) are stored in the Dasbor, not in the repository. Moving to a new Cloudflare account is described in [docs/ops/fresh-cloudflare-migration.md](docs/ops/fresh-cloudflare-migration.md). A node moves with its backup: Dasbor → Sistem downloads it and `POST /v1/ops/restore` loads it into an empty node (§1b of that guide). Identity host accounts move by re-pointing their DID documents (§6).
+Models: the operator picks a keyed provider in the Dasbor, *Aksara* (`/dashboard/aksara`). Service keys (Pl@ntNet, OpenAlex and others) are stored in the Dasbor or Worker secrets, never in the repository. Moving to a new Cloudflare account is described in [docs/ops/fresh-cloudflare-migration.md](docs/ops/fresh-cloudflare-migration.md). A node moves with its backup: Dasbor -> Sistem downloads it and `POST /v1/ops/restore` loads it into an empty node (§1b of that guide). Identity host accounts move by re-pointing their DID documents (§6).
 
-## 8. Where things stand (27 November 2026)
+## 8. Where things stand (26 December 2026)
 
-- **Built and live:**
-  - Ensiklopedia with entry pages, the Penampil, the 3D knowledge map, and Peta Bahasa & Semantik.
-  - Kamus in posts, with voice pronunciations, Mode belajar, Kata hari ini and printable sheets.
-  - Percakapan tagging, Periksa, lembaga, Kios, Peluang, Titip bagasi and Situs at `nama.etnos.space`.
-  - The Dasbor (`/dashboard`, formerly Studio) with `etnos.yaml`, voice notes, 3D captures and splats, Pl@ntNet on public communities, semantic search over public posts, and Alun-Alun with starter spaces.
-  - Autonomous Aksara on public communities (it posts again since 27 November), and passkeys on the identity host.
+- **Built and live (through `Deploy 2026-12-26b`, `08e54eb`, Bundles `B0 -> B5` complete):**
+  - **Shell, onboarding & creation:** Grafit default shell with dawn/dusk Warm Plum transition, readiness-gated calligraphic boot loader, 1040px 3-column grid (visible at 125% zoom), inline Beranda composer (`[[` Subject tags), 50/50 split-screen Welcome & `/antrean/:token` Invite Pass, lazy-loaded 3-step full-canvas `/mulai` onboarding, and 15-second split-screen `/komunitas/baru` & `/lembaga/baru` creation flows with live preview.
+  - **One `Ensiklopedia` & `@abstraksi/ontology` (Apache-2.0):** Domain-free `packages/ontology` (6 primitives, 6 YAML profiles including `discovery`/`BioIO`, `topology.json`, Apache Ossie YAML, W3C SKOS/Turtle, JSON-LD, signed `.etnos` bundles, public MCP tools); consolidated `/wiki` + `/wiki/<slug>` auto-mounting Stages (inline `Spark 2.x` `.rad` 3D, Lineage & Path Tracer, Lexicon & `Peta Kata`, Place metrics & Epistemic Voice Scoreboard), 1-tap `Periksa` reason receipts, *Cetak* A4/A5 books, QR *Lembar Ajar* and 4-up QR *Kartu Asal*.
+  - **Communal Aksara & Chronicles:** `Pi Durable` subagent harness (`packages/resident-pi`), Deterministic Sentinel, `PASS` restraint, 6-skill `SKILL.md` registry, dated `SqliteMemoryPort`, staged non-destructive nightly dreaming powering `Catatan Aksara` briefings, `Jejak Hari` 12-week tiles, and `/hari/YYYY-MM-DD` Daily Chronicles (100% deterministic AI-off fallback, zero private timing leaks), warm Papuan Malay `santai` voice, and `48/48` golden `evals/`.
+  - **Direct plural `Kabar`:** Standalone pack-driven regional feed engine (`src/catalogues/kabar-tanah-papua.json` v4) prioritizing major Tanah Papua outlets (`Jubi`, `Suara Papua`, `Cenderawasih Pos`, `Seputar Papua`, `Fajar Papua`, `Kabar Papua`, `Pasific Pos`, `Kompas`, `Tempo`) plus capped `ANTARA` (`<= 1` in top 4), SQLite last-good snapshot fallback, CSP-safe thumbnail cache, and typographic outlet fallback.
+  - **Morphing `ETNOS_MODE=home|node`, `etnos` CLI, `Pustaka` & `Studio Situs v2`:** Unified codebase running both `etnos.space` (`mode: 'home'`) and self-hosted `Node Aksara` (`mode: 'node'`), built-in `etnos` CLI (`node init|up|pair|sync|export|import`, `token`), signed Home <-> Node switcher in `Pengaturan -> Server & Data`, ATProto Spaces Beta (`at:space/`) + Lembaga Authority DIDs, searchable scoped derived `Pustaka` + atomic side-by-side Publish Derivative Gate, 2-pane `/groups/:id/kerja` workspace, and `Studio Situs v2` (multi-page `/, /karya, /pustaka, /kontak` + `?lang=en`, Linktree-2026 `Kartu tautan & aksi` bento block, plain-Indonesian 2-step custom domain DNS copy card).
+  - **Alpha readiness & flagships:** `POST /v1/ops/seed-flagships` idempotently seeds `Abstraksi` (`abstraksi.etnos.space`, ready for `abstraksi.tech`), `Alumni AS` (`alumni-as.etnos.space`), and 16 day-one interest rooms with AI-labeled Aksara opening threads; 100-user load & privacy isolation gate verified (`0` leaks); `x-etnos-node-status` diagnostic header on `503`.
+  - **Public docs shipped:** [docs/ops/operator-guide.md](docs/ops/operator-guide.md), [docs/ops/situs-subdomains.md](docs/ops/situs-subdomains.md), [docs/performance.md](docs/performance.md), [docs/architecture/post-visibility.md](docs/architecture/post-visibility.md), and [docs/english-interface.md](docs/english-interface.md).
+- **Immediate operator steps before inviting ~100 alpha testers:**
+  - Upgrade the dedicated Cloudflare account from Free to **Workers Paid ($5/month)** (proven empirically on 25 Dec when the Free daily Durable Object limit returned `503` until `00:00 UTC` reset) and enable R2 blob offloading (`A1`).
+  - Run `POST /v1/ops/seed-flagships` on live `etnos.space` to populate `Abstraksi`, `Alumni AS`, and the 16 day-one interest rooms.
+- **Next post-alpha focus (owner note, 26 December 2026):**
+  - Elevate the `Ensiklopedia` / wiki by bringing a clear **Tanah Papua map encyclopedia / knowledge map with readable legends** to the forefront instead of a "spaceship-control" UI.
 - **Open owner decisions:**
-  - Should etnos.space accounts work fully in Bluesky apps (P8: service proxy, firehose, moderation duties)?
   - Sign-off on Workers AI retention terms.
-  - Clean-up of test communities on the live site.
+  - Enabling Bluesky relay crawl (`ETNOS_RELAY_CRAWL` stays unset).
   - Situs pricing, and the land rule in the Kios rules.
-- **Next for the lead:**
-  - Docs that the Situs code already mentions (a Situs subdomains runbook and an operator guide, neither written yet).
-  - One namespace for people handles and Situs names.
-  - A current "what is built" page that replaces the older status notes.
 - **Competition:** ETNOS was prepared for BUDAYA GO! 2026 but was not registered. Do not describe it as entered anywhere. Documents in `../abstraksi/projects/etnos/docs/competition/` are history.
