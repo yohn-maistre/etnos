@@ -49,6 +49,8 @@ export const screens = {
   workspace: () => import('../features/community/LembagaWorkspace.svelte'),
   serverData: () => import('../features/accounts/ServerDataPanel.svelte'),
   situsEditor: () => import('../features/situs/SitusEditor.svelte'),
+  newCommunity: () => import('../features/community/NewCommunityPage.svelte'),
+  newLembaga: () => import('../features/community/NewLembagaPage.svelte'),
 }
 
 type Loader = (typeof screens)[keyof typeof screens]
@@ -57,6 +59,10 @@ type Loader = (typeof screens)[keyof typeof screens]
 export function screensFor(pathname: string): Loader[] {
   const [first = '', second = '', third = ''] = pathname.split('/').filter(Boolean)
   switch (first) {
+    case 'komunitas':
+      return second === 'baru' ? [screens.newCommunity] : []
+    case 'lembaga':
+      return second === 'baru' ? [screens.newLembaga] : []
     case 'explore':
       return second ? [screens.features] : [screens.explore]
     case 'communities':

@@ -45,7 +45,7 @@
     communities,
     memberships,
     view = 'rooms',
-    onCreate,
+    onCreate: _onCreate,
     navigate,
   }: {
     auth: Auth
@@ -162,10 +162,10 @@
       navigate('/login')
       return
     }
-    if (view === 'organizations') navigate('/groups?create=true')
+    if (view === 'organizations') navigate('/lembaga/baru')
     else if (view === 'topics') navigate('/contexts?create=true&kind=topic')
     else if (view === 'places') navigate('/contexts?create=true')
-    else onCreate()
+    else navigate('/komunitas/baru')
   }
 </script>
 

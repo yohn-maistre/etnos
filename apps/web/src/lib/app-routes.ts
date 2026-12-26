@@ -39,6 +39,10 @@ export function pageHeading(path: string, communityTitle: string | undefined): s
         ? m.shell_privacy()
       : parts[0] === 'mulai'
         ? m.page_start()
+      : path === '/komunitas/baru'
+        ? m.create_comm_page_title()
+      : path === '/lembaga/baru'
+        ? m.create_lemb_page_title()
       : parts[0] === 'lini-masa'
         ? m.page_timeline()
       : parts[0] === 'voices'

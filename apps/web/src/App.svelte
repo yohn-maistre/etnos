@@ -804,7 +804,7 @@
     searchDialogOpen = true
   }}
 >
-  {#if loading && !posts.length && !selectedPost && path !== '/' && path !== '/saved' && path !== '/find' && !['messages', 'notifications', 'groups', 'work', 'contexts', 'topics', 'explore', 'news', 'login', 'wiki', 'jadwal', 'aksara', 'peta-kata', 'cetak', 'silsilah', 'hari'].includes(parts[0])}<ContentSkeleton
+  {#if loading && !posts.length && !selectedPost && path !== '/' && path !== '/saved' && path !== '/find' && !['messages', 'notifications', 'groups', 'work', 'contexts', 'topics', 'explore', 'news', 'login', 'wiki', 'jadwal', 'aksara', 'peta-kata', 'cetak', 'silsilah', 'hari', 'mulai', 'antrean', 'komunitas', 'lembaga'].includes(parts[0])}<ContentSkeleton
     />
   {:else if path === '/recover-messages'}{#await screens.vault() then panel}<panel.default recovery />{/await}
   {:else if error}<PageError {error} missing={errorStatus === 404} wiki={parts[0] === 'wiki'} onSearch={() => (searchDialogOpen = true)} onRetry={() => load(true)} />
@@ -837,6 +837,10 @@
     {#await import('./features/ops/DashboardPage.svelte')}<ContentSkeleton />{:then module}<module.default {auth} section={(parts[1] ?? 'ringkasan') as import('./features/ops/dasbor').DasborSection} />{/await}
   {:else if path === '/mulai'}
     {#await import('./features/community/FirstRun.svelte')}<ContentSkeleton />{:then module}<module.default {auth} {navigate} onDone={() => (auth = { ...auth, firstRun: false })} />{/await}
+  {:else if path === '/komunitas/baru'}
+    {#await screens.newCommunity()}<ContentSkeleton />{:then module}<module.default {auth} {navigate} onCreated={() => void load(true)} />{/await}
+  {:else if path === '/lembaga/baru'}
+    {#await screens.newLembaga()}<ContentSkeleton />{:then module}<module.default {auth} {navigate} />{/await}
   {:else if path === '/agents'}
     {#await import('./features/agents/AgentConnections.svelte') then module}<module.default {auth} />{/await}
   {:else if path === '/preferences'}
